@@ -215,13 +215,24 @@ O protótipo mocka três coisas que o real não pode. Decisões tomadas:
       parâmetro `permitirParcial` (`POST /submeter?permitirParcial=true`):
       quando `true`, pula a checagem de ambientes incompletos, mas ainda
       exige ao menos uma evidência enviada (não dá pra gerar checklist de
-      vistoria 100% vazia). Depois de uma submissão parcial, o ambiente
-      pulado fica definitivamente sem foto nessa vistoria — `uploadImagem`
-      só aceita novas fotos com status `EM_RASCUNHO`/`DEVOLVIDA_CLIENTE`, e
-      submeter already muda o status pra `AGUARDANDO_IA`. O checklist
-      (`/checklist`) mostra esses ambientes como "Ainda não fotografado",
-      não como "sem apontamento" (que implicaria que foram checados e
-      aprovados).
+      vistoria 100% vazia). O checklist (`/checklist`) mostra esses
+      ambientes como "Ainda não fotografado", não como "sem apontamento"
+      (que implicaria que foram checados e aprovados). **Atualizado
+      2026-10-04**: inicialmente isso era definitivo (sem volta depois do
+      checklist parcial, porque `uploadImagem`/`submeterVistoria` só aceitam
+      vistoria em `EM_RASCUNHO`/`FALHA_IA`, e a submissão parcial já deixa a
+      vistoria em `AGUARDANDO_IA` → `RELATORIO_DISPONIVEL`). Pedido do
+      usuário depois de testar no celular: permitir voltar e fotografar o
+      que faltou. Resolvido com `POST /vistorias/{id}/reabrir`
+      (`VistoriaService.reabrirParaNovasFotos`), que volta o status pra
+      `EM_RASCUNHO` preservando as fotos já enviadas e limpa a análise e as
+      manifestações antigas (uma reanálise completa gera novos índices de
+      achado, que não correspondem mais aos antigos). O checklist mostra um
+      aviso com botão "Fotografar ambientes pendentes" quando há ambiente
+      sem foto; ele reabre a vistoria e volta pra tela de ambientes.
+      Validado localmente (fluxo completo via script contra IA mockada:
+      parcial → reabrir → fotografar o que faltava → reenviar → análise
+      cobrindo tudo) — **ainda não testado no celular real**.
 - [x] Tela de "gerando checklist" (`/imovel/[id]/gerando`) — faz polling
       real em `GET /vistorias/{id}` até o status sair de `AGUARDANDO_IA`
       (não é mais um timer falso como no protótipo); trata `FALHA_IA` com

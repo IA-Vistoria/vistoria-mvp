@@ -186,7 +186,8 @@ no ar: **http://144.22.164.25**.
 - Sem HTTPS (não há domínio registrado) e sem rate limiting em `/api/auth/*`.
 - Sem geração de PDF no servidor — o relatório final usa a impressão do próprio navegador.
 - A verificação guiada não desenha marcação visual sobre a foto — o backend ainda não devolve coordenadas de onde o achado está na imagem, só uma descrição textual de localização.
-- "Gerar checklist com o que já tenho" (submissão parcial) é definitivo: depois de usado, os ambientes pulados não podem mais ser fotografados nessa vistoria.
+- "Gerar checklist com o que já tenho" (submissão parcial) não é mais definitivo: o checklist mostra "Fotografar ambientes pendentes", que reabre a vistoria (preserva as fotos já enviadas, descarta a análise/manifestações antigas) — validado localmente, ainda não num celular real.
+- A IA, ao terminar a análise, já deixa a vistoria em `RELATORIO_DISPONIVEL` — não existe hoje um status "revisão pendente" real no backend (o enum existe mas nunca é usado). Em tese isso faz a home classificar a vistoria como "relatório emitido" assim que a IA termina, antes mesmo do checklist/verificação — achado em teste local, ainda não confirmado como problema real na prática nem decidido se/como corrigir.
 - Modelo de IA sem fine-tuning ou dataset próprio de defeitos de vistoria.
 - A área de engenharia é um fluxo legado e não integra a jornada principal do MVP.
 - O relatório organiza evidências assistidas por IA e não substitui avaliação profissional quando ela for necessária.

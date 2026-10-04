@@ -77,6 +77,37 @@ npx skills add wshobson/agents@typescript-advanced-types
   e na VM via `instance_principal`).
 - Autenticação JWT, upload de evidência por ambiente, contrato de análise
   v2.
+- `POST /vistorias/{id}/reabrir` (`VistoriaService.reabrirParaNovasFotos`,
+  **2026-10-04**) — permite voltar uma vistoria com `RELATORIO_DISPONIVEL`
+  ou `FALHA_IA` pra `EM_RASCUNHO`, preservando as fotos já enviadas e
+  limpando análise/manifestações antigas. Existe porque, sem isso, depois
+  de "Gerar checklist com o que já tenho" (submissão parcial) os ambientes
+  pulados ficavam travados pra sempre — `uploadImagem`/`submeterVistoria`
+  só aceitam `EM_RASCUNHO`/`FALHA_IA`. Validado localmente via script
+  (IA mockada): parcial → reabrir → fotografar o que faltava → reenviar →
+  análise cobrindo tudo. Testes novos em `VistoriaAnaliseTest`,
+  `VistoriaServiceTest`, `VistoriaControllerTest`.
+
+## Achado em aberto, ainda não decidido
+
+- **`registrarAnalise()` (em `Vistoria.java`) põe o status direto em
+  `RELATORIO_DISPONIVEL` assim que a IA termina** — o enum
+  `VistoriaStatus.REVISAO_PENDENTE` existe mas não é atribuído em nenhum
+  lugar do código hoje (confirmado via busca; só é *lido* em guards de
+  `revisarAchado`/`concluirRelatorio`/`disponibilizarRelatorio`, que por
+  isso nunca disparam de verdade). Isso parece intencional — tem teste
+  dedicado (`VistoriaAnaliseTest.deveDisponibilizarRelatorioAssimQueAAnaliseValidaForRegistrada`)
+  — mas na prática significa que não existe, hoje, um jeito de distinguir
+  "IA terminou, aguardando o cliente revisar" de "relatório já enviado pra
+  construtora": os dois são o mesmíssimo status. Achado testando a home
+  "com imóvel" (`frontend-mvp.md`): o card de progresso pode classificar a
+  vistoria como "relatório emitido" assim que a IA termina, antes do
+  cliente sequer abrir o checklist. Não decidido ainda se isso é
+  realmente um problema de produto (talvez "relatório disponível" já
+  devesse significar "pronto pra ver", independente de verificação) ou se
+  vale a pena introduzir um campo novo tipo `enviadoEm` pra marcar o
+  envio de fato — não mexi no status/transições existentes porque são
+  testados e aparentam ser decisão deliberada, não bug.
 
 ## O que falta
 
