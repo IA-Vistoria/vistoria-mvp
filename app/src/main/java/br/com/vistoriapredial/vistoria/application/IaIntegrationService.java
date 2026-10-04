@@ -1,7 +1,16 @@
 package br.com.vistoriapredial.vistoria.application;
 
-import java.util.List;
+import br.com.vistoriapredial.vistoria.application.ia.SolicitacaoAnaliseIa;
 
 public interface IaIntegrationService {
-    String analisarImagens(List<String> imageUrls);
+
+    String analisar(SolicitacaoAnaliseIa solicitacao);
+
+    default String provedor() {
+        return "nao_informado";
+    }
+
+    default String modelo() {
+        return "nao_informado";
+    }
 }

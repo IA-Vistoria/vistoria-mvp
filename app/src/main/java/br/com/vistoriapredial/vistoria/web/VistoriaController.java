@@ -4,7 +4,9 @@ import br.com.vistoriapredial.usuario.domain.Usuario;
 import br.com.vistoriapredial.usuario.persistence.UsuarioRepository;
 import br.com.vistoriapredial.vistoria.application.VistoriaService;
 import br.com.vistoriapredial.vistoria.application.EvidenceContent;
+import br.com.vistoriapredial.vistoria.application.command.RegistrarEvidenciaCommand;
 import br.com.vistoriapredial.vistoria.domain.Vistoria;
+import br.com.vistoriapredial.vistoria.domain.VistoriaStatus;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -30,10 +32,15 @@ public class VistoriaController {
 
     private final VistoriaService vistoriaService;
     private final UsuarioRepository usuarioRepository;
+    private final VistoriaResponseMapper responseMapper;
 
-    public VistoriaController(VistoriaService vistoriaService, UsuarioRepository usuarioRepository) {
+    public VistoriaController(
+            VistoriaService vistoriaService,
+            UsuarioRepository usuarioRepository,
+            VistoriaResponseMapper responseMapper) {
         this.vistoriaService = vistoriaService;
         this.usuarioRepository = usuarioRepository;
+        this.responseMapper = responseMapper;
     }
 
     private Usuario getUsuario(Authentication authentication) {
@@ -49,19 +56,33 @@ public class VistoriaController {
             @RequestBody @Valid CriarVistoriaRequestDto request,
             Authentication auth) {
         Usuario cliente = getUsuario(auth);
-        Vistoria v = vistoriaService.criarVistoria(cliente, request.endereco());
-        return ResponseEntity.status(HttpStatus.CREATED).body(VistoriaResponseDto.from(v));
+        Vistoria v = vistoriaService.criarVistoria(cliente, request.toCommand());
+        return ResponseEntity.status(HttpStatus.CREATED).body(responseMapper.toResponse(v));
+    }
+
+    @PutMapping("/{id}/roteiro")
+    @PreAuthorize("hasRole('CLIENTE')")
+    public ResponseEntity<VistoriaResponseDto> atualizarRoteiro(
+            @PathVariable Long id,
+            @RequestBody @Valid AtualizarRoteiroRequestDto request,
+            Authentication auth) {
+        Usuario cliente = getUsuario(auth);
+        Vistoria vistoria = vistoriaService.atualizarRoteiro(id, cliente, request.toCommand());
+        return ResponseEntity.ok(responseMapper.toResponse(vistoria));
     }
 
     @GetMapping("/minhas")
     @PreAuthorize("hasRole('CLIENTE')")
     public ResponseEntity<PaginaResponseDto<VistoriaResponseDto>> listarMinhas(
             Authentication auth,
+            @RequestParam(required = false) VistoriaStatus status,
             @PageableDefault(size = 10) Pageable pageable) {
         Usuario cliente = getUsuario(auth);
-        Page<Vistoria> minhas = vistoriaService.listarVistoriasCliente(
-                cliente, paginacaoDeterministica(pageable));
-        return ResponseEntity.ok(PaginaResponseDto.from(minhas, VistoriaResponseDto::from));
+        Pageable paginacao = paginacaoDeterministica(pageable);
+        Page<Vistoria> minhas = status == null
+                ? vistoriaService.listarVistoriasCliente(cliente, paginacao)
+                : vistoriaService.listarVistoriasClientePorStatus(cliente, status, paginacao);
+        return ResponseEntity.ok(PaginaResponseDto.from(minhas, responseMapper::toResponse));
     }
 
     @GetMapping("/{id}")
@@ -71,19 +92,24 @@ public class VistoriaController {
             Authentication auth) {
         Usuario usuario = getUsuario(auth);
         Vistoria vistoria = vistoriaService.buscarVistoria(id, usuario);
-        return ResponseEntity.ok(VistoriaResponseDto.from(vistoria));
+        return ResponseEntity.ok(responseMapper.toResponse(vistoria));
     }
 
     @PostMapping("/{id}/imagens")
     @PreAuthorize("hasRole('CLIENTE')")
     public ResponseEntity<VistoriaResponseDto> uploadImagem(
             @PathVariable Long id,
-            @RequestParam("protocoloItem") String protocoloItem,
+            @RequestParam(value = "ambienteId", required = false) Long ambienteId,
+            @RequestParam(value = "categoria", required = false) String categoria,
             @RequestParam("file") MultipartFile file,
         Authentication auth) {
         Usuario cliente = getUsuario(auth);
-        Vistoria vistoria = vistoriaService.uploadImagem(id, cliente, protocoloItem, file);
-        return ResponseEntity.ok(VistoriaResponseDto.from(vistoria));
+        Vistoria vistoria = vistoriaService.uploadImagem(
+                id,
+                cliente,
+                new RegistrarEvidenciaCommand(ambienteId, categoria),
+                file);
+        return ResponseEntity.ok(responseMapper.toResponse(vistoria));
     }
 
     @PostMapping("/{id}/submeter")
@@ -93,7 +119,28 @@ public class VistoriaController {
             Authentication auth) {
         Usuario cliente = getUsuario(auth);
         Vistoria v = vistoriaService.submeterVistoria(id, cliente);
-        return ResponseEntity.ok(VistoriaResponseDto.from(v));
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(responseMapper.toResponse(v));
+    }
+
+    @PutMapping("/{id}/revisao")
+    @PreAuthorize("hasRole('CLIENTE')")
+    public ResponseEntity<VistoriaResponseDto> revisarAchado(
+            @PathVariable Long id,
+            @RequestBody @Valid RevisarAchadoRequestDto request,
+            Authentication auth) {
+        Usuario cliente = getUsuario(auth);
+        Vistoria vistoria = vistoriaService.revisarAchado(id, cliente, request.toCommand());
+        return ResponseEntity.ok(responseMapper.toResponse(vistoria));
+    }
+
+    @PostMapping("/{id}/relatorio")
+    @PreAuthorize("hasRole('CLIENTE')")
+    public ResponseEntity<VistoriaResponseDto> concluirRelatorio(
+            @PathVariable Long id,
+            Authentication auth) {
+        Usuario cliente = getUsuario(auth);
+        Vistoria vistoria = vistoriaService.concluirRelatorio(id, cliente);
+        return ResponseEntity.ok(responseMapper.toResponse(vistoria));
     }
 
     @GetMapping("/{vistoriaId}/imagens/{imagemId}/conteudo")
@@ -121,7 +168,7 @@ public class VistoriaController {
         Usuario engenheiro = getUsuario(auth);
         Page<Vistoria> pendentes = vistoriaService.listarPendentesEngenharia(
                 engenheiro, paginacaoDeterministica(pageable));
-        return ResponseEntity.ok(PaginaResponseDto.from(pendentes, VistoriaResponseDto::from));
+        return ResponseEntity.ok(PaginaResponseDto.from(pendentes, responseMapper::toResponse));
     }
 
     @PostMapping("/{id}/analisar")
@@ -139,7 +186,7 @@ public class VistoriaController {
             v = vistoriaService.devolverAoCliente(id, engenheiro, request.parecer());
         }
         
-        return ResponseEntity.ok(VistoriaResponseDto.from(v));
+        return ResponseEntity.ok(responseMapper.toResponse(v));
     }
 
     private Pageable paginacaoDeterministica(Pageable pageable) {

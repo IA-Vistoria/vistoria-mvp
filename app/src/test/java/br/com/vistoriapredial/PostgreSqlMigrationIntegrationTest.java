@@ -24,7 +24,58 @@ class PostgreSqlMigrationIntegrationTest {
             MigrateResult result = flyway.migrate();
 
             assertThat(result.success).isTrue();
-            assertThat(result.targetSchemaVersion).isEqualTo("6");
+            assertThat(result.targetSchemaVersion).isEqualTo("10");
+
+            try (var connection = postgres.createConnection("");
+                 var statement = connection.prepareStatement("""
+                         SELECT column_name, is_nullable, data_type
+                           FROM information_schema.columns
+                          WHERE table_schema = 'public'
+                            AND table_name = 'tb_ambiente_vistoria'
+                          ORDER BY ordinal_position
+                         """);
+                 var columns = statement.executeQuery()) {
+                Map<String, String> nullability = new HashMap<>();
+                while (columns.next()) {
+                    nullability.put(columns.getString("column_name"), columns.getString("is_nullable"));
+                }
+                assertThat(nullability)
+                        .containsEntry("vistoria_id", "NO")
+                        .containsEntry("tipo", "NO")
+                        .containsEntry("nome", "NO")
+                        .containsEntry("ordem", "NO");
+            }
+
+            try (var connection = postgres.createConnection("");
+                 var statement = connection.prepareStatement("""
+                         SELECT column_name, is_nullable
+                           FROM information_schema.columns
+                          WHERE table_schema = 'public'
+                            AND table_name = 'tb_imagem_vistoria'
+                            AND column_name IN ('ambiente_id', 'categoria')
+                         """);
+                 var columns = statement.executeQuery()) {
+                Map<String, String> nullability = new HashMap<>();
+                while (columns.next()) {
+                    nullability.put(columns.getString("column_name"), columns.getString("is_nullable"));
+                }
+                assertThat(nullability)
+                        .containsEntry("ambiente_id", "YES")
+                        .containsEntry("categoria", "YES");
+            }
+
+            try (var connection = postgres.createConnection("");
+                 var statement = connection.prepareStatement("""
+                         SELECT data_type
+                           FROM information_schema.columns
+                          WHERE table_schema = 'public'
+                            AND table_name = 'tb_vistoria'
+                            AND column_name = 'revisao_usuario'
+                         """);
+                 var columns = statement.executeQuery()) {
+                assertThat(columns.next()).isTrue();
+                assertThat(columns.getString("data_type")).isEqualTo("text");
+            }
 
             try (var connection = postgres.createConnection("");
                  var statement = connection.prepareStatement("""
@@ -43,6 +94,21 @@ class PostgreSqlMigrationIntegrationTest {
 
             try (var connection = postgres.createConnection("");
                  var statement = connection.prepareStatement("""
+                         SELECT is_nullable, column_default, data_type
+                           FROM information_schema.columns
+                          WHERE table_schema = 'public'
+                            AND table_name = 'tb_vistoria'
+                            AND column_name = 'roteiro_revisao'
+                         """);
+                 var columns = statement.executeQuery()) {
+                assertThat(columns.next()).isTrue();
+                assertThat(columns.getString("is_nullable")).isEqualTo("NO");
+                assertThat(columns.getString("column_default")).contains("0");
+                assertThat(columns.getString("data_type")).isEqualTo("integer");
+            }
+
+            try (var connection = postgres.createConnection("");
+                 var statement = connection.prepareStatement("""
                          SELECT indexname, indexdef FROM pg_indexes
                           WHERE schemaname = 'public' AND tablename = 'tb_vistoria'
                          """);
@@ -57,11 +123,14 @@ class PostgreSqlMigrationIntegrationTest {
                         "idx_vistoria_cliente_id",
                         "idx_vistoria_status",
                         "idx_vistoria_cliente_criacao_id",
-                        "idx_vistoria_status_criacao_id");
+                        "idx_vistoria_status_criacao_id",
+                        "idx_vistoria_cliente_status_criacao_id");
                 assertThat(indexDefinitions.get("idx_vistoria_cliente_criacao_id"))
                         .contains("(cliente_id, data_criacao DESC, id DESC)");
                 assertThat(indexDefinitions.get("idx_vistoria_status_criacao_id"))
                         .contains("(status, data_criacao DESC, id DESC)");
+                assertThat(indexDefinitions.get("idx_vistoria_cliente_status_criacao_id"))
+                        .contains("(cliente_id, status, data_criacao DESC, id DESC)");
             }
         }
     }

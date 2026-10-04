@@ -17,7 +17,8 @@
 - **Trade-off**: Configuração manual de DTOs e URLs de integração.
 - **Scope**: Pacote integration/oci.
 - **Date**: 2026-09-18
-- **Status**: active
+- **Status**: superseded for Generative AI only; active for direct HTTP integrations
+- **Nota de revalidação (2026-09-30)**: a integração com OCI Generative AI usa o SDK oficial `oci-java-sdk-generativeaiinference`, necessário para assinatura, autenticação por `config_file`/`instance_principal`, serving mode e retries do serviço. Esta substituição não altera a preferência por `RestClient` nas integrações HTTP que não possuem adaptador SDK aprovado.
 
 ### AD-003
 - **Decision**: Empregar um único modelo multimodal via OCI Generative AI diretamente para visão e texto, numa chamada só.
@@ -26,7 +27,7 @@
 - **Scope**: Módulo de geração de laudos técnicos.
 - **Date**: 2026-09-18
 - **Status**: active
-- **Nota de revalidação (2026-09-19)**: o modelo citado originalmente (Gemini) nunca chegou a ser usado; a spec do time (repositório `infra`) mudou para `meta.llama-3.2-90b-vision-instruct` e, depois, esse também foi descontinuado pela OCI. Modelo vigente a confirmar antes de implementar: `meta.llama-4-scout-17b-16e-instruct` — ver `.specs/features/integracao-oci/spec.md`. Não fixar nome de modelo em código; a OCI aposenta modelos com frequência.
+- **Nota de revalidação (2026-09-30)**: o adaptador usa Gemini por padrão no OCI Generative AI, mas o identificador permanece configurável por `OCI_GENAI_MODEL_ID`. Disponibilidade, região e cota devem ser confirmadas no smoke real; nenhum modelo alternativo ou mock é selecionado silenciosamente.
 
 ### AD-004
 - **Decision**: Arquitetura Human-in-the-Loop com papéis distintos (ROLE_CLIENTE e ROLE_ENGENHEIRO).
@@ -34,7 +35,7 @@
 - **Trade-off**: Necessidade de fluxo em duas etapas (análise preliminar vs homologação final).
 - **Scope**: Segurança, domínio de vistorias e frontend.
 - **Date**: 2026-09-18
-- **Status**: active
+- **Status**: superseded by AD-008 for the primary MVP flow; retained only as legacy compatibility
 
 ### AD-005
 - **Decision**: Decompor o monólito em entregas de valor vertical (features).
@@ -60,13 +61,29 @@
 - **Date**: 2026-09-19
 - **Status**: active
 
+### AD-008
+- **Decision**: Tornar a revisão de contexto pelo proprietário o Human-in-the-Loop do MVP e encerrar a jornada principal no Relatório de vistoria por IA, sem fila ou homologação de engenheiro.
+- **Reason**: O objetivo atual do produto, confirmado pelo usuário, é a IA organizar evidências e gerar um relatório revisável pelo próprio responsável pelo imóvel. A experiência anterior tratava o engenheiro como núcleo do produto e desviava desse valor.
+- **Trade-off**: O documento deixa de ter responsabilidade técnica profissional e precisa declarar explicitamente que registra apenas indícios visuais. Código, papéis, endpoints e colunas legadas de engenharia serão preservados temporariamente até uma migração destrutiva própria.
+- **Scope**: Jornada principal, contratos de vistoria, estados, frontend e linguagem de produto.
+- **Date**: 2026-09-30
+- **Status**: active
+
+### AD-009
+- **Decision**: A conclusão visual do MVP é derivada deterministicamente do documento validado da IA e não pode ser sobrescrita pelo responsável pelo imóvel.
+- **Reason**: O valor central do produto é entregar um resultado automatizado, explicável e rastreável por ambiente. A manifestação humana continua necessária como direito de contestação e contexto, não como aprovação obrigatória nem como fonte do resultado.
+- **Trade-off**: O produto precisa separar visualmente resultado automatizado, limitações da análise e manifestação do usuário, além de evitar prometer responsabilidade técnica ou validade jurídica automática.
+- **Scope**: Contrato canônico de análise, máquina de estados, API, revisão, relatório e linguagem de produto.
+- **Date**: 2026-09-30
+- **Status**: active
+
 ## Handoff
 
-- **Feature**: .specs/features/integracao-oci
-- **Phase / Task**: Specify — spec, design e tasks criados nesta revisão; nenhuma tarefa (T1–T7) iniciada
-- **Completed**: `.specs/features/gestao-vistorias` revalidada por completo (spec, design e tasks agora batem com o código); `.specs/features/autenticacao-e-acesso/spec.md` com a tabela de rastreabilidade sincronizada com `tasks.md`
-- **In-progress**: nenhuma tarefa de `integracao-oci` em andamento
-- **Next step**: T1 de `integracao-oci/tasks.md` — validar contra o ambiente real (scripts de `infra/scripts/smoke-tests/`) o modelo vigente e o formato de payload multimodal, antes de escrever `OciGenAiIntegrationService`
-- **Blockers**: Generative AI bloqueado por limite da conta trial da OCI (ver `infra/README.md`); não bloqueia T2/T3/T6, só a validação real de T4
+- **Feature**: `.specs/features/ia-laudo-autoral`
+- **Phase / Task**: Complete — T1 a T19 concluídas; verificação independente em `validation.md` com PASS local
+- **Completed**: contrato v2 autoral, adaptador OCI via SDK oficial, conclusão automatizada por ambiente, manifestação separada, relatório explicável, health check seguro e jornada responsiva; 283 testes backend e 130 frontend verdes; lint, build, PostgreSQL e UAT local aprovados
+- **In-progress**: nenhum trabalho funcional local desta feature
+- **Next step**: solicitar autorização explícita antes do push e executar o smoke OCI somente com credenciais, cota e autorização próprias
+- **Blockers**: smoke real da OCI não executado; depende de credenciais, cota disponível e autorização explícita para uma chamada externa com possível custo
 - **Uncommitted files**: ver `git status` no momento da leitura — este documento não substitui a checagem real
-- **Branch**: ver `git branch` no momento da leitura
+- **Branch**: `codex/especifica-interface-ia-first`

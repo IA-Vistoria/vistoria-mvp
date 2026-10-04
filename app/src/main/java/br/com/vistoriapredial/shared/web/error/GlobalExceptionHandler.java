@@ -3,11 +3,17 @@ package br.com.vistoriapredial.shared.web.error;
 import br.com.vistoriapredial.storage.StorageException;
 import br.com.vistoriapredial.storage.StorageFileNotFoundException;
 import br.com.vistoriapredial.vistoria.application.exception.InvalidEvidenceException;
+import br.com.vistoriapredial.vistoria.application.exception.IncompleteInspectionException;
 import br.com.vistoriapredial.vistoria.application.exception.EvidenceAccessDeniedException;
 import br.com.vistoriapredial.vistoria.application.exception.EvidenceNotFoundException;
 import br.com.vistoriapredial.vistoria.application.exception.StaleInspectionException;
 import br.com.vistoriapredial.vistoria.application.exception.VistoriaAccessDeniedException;
 import br.com.vistoriapredial.vistoria.application.exception.VistoriaNotFoundException;
+import br.com.vistoriapredial.vistoria.application.exception.FindingNotFoundException;
+import br.com.vistoriapredial.vistoria.application.exception.IncompleteReviewException;
+import br.com.vistoriapredial.vistoria.application.exception.InvalidReviewException;
+import br.com.vistoriapredial.vistoria.domain.RoteiroVistoriaConflitoException;
+import br.com.vistoriapredial.vistoria.domain.RoteiroVistoriaInvalidoException;
 import br.com.vistoriapredial.usuario.application.exception.EngineerRegistrationDeniedException;
 import br.com.vistoriapredial.usuario.application.exception.UsuarioConflictException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -171,6 +177,45 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         );
     }
 
+    @ExceptionHandler(FindingNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleFindingNotFound(
+            FindingNotFoundException exception,
+            HttpServletRequest request) {
+        return createResponse(
+                HttpStatus.NOT_FOUND,
+                ProblemTypes.FINDING_NOT_FOUND,
+                "Achado não encontrado",
+                exception.getMessage(),
+                URI.create(request.getRequestURI())
+        );
+    }
+
+    @ExceptionHandler(IncompleteReviewException.class)
+    public ResponseEntity<ProblemDetail> handleIncompleteReview(
+            IncompleteReviewException exception,
+            HttpServletRequest request) {
+        return createResponse(
+                HttpStatus.CONFLICT,
+                ProblemTypes.INCOMPLETE_REVIEW,
+                "Revisão incompleta",
+                exception.getMessage(),
+                URI.create(request.getRequestURI())
+        );
+    }
+
+    @ExceptionHandler(InvalidReviewException.class)
+    public ResponseEntity<ProblemDetail> handleInvalidReview(
+            InvalidReviewException exception,
+            HttpServletRequest request) {
+        return createResponse(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                ProblemTypes.INVALID_REVIEW,
+                "Revisão inválida",
+                exception.getMessage(),
+                URI.create(request.getRequestURI())
+        );
+    }
+
     @ExceptionHandler(InvalidEvidenceException.class)
     public ResponseEntity<ProblemDetail> handleInvalidEvidence(
             InvalidEvidenceException exception,
@@ -184,6 +229,51 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         );
     }
 
+    @ExceptionHandler(IncompleteInspectionException.class)
+    public ResponseEntity<ProblemDetail> handleIncompleteInspection(
+            IncompleteInspectionException exception,
+            HttpServletRequest request) {
+        ProblemDetail problem = createProblem(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                ProblemTypes.INCOMPLETE_INSPECTION,
+                "Vistoria incompleta",
+                exception.getMessage(),
+                URI.create(request.getRequestURI()));
+        problem.setProperty("ambientesAusentes", exception.getAmbientesAusentes());
+        return ResponseEntity.unprocessableEntity()
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
+    }
+
+    @ExceptionHandler(RoteiroVistoriaInvalidoException.class)
+    public ResponseEntity<ProblemDetail> handleRoteiroInvalido(
+            RoteiroVistoriaInvalidoException exception,
+            HttpServletRequest request) {
+        ProblemDetail problem = createProblem(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                ProblemTypes.INVALID_ROUTE,
+                "Roteiro inválido",
+                exception.getMessage(),
+                URI.create(request.getRequestURI()));
+        problem.setProperty("errors", List.of(
+                new ValidationError(exception.getMessage(), "#/ambientes")));
+        return ResponseEntity.unprocessableEntity()
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
+    }
+
+    @ExceptionHandler(RoteiroVistoriaConflitoException.class)
+    public ResponseEntity<ProblemDetail> handleRoteiroConflito(
+            RoteiroVistoriaConflitoException exception,
+            HttpServletRequest request) {
+        return createResponse(
+                HttpStatus.CONFLICT,
+                ProblemTypes.ROUTE_CONFLICT,
+                "Roteiro não pode ser alterado",
+                exception.getMessage(),
+                URI.create(request.getRequestURI()));
+    }
+
     @Override
     protected ResponseEntity<Object> handleMaxUploadSizeExceededException(
             MaxUploadSizeExceededException exception,
@@ -194,7 +284,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 HttpStatus.UNPROCESSABLE_ENTITY,
                 ProblemTypes.INVALID_EVIDENCE,
                 "Evidência inválida",
-                "O arquivo de evidência deve ter no máximo 10 MB.",
+                "O arquivo de evidência deve ter no máximo 7 MB.",
                 requestUri(request)
         );
 
@@ -338,7 +428,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     private String toJsonPointer(String field) {
-        return Stream.of(field.split("\\."))
+        String normalized = field.replaceAll("\\[(\\d+)]", ".$1");
+        return Stream.of(normalized.split("\\."))
                 .map(this::escapeJsonPointerToken)
                 .collect(Collectors.joining("/", "#/", ""));
     }

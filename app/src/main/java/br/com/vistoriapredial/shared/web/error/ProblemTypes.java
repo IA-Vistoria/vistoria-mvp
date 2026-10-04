@@ -27,6 +27,8 @@ public final class ProblemTypes {
             URI.create("urn:vistoria:problem:storage-error");
     public static final URI INVALID_EVIDENCE =
             URI.create("urn:vistoria:problem:invalid-evidence");
+    public static final URI INCOMPLETE_INSPECTION =
+            URI.create("urn:vistoria:problem:incomplete-inspection");
     public static final URI EVIDENCE_NOT_FOUND =
             URI.create("urn:vistoria:problem:evidence-not-found");
     public static final URI VISTORIA_NOT_FOUND =
@@ -35,6 +37,16 @@ public final class ProblemTypes {
             URI.create("urn:vistoria:problem:forbidden");
     public static final URI STALE_INSPECTION =
             URI.create("urn:vistoria:problem:stale-inspection");
+    public static final URI FINDING_NOT_FOUND =
+            URI.create("urn:vistoria:problem:finding-not-found");
+    public static final URI INCOMPLETE_REVIEW =
+            URI.create("urn:vistoria:problem:incomplete-review");
+    public static final URI INVALID_REVIEW =
+            URI.create("urn:vistoria:problem:invalid-review");
+    public static final URI INVALID_ROUTE =
+            URI.create("urn:vistoria:problem:invalid-route");
+    public static final URI ROUTE_CONFLICT =
+            URI.create("urn:vistoria:problem:route-conflict");
     public static final URI INTERNAL_ERROR =
             URI.create("urn:vistoria:problem:internal-error");
 

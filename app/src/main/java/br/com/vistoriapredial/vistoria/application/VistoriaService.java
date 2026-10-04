@@ -5,69 +5,112 @@ import br.com.vistoriapredial.storage.StoredFile;
 import br.com.vistoriapredial.usuario.domain.PerfilEnum;
 import br.com.vistoriapredial.usuario.domain.Usuario;
 import br.com.vistoriapredial.vistoria.domain.ImagemVistoria;
+import br.com.vistoriapredial.vistoria.domain.AmbienteVistoria;
+import br.com.vistoriapredial.vistoria.domain.CategoriaEvidencia;
 import br.com.vistoriapredial.vistoria.domain.Vistoria;
 import br.com.vistoriapredial.vistoria.domain.VistoriaStatus;
+import br.com.vistoriapredial.vistoria.application.command.AtualizarRoteiroCommand;
+import br.com.vistoriapredial.vistoria.application.command.CriarVistoriaCommand;
+import br.com.vistoriapredial.vistoria.application.command.RegistrarEvidenciaCommand;
 import br.com.vistoriapredial.vistoria.persistence.VistoriaRepository;
 import br.com.vistoriapredial.vistoria.application.exception.InvalidEvidenceException;
+import br.com.vistoriapredial.vistoria.application.exception.IncompleteInspectionException;
 import br.com.vistoriapredial.vistoria.application.exception.EvidenceAccessDeniedException;
 import br.com.vistoriapredial.vistoria.application.exception.EvidenceNotFoundException;
 import br.com.vistoriapredial.vistoria.application.exception.StaleInspectionException;
 import br.com.vistoriapredial.vistoria.application.exception.VistoriaAccessDeniedException;
 import br.com.vistoriapredial.vistoria.application.exception.VistoriaNotFoundException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import br.com.vistoriapredial.vistoria.application.analysis.VistoriaSubmetidaEvent;
+import br.com.vistoriapredial.vistoria.application.analysis.PreLaudoParser;
+import br.com.vistoriapredial.vistoria.application.exception.InvalidReviewException;
+import br.com.vistoriapredial.vistoria.application.review.DecisaoRevisao;
+import br.com.vistoriapredial.vistoria.application.review.RevisaoAchado;
+import br.com.vistoriapredial.vistoria.application.review.RevisaoAchadoStore;
+import br.com.vistoriapredial.vistoria.application.review.RevisarAchadoCommand;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.stream.IntStream;
 
 @Service
 public class VistoriaService {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(VistoriaService.class);
-
     private final VistoriaRepository vistoriaRepository;
     private final StorageService storageService;
-    private final IaIntegrationService iaIntegrationService;
     private final EvidenceFileValidator evidenceFileValidator;
-    private final TransactionTemplate transactionTemplate;
+    private final ApplicationEventPublisher eventPublisher;
+    private final PreLaudoParser preLaudoParser;
+    private final RevisaoAchadoStore reviewStore;
+    private final Clock clock;
 
     public VistoriaService(
             VistoriaRepository vistoriaRepository,
             StorageService storageService,
-            IaIntegrationService iaIntegrationService,
             EvidenceFileValidator evidenceFileValidator,
-            TransactionTemplate transactionTemplate) {
+            ApplicationEventPublisher eventPublisher,
+            PreLaudoParser preLaudoParser,
+            RevisaoAchadoStore reviewStore,
+            Clock clock) {
         this.vistoriaRepository = vistoriaRepository;
         this.storageService = storageService;
-        this.iaIntegrationService = iaIntegrationService;
         this.evidenceFileValidator = evidenceFileValidator;
-        this.transactionTemplate = transactionTemplate;
+        this.eventPublisher = eventPublisher;
+        this.preLaudoParser = preLaudoParser;
+        this.reviewStore = reviewStore;
+        this.clock = clock;
     }
 
     // Fluxo Cliente
 
     @Transactional
-    public Vistoria criarVistoria(Usuario cliente, String endereco) {
+    public Vistoria criarVistoria(Usuario cliente, CriarVistoriaCommand command) {
         if (cliente.getPerfil() != PerfilEnum.ROLE_CLIENTE) {
             throw new IllegalArgumentException("Somente clientes podem criar vistorias");
         }
         Vistoria vistoria = new Vistoria();
         vistoria.setCliente(cliente);
-        vistoria.setEndereco(endereco);
+        vistoria.setEndereco(command.endereco());
         vistoria.setStatus(VistoriaStatus.EM_RASCUNHO);
+        vistoria.configurarRoteiro(
+                command.tipoImovel(),
+                IntStream.range(0, command.ambientes().size())
+                        .mapToObj(indice -> AmbienteVistoria.criar(
+                                command.ambientes().get(indice).tipo(),
+                                command.ambientes().get(indice).nome(),
+                                indice))
+                        .toList());
         return vistoriaRepository.save(vistoria);
+    }
+
+    @Transactional
+    public Vistoria atualizarRoteiro(
+            Long vistoriaId,
+            Usuario cliente,
+            AtualizarRoteiroCommand command) {
+        Vistoria vistoria = buscarPorIdEValidarCliente(vistoriaId, cliente);
+        if (!Objects.equals(vistoria.getVersion(), command.version())) {
+            throw new StaleInspectionException();
+        }
+        vistoria.atualizarRoteiro(
+                command.tipoImovel(),
+                command.ambientes().stream().map(item -> item.toDomain()).toList());
+        return salvarComControleConcorrencia(vistoria);
     }
 
     @Transactional(readOnly = true)
@@ -78,26 +121,43 @@ public class VistoriaService {
         return comImagensCarregadas(vistoriaRepository.findByCliente(cliente, pageable));
     }
 
+    @Transactional(readOnly = true)
+    public Page<Vistoria> listarVistoriasClientePorStatus(
+            Usuario cliente,
+            VistoriaStatus status,
+            Pageable pageable) {
+        if (cliente.getPerfil() != PerfilEnum.ROLE_CLIENTE) {
+            throw new IllegalArgumentException("Somente clientes podem listar suas vistorias");
+        }
+        return comImagensCarregadas(
+                vistoriaRepository.findByClienteAndStatus(cliente, status, pageable));
+    }
+
     @Transactional
-    public Vistoria uploadImagem(Long vistoriaId, Usuario cliente, String protocoloItem, MultipartFile file) {
+    public Vistoria uploadImagem(
+            Long vistoriaId,
+            Usuario cliente,
+            RegistrarEvidenciaCommand command,
+            MultipartFile file) {
         Vistoria vistoria = buscarPorIdEValidarCliente(vistoriaId, cliente);
         
         if (vistoria.getStatus() != VistoriaStatus.EM_RASCUNHO && vistoria.getStatus() != VistoriaStatus.DEVOLVIDA_CLIENTE) {
             throw new StaleInspectionException();
         }
 
-        if (protocoloItem == null || !ProtocoloVistoria.ITEMS.contains(protocoloItem)) {
-            throw new InvalidEvidenceException("O item de protocolo informado é inválido.");
-        }
+        AmbienteVistoria ambiente = validarAmbiente(vistoria, command);
+        CategoriaEvidencia categoria = validarCategoria(command);
 
         ValidatedEvidence validated = evidenceFileValidator.validate(file);
         String fileName = vistoriaId + "_" + UUID.randomUUID() + validated.extension();
         String storedPath = storageService.store(file, fileName);
         
-        ImagemVistoria img = new ImagemVistoria();
-        img.setUrl(storedPath);
-        img.setProtocoloItem(protocoloItem);
-        img.setVistoria(vistoria);
+        ImagemVistoria img = new ImagemVistoria(
+                vistoria,
+                ambiente,
+                categoria,
+                storedPath,
+                LocalDateTime.now(clock));
         
         vistoria.getImagens().add(img);
         try {
@@ -116,57 +176,136 @@ public class VistoriaService {
         }
     }
 
-    /**
-     * Não é {@code @Transactional}: a chamada à IA é uma operação de rede que pode
-     * demorar, e segurar uma conexão de banco durante ela esgota o pool sob carga.
-     * Por isso a persistência é feita em duas transações curtas, uma antes e outra
-     * depois do I/O externo, que não fica dentro de nenhuma transação.
-     */
-    public Vistoria submeterVistoria(Long vistoriaId, Usuario cliente) {
-        Vistoria preparada = transactionTemplate.execute(status -> {
-            Vistoria vistoria = buscarPorIdEValidarCliente(vistoriaId, cliente);
-
-            if (vistoria.getStatus() != VistoriaStatus.EM_RASCUNHO
-                    && vistoria.getStatus() != VistoriaStatus.DEVOLVIDA_CLIENTE
-                    && vistoria.getStatus() != VistoriaStatus.FALHA_IA) {
-                throw new StaleInspectionException();
-            }
-
-            if (vistoria.getImagens().isEmpty()) {
-                throw new InvalidEvidenceException(
-                        "Adicione ao menos uma evidência antes de enviar a vistoria.");
-            }
-
-            vistoria.setStatus(VistoriaStatus.AGUARDANDO_IA);
-            return salvarComControleConcorrencia(vistoria);
-        });
-
-        List<String> urls = preparada.getImagens().stream()
-                .map(ImagemVistoria::getUrl)
-                .toList();
-
-        String preLaudo = null;
-        VistoriaStatus statusFinal;
-        try {
-            preLaudo = iaIntegrationService.analisarImagens(urls);
-            statusFinal = VistoriaStatus.CONCLUIDA;
-        } catch (RuntimeException falhaIa) {
-            LOGGER.warn("Falha ao gerar pré-laudo da vistoria {}", vistoriaId, falhaIa);
-            statusFinal = VistoriaStatus.FALHA_IA;
+    private AmbienteVistoria validarAmbiente(
+            Vistoria vistoria,
+            RegistrarEvidenciaCommand command) {
+        if (command == null || command.ambienteId() == null || command.ambienteId() <= 0) {
+            throw new InvalidEvidenceException("Informe um ambiente válido para a evidência.");
         }
+        return vistoria.getAmbientes().stream()
+                .filter(ambiente -> Objects.equals(ambiente.getId(), command.ambienteId()))
+                .findFirst()
+                .orElseThrow(() -> new InvalidEvidenceException(
+                        "O ambiente informado não pertence a esta vistoria."));
+    }
 
-        String preLaudoFinal = preLaudo;
-        VistoriaStatus statusConclusao = statusFinal;
-        return transactionTemplate.execute(status -> {
-            Vistoria vistoria = vistoriaRepository.findById(vistoriaId)
-                    .orElseThrow(VistoriaNotFoundException::new);
-            vistoria.setPreLaudoIa(preLaudoFinal);
-            vistoria.setStatus(statusConclusao);
-            if (statusConclusao == VistoriaStatus.CONCLUIDA) {
-                vistoria.setDataConclusao(LocalDateTime.now());
-            }
-            return salvarComControleConcorrencia(vistoria);
-        });
+    private CategoriaEvidencia validarCategoria(RegistrarEvidenciaCommand command) {
+        String categoria = command == null ? null : command.categoria();
+        if (categoria == null || categoria.isBlank()) {
+            throw new InvalidEvidenceException("Informe a categoria da evidência.");
+        }
+        try {
+            return CategoriaEvidencia.valueOf(categoria.strip().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException exception) {
+            throw new InvalidEvidenceException(
+                    "A categoria da evidência deve ser VISAO_GERAL ou DETALHE.");
+        }
+    }
+
+    @Transactional
+    public Vistoria submeterVistoria(Long vistoriaId, Usuario cliente) {
+        Vistoria vistoria = buscarPorIdEValidarCliente(vistoriaId, cliente);
+        if (vistoria.getStatus() == VistoriaStatus.AGUARDANDO_IA) {
+            return vistoria;
+        }
+        if (vistoria.getStatus() != VistoriaStatus.EM_RASCUNHO
+                && vistoria.getStatus() != VistoriaStatus.FALHA_IA) {
+            throw new StaleInspectionException();
+        }
+        if (vistoria.getAmbientes().isEmpty() && vistoria.getImagens().isEmpty()) {
+            throw new InvalidEvidenceException(
+                    "Adicione ao menos uma evidência antes de enviar a vistoria.");
+        }
+        List<String> ambientesAusentes = vistoria.ambientesSemVisaoGeral();
+        if (!ambientesAusentes.isEmpty()) {
+            throw new IncompleteInspectionException(ambientesAusentes);
+        }
+        vistoria.iniciarAnalise();
+        Vistoria saved = salvarComControleConcorrencia(vistoria);
+        eventPublisher.publishEvent(new VistoriaSubmetidaEvent(saved.getId()));
+        return saved;
+    }
+
+    @Transactional
+    public Vistoria revisarAchado(
+            Long vistoriaId,
+            Usuario cliente,
+            RevisarAchadoCommand command) {
+        Vistoria vistoria = buscarPorIdEValidarCliente(vistoriaId, cliente);
+        if (vistoria.getStatus() != VistoriaStatus.RELATORIO_DISPONIVEL
+                && vistoria.getStatus() != VistoriaStatus.REVISAO_PENDENTE) {
+            throw new StaleInspectionException();
+        }
+        RevisarAchadoCommand normalized = validateReview(command);
+        preLaudoParser.requireFinding(
+                vistoria, normalized.imagemId(), normalized.indiceAchado());
+        RevisaoAchado review = new RevisaoAchado(
+                normalized.imagemId(),
+                normalized.indiceAchado(),
+                normalized.decisao(),
+                normalized.contexto(),
+                normalized.tipoCorrigido(),
+                Instant.now(clock));
+        vistoria.setRevisaoUsuario(reviewStore.upsert(vistoria.getRevisaoUsuario(), review));
+        return salvarComControleConcorrencia(vistoria);
+    }
+
+    @Transactional
+    public Vistoria concluirRelatorio(Long vistoriaId, Usuario cliente) {
+        Vistoria vistoria = buscarPorIdEValidarCliente(vistoriaId, cliente);
+        if (vistoria.getStatus() == VistoriaStatus.RELATORIO_DISPONIVEL) {
+            return vistoria;
+        }
+        if (vistoria.getStatus() != VistoriaStatus.REVISAO_PENDENTE) {
+            throw new StaleInspectionException();
+        }
+        vistoria.disponibilizarRelatorio(LocalDateTime.now(clock));
+        return salvarComControleConcorrencia(vistoria);
+    }
+
+    private RevisarAchadoCommand validateReview(RevisarAchadoCommand command) {
+        if (command == null || command.imagemId() == null || command.imagemId() <= 0
+                || command.indiceAchado() == null || command.indiceAchado() < 0
+                || command.decisao() == null) {
+            throw new InvalidReviewException("A referência e a decisão do achado são obrigatórias.");
+        }
+        String context = trimToNull(command.contexto());
+        switch (command.decisao()) {
+            case CONCORDO -> context = validateOptionalContext(context);
+            case CONTESTO -> validateRequiredContext(
+                    context, "A contestação deve ter entre 1 e 1000 caracteres.");
+            case CONTEXTO_ADICIONAL -> validateRequiredContext(
+                    context, "O contexto adicional deve ter entre 1 e 1000 caracteres.");
+            default -> throw new InvalidReviewException(
+                    "Use uma manifestação de concordância, contestação ou contexto adicional.");
+        }
+        return new RevisarAchadoCommand(
+                command.imagemId(),
+                command.indiceAchado(),
+                command.decisao(),
+                context,
+                null);
+    }
+
+    private String validateOptionalContext(String context) {
+        if (context != null && context.length() > 1000) {
+            throw new InvalidReviewException("O comentário deve ter no máximo 1000 caracteres.");
+        }
+        return context;
+    }
+
+    private void validateRequiredContext(String context, String message) {
+        if (context == null || context.length() > 1000) {
+            throw new InvalidReviewException(message);
+        }
+    }
+
+    private String trimToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     @Transactional(readOnly = true)
@@ -209,6 +348,7 @@ public class VistoriaService {
         if (!vistoria.getCliente().getId().equals(cliente.getId())) {
             throw new VistoriaAccessDeniedException();
         }
+        vistoria.getAmbientes().size();
         return vistoria;
     }
 
@@ -217,6 +357,7 @@ public class VistoriaService {
         Vistoria vistoria = vistoriaRepository.findById(vistoriaId)
                 .orElseThrow(VistoriaNotFoundException::new);
         autorizarAcessoAVistoria(vistoria, usuario);
+        vistoria.getAmbientes().size();
         return vistoria;
     }
 
@@ -256,6 +397,7 @@ public class VistoriaService {
         }
         Map<Long, Vistoria> porId = vistoriaRepository.findByIdIn(ids).stream()
                 .collect(Collectors.toMap(Vistoria::getId, Function.identity()));
+        vistoriaRepository.findWithAmbientesByIdIn(ids);
         List<Vistoria> comImagens = ids.stream().map(porId::get).toList();
         return new PageImpl<>(comImagens, pagina.getPageable(), pagina.getTotalElements());
     }
@@ -288,7 +430,8 @@ public class VistoriaService {
         vistoria.setParecerEngenheiro(parecer);
         vistoria.setStatus(VistoriaStatus.CONCLUIDA);
         vistoria.setDataConclusao(LocalDateTime.now());
-        
+
+        vistoria.getAmbientes().size();
         return salvarComControleConcorrencia(vistoria);
     }
 
@@ -308,7 +451,8 @@ public class VistoriaService {
         vistoria.setEngenheiro(engenheiro);
         vistoria.setParecerEngenheiro("Devolvido: " + motivo);
         vistoria.setStatus(VistoriaStatus.DEVOLVIDA_CLIENTE);
-        
+
+        vistoria.getAmbientes().size();
         return salvarComControleConcorrencia(vistoria);
     }
 

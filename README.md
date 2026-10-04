@@ -2,53 +2,55 @@
 
 ![Demonstração do protótipo navegável](prototipo/screenshots/onboarding-captura-checklist.png)
 
-**Vistoria** é um assistente que conduz a vistoria de imóvel cômodo por
-cômodo, usando IA para pré-analisar fotos e apontar defeitos antes da
-homologação humana.
+**Vistoria** conduz o registro de um imóvel ambiente por ambiente e transforma
+fotos em um **Relatório de vistoria por IA**. A IA produz uma conclusão
+automatizada por ambiente, explica os motivos e mantém cada achado ligado à
+evidência original. O usuário pode acrescentar contexto ou contestar a leitura,
+mas sua manifestação não sobrescreve o resultado da IA.
 
 🔗 **[Protótipo navegável](https://ia-vistoria.github.io/vistoria-mvp/prototipo/VistorIA-prototipo-navegavel.html)**
 
 ## Status atual do projeto
 
-- ✅ MVP navegável (protótipo) pronto e validado.
-- ✅ Uso da IA para avaliação de fotos validado localmente (prova de conceito técnica).
+- ✅ Jornada principal implementada em `app/`: acesso, imóvel, captura guiada, análise assíncrona, revisão e relatório.
+- ✅ Interface responsiva e relatório preparado para impressão ou PDF pelo navegador.
+- ✅ Contrato de análise v2, decisão automatizada por ambiente e relatório rastreável validados localmente.
 - ✅ Infraestrutura de nuvem provisionada e validada na Oracle (rede, VM, banco de dados, armazenamento de imagens, Generative AI).
-- ⏳ Aplicação (`app/`) ainda não implantada na VM — infra pronta, deploy via Ansible pendente.
-- ⏳ `infra/` e `app/` ainda não estão conectados (app usa PostgreSQL/H2 local, não a Autonomous DB real).
+- ⏳ `app/` e a infra ainda não estão conectados (app usa PostgreSQL/H2 local e o smoke real da OCI é opt-in; a aplicação ainda não foi implantada na VM — deploy via Ansible pendente).
 
 ## Estrutura do repositório
 
 ```
 .
-├── prototipo/   # Visão de produto (discovery): protótipo navegável
-├── app/         # Prova de conceito técnica isolada: "a IA consegue avaliar por foto?"
+├── prototipo/   # Referência histórica do discovery
+├── app/         # MVP executável: frontend, backend, persistência e integração de IA
 └── infra/       # Terraform, Ansible e o ambiente real na OCI
 ```
 
-`prototipo/` é a experiência de produto desenhada no discovery. `app/` é
-uma prova de conceito técnica **separada**, feita em paralelo, só para
-testar se a IA consegue avaliar defeitos numa foto — a stack usada ali
-(Next.js, Spring Boot, PostgreSQL) não é a decisão de tecnologia do
-produto nem representa sua aparência final.
+`prototipo/` preserva o material de discovery. A fonte atual do produto é
+`app/`, com Next.js no frontend e Java/Spring Boot no backend. O fluxo antigo
+de engenharia continua isolado apenas para compatibilidade; ele não é o
+destino da jornada principal do MVP.
 
 ## 1. Descrição da solução
 
-Vistorias de imóveis hoje dependem só do olhar humano no momento da
-visita, sem um registro estruturado nem uma primeira leitura das
-evidências. O Vistoria usa um modelo multimodal para pré-analisar as
-fotos — apontando indícios de rachadura, mofo, infiltração, falta de
-acabamento — antes da homologação humana, que continua obrigatória e
-final (fluxo Human-in-the-Loop).
+Vistorias de imóveis frequentemente ficam dispersas entre fotos e anotações.
+O Vistoria cria um roteiro flexível a partir dos ambientes que realmente
+existem no imóvel, usa um modelo multimodal para analisar cada evidência e
+deriva resultados padronizados por ambiente e para o imóvel. A manifestação
+do usuário é registrada separadamente. O documento é rastreável, mas não é
+laudo técnico, diagnóstico estrutural, certificação profissional nem promessa
+de validade jurídica automática.
 
 ## 2. Tecnologias, linguagens e frameworks utilizados
 
 | Camada | Tecnologia | Onde |
 | --- | --- | --- |
 | Protótipo de produto | HTML, CSS, JavaScript | `prototipo/` |
-| Backend (PoC de IA) | Java 21, Spring Boot, Spring Security, JPA, Flyway | `app/` |
-| Frontend (PoC de IA) | Next.js, React, TypeScript | `app/` |
-| IA (PoC de IA) | Python/FastAPI, VLM `Qwen/Qwen3-VL-2B-Instruct` self-hospedado | `app/` |
-| Banco (PoC de IA) | PostgreSQL / H2 | `app/` |
+| Backend do MVP | Java 21, Spring Boot, Spring Security, JPA, Flyway | `app/` |
+| Frontend do MVP | Next.js, React, TypeScript | `app/frontend/` |
+| Análise visual | OCI Generative AI com Gemini via SDK oficial; mock somente em `test`/`demo`; VLM legado opt-in | `app/` |
+| Persistência | PostgreSQL como alvo e H2 para desenvolvimento local | `app/` |
 | Infraestrutura real | Terraform (`oracle/oci`), Ansible | `infra/` |
 | Nuvem | OCI: Object Storage, Autonomous Database, Generative AI | `infra/` |
 
@@ -60,10 +62,10 @@ final (fluxo Human-in-the-Loop).
 flowchart TD
     User["Usuário (navegador)"] --> VMBox
 
-    subgraph VMBox["VM Ampere A1 (no ar) — app ainda não implantado"]
+    subgraph VMBox["VM Ampere A1 (no ar) — deploy do app ainda pendente"]
         Nginx["Nginx"]
-        Frontend["Frontend<br/>(stack a definir)"]
-        Backend["Backend<br/>(stack a definir)"]
+        Frontend["Frontend<br/>Next.js/React"]
+        Backend["Backend<br/>Java/Spring Boot"]
         Nginx --> Frontend
         Nginx --> Backend
     end
@@ -96,9 +98,9 @@ Detalhes: [`infra/README.md`](infra/README.md) · [`app/docs/architecture.md`](a
 
 ## 4. APIs, modelos de IA e bases de dados utilizadas
 
-| Camada | Na PoC técnica (`app/`) | Ambiente OCI (`infra/`) |
+| Camada | No MVP (`app/`) | Ambiente OCI (`infra/`) |
 | --- | --- | --- |
-| Modelo de IA | VLM `Qwen/Qwen3-VL-2B-Instruct` self-hospedado | **OCI Generative AI** (`meta.llama-4-scout-17b-16e-instruct`) |
+| Modelo de IA | **OCI Generative AI** com `google.gemini-2.5-flash` configurável | Mesmo serviço, com `config_file` no desenvolvimento e `instance_principal` no workload OCI |
 | Banco de dados | PostgreSQL / H2 | **Oracle Autonomous Database** (Always Free, 26ai) |
 | Armazenamento | Sistema de arquivos local | **OCI Object Storage** |
 
@@ -107,35 +109,43 @@ Detalhes da validação do modelo de IA e scripts de teste isolado:
 
 ## 5. Instruções para instalação ou execução
 
-> As instruções abaixo rodam a **prova de conceito técnica** (`app/`) —
-> como testar localmente se a IA consegue avaliar fotos. O protótipo de
-> produto não precisa de instalação: é só abrir o
+> As instruções abaixo executam o MVP local com análise simulada. O protótipo
+> histórico continua disponível no
 > [link navegável](https://ia-vistoria.github.io/vistoria-mvp/prototipo/VistorIA-prototipo-navegavel.html).
 
-**Sem Docker** (H2 em memória, pré-laudo mock):
+**Sem Docker — demonstração local sem chamada externa** (H2 e fixture mock v2):
 
 ```powershell
 cd app
 $env:JWT_SECRET = "defina-um-segredo-local-com-pelo-menos-32-bytes"
-$env:ENGINEER_REGISTRATION_CODE = "defina-um-convite-para-engenheiros"
+$env:SPRING_PROFILES_ACTIVE = "demo"
+$env:APP_IA_PROVIDER = "mock"
 .\mvnw.cmd spring-boot:run    # backend em :8080
 
 cd app/frontend
 npm ci && npm run dev         # frontend em :3000
 ```
 
-**Com Docker, IA real ligada** (requer GPU NVIDIA):
+**Com Docker e OCI Generative AI** (`config_file` local):
 
 ```powershell
 cd app
 copy .env.example .env
-docker compose up --build -d
-curl http://127.0.0.1:8001/health
+docker compose -f docker-compose.yml -f docker-compose.oci-config.yml up --build -d
 ```
 
-Jornada de teste: cadastrar cliente → criar vistoria → enviar fotos →
-submeter → cadastrar engenheiro (`ENGINEER_REGISTRATION_CODE`) → abrir a
-fila e conferir o pré-laudo. Detalhes: [`app/inference/README.md`](app/inference/README.md).
+Preencha `OCI_COMPARTMENT_ID` e `OCI_CONFIG_DIR` no `.env`. O arquivo
+`~/.oci/config` e a chave privada permanecem fora do repositório e são montados
+somente para leitura. Na OCI, use `OCI_AUTH_MODE=instance_principal` e execute o
+compose base sem o override de credenciais. O provider VLM legado continua
+disponível com `docker compose --profile vlm up --build`, desde que
+`APP_IA_PROVIDER=vlm` seja definido explicitamente.
+
+Jornada de teste: criar conta → definir os ambientes → enviar uma visão geral
+por ambiente → submeter à IA → consultar o resultado e, se necessário,
+registrar uma manifestação → imprimir ou compartilhar o relatório. O smoke
+real da OCI é opt-in porque usa credenciais e pode consumir créditos:
+[`app/docs/oci-genai-smoke.md`](app/docs/oci-genai-smoke.md).
 
 **Infraestrutura na OCI:**
 
@@ -157,12 +167,13 @@ Passo a passo completo: [`infra/docs/architecture/ambiente-dev.md`](infra/docs/a
 
 ## 7. Limitações conhecidas e próximos passos
 
-- `app/` é uma prova de conceito isolada — não é o app final nem a stack decidida.
-- `infra/` e `app/` ainda não estão conectados.
-- Aplicação ainda não implantada na VM (Docker/Ansible pendente).
+- `infra/` e `app/` ainda não estão conectados — aplicação ainda não implantada na VM (Docker/Ansible pendente).
+- O adaptador OCI está implementado; falta trocar a persistência de PostgreSQL/H2 para a Autonomous Database real.
 - Modelo de IA sem fine-tuning ou dataset próprio de defeitos de vistoria.
-- PoC com IA local exige GPU NVIDIA.
-- Convite de engenharia é controle administrativo do teste, não validação de CREA.
+- O provider VLM legado exige GPU NVIDIA quando utilizado.
+- A área de engenharia é um fluxo legado e não integra a jornada principal do MVP.
+- O relatório organiza evidências assistidas por IA e não substitui avaliação profissional quando ela for necessária.
 
-**Próximos passos:** construir o backend do produto final sobre a infra já
-provisionada, migrar de PostgreSQL para o Autonomous DB.
+**Próximos passos:** implantar o MVP na VM via Ansible, migrar a persistência
+de PostgreSQL/H2 para a Autonomous Database, e validar o smoke real da
+integração de IA no ambiente OCI provisionado.
