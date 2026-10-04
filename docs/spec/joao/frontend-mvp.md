@@ -17,6 +17,12 @@ PDF.
 **Pré-requisito**: [extracao-monorepo.md](extracao-monorepo.md) concluída —
 este trabalho deve ser feito em `_frontend/`, não em `app-poc/frontend/`.
 
+**Decisão de visual (confirmada com o usuário)**: segue o visual do
+`prototipo/` original (claro). A direção "Lente Operacional" (escura,
+proposta depois pelo Vini em `../vini/interface-lente-operacional/`) **não
+é usada** — ignorar essa referência de visual, mesmo que o fluxo/estrutura
+descrito lá ainda sirva de leitura complementar.
+
 ## O que já existe e pode ser reaproveitado (de `_frontend/`, ex-`app-poc/frontend`)
 
 - Setup de projeto Next.js/TypeScript, lint, Dockerfile.
@@ -59,8 +65,8 @@ este trabalho deve ser feito em `_frontend/`, não em `app-poc/frontend/`.
       [backend-mvp.md](backend-mvp.md) se o PDF é gerado no servidor ou
       só "imprimir pelo navegador" é suficiente pro MVP)
 - [ ] Validar contraste, alvos de toque (mínimo 44px) e leitura em
-      390/768/1440px (WCAG 2.2 AA — ver direção visual em
-      `../vini/interface-lente-operacional/`)
+      390/768/1440px (WCAG 2.2 AA) — seguindo o visual do `prototipo/`, não
+      a direção "Lente Operacional"
 - [ ] Rodar localmente contra `_backend/` e validar o fluxo ponta a ponta
 - [ ] Mover este documento para `../../architecture/` depois de tudo
       validado
