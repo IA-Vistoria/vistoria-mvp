@@ -1,5 +1,12 @@
 import { apiFetch, fetchEvidenceBlob } from "@/lib/api";
-import type { CategoriaEvidencia, CriarVistoriaRequest, DecisaoRevisao, VistoriaResponse } from "./types";
+import type {
+  CategoriaEvidencia,
+  CriarVistoriaRequest,
+  DecisaoRevisao,
+  PaginaResponse,
+  VistoriaResponse,
+  VistoriaStatus,
+} from "./types";
 
 export function criarVistoria(request: CriarVistoriaRequest): Promise<VistoriaResponse> {
   return apiFetch<VistoriaResponse>("/vistorias", {
@@ -10,6 +17,18 @@ export function criarVistoria(request: CriarVistoriaRequest): Promise<VistoriaRe
 
 export function buscarVistoria(id: number): Promise<VistoriaResponse> {
   return apiFetch<VistoriaResponse>(`/vistorias/${id}`);
+}
+
+export function listarMinhasVistorias(options: {
+  status?: VistoriaStatus;
+  page?: number;
+  size?: number;
+} = {}): Promise<PaginaResponse<VistoriaResponse>> {
+  const params = new URLSearchParams();
+  if (options.status) params.set("status", options.status);
+  params.set("page", String(options.page ?? 0));
+  params.set("size", String(options.size ?? 5));
+  return apiFetch<PaginaResponse<VistoriaResponse>>(`/vistorias/minhas?${params.toString()}`);
 }
 
 export function enviarImagem(

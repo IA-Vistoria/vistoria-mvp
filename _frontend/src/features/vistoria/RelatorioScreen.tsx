@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
-import { buscarVistoria } from "./vistoria-service";
+import { buscarVistoria, concluirRelatorio } from "./vistoria-service";
 import type { VistoriaResponse } from "./types";
 
 interface RelatorioScreenProps {
@@ -17,6 +17,7 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
   const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
+  const [enviando, setEnviando] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -52,9 +53,19 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
   const achados = (vistoria.analiseIa?.imagens ?? []).flatMap((img) => img.achados);
   const manifestacoesRespondidas = vistoria.manifestacoes.length;
 
-  function enviarConstrutora() {
-    setToast("Envio à construtora ainda não está disponível nesta fase.");
-    setTimeout(() => setToast(""), 2200);
+  async function enviarConstrutora() {
+    if (enviando || vistoria?.status === "RELATORIO_DISPONIVEL") return;
+    setEnviando(true);
+    try {
+      const atualizado = await concluirRelatorio(vistoriaId);
+      setVistoria(atualizado);
+      setToast("Relatório enviado à construtora.");
+    } catch (reason: unknown) {
+      setToast(reason instanceof ApiError ? reason.problem.detail : "Não foi possível enviar o relatório agora.");
+    } finally {
+      setEnviando(false);
+      setTimeout(() => setToast(""), 2200);
+    }
   }
 
   return (
@@ -123,9 +134,15 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
       </div>
 
       <div className="screen__footer">
-        <button className="button button--primary" onClick={enviarConstrutora}>
-          Enviar à construtora
-        </button>
+        {vistoria.status === "RELATORIO_DISPONIVEL" ? (
+          <button className="button button--primary" disabled>
+            Enviado à construtora ✓
+          </button>
+        ) : (
+          <button className="button button--primary" disabled={enviando} onClick={enviarConstrutora}>
+            {enviando ? "Enviando..." : "Enviar à construtora"}
+          </button>
+        )}
         <button className="button button--secondary" onClick={() => router.push("/")}>
           Voltar ao início
         </button>

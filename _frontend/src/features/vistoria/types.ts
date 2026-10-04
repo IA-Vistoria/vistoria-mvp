@@ -142,6 +142,14 @@ export interface VistoriaResponse {
   manifestacoes: RevisaoAchado[];
 }
 
+export interface PaginaResponse<T> {
+  content: T[];
+  pagina: number;
+  tamanho: number;
+  totalElementos: number;
+  totalPaginas: number;
+}
+
 export const TIPO_IMOVEL_LABEL: Record<TipoImovel, string> = {
   CASA: "Casa",
   APARTAMENTO: "Apartamento",

@@ -174,9 +174,15 @@ O protótipo mocka três coisas que o real não pode. Decisões tomadas:
 - [x] Remover rotas/componentes de engenheiro e de dashboard listados acima
 - [x] Tela de login (`/login`) — visual novo, autenticação real existente
 - [x] Tela de onboarding (`/onboarding`) — 3 slides com dots de progresso
-- [ ] Home (`/`) — estado sem imóvel pronto ("como funciona" + CTA); falta o
-      estado com imóvel (progresso + atalhos), que depende do cadastro abaixo
-      existir
+- [x] Home (`/`) — estado sem imóvel ("como funciona" + CTA) e estado **com
+      imóvel** (card de progresso com as 4 fases, botão de retomar de acordo
+      com o status real da vistoria, atalho pro último relatório emitido e
+      "+ Nova vistoria"), usando `GET /vistorias/minhas` de verdade — não
+      mock. A vistoria "em andamento" é a mais recente com status diferente
+      de `RELATORIO_DISPONIVEL`/`CONCLUIDA`; o card de relatório mostra a
+      mais recente nesses dois status. **Ainda não testado num celular
+      real** com mais de uma vistoria simultânea — só localmente com dados
+      sintéticos.
 - [x] Cadastro do imóvel em 2 etapas (`/imovel/novo`) — endereço + tipo de
       imóvel, ambientes manual (contadores + tags); cartão de upload de PDF
       visível mas desabilitado, com badge "Em construção". **Gap encontrado**:
@@ -226,11 +232,14 @@ O protótipo mocka três coisas que o real não pode. Decisões tomadas:
       achados e o endpoint `PUT /revisao` reais**, não mock (ver decisão
       revisada acima); sem desenhar marcação sobre a foto (gap documentado)
 - [x] Relatório final (`/imovel/[id]/relatorio`) — resumo e apontamentos
-      reais a partir de `analiseIa`; "Enviar à construtora" é só um toast
-      (sem endpoint real pra isso); "Imprimir" usa `window.print()` do
-      navegador, já que não existe geração de PDF no servidor ainda
-- [x] Lista de relatórios (`/relatorios`) — estado vazio por enquanto, sem
-      API de relatório ainda — e Perfil (`/perfil`)
+      reais a partir de `analiseIa`; "Enviar à construtora" agora chama de
+      verdade `POST /vistorias/{id}/relatorio` (`concluirRelatorio`), que
+      muda o status pra `RELATORIO_DISPONIVEL` — deixou de ser um toast
+      falso. "Imprimir" usa `window.print()` do navegador, já que não existe
+      geração de PDF no servidor ainda
+- [x] Lista de relatórios (`/relatorios`) — busca de verdade em
+      `GET /vistorias/minhas` e filtra por `RELATORIO_DISPONIVEL`/`CONCLUIDA`;
+      deixou de ser uma lista vazia fixa — e Perfil (`/perfil`)
 - [x] Barra inferior de navegação (Início/Relatórios/Perfil)
 - [ ] Configurar PWA: `manifest.json`, ícone, service worker (cache de
       assets estáticos, "Adicionar à tela inicial")
