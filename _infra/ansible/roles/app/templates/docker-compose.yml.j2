@@ -15,6 +15,10 @@ services:
   frontend:
     build:
       context: "{{ app_deploy_dir }}/src/_frontend"
+      args:
+        # Baked em build time (Next.js) — relativo, pra funcionar atrás do
+        # nginx em qualquer IP/domínio sem rebuild.
+        NEXT_PUBLIC_API_URL: /api
     restart: unless-stopped
     expose:
       - "3000"

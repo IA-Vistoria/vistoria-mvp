@@ -16,4 +16,14 @@ app_image: ""
 app_oci_region: ""
 app_compartment_ocid: ""
 app_bucket_name: vistoria-fotos
+
+# Vazio = H2 em memória (padrão do backend quando DB_URL não é definido).
+# A integração com a Autonomous Database real ainda não existe no backend
+# (falta o driver Oracle — ver docs/spec/joao/backend-mvp.md), então fica
+# vazio de propósito até esse trabalho ser feito.
 app_db_url: ""
+
+# Gerado uma vez e reaproveitado nas próximas execuções (arquivo local na
+# máquina que roda o ansible-playbook, nunca commitado nem vai pra VM como
+# arquivo — só o valor entra no .env gerado).
+app_jwt_secret: "{{ lookup('ansible.builtin.password', '/tmp/vistoria-mvp-jwt-secret chars=ascii_letters,digits length=48') }}"
