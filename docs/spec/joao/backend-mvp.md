@@ -15,6 +15,34 @@ com o fluxo de usuário único do protótipo, sem o papel de engenheiro.
 **Pré-requisito**: [extracao-monorepo.md](extracao-monorepo.md) concluída —
 este trabalho deve ser feito em `_backend/`, não em `app-poc/`.
 
+## Stack: Java/Spring Boot (decisão confirmada com o time)
+
+Mantém Java/Spring Boot em vez de reescrever em NestJS — o time já tem
+código funcionando (auth, upload, integração OCI real) e o SDK Java da OCI
+é mais maduro que o de Node. Skills instaladas pra esse trabalho:
+
+```bash
+npx skills add affaan-m/ecc@springboot-patterns
+npx skills add affaan-m/ecc@jpa-patterns
+npx skills add giuseppe-trisciuoglio/developer-kit@spring-boot-crud-patterns
+```
+
+Não existe skill específica pra Oracle/JDBC, Flyway ou Spring
+Security/JWT no catálogo (pesquisado via `npx skills find`) — as três
+acima cobrem arquitetura geral, JPA/Hibernate (relevante pra troca pra
+Autonomous DB) e padrões de CRUD/REST.
+
+**Nota**: skills de NestJS/Node também foram buscadas e instaladas como
+referência, caso a decisão de stack mude no futuro — não existe skill
+específica de NestJS no catálogo, as mais próximas são genéricas de
+Node/TypeScript:
+
+```bash
+npx skills add wshobson/agents@nodejs-backend-patterns
+npx skills add wshobson/agents@api-design-principles
+npx skills add wshobson/agents@typescript-advanced-types
+```
+
 ## O que já está pronto (de `_backend/`, ex-`app-poc/`)
 
 - `OciGenAiIntegrationService` real, usando o SDK oficial da OCI
