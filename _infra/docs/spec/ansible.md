@@ -11,7 +11,7 @@ O IP público da VM e o caminho da chave SSH usada no `cloud-init` do Terraform 
 ## Estrutura esperada
 
 ```
-infra/ansible/
+_infra/ansible/
   inventory/
     dev.ini              # ou script dinâmico lendo output do terraform
   playbooks/

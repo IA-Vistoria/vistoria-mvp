@@ -16,7 +16,7 @@ se o gasto passar do esperado.
   VCN, subnet, NSG, route table, internet gateway, bucket, Autonomous
   Database, instância Compute, budget e alert rules). Aplicado com sucesso:
   `4 added, 9 changed, 0 destroyed`.
-- ✅ **Passo 2 concluído**: módulo `infra/terraform/modules/budget/` criado.
+- ✅ **Passo 2 concluído**: módulo `_infra/terraform/modules/budget/` criado.
   Budget `vistoria-mvp-budget` (R$ 50/mês, `target_type = COMPARTMENT`,
   mirando `vistoria-mvp-dev`) + 3 `oci_budget_alert_rule` (50/80/100%,
   `type = ACTUAL`, e-mail `soujoaomoraes@gmail.com`) criados via
@@ -57,12 +57,12 @@ se o gasto passar do esperado.
 | VM | `vistoria-mvp-vm`, IP público `144.22.164.25`, acessível via `ssh -i ~/.ssh/id_ed25519 ubuntu@144.22.164.25` |
 | Bucket | `vistoria-fotos` |
 | Autonomous Database | Always Free, 26ai, wallet em `~/.oci/wallets/vistoria-mvp-db-wallet.zip` (local, nunca commitado) |
-| Modelo Generative AI validado | `meta.llama-4-scout-17b-16e-instruct` — `ocid1.generativeaimodel.oc1.sa-saopaulo-1.amaaaaaask7dceya55tdu24pvp53kg6gecei4byyjyjfjas2xfek7toptemq` (confirmar se ainda é o vigente antes de reusar — a OCI aposenta modelos com frequência, ver `infra/docs/architecture/ambiente-dev.md`) |
+| Modelo Generative AI validado | `meta.llama-4-scout-17b-16e-instruct` — `ocid1.generativeaimodel.oc1.sa-saopaulo-1.amaaaaaask7dceya55tdu24pvp53kg6gecei4byyjyjfjas2xfek7toptemq` (confirmar se ainda é o vigente antes de reusar — a OCI aposenta modelos com frequência, ver `_infra/docs/architecture/ambiente-dev.md`) |
 | E-mail para alertas de orçamento | `soujoaomoraes@gmail.com` |
 | Valor do orçamento aprovado | **R$ 50** (não dólar, não R$ 100 — confirmado com o usuário) |
 
 Terraform já aplicado via backend remoto (bucket `vistoria-mvp-terraform-state`,
-S3-compatível) — ver `infra/README.md`, seção "State do Terraform", para as
+S3-compatível) — ver `_infra/README.md`, seção "State do Terraform", para as
 variáveis de ambiente necessárias (`AWS_ACCESS_KEY_ID`,
 `AWS_SECRET_ACCESS_KEY`, `AWS_REQUEST_CHECKSUM_CALCULATION=when_required`,
 `AWS_RESPONSE_CHECKSUM_VALIDATION=when_required`).
@@ -81,7 +81,7 @@ simples pro tamanho deste projeto.
 
 ## Passo 2 — Budget com alerta (Terraform) ✅ feito
 
-Novo módulo `infra/terraform/modules/budget/`:
+Novo módulo `_infra/terraform/modules/budget/`:
 
 - `oci_budget_budget`: criado no **tenancy** (budgets só podem ser criados
   no compartment raiz), `target_type = "COMPARTMENT"`,
@@ -119,11 +119,11 @@ policies `vistoria-mvp-devs-policy` e `vistoria-mvp-vm-dg-policy`**.
 
 Implementado como código (não mais passos manuais de console):
 
-- `infra/terraform/modules/budget-enforcer/` — Application de Functions,
+- `_infra/terraform/modules/budget-enforcer/` — Application de Functions,
   Dynamic Group (`ALL {resource.type = 'fnfunc', resource.compartment.id =
   '<compartment>'}`), Policy do dynamic group, e a Events Rule (criada só
   depois que a function existe, via `var.function_id`).
-- `infra/functions/budget-enforcer/` — código da function (Python/Fn),
+- `_infra/functions/budget-enforcer/` — código da function (Python/Fn),
   implantado via Fn CLI (não dá pra fazer build+push de imagem Docker só
   com Terraform).
 
@@ -145,7 +145,7 @@ autenticação prontos, nada pra instalar.
 **Etapa 1 — Terraform, fase 1 (Application + IAM):**
 
 ```bash
-cd infra/terraform/environments/dev
+cd _infra/terraform/environments/dev
 source .state-backend-creds
 export AWS_REQUEST_CHECKSUM_CALCULATION=when_required
 export AWS_RESPONSE_CHECKSUM_VALIDATION=when_required
@@ -165,7 +165,7 @@ visível em `fn list context`. Use esse:
 
 ```bash
 git clone --depth 1 --branch infra https://github.com/IA-Vistoria/vistoria-mvp.git
-cd vistoria-mvp/infra/functions/budget-enforcer
+cd vistoria-mvp/_infra/functions/budget-enforcer
 
 fn list context                     # confirme o nome exato, ex: sa-saopaulo-1
 fn use context sa-saopaulo-1
@@ -223,13 +223,13 @@ Depois, rode o smoke test de Generative AI já existente — deve falhar com
 ```bash
 OCI_COMPARTMENT_ID=<compartment_id> \
 GENAI_MODEL_ID=<ocid-do-modelo-vigente> \
-python infra/scripts/smoke-tests/test_genai_chat.py
+python _infra/scripts/smoke-tests/test_genai_chat.py
 ```
 
 **Etapa 5 — Reverter o bloqueio:**
 
 ```bash
-cd infra/terraform/environments/dev
+cd _infra/terraform/environments/dev
 terraform apply
 ```
 
@@ -281,7 +281,7 @@ do projeto e a própria OCI já oferece:
   `app` precisa ser ajustada: o repositório da aplicação agora é o
   monorepo `IA-Vistoria/vistoria-mvp`, usando só a pasta `app/` dele — a
   variável `app_git_repo_url` e a lógica de clone em
-  `infra/ansible/roles/app/tasks/main.yml` ainda apontam pro modelo antigo
+  `_infra/ansible/roles/app/tasks/main.yml` ainda apontam pro modelo antigo
   (repo dedicado), precisam ser adaptadas pra monorepo (clonar o repo
   inteiro e usar `app/` como contexto, ou usar git sparse-checkout).
 

@@ -15,7 +15,7 @@ Este ambiente é o mesmo usado pelos desenvolvedores (via chave de API pessoal) 
 ## Estrutura de diretórios esperada
 
 ```
-infra/terraform/
+_infra/terraform/
   modules/
     iam/
     network/

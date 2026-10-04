@@ -22,9 +22,10 @@ mas sua manifestação não sobrescreve o resultado da IA.
 
 ```
 .
-├── prototipo/   # Referência histórica do discovery
+├── docs/        # Documentação de produto e design (PRODUCT.md, specs de design)
+├── prototipo/   # Referência histórica do discovery + deck do MVP
 ├── app/         # MVP executável: frontend, backend, persistência e integração de IA
-└── infra/       # Terraform, Ansible e o ambiente real na OCI
+└── _infra/      # Terraform, Ansible e o ambiente real na OCI
 ```
 
 `prototipo/` preserva o material de discovery. A fonte atual do produto é
@@ -51,8 +52,8 @@ de validade jurídica automática.
 | Frontend do MVP | Next.js, React, TypeScript | `app/frontend/` |
 | Análise visual | OCI Generative AI com Gemini via SDK oficial; mock somente em `test`/`demo`; VLM legado opt-in | `app/` |
 | Persistência | PostgreSQL como alvo e H2 para desenvolvimento local | `app/` |
-| Infraestrutura real | Terraform (`oracle/oci`), Ansible | `infra/` |
-| Nuvem | OCI: Object Storage, Autonomous Database, Generative AI | `infra/` |
+| Infraestrutura real | Terraform (`oracle/oci`), Ansible | `_infra/` |
+| Nuvem | OCI: Object Storage, Autonomous Database, Generative AI | `_infra/` |
 
 ## 3. Arquitetura geral do sistema
 
@@ -94,18 +95,18 @@ flowchart TD
     DG --> Compartment
 ```
 
-Detalhes: [`infra/README.md`](infra/README.md) · [`app/docs/architecture.md`](app/docs/architecture.md).
+Detalhes: [`_infra/README.md`](_infra/README.md) · [`app/docs/architecture.md`](app/docs/architecture.md).
 
 ## 4. APIs, modelos de IA e bases de dados utilizadas
 
-| Camada | No MVP (`app/`) | Ambiente OCI (`infra/`) |
+| Camada | No MVP (`app/`) | Ambiente OCI (`_infra/`) |
 | --- | --- | --- |
 | Modelo de IA | **OCI Generative AI** com `google.gemini-2.5-flash` configurável | Mesmo serviço, com `config_file` no desenvolvimento e `instance_principal` no workload OCI |
 | Banco de dados | PostgreSQL / H2 | **Oracle Autonomous Database** (Always Free, 26ai) |
 | Armazenamento | Sistema de arquivos local | **OCI Object Storage** |
 
 Detalhes da validação do modelo de IA e scripts de teste isolado:
-[`infra/docs/architecture/onboarding-backend-dev.md`](infra/docs/architecture/onboarding-backend-dev.md).
+[`_infra/docs/architecture/ambiente-dev.md`](_infra/docs/architecture/ambiente-dev.md).
 
 ## 5. Instruções para instalação ou execução
 
@@ -150,12 +151,12 @@ real da OCI é opt-in porque usa credenciais e pode consumir créditos:
 **Infraestrutura na OCI:**
 
 ```bash
-cd infra/terraform/environments/dev
+cd _infra/terraform/environments/dev
 cp terraform.tfvars.example terraform.tfvars
 terraform init && terraform plan && terraform apply
 ```
 
-Passo a passo completo: [`infra/docs/architecture/ambiente-dev.md`](infra/docs/architecture/ambiente-dev.md).
+Passo a passo completo: [`_infra/docs/architecture/ambiente-dev.md`](_infra/docs/architecture/ambiente-dev.md).
 
 ## 6. Integrantes da equipe e suas respectivas contribuições
 
@@ -167,7 +168,7 @@ Passo a passo completo: [`infra/docs/architecture/ambiente-dev.md`](infra/docs/a
 
 ## 7. Limitações conhecidas e próximos passos
 
-- `infra/` e `app/` ainda não estão conectados — aplicação ainda não implantada na VM (Docker/Ansible pendente).
+- `_infra/` e `app/` ainda não estão conectados — aplicação ainda não implantada na VM (Docker/Ansible pendente).
 - O adaptador OCI está implementado; falta trocar a persistência de PostgreSQL/H2 para a Autonomous Database real.
 - Modelo de IA sem fine-tuning ou dataset próprio de defeitos de vistoria.
 - O provider VLM legado exige GPU NVIDIA quando utilizado.
