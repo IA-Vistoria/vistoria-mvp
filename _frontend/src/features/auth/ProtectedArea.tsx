@@ -9,35 +9,25 @@ import {
   getSession,
   removeSession,
   subscribeSession,
-  type UserRole,
 } from "@/lib/auth";
-import { roleHome } from "./role-home";
 
 interface ProtectedAreaProps {
-  allowedRole: UserRole;
   children: React.ReactNode;
 }
 
 const subscribeHydration = () => () => undefined;
 
-export function ProtectedArea({ allowedRole, children }: ProtectedAreaProps) {
+export function ProtectedArea({ children }: ProtectedAreaProps) {
   const { replace } = useRouter();
   const session = useSyncExternalStore(subscribeSession, getSession, getServerSession);
   const hydrated = useSyncExternalStore(subscribeHydration, () => true, () => false);
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    if (!hydrated) {
-      return;
-    }
-    if (!session) {
+    if (hydrated && !session) {
       replace("/login");
-      return;
     }
-    if (session.perfil !== allowedRole) {
-      replace(roleHome(session.perfil));
-    }
-  }, [allowedRole, hydrated, replace, session]);
+  }, [hydrated, replace, session]);
 
   useEffect(() => {
     function handleExpiredSession() {
@@ -55,7 +45,7 @@ export function ProtectedArea({ allowedRole, children }: ProtectedAreaProps) {
       <p className={notice ? "session-notice" : "sr-only"} aria-live="assertive">
         {notice}
       </p>
-      {hydrated && session?.perfil === allowedRole ? children : null}
+      {hydrated && session ? children : null}
     </>
   );
 }

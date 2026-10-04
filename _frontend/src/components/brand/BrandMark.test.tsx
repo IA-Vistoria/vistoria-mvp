@@ -4,10 +4,17 @@ import { describe, expect, it } from "vitest";
 import { BrandMark } from "./BrandMark";
 
 describe("BrandMark", () => {
-  it("expõe a marca aprovada com nome acessível", () => {
+  it("mostra o símbolo e o nome da marca", () => {
     render(<BrandMark />);
 
-    const logo = screen.getByRole("img", { name: "Vistor.IA — vistoria inteligente" });
-    expect(logo.getAttribute("src")).toContain("vistoria-logo");
+    expect(screen.getByText("V")).toBeDefined();
+    expect(screen.getByText("Vistoria")).toBeDefined();
+  });
+
+  it("permite esconder o nome (uso compacto em cabeçalhos)", () => {
+    render(<BrandMark withName={false} />);
+
+    expect(screen.getByText("V")).toBeDefined();
+    expect(screen.queryByText("Vistoria")).toBeNull();
   });
 });

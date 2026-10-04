@@ -32,7 +32,7 @@ describe("ProtectedArea", () => {
 
   it("redireciona visitante antes de montar o conteúdo protegido", async () => {
     render(
-      <ProtectedArea allowedRole="ROLE_CLIENTE">
+      <ProtectedArea>
         <span>conteúdo protegido</span>
       </ProtectedArea>,
     );
@@ -45,7 +45,7 @@ describe("ProtectedArea", () => {
     window.localStorage.setItem(SESSION_KEY, JSON.stringify(clientSession));
     const container = document.createElement("div");
     container.innerHTML = renderToString(
-      <ProtectedArea allowedRole="ROLE_CLIENTE">
+      <ProtectedArea>
         <span>conteúdo protegido</span>
       </ProtectedArea>,
     );
@@ -55,7 +55,7 @@ describe("ProtectedArea", () => {
     await act(async () => {
       root = hydrateRoot(
         container,
-        <ProtectedArea allowedRole="ROLE_CLIENTE">
+        <ProtectedArea>
           <span>conteúdo protegido</span>
         </ProtectedArea>,
       );
@@ -68,22 +68,10 @@ describe("ProtectedArea", () => {
     container.remove();
   });
 
-  it("envia papel incorreto para sua própria home sem montar o conteúdo", async () => {
-    setSession({ ...clientSession, perfil: "ROLE_ENGENHEIRO" });
-    render(
-      <ProtectedArea allowedRole="ROLE_CLIENTE">
-        <span>conteúdo protegido</span>
-      </ProtectedArea>,
-    );
-
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/engineer"));
-    expect(screen.queryByText("conteúdo protegido")).toBeNull();
-  });
-
   it("anuncia sessão expirada em aria-live e remove o conteúdo", async () => {
     setSession(clientSession);
     render(
-      <ProtectedArea allowedRole="ROLE_CLIENTE">
+      <ProtectedArea>
         <span>conteúdo protegido</span>
       </ProtectedArea>,
     );

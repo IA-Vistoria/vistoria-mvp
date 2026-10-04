@@ -2,23 +2,20 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 describe("fundações visuais", () => {
-  it("define a paleta Lente Operacional sem azul elétrico ou amarelo fluorescente", () => {
+  it("define a paleta extraída do protótipo (claro, sem Lente Operacional)", () => {
     const css = readFileSync("src/app/globals.css", "utf8");
-    const tokens = css.match(/:root\s*\{[\s\S]*?\}/)?.[0] ?? "";
+    const tokens = css.match(/:root\s*\{[\s\S]*?\n\}/)?.[0] ?? "";
 
-    expect(tokens).toContain("--canvas: #f3f1e9");
-    expect(tokens).toContain("--text: #102a2e");
+    expect(tokens).toContain("--ink: #121316");
+    expect(tokens).toContain("--canvas: #f6f7f9");
     expect(tokens).toContain("--primary: #0f766e");
-    expect(tokens).toContain("--warning: #9a6518");
-    expect(tokens).not.toMatch(/#2f5bea|#1d3fbb|#faff00/i);
+    // Paleta anterior ("Lente Operacional"), não deve voltar.
+    expect(tokens).not.toContain("#f3f1e9");
+    expect(tokens).not.toContain("#102a2e");
   });
 
-  it("remove vidro decorativo e torna visível o foco dos cartões interativos", () => {
+  it("não usa vidro decorativo (backdrop-filter)", () => {
     const css = readFileSync("src/app/globals.css", "utf8");
-
     expect(css).not.toMatch(/backdrop-filter:\s*blur/i);
-    expect(css).toMatch(/\.property-type-picker label:focus-within/);
-    expect(css).toMatch(/\.capture-action:focus-within/);
-    expect(css).toMatch(/\.decision-options label:focus-within/);
   });
 });

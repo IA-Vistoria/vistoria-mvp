@@ -1,5 +1,10 @@
-import { redirect } from "next/navigation";
+import { ProtectedArea } from "@/features/auth/ProtectedArea";
+import { HomeScreen } from "@/features/home/HomeScreen";
 
 export default function Home() {
-  redirect("/login");
+  return (
+    <ProtectedArea>
+      <HomeScreen />
+    </ProtectedArea>
+  );
 }

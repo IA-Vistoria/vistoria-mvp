@@ -13,19 +13,6 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace }),
 }));
 
-vi.mock("./auth-service", () => ({
-  login: vi.fn(),
-  register: vi.fn(),
-}));
-
-const engineerSession = {
-  token: "jwt",
-  tipo: "Bearer",
-  usuarioId: 2,
-  nome: "Ana",
-  perfil: "ROLE_ENGENHEIRO" as const,
-};
-
 const clientSession = {
   token: "jwt",
   tipo: "Bearer",
@@ -33,6 +20,11 @@ const clientSession = {
   nome: "João",
   perfil: "ROLE_CLIENTE" as const,
 };
+
+vi.mock("./auth-service", () => ({
+  login: vi.fn(),
+  register: vi.fn(),
+}));
 
 describe("AuthForm", () => {
   beforeEach(() => {
@@ -42,20 +34,7 @@ describe("AuthForm", () => {
     vi.mocked(register).mockReset();
   });
 
-  it("direciona engenheiro pelo perfil da API sem inspecionar o e-mail", async () => {
-    vi.mocked(login).mockResolvedValue(engineerSession);
-    const user = userEvent.setup();
-    render(<AuthForm mode="login" />);
-
-    await user.type(screen.getByLabelText("E-mail"), "ana@exemplo.com");
-    await user.type(screen.getByLabelText("Senha"), "segredo123");
-    await user.click(screen.getByRole("button", { name: "Entrar" }));
-
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/engineer"));
-    expect(getSession()?.perfil).toBe("ROLE_ENGENHEIRO");
-  });
-
-  it("direciona cliente pelo perfil da API", async () => {
+  it("entra e vai para a home, sem distinção de papel", async () => {
     vi.mocked(login).mockResolvedValue(clientSession);
     const user = userEvent.setup();
     render(<AuthForm mode="login" />);
@@ -64,18 +43,11 @@ describe("AuthForm", () => {
     await user.type(screen.getByLabelText("Senha"), "segredo123");
     await user.click(screen.getByRole("button", { name: "Entrar" }));
 
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/client"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    expect(getSession()?.usuarioId).toBe(1);
   });
 
-  it("não apresenta escolha de perfil nem campos profissionais no cadastro", () => {
-    render(<AuthForm mode="register" />);
-
-    expect(screen.queryByLabelText("Perfil")).toBeNull();
-    expect(screen.queryByLabelText("CREA")).toBeNull();
-    expect(screen.queryByLabelText("Código de convite")).toBeNull();
-  });
-
-  it("sempre envia cadastro público como cliente", async () => {
+  it("sempre envia cadastro público como cliente e segue pro onboarding", async () => {
     vi.mocked(register).mockResolvedValue(clientSession);
     const user = userEvent.setup();
     render(<AuthForm mode="register" />);
@@ -91,6 +63,7 @@ describe("AuthForm", () => {
       senha: "segredo123",
       perfil: "ROLE_CLIENTE",
     }));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/onboarding"));
   });
 
   it("limpa somente a senha após erro de cadastro", async () => {
@@ -125,28 +98,21 @@ describe("AuthForm", () => {
     );
   });
 
-  it("apresenta a proposta IA-first sem engenharia no acesso", () => {
+  it("não apresenta escolha de perfil nem campos profissionais no cadastro", () => {
     render(<AuthForm mode="register" />);
 
-    expect(screen.getByRole("heading", { name: "Relatório de vistoria por IA" })).toBeDefined();
+    expect(screen.queryByLabelText("Perfil")).toBeNull();
+    expect(screen.queryByLabelText("CREA")).toBeNull();
+    expect(screen.queryByLabelText("Código de convite")).toBeNull();
     expect(screen.queryByText(/engenheir/i)).toBeNull();
   });
 
-  it("apresenta a marca aprovada sem uma caixa de imagem", () => {
+  it("segue o texto do protótipo na tela de login", () => {
     render(<AuthForm mode="login" />);
 
-    const logo = screen.getByRole("img", { name: "Vistor.IA — vistoria inteligente" });
-    expect(logo.getAttribute("src")).toContain("vistoria-logo");
-    expect(logo.parentElement?.className).toContain("brand-mark");
-  });
-
-  it("explica captura, revisão e relatório antes do cadastro", () => {
-    render(<AuthForm mode="register" />);
-
-    expect(screen.getByText("Registre os ambientes reais")).toBeDefined();
-    expect(screen.getByText("Envie fotos guiadas")).toBeDefined();
-    expect(screen.getByText("Receba o resultado da IA")).toBeDefined();
-    expect(screen.getByText(/manifestação é opcional e não altera a conclusão automatizada/i)).toBeDefined();
+    expect(
+      screen.getByText("Entre para continuar a vistoria do seu imóvel ou criar a primeira."),
+    ).toBeDefined();
   });
 
   it.each([409, 422])("preserva campos não sensíveis após erro %s", async (status) => {

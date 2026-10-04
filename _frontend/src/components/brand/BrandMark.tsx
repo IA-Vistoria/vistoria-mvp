@@ -1,27 +1,15 @@
-import Image from "next/image";
-
 interface BrandMarkProps {
-  inverse?: boolean;
-  compact?: boolean;
+  size?: "sm" | "md";
+  withName?: boolean;
 }
 
-export function BrandMark({ inverse = false, compact = false }: BrandMarkProps) {
+export function BrandMark({ size = "md", withName = true }: BrandMarkProps) {
   return (
-    <span
-      className={`brand-mark${inverse ? " brand-mark--inverse" : ""}${compact ? " brand-mark--compact" : ""}`}
-    >
-      <Image
-        className="brand-mark__symbol"
-        src={inverse ? "/vistoria-logo-inverse.svg" : "/vistoria-logo.svg"}
-        width={52}
-        height={52}
-        alt="Vistor.IA — vistoria inteligente"
-        priority
-      />
-      <span className="brand-mark__name" aria-hidden="true">
-        Vistor.<strong>IA</strong>
-        <small>vistoria inteligente</small>
+    <span className={`brand-mark${size === "sm" ? " brand-mark--sm" : ""}`}>
+      <span className="brand-mark__symbol" aria-hidden="true">
+        V
       </span>
+      {withName ? <span className="brand-mark__name">Vistoria</span> : null}
     </span>
   );
 }

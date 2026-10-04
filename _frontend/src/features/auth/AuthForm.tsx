@@ -1,6 +1,5 @@
 "use client";
 
-import { ArrowRight, Camera, Eye, EyeOff, FileCheck2, ListChecks, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
@@ -9,7 +8,6 @@ import { ApiError } from "@/lib/api";
 import { setSession } from "@/lib/auth";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { login, register } from "./auth-service";
-import { roleHome } from "./role-home";
 
 interface AuthFormProps {
   mode: "login" | "register";
@@ -24,7 +22,6 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [senha, setSenha] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [showSenha, setShowSenha] = useState(false);
 
   const isRegister = mode === "register";
   const expiredSession = useSyncExternalStore(
@@ -52,7 +49,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           })
         : await login({ email: email.trim(), senha });
       setSession(session);
-      router.replace(roleHome(session.perfil));
+      router.replace(isRegister ? "/onboarding" : "/");
     } catch (reason: unknown) {
       setSenha("");
       setError(
@@ -66,117 +63,104 @@ export function AuthForm({ mode }: AuthFormProps) {
   }
 
   return (
-    <main className="auth-page">
-      <section className="auth-story" aria-label="Sobre a Vistor.IA">
-        <Link className="auth-story__brand" href="/">
-          <BrandMark inverse />
-        </Link>
-        <div className="auth-story__content">
-          <p className="eyebrow">Da coleta ao documento</p>
-          <h1>Relatório de vistoria por IA</h1>
-          <p>
-            Um fluxo claro para registrar o imóvel real, orientar as fotos e receber uma análise
-            visual explicada antes de gerar o relatório.
-          </p>
-          <ol className="auth-journey" aria-label="Como funciona">
-            <li><ListChecks aria-hidden="true" size={20} /><span><strong>Registre os ambientes reais</strong><small>O roteiro se adapta ao imóvel, não o contrário.</small></span></li>
-            <li><Camera aria-hidden="true" size={20} /><span><strong>Envie fotos guiadas</strong><small>Uma visão geral por ambiente e detalhes quando necessário.</small></span></li>
-            <li><FileCheck2 aria-hidden="true" size={20} /><span><strong>Receba o resultado da IA</strong><small>Cada ambiente recebe uma conclusão, um motivo e recomendações claras.</small></span></li>
-          </ol>
-          <div className="auth-proof">
-            <ShieldCheck aria-hidden="true" size={24} />
-            <span>Sua manifestação é opcional e não altera a conclusão automatizada.</span>
+    <main className="screen">
+      <div className="screen__body" style={{ padding: "36px 24px 8px", gap: 0 }}>
+        <BrandMark />
+
+        {isRegister ? (
+          <>
+            <h1 style={{ marginTop: 22, fontSize: 28, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.1 }}>
+              Crie sua conta
+            </h1>
+            <p style={{ marginTop: 10, fontSize: 14, lineHeight: 1.55, color: "var(--text-secondary)" }}>
+              Comece a primeira vistoria do seu imóvel.
+            </p>
+          </>
+        ) : (
+          <>
+            <h1 style={{ marginTop: 22, fontSize: 28, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.1 }}>
+              Vistoria com
+              <br />
+              olho técnico.
+            </h1>
+            <p style={{ marginTop: 10, fontSize: 14, lineHeight: 1.55, color: "var(--text-secondary)" }}>
+              Entre para continuar a vistoria do seu imóvel ou criar a primeira.
+            </p>
+          </>
+        )}
+
+        {notice || error ? (
+          <div className="form-alert" role="alert" style={{ marginTop: 20 }}>
+            {error || notice}
           </div>
-        </div>
-        <p className="auth-story__foot">Organização visual. Decisões transparentes.</p>
-      </section>
+        ) : null}
 
-      <section className="auth-panel" aria-labelledby="auth-title">
-        <div className="auth-card">
-          <div className="auth-card__brand" aria-hidden="true"><BrandMark compact /></div>
-          <p className="eyebrow">{isRegister ? "Comece sua jornada" : "Bem-vindo de volta"}</p>
-          <h2 id="auth-title">{isRegister ? "Crie sua conta" : "Entre na sua conta"}</h2>
-          <p className="auth-card__intro">
-            {isRegister
-              ? "Crie seu acesso para começar a primeira vistoria."
-              : "Retome suas evidências, revisões e relatórios."}
-          </p>
-
-          {notice || error ? (
-            <div className="form-alert" role="alert">
-              {error || notice}
+        <form
+          id="auth-form"
+          onSubmit={handleSubmit}
+          style={{ marginTop: 26, display: "flex", flexDirection: "column", gap: 10 }}
+        >
+          {isRegister ? (
+            <div className="field">
+              <label htmlFor="auth-nome">Nome completo</label>
+              <input
+                id="auth-nome"
+                autoComplete="name"
+                required
+                value={nome}
+                onChange={(event) => setNome(event.target.value)}
+              />
             </div>
           ) : null}
 
-          <form className="auth-form" onSubmit={handleSubmit}>
-            {isRegister ? (
-              <label>
-                <span>Nome completo</span>
-                <input
-                  autoComplete="name"
-                  required
-                  value={nome}
-                  onChange={(event) => setNome(event.target.value)}
-                />
-              </label>
-            ) : null}
-
-            <label>
-              <span>E-mail</span>
-              <input
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="voce@exemplo.com"
-              />
-            </label>
-
-            <div className="field-group">
-              <label htmlFor="auth-senha">Senha</label>
-              <div className="password-field">
-                <input
-                  id="auth-senha"
-                  type={showSenha ? "text" : "password"}
-                  autoComplete={isRegister ? "new-password" : "current-password"}
-                  minLength={8}
-                  required
-                  value={senha}
-                  onChange={(event) => setSenha(event.target.value)}
-                />
-                <button
-                  type="button"
-                  className="password-toggle"
-                  aria-label={showSenha ? "Ocultar senha" : "Mostrar senha"}
-                  aria-pressed={showSenha}
-                  onClick={() => setShowSenha((current) => !current)}
-                >
-                  {showSenha ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
-                </button>
-              </div>
-              {isRegister ? <small>Use ao menos 8 caracteres.</small> : null}
-            </div>
-
-            <button className="button button--primary auth-submit" type="submit" disabled={busy}>
-              {busy ? "Aguarde..." : isRegister ? "Criar conta" : "Entrar"}
-              {!busy ? <ArrowRight aria-hidden="true" size={18} /> : null}
-            </button>
-          </form>
-
-          <p className="auth-switch">
-            {isRegister ? "Já possui uma conta?" : "Ainda não possui uma conta?"}{" "}
-            <Link href={isRegister ? "/login" : "/register"}>
-              {isRegister ? "Entrar" : "Criar conta"}
-            </Link>
-          </p>
-
-          <div className="auth-professional-note">
-            <Camera aria-hidden="true" size={19} />
-            <span>A análise aponta indícios visuais e não substitui uma avaliação técnica presencial.</span>
+          <div className="field">
+            <label htmlFor="auth-email">E-mail</label>
+            <input
+              id="auth-email"
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="voce@exemplo.com"
+            />
           </div>
-        </div>
-      </section>
+
+          <div className="field">
+            <label htmlFor="auth-senha">Senha</label>
+            <input
+              id="auth-senha"
+              type="password"
+              autoComplete={isRegister ? "new-password" : "current-password"}
+              minLength={8}
+              required
+              value={senha}
+              onChange={(event) => setSenha(event.target.value)}
+            />
+            {isRegister ? <small>Use ao menos 8 caracteres.</small> : null}
+          </div>
+
+          {!isRegister ? (
+            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--primary)", marginTop: 2 }}>
+              Esqueci minha senha
+            </span>
+          ) : null}
+        </form>
+      </div>
+
+      <div className="screen__footer" style={{ borderTop: "none" }}>
+        <button className="button button--primary" type="submit" form="auth-form" disabled={busy}>
+          {busy ? "Aguarde..." : isRegister ? "Criar conta" : "Entrar"}
+        </button>
+        <Link className="button button--secondary" href={isRegister ? "/login" : "/register"} style={{ textDecoration: "none" }}>
+          {isRegister ? "Já tenho conta" : "Criar conta"}
+        </Link>
+        {!isRegister ? (
+          <p style={{ textAlign: "center", fontSize: 12, color: "var(--text-muted)", marginTop: 4, lineHeight: 1.5 }}>
+            Primeira vez? Criar conta mostra o passo a passo do app.
+          </p>
+        ) : null}
+      </div>
     </main>
   );
 }
