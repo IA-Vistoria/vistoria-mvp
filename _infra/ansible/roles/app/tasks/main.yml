@@ -33,9 +33,15 @@
     dest: "{{ app_deploy_dir }}/.env"
     mode: "0600"
 
+# --build é essencial aqui: frontend e backend sobem via "build: context"
+# (não image pré-construída), e o "docker compose up -d" sozinho NUNCA
+# detecta que o código-fonte mudou (só olha se a imagem já existe) — sem
+# essa flag, um redeploy depois de um "git pull" continua rodando a imagem
+# antiga, silenciosamente. Encontrado ao testar rotas novas do frontend
+# que não apareciam depois de um redeploy "bem-sucedido".
 - name: Sobe os containers com docker compose
   ansible.builtin.command:
-    cmd: docker compose up -d
+    cmd: docker compose up -d --build
     chdir: "{{ app_deploy_dir }}"
   changed_when: true
 
