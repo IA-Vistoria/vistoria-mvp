@@ -234,8 +234,11 @@ O protótipo mocka três coisas que o real não pode. Decisões tomadas:
 - [x] Barra inferior de navegação (Início/Relatórios/Perfil)
 - [ ] Configurar PWA: `manifest.json`, ícone, service worker (cache de
       assets estáticos, "Adicionar à tela inicial")
-- [ ] Captura de foto via câmera do navegador (`<input capture="environment">`
-      e/ou `getUserMedia`, com alternativa de galeria)
+- [x] Captura de foto via câmera do navegador — `<input capture="environment">`
+      implementado e **validado de verdade no celular do usuário** (abre a
+      câmera nativa, também permite escolher da galeria). `getUserMedia`
+      (câmera customizada dentro do app, sem sair pro app nativo da câmera)
+      fica como melhoria futura opcional, não bloqueia o MVP.
 - [ ] Fila local (IndexedDB) pra reenviar fotos tiradas sem sinal
 - [ ] Botão de gerar/baixar o relatório em PDF (confirmar com
       [backend-mvp.md](backend-mvp.md) se o PDF é gerado no servidor ou
@@ -243,6 +246,13 @@ O protótipo mocka três coisas que o real não pode. Decisões tomadas:
 - [ ] Validar contraste, alvos de toque (mínimo 44px) e leitura em
       390/768/1440px (WCAG 2.2 AA) — seguindo o visual do `prototipo/`, não
       a direção "Lente Operacional"
-- [ ] Rodar localmente contra `_backend/` e validar o fluxo ponta a ponta
+- [x] Rodar localmente contra `_backend/` e validar o fluxo ponta a ponta —
+      feito em 2026-10-04 contra a VM (`http://144.22.164.25`) com conta,
+      vistoria e fotos reais do celular do usuário: cadastro → captura →
+      checklist → verificação → relatório, incluindo a análise de IA real
+      completando (depois de corrigir os bugs documentados em
+      `backend-mvp.md`). Fluxo ainda não testado com múltiplos ambientes
+      fotografados numa mesma vistoria nem com a verificação guiada
+      completa (concordar/contestar um achado de verdade).
 - [ ] Mover este documento para `../../architecture/` depois de tudo
       validado

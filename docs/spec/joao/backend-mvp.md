@@ -98,11 +98,16 @@ npx skills add wshobson/agents@typescript-advanced-types
       gerado pelo backend)
 - [x] Rodar o smoke test real de Generative AI (ver
       `app-poc/docs/oci-genai-smoke.md` como referência) — feito em
-      2026-10-04, achou e corrigiu o bug do `JsonSchemaResponseFormat`
-      acima. **Pendente repetir** contra Object Storage e Autonomous DB
-      de verdade depois da troca desses dois itens (hoje ainda é
-      `LocalStorageService` + H2).
-- [ ] Validar o fluxo ponta a ponta local (`docker compose up` com
-      `config_file`), depois contra a VM (`instance_principal`)
+      2026-10-04, achou e corrigiu dois bugs críticos (`JsonSchemaResponseFormat`
+      e `maxTokens` truncando resposta longa, ambos acima). **Pendente
+      repetir** contra Object Storage e Autonomous DB de verdade depois
+      da troca desses dois itens (hoje ainda é `LocalStorageService` + H2).
+- [x] Validar o fluxo ponta a ponta local (`spring-boot:run` direto, sem
+      Docker, com `config_file` contra a API real) e depois contra a VM
+      (`instance_principal`) — feito em 2026-10-04. Confirmado com fotos
+      sintéticas (local, pra iterar rápido sem redeploy a cada tentativa)
+      e com uma foto real tirada pelo usuário na VM, que foi o que expôs
+      o bug do `maxTokens` (resposta mais longa que qualquer foto sintética
+      de teste tinha gerado até então).
 - [ ] Mover este documento para `../../architecture/` depois de tudo
       validado
