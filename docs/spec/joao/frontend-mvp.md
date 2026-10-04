@@ -161,10 +161,17 @@ O protótipo mocka três coisas que o real não pode. Decisões tomadas:
 - [ ] Home (`/`) — estado sem imóvel pronto ("como funciona" + CTA); falta o
       estado com imóvel (progresso + atalhos), que depende do cadastro abaixo
       existir
-- [ ] Cadastro do imóvel em 2 etapas (`/imovel/novo`) — identificação +
-      ambientes manual (contadores + tags); cartão de upload de PDF visível
-      mas desabilitado, com badge "Em construção"
-- [ ] Tela de plano da vistoria (`/imovel/[id]/plano`)
+- [x] Cadastro do imóvel em 2 etapas (`/imovel/novo`) — endereço + tipo de
+      imóvel, ambientes manual (contadores + tags); cartão de upload de PDF
+      visível mas desabilitado, com badge "Em construção". **Gap encontrado**:
+      `CriarVistoriaRequestDto` do backend não tem campo pra "Identificação"
+      (apelido do imóvel) nem "Entrega das chaves" (data) que aparecem no
+      protótipo — só `endereco` + `tipoImovel` + `ambientes`. Esses dois
+      campos ficaram de fora do formulário real por não terem onde serem
+      persistidos; se forem importantes, é uma mudança de domínio em
+      `backend-mvp.md`, não só de frontend.
+- [x] Tela de plano da vistoria (`/imovel/[id]/plano`) — busca a vistoria
+      real criada na etapa anterior
 - [ ] Permissão de câmera (modal contextual antes da primeira captura)
 - [ ] Fluxo de captura guiada em chat (`/imovel/[id]/captura/[ambiente]`):
       2 passos por ambiente (visão geral → detalhes), mensagens da IA são só
