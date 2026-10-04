@@ -17,6 +17,7 @@ interface AmbientesScreenProps {
 export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
   const router = useRouter();
   const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
+  const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [pendingRoom, setPendingRoom] = useState<AmbienteVistoria | null>(null);
@@ -29,17 +30,17 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
       })
       .catch((reason: unknown) => {
         if (!active) return;
-        setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível carregar os ambientes.");
+        setLoadError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível carregar os ambientes.");
       });
     return () => {
       active = false;
     };
   }, [vistoriaId]);
 
-  if (error) {
+  if (loadError) {
     return (
       <main className="screen">
-        <AsyncState role="alert" title="Não foi possível carregar" description={error} />
+        <AsyncState role="alert" title="Não foi possível carregar" description={loadError} />
       </main>
     );
   }
@@ -153,14 +154,9 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
             {busy ? "Enviando..." : "Gerar meu checklist"}
           </button>
         ) : (
-          <>
-            <button className="button button--primary" onClick={() => openRoom(pending[0])}>
-              Fotografar {pending[0].nome}
-            </button>
-            <button className="button button--secondary" disabled={busy} onClick={gerarChecklist}>
-              {busy ? "Enviando..." : "Gerar checklist com o que já tenho"}
-            </button>
-          </>
+          <button className="button button--primary" onClick={() => openRoom(pending[0])}>
+            Fotografar {pending[0].nome}
+          </button>
         )}
       </div>
 

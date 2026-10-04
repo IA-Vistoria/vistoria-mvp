@@ -34,6 +34,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [busy, setBusy] = useState(false);
   const [stepDone, setStepDone] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
 
   function push(message: ChatMessage) {
@@ -66,7 +67,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         if (!active) return;
         const found = result.ambientes.find((item) => item.id === ambienteId);
         if (!found) {
-          setError("Este ambiente não pertence a esta vistoria.");
+          setLoadError("Este ambiente não pertence a esta vistoria.");
           return;
         }
         const hasVisaoGeral = result.imagens.some((img) => img.ambienteId === ambienteId && img.categoria === "VISAO_GERAL");
@@ -78,7 +79,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
       })
       .catch((reason: unknown) => {
         if (!active) return;
-        setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível carregar este ambiente.");
+        setLoadError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível carregar este ambiente.");
       });
     return () => {
       active = false;
@@ -132,10 +133,10 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     }
   }
 
-  if (error) {
+  if (loadError) {
     return (
       <main className="screen">
-        <AsyncState role="alert" title="Não foi possível continuar" description={error} />
+        <AsyncState role="alert" title="Não foi possível continuar" description={loadError} />
       </main>
     );
   }
