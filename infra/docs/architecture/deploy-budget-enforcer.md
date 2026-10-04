@@ -1,6 +1,6 @@
 # Deploy e teste do bloqueio automático de custo (budget-enforcer)
 
-Complementa `spec-protecao-custo.md` (Passo 3). Pré-requisito: o budget de
+Complementa `protecao-de-custo.md` (Passo 3). Pré-requisito: o budget de
 R$ 50 e os 3 alert rules (Passo 1 e 2) já aplicados — ver seção "Status"
 daquele documento.
 
@@ -36,7 +36,7 @@ Dynamic Group (`vistoria-mvp-budget-fn-dg`) e a Policy que permite esse
 dynamic group gerenciar policies no tenancy. **Essa policy é ampla por
 natureza** (a linguagem de policy da OCI não permite restringir "manage
 policies" a OCIDs específicos) — é o trade-off documentado em
-`spec-protecao-custo.md`.
+`protecao-de-custo.md`.
 
 Anote o output `budget_enforcer_application_id` (ou rode
 `terraform output budget_enforcer_application_id` depois).
@@ -143,10 +143,10 @@ O Terraform detecta que o statement `generative-ai-family` sumiu das
 policies `devs` e `vm` (drift) e o recria, porque o código continua
 declarando o statement completo — não precisa editar nada à mão.
 
-## Critério de pronto (complementa o de spec-protecao-custo.md)
+## Critério de pronto (complementa o de protecao-de-custo.md)
 
 - `fn invoke` seguido de `test_genai_chat.py` confirma o bloqueio real
-  (passo 4a), com o resultado documentado em `spec-protecao-custo.md`.
+  (passo 4a), com o resultado documentado em `protecao-de-custo.md`.
 - `terraform apply` depois do bloqueio restaura o acesso sem edição manual.
 - A Events Rule aparece `ACTIVE` no console e só reage ao alert rule de
   100% (não aos de 50%/80%).

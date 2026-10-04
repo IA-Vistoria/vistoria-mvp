@@ -1,9 +1,9 @@
 # VistoApto — infraestrutura (`infra`)
 
 Infraestrutura como código (Terraform + Ansible) do ambiente único de
-desenvolvimento e teste do VistoApto na OCI, compartilhado por todo o time.
-Este repositório cobre só a infra — o código da aplicação vive em outro
-repositório (`vistoria-predial`).
+desenvolvimento e teste do Vistoria na OCI, compartilhado por todo o time.
+Esta pasta cobre só a infra — o código da aplicação vive em `../app/` deste
+mesmo monorepo.
 
 ## Status atual
 
@@ -13,8 +13,12 @@ repositório (`vistoria-predial`).
 | Rede (VCN, subnet, NSG, gateway) | ✅ criado |
 | Bucket de fotos (Object Storage) | ✅ criado, testado |
 | Autonomous Database | ✅ criado, testado (via wallet) |
-| Generative AI | ⏸️ bloqueado — limite `max-on-demand-chat-request-per-minute-count = 0` da conta trial (ver [docs/onboarding-backend-dev.md](docs/onboarding-backend-dev.md)) |
-| VM (Ampere A1 Always Free) | ⏸️ bloqueado — `Out of host capacity` na região `sa-saopaulo-1`, retentando |
+| Generative AI | ✅ validado (modelo vigente: `meta.llama-4-scout-17b-16e-instruct`) |
+| VM (Ampere A1 Always Free) | ✅ criada, SSH ok — Ansible (Docker/app) ainda não rodado |
+| Tags de custo + budget R$ 50 + alertas (50/80/100%) | ✅ criado e aplicado |
+| Bloqueio automático de custo (revoga Generative AI no gasto de 100%) | ✅ criado e **testado de ponta a ponta** |
+
+Detalhes de cada item: [docs/architecture/](docs/architecture/).
 
 ## Arquitetura da aplicação (o que roda na VM)
 
@@ -64,7 +68,35 @@ flowchart TD
 Dev e VM chegam nos mesmos recursos (bucket, Generative AI, Autonomous DB)
 por dois caminhos de autenticação diferentes, mas com o mesmo escopo de
 permissão — nenhum dos dois decide sozinho qual autenticação usar (ver
-`OciAuthConfiguration` em `docs/spec-backend.md`).
+`OciAuthConfiguration` em `docs/spec/backend.md`).
+
+## Arquitetura de proteção de custo
+
+Garante que o ambiente nunca gere cobrança real além do crédito promocional
+— ver [docs/architecture/protecao-de-custo.md](docs/architecture/protecao-de-custo.md)
+pra detalhes e trade-offs, e
+[docs/architecture/o-que-e-cobrado.md](docs/architecture/o-que-e-cobrado.md)
+pra o que é gratuito vs. pago.
+
+```mermaid
+flowchart TD
+    Budget["Budget: vistoria-mvp-budget<br/>R$ 50/mês, compartment vistoria-mvp-dev"]
+    Budget --> A50["Alert 50%"] --> Email["E-mail: soujoaomoraes@gmail.com"]
+    Budget --> A80["Alert 80%"] --> Email
+    Budget --> A100["Alert 100%"]
+    A100 --> Email
+    A100 --> Events["Events Rule<br/>vistoria-mvp-budget-100pct-enforce"]
+    Events --> Fn["Function: budget-enforcer-fn<br/>(Application vistoria-mvp-budget-enforcer-app)"]
+    Fn -->|remove generative-ai-family| PDevs["Policy: vistoria-mvp-devs-policy"]
+    Fn -->|remove generative-ai-family| PVm["Policy: vistoria-mvp-vm-dg-policy"]
+    PDevs -.bloqueia.-> GenAI["OCI Generative AI"]
+    PVm -.bloqueia.-> GenAI
+```
+
+O bloqueio é revertido rodando `terraform apply` — as policies são
+gerenciadas pelo Terraform, então o statement removido volta sozinho
+(drift detectado e corrigido, sem edição manual). Testado de ponta a ponta
+em 2026-10-04 (ver `docs/architecture/protecao-de-custo.md`).
 
 ## State do Terraform
 
@@ -89,16 +121,18 @@ lock de state (a OCI não suporta `use_lockfile` nem DynamoDB) — evite rodar
 
 ```
 terraform/
-  modules/{iam,network,storage,database,compute}/
+  modules/{iam,network,storage,database,compute,budget,budget-enforcer}/
   environments/dev/
 ansible/
   playbooks/site.yml
   roles/{docker,app}/
   inventory/
-scripts/smoke-tests/     # testa Object Storage, Generative AI e Autonomous DB isoladamente
+functions/
+  budget-enforcer/        # código da function de bloqueio automático de custo
+scripts/smoke-tests/      # testa Object Storage, Generative AI e Autonomous DB isoladamente
 docs/
-  spec-*.md                     # specs originais do projeto
-  onboarding-backend-dev.md     # passo a passo real de conexão pro time de backend
+  architecture/            # como o ambiente ESTÁ hoje (as-built, com diagramas)
+  spec/                    # o que ainda falta construir (Ansible, backend real)
 ```
 
 ## Como aplicar
@@ -122,15 +156,25 @@ ansible-playbook -i inventory/dev.ini playbooks/site.yml
 
 Pré-requisitos e passo a passo completo (chave de API, wallet do banco,
 testes isolados de cada serviço): ver
-[docs/spec-ambiente-dev.md](docs/spec-ambiente-dev.md) e
-[docs/onboarding-backend-dev.md](docs/onboarding-backend-dev.md).
+[docs/architecture/ambiente-dev.md](docs/architecture/ambiente-dev.md) e
+[docs/architecture/onboarding-backend-dev.md](docs/architecture/onboarding-backend-dev.md).
 
 ## Documentação
 
+### `docs/architecture/` — como o ambiente está hoje
+
 | Arquivo | Conteúdo |
 |---|---|
-| [docs/spec-terraform.md](docs/spec-terraform.md) | Especificação da infra (IAM, rede, storage, banco, compute) |
-| [docs/spec-ansible.md](docs/spec-ansible.md) | Especificação da configuração da VM |
-| [docs/spec-ambiente-dev.md](docs/spec-ambiente-dev.md) | Como cada dev conecta no ambiente compartilhado |
-| [docs/spec-backend.md](docs/spec-backend.md) | Especificação do backend/frontend (repositório da aplicação) |
-| [docs/onboarding-backend-dev.md](docs/onboarding-backend-dev.md) | Valores reais do ambiente + scripts de teste + achados de compatibilidade |
+| [terraform.md](docs/architecture/terraform.md) | Infra provisionada: IAM, rede, storage, banco, compute |
+| [ambiente-dev.md](docs/architecture/ambiente-dev.md) | Como cada dev conecta no ambiente compartilhado |
+| [onboarding-backend-dev.md](docs/architecture/onboarding-backend-dev.md) | Valores reais do ambiente + scripts de teste + achados de compatibilidade |
+| [protecao-de-custo.md](docs/architecture/protecao-de-custo.md) | Tags, budget de R$ 50, bloqueio automático (testado) |
+| [deploy-budget-enforcer.md](docs/architecture/deploy-budget-enforcer.md) | Como implantar/testar a function de bloqueio |
+| [o-que-e-cobrado.md](docs/architecture/o-que-e-cobrado.md) | O que é gratuito, o que é pago, e quanto custa cada recurso |
+
+### `docs/spec/` — o que ainda falta construir
+
+| Arquivo | Conteúdo |
+|---|---|
+| [ansible.md](docs/spec/ansible.md) | Configuração da VM (Docker/app) — ainda não rodado |
+| [backend.md](docs/spec/backend.md) | Backend/frontend real (repositório `app/`) — ainda não implementado |

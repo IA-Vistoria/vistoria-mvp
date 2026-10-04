@@ -6,7 +6,7 @@ Depois que o Terraform cria a VM (mas antes de qualquer avaliação usá-la), o 
 
 ## Pré-requisito
 
-O IP público da VM e o caminho da chave SSH usada no `cloud-init` do Terraform (ver spec-terraform.md). O inventário do Ansible pode ler o IP direto do output do Terraform, não deveria ser digitado à mão.
+O IP público da VM e o caminho da chave SSH usada no `cloud-init` do Terraform (ver ../architecture/terraform.md). O inventário do Ansible pode ler o IP direto do output do Terraform, não deveria ser digitado à mão.
 
 ## Estrutura esperada
 
@@ -37,7 +37,7 @@ infra/ansible/
 - Copia o repositório da aplicação para a VM (ou faz `git pull` de um branch definido, a decidir com o time se o deploy é por `git pull` ou por imagem já publicada em um registry).
 - Gera o arquivo `.env` a partir de um template, preenchendo:
   - Nome do bucket, OCID do compartment, endpoint da Autonomous DB (não sensíveis, podem vir de variável do Ansible).
-  - Nenhuma chave de API aqui. A VM não usa chave de API, ela se autentica via instance principal, então o backend precisa detectar que está rodando dentro da OCI e usar esse método automaticamente (ver spec-backend.md, seção de autenticação).
+  - Nenhuma chave de API aqui. A VM não usa chave de API, ela se autentica via instance principal, então o backend precisa detectar que está rodando dentro da OCI e usar esse método automaticamente (ver backend.md, seção de autenticação).
 - Sobe o `docker compose up -d` com o compose gerado.
 - Registra um serviço `systemd` (`vistoria-app.service`) que roda `docker compose up -d` no boot, para o ambiente voltar sozinho depois de qualquer reinício da VM.
 

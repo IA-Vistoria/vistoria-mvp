@@ -8,7 +8,7 @@ R$ 1.571 (~US$ 300, válido 365 dias) durar o máximo possível.
 **Faturamento → Cost Management → Cost Analysis** já mostra o gasto
 agrupado por serviço, compartment ou tag, sem precisar configurar nada
 além do que já existe. Com a tag `project=vistoria-mvp` (ver
-`spec-protecao-custo.md`), dá pra filtrar só o que é deste projeto.
+`protecao-de-custo.md`), dá pra filtrar só o que é deste projeto.
 
 ## Resumo por recurso
 

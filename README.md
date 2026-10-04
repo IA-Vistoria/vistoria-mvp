@@ -103,7 +103,7 @@ Detalhes: [`infra/README.md`](infra/README.md) · [`app/docs/architecture.md`](a
 | Armazenamento | Sistema de arquivos local | **OCI Object Storage** |
 
 Detalhes da validação do modelo de IA e scripts de teste isolado:
-[`infra/docs/onboarding-backend-dev.md`](infra/docs/onboarding-backend-dev.md).
+[`infra/docs/architecture/onboarding-backend-dev.md`](infra/docs/architecture/onboarding-backend-dev.md).
 
 ## 5. Instruções para instalação ou execução
 
@@ -145,7 +145,7 @@ cp terraform.tfvars.example terraform.tfvars
 terraform init && terraform plan && terraform apply
 ```
 
-Passo a passo completo: [`infra/docs/spec-ambiente-dev.md`](infra/docs/spec-ambiente-dev.md).
+Passo a passo completo: [`infra/docs/architecture/ambiente-dev.md`](infra/docs/architecture/ambiente-dev.md).
 
 ## 6. Integrantes da equipe e suas respectivas contribuições
 

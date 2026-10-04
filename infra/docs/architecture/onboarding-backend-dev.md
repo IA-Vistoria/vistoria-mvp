@@ -1,6 +1,6 @@
 # Onboarding: conectando à infra real do VistoApto (ambiente dev)
 
-Este documento complementa `spec-ambiente-dev.md` com os valores reais do
+Este documento complementa `ambiente-dev.md` com os valores reais do
 ambiente já provisionado (região, OCIDs, nomes) e com scripts prontos pra
 testar cada serviço da OCI isoladamente, **antes** de rodar a aplicação
 inteira. Segue o mesmo princípio da spec: o dev nunca precisa da VM pra
@@ -43,9 +43,9 @@ e não mudam por pessoa:
 | Bucket de fotos | `vistoria-fotos` |
 | Autonomous DB (TNS aliases) | `vistoriadb_high`, `vistoriadb_medium`, `vistoriadb_low` |
 
-## 4. ⚠️ Atualização importante: o modelo da spec-backend.md foi descontinuado
+## 4. ⚠️ Atualização importante: o modelo da spec/backend.md foi descontinuado
 
-`docs/spec-backend.md` especifica `meta.llama-3.2-90b-vision-instruct`. Ao
+`docs/spec/backend.md` especifica `meta.llama-3.2-90b-vision-instruct`. Ao
 testar de verdade, esse modelo **não aparece mais no Playground** do console
 (só no catálogo antigo da API `ListModels`, que lista modelos já fora de
 serviço). Chamadas de chat contra ele retornam `404 Entity not found`.
@@ -121,11 +121,11 @@ A conexão com a Autonomous Database é sempre via wallet (usuário/senha +
 mTLS) — isso é **igual** no laptop do dev e na VM de produção do MVP, não
 depende de instance principal nem de API key. Só a autenticação com Object
 Storage e Generative AI muda entre os dois ambientes, e isso já é resolvido
-pelo `OCI_AUTH_MODE` no próprio código (ver `spec-backend.md`, seção de
+pelo `OCI_AUTH_MODE` no próprio código (ver `../spec/backend.md`, seção de
 autenticação) — nenhum código muda, só a variável de ambiente.
 
 ## 7. Rodando a aplicação de verdade
 
-Depois dos testes acima passarem, siga `spec-ambiente-dev.md` a partir do
-passo 3 (clonar `vistoria-predial`, copiar `.env.example` → `.env` com os
+Depois dos testes acima passarem, siga `ambiente-dev.md` a partir do
+passo 3 (clonar o monorepo (pasta `app/`), copiar `.env.example` → `.env` com os
 valores da seção 3 deste documento, `docker compose up`).

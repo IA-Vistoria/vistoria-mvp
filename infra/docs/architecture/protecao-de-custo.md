@@ -57,7 +57,7 @@ se o gasto passar do esperado.
 | VM | `vistoria-mvp-vm`, IP público `144.22.164.25`, acessível via `ssh -i ~/.ssh/id_ed25519 ubuntu@144.22.164.25` |
 | Bucket | `vistoria-fotos` |
 | Autonomous Database | Always Free, 26ai, wallet em `~/.oci/wallets/vistoria-mvp-db-wallet.zip` (local, nunca commitado) |
-| Modelo Generative AI validado | `meta.llama-4-scout-17b-16e-instruct` — `ocid1.generativeaimodel.oc1.sa-saopaulo-1.amaaaaaask7dceya55tdu24pvp53kg6gecei4byyjyjfjas2xfek7toptemq` (confirmar se ainda é o vigente antes de reusar — a OCI aposenta modelos com frequência, ver `infra/docs/onboarding-backend-dev.md`) |
+| Modelo Generative AI validado | `meta.llama-4-scout-17b-16e-instruct` — `ocid1.generativeaimodel.oc1.sa-saopaulo-1.amaaaaaask7dceya55tdu24pvp53kg6gecei4byyjyjfjas2xfek7toptemq` (confirmar se ainda é o vigente antes de reusar — a OCI aposenta modelos com frequência, ver `infra/docs/architecture/onboarding-backend-dev.md`) |
 | E-mail para alertas de orçamento | `soujoaomoraes@gmail.com` |
 | Valor do orçamento aprovado | **R$ 50** (não dólar, não R$ 100 — confirmado com o usuário) |
 
@@ -126,7 +126,7 @@ Implementado como código (não mais passos manuais de console):
 - `infra/functions/budget-enforcer/` — código da function (Python/Fn),
   implantado via Fn CLI (não dá pra fazer build+push de imagem Docker só
   com Terraform).
-- `infra/docs/deploy-budget-enforcer.md` — passo a passo completo de
+- `infra/docs/architecture/deploy-budget-enforcer.md` — passo a passo completo de
   deploy e, principalmente, de **teste real** (seção "Passo 4", não pular).
 
 ### Trade-off aceito: permissão IAM ampla

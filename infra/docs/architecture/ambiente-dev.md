@@ -6,7 +6,7 @@ Deixar claro o passo a passo que cada pessoa do time segue para conseguir rodar 
 
 ## Passo a passo esperado
 
-1. O administrador do projeto adiciona o usuário OCI da pessoa ao grupo `vistoria-mvp-devs` (criado pelo Terraform, ver spec-terraform.md), pelo console ou por um comando único de CLI. Isso não é automatizado por Terraform porque a lista de pessoas muda com frequência maior que a infraestrutura em si.
+1. O administrador do projeto adiciona o usuário OCI da pessoa ao grupo `vistoria-mvp-devs` (criado pelo Terraform, ver terraform.md), pelo console ou por um comando único de CLI. Isso não é automatizado por Terraform porque a lista de pessoas muda com frequência maior que a infraestrutura em si.
 2. A pessoa gera sua própria API key na sua conta OCI (console: perfil do usuário, "chaves de API"), o que gera um par de chaves e um arquivo `~/.oci/config` no computador dela.
 3. A pessoa clona o repositório da aplicação e copia `.env.example` para `.env`, preenchendo o caminho do seu `~/.oci/config` e o `OCID` do compartment (esse OCID é o mesmo para todo o time, está documentado no output do Terraform).
 4. A pessoa roda `docker compose up`. O backend sobe já autenticado contra o ambiente compartilhado de desenvolvimento.
