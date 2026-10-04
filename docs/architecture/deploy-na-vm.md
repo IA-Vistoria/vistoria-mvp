@@ -119,6 +119,20 @@ verdade pela primeira vez:
    mas o container continuou rodando a imagem antiga, servindo rotas
    antigas do Next.js (404 nas rotas novas). Corrigido trocando pra
    `docker compose up -d --build`, que força rebuild sempre.
+8. **Commit local sem `git push` antes do redeploy** (achado testando a
+   home "com imóvel" num celular real): o deploy usa `git_pull` — a VM
+   clona/atualiza direto do GitHub, não do working copy local. Um
+   `ansible-playbook` rodado logo depois de um `git commit` sem `git push`
+   termina com `failed=0` e até reinicia os containers normalmente, mas a
+   VM continua no commit antigo (confirmado comparando `git log -1` na VM
+   com o HEAD local) — o container do frontend nem chega a ser recriado,
+   porque nada mudou do ponto de vista do `git pull`. Sintoma pro usuário:
+   telas/funcionalidades novas simplesmente não aparecem, como se o deploy
+   não tivesse feito nada, mesmo com o playbook "verde". Sempre confirmar
+   `git push` antes de rodar o playbook; pra depurar, `git log -1` na VM
+   (via `ansible ... -b -m shell -a "cd /opt/vistoria-app/src && git log -1"`)
+   e `docker ps` (campo `CREATED`) mostram na hora se o container é mais
+   velho do que o commit que você espera estar rodando.
 
 ## Segurança — pendências conhecidas, ainda não resolvidas
 
