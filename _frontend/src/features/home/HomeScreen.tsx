@@ -68,7 +68,7 @@ export function HomeScreen() {
 
   useEffect(() => {
     let active = true;
-    listarMinhasVistorias({ size: 5 })
+    listarMinhasVistorias({ size: 10 })
       .then((pagina) => {
         if (active) setVistorias(pagina.content);
       })
@@ -113,8 +113,11 @@ export function HomeScreen() {
     );
   }
 
-  const emAndamento = vistorias.find((v) => !STATUS_CONCLUIDO.includes(v.status));
-  const ultimoRelatorio = vistorias.find((v) => STATUS_CONCLUIDO.includes(v.status));
+  const naoConcluidas = vistorias.filter((v) => !STATUS_CONCLUIDO.includes(v.status));
+  const concluidas = vistorias.filter((v) => STATUS_CONCLUIDO.includes(v.status));
+  const emAndamento = naoConcluidas[0];
+  const outrasEmAndamento = naoConcluidas.slice(1);
+  const ultimoRelatorio = concluidas[0];
 
   if (!emAndamento && !ultimoRelatorio) {
     return (
@@ -224,6 +227,37 @@ export function HomeScreen() {
               {progresso.label}
             </button>
           </div>
+        ) : null}
+
+        {outrasEmAndamento.length > 0 ? (
+          <>
+            <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--text-secondary)", marginTop: 4 }}>
+              Outras vistorias em andamento
+            </p>
+            {outrasEmAndamento.map((vistoria) => {
+              const rota = progressoDe(vistoria).rota;
+              return (
+                <button
+                  key={vistoria.id}
+                  type="button"
+                  className="card"
+                  style={{ display: "flex", alignItems: "center", gap: 12, textAlign: "left", width: "100%" }}
+                  onClick={() => router.push(rota)}
+                >
+                  <span
+                    style={{ flex: "0 0 auto", width: 34, height: 34, borderRadius: 10, background: "var(--canvas)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 800, color: "var(--text-tertiary)" }}
+                  >
+                    {faseAtiva(vistoria.status) + 1}/4
+                  </span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 13.5, fontWeight: 700 }}>{vistoria.endereco}</div>
+                    <div style={{ marginTop: 2, fontSize: 12, color: "var(--text-secondary)" }}>{progressoDe(vistoria).linha}</div>
+                  </div>
+                  <span style={{ color: "var(--border-dashed)" }}>›</span>
+                </button>
+              );
+            })}
+          </>
         ) : null}
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 2 }}>
