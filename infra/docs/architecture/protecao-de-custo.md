@@ -57,7 +57,7 @@ se o gasto passar do esperado.
 | VM | `vistoria-mvp-vm`, IP público `144.22.164.25`, acessível via `ssh -i ~/.ssh/id_ed25519 ubuntu@144.22.164.25` |
 | Bucket | `vistoria-fotos` |
 | Autonomous Database | Always Free, 26ai, wallet em `~/.oci/wallets/vistoria-mvp-db-wallet.zip` (local, nunca commitado) |
-| Modelo Generative AI validado | `meta.llama-4-scout-17b-16e-instruct` — `ocid1.generativeaimodel.oc1.sa-saopaulo-1.amaaaaaask7dceya55tdu24pvp53kg6gecei4byyjyjfjas2xfek7toptemq` (confirmar se ainda é o vigente antes de reusar — a OCI aposenta modelos com frequência, ver `infra/docs/architecture/onboarding-backend-dev.md`) |
+| Modelo Generative AI validado | `meta.llama-4-scout-17b-16e-instruct` — `ocid1.generativeaimodel.oc1.sa-saopaulo-1.amaaaaaask7dceya55tdu24pvp53kg6gecei4byyjyjfjas2xfek7toptemq` (confirmar se ainda é o vigente antes de reusar — a OCI aposenta modelos com frequência, ver `infra/docs/architecture/ambiente-dev.md`) |
 | E-mail para alertas de orçamento | `soujoaomoraes@gmail.com` |
 | Valor do orçamento aprovado | **R$ 50** (não dólar, não R$ 100 — confirmado com o usuário) |
 
@@ -126,8 +126,6 @@ Implementado como código (não mais passos manuais de console):
 - `infra/functions/budget-enforcer/` — código da function (Python/Fn),
   implantado via Fn CLI (não dá pra fazer build+push de imagem Docker só
   com Terraform).
-- `infra/docs/architecture/deploy-budget-enforcer.md` — passo a passo completo de
-  deploy e, principalmente, de **teste real** (seção "Passo 4", não pular).
 
 ### Trade-off aceito: permissão IAM ampla
 
@@ -137,6 +135,107 @@ tenancy` — a linguagem de policy da OCI não permite restringir "manage
 policies" a OCIDs específicos de outras policies, então essa function
 consegue, tecnicamente, alterar qualquer policy do tenant. Avaliado e
 aceito dado o tamanho do projeto; revisar se o tenant crescer.
+
+### Como implantar e testar (passo a passo)
+
+Pré-requisito: Fn CLI e Docker — mais simples via **Cloud Shell** (console
+OCI, ícone no canto superior direito), que já vem com os dois e com
+autenticação prontos, nada pra instalar.
+
+**Etapa 1 — Terraform, fase 1 (Application + IAM):**
+
+```bash
+cd infra/terraform/environments/dev
+source .state-backend-creds
+export AWS_REQUEST_CHECKSUM_CALCULATION=when_required
+export AWS_RESPONSE_CHECKSUM_VALIDATION=when_required
+terraform apply
+```
+
+Cria a Application (`vistoria-mvp-budget-enforcer-app`), o Dynamic Group e a
+Policy. Anote o output `budget_enforcer_application_id`.
+
+**Etapa 2 — Deploy da function via Fn CLI:**
+
+No Cloud Shell: **não crie um contexto novo** (`fn create context ...`) —
+isso usa o provider `oracle` genérico, que exige um `~/.oci/config` próprio
+e dá erro `Fn: user configuration is missing from file`. O Cloud Shell já
+vem com um contexto pré-autenticado por região (provider `oracle-cs`),
+visível em `fn list context`. Use esse:
+
+```bash
+git clone --depth 1 --branch infra https://github.com/IA-Vistoria/vistoria-mvp.git
+cd vistoria-mvp/infra/functions/budget-enforcer
+
+fn list context                     # confirme o nome exato, ex: sa-saopaulo-1
+fn use context sa-saopaulo-1
+fn update context oracle.compartment-id <compartment_id>   # output "compartment_id" do terraform
+fn update context registry gru.ocir.io/<namespace>/vistoria-mvp   # namespace = o mesmo do Object Storage
+
+fn deploy --app vistoria-mvp-budget-enforcer-app
+```
+
+Duas pegadinhas reais encontradas:
+
+- **Arquitetura**: o Cloud Shell builda em ARM (arm64) e não faz
+  cross-compile. A Application precisa ter `shape = "GENERIC_ARM"` (já é o
+  padrão no módulo `budget-enforcer`) — se a Application já existir com o
+  shape padrão (x86), o Terraform recria ela (destroy + create, seguro se
+  ainda não tiver function implantada).
+- **Login no OCIR antes do push** (senão dá `403` no `docker push`):
+  ```bash
+  docker login gru.ocir.io -u '<namespace>/default/<seu-usuario-oci>'
+  # senha = um Auth Token gerado em Console -> ícone de perfil -> My profile
+  # -> Tokens de autenticação -> Generate token (não é a senha da conta)
+  ```
+
+Ao final, pegue o OCID da function:
+
+```bash
+fn inspect function vistoria-mvp-budget-enforcer-app budget-enforcer-fn | grep '"id"'
+```
+
+A variável de ambiente `GENAI_POLICY_IDS` **não precisa ser configurada
+manualmente** — já vem da Application, que o Terraform gerencia (output
+`genai_policy_ids`).
+
+**Etapa 3 — Terraform, fase 2 (Events Rule):**
+
+Preencha o OCID da function em `terraform.tfvars`:
+
+```hcl
+budget_enforcer_function_id = "ocid1.fnfunc.oc1...."
+```
+
+E rode `terraform apply` de novo (mesmas variáveis de ambiente da etapa 1).
+Isso cria a Events Rule que invoca a function sempre que o alert rule de
+100% dispara.
+
+**Etapa 4 — Testar de verdade (não pular):**
+
+```bash
+fn invoke vistoria-mvp-budget-enforcer-app budget-enforcer-fn
+```
+
+Depois, rode o smoke test de Generative AI já existente — deve falhar com
+`404`/`NotAuthorized` se a function funcionou:
+
+```bash
+OCI_COMPARTMENT_ID=<compartment_id> \
+GENAI_MODEL_ID=<ocid-do-modelo-vigente> \
+python infra/scripts/smoke-tests/test_genai_chat.py
+```
+
+**Etapa 5 — Reverter o bloqueio:**
+
+```bash
+cd infra/terraform/environments/dev
+terraform apply
+```
+
+O Terraform detecta que o statement `generative-ai-family` sumiu das
+policies `devs` e `vm` (drift) e o recria, porque o código continua
+declarando o statement completo — não precisa editar nada à mão.
 
 ### Status (2026-10-04)
 
