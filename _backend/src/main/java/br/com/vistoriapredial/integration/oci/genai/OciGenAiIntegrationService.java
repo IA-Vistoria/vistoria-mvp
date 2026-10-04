@@ -222,9 +222,22 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
             ImagemCarregada imagem) {
         ChatRequest request = request(vistoriaId, evidencia, imagem);
         try {
+            LOGGER.info(
+                    "DIAGNOSTICO schema enviado ao Gemini: {}",
+                    tentarSerializar(((JsonSchemaResponseFormat)
+                            ((GenericChatRequest) request.getChatDetails().getChatRequest())
+                                    .getResponseFormat()).getJsonSchema().getSchema()));
             return chatClient.chat(request);
         } catch (BmcException exception) {
             throw traduzir(exception);
+        }
+    }
+
+    private String tentarSerializar(Object valor) {
+        try {
+            return objectMapper.writeValueAsString(valor);
+        } catch (JsonProcessingException exception) {
+            return String.valueOf(valor);
         }
     }
 
