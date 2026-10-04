@@ -19,7 +19,7 @@ mesmo monorepo.
 | Bloqueio automático de custo (revoga Generative AI no gasto de 100%) | ✅ criado e **testado de ponta a ponta** |
 
 Diagramas, mapa completo de recursos e detalhes de cada item:
-[../docs/architecture/arquitetura.md](../docs/architecture/arquitetura.md).
+[../docs/architecture/arquitetura-do-produto.md](../docs/architecture/arquitetura-do-produto.md).
 
 ## State do Terraform
 
@@ -84,7 +84,7 @@ testes isolados de cada serviço): ver
 
 ## Documentação
 
-- **[../docs/architecture/arquitetura.md](../docs/architecture/arquitetura.md)** — como o ambiente está hoje:
+- **[../docs/architecture/arquitetura-do-produto.md](../docs/architecture/arquitetura-do-produto.md)** — como o ambiente está hoje:
   diagramas, mapa de recursos, e cada guia (Terraform, ambiente de dev,
   proteção de custo, o que é cobrado).
 - **[../docs/spec/](../docs/spec/)** — o que ainda falta construir, por

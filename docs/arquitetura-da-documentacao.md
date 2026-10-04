@@ -1,14 +1,14 @@
-# Documentação — Vistoria
+# Arquitetura da documentação — Vistoria
 
-Documentação única do monorepo, pra todo mundo usar o mesmo lugar. Único
-`README.md` desta árvore — as subpastas não têm um próprio.
+Documentação única do monorepo, pra todo mundo usar o mesmo lugar. Explica
+como esta árvore (`docs/`) está organizada.
 
 | Pasta | Conteúdo |
 |---|---|
 | [architecture/](architecture/) | Como o ambiente/produto **está** hoje (as-built): infra provisionada, proteção de custo, ambiente de dev, custos |
-| [spec/joao/](spec/joao/) | Specs do João: Ansible, especificação do backend real |
-| [spec/vini/](spec/vini/) | Specs do Vini: interface "Lente Operacional" (design, handoff do Figma, planos) |
-| [spec/cleivin/](spec/cleivin/) | Vazia por enquanto |
+| [spec/joao/](spec/joao/) | Specs do João |
+| [spec/vini/](spec/vini/) | Specs do Vini |
+| [spec/cleivin/](spec/cleivin/) | Specs do Cleivin |
 
 `spec/` guarda trabalho ainda não implementado ou em andamento — uma
 subpasta por pessoa, pra cada um propor uma spec diferente sem conflitar
