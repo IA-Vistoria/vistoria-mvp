@@ -33,3 +33,18 @@ output "budget_id" {
   description = "OCID do budget do projeto (usado para configurar a Events Rule do Passo 3 da spec-protecao-custo.md)."
   value       = module.budget.budget_id
 }
+
+output "budget_enforcer_application_id" {
+  description = "OCID da Application de Functions do bloqueio automático de custo (usado no \"fn deploy\", ver docs/deploy-budget-enforcer.md)."
+  value       = module.budget_enforcer.application_id
+}
+
+output "budget_enforcer_application_name" {
+  description = "Nome da Application de Functions do bloqueio automático de custo."
+  value       = module.budget_enforcer.application_name
+}
+
+output "genai_policy_ids" {
+  description = "OCIDs das policies devs/vm que concedem generative-ai-family (para conferência manual depois de um bloqueio)."
+  value       = [module.iam.devs_policy_id, module.iam.vm_policy_id]
+}

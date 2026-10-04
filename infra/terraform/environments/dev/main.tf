@@ -105,3 +105,16 @@ module "budget" {
   alert_recipients = var.budget_alert_email
   tags             = var.tags
 }
+
+module "budget_enforcer" {
+  source = "../../modules/budget-enforcer"
+
+  tenancy_ocid         = var.tenancy_ocid
+  compartment_id       = module.iam.compartment_id
+  subnet_id            = module.network.subnet_id
+  project_name         = var.project_name
+  genai_policy_ids     = [module.iam.devs_policy_id, module.iam.vm_policy_id]
+  alert_rule_100pct_id = module.budget.alert_rule_ids["100"]
+  function_id          = var.budget_enforcer_function_id
+  tags                 = var.tags
+}

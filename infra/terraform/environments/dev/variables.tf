@@ -146,3 +146,9 @@ variable "budget_alert_email" {
   description = "E-mail que recebe os alertas de orçamento em 50/80/100% do gasto real."
   type        = string
 }
+
+variable "budget_enforcer_function_id" {
+  description = "OCID da function budget-enforcer-fn, depois de implantada via Fn CLI (ver docs/deploy-budget-enforcer.md). Deixe null no primeiro apply."
+  type        = string
+  default     = null
+}

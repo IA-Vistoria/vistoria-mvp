@@ -87,51 +87,60 @@ Novo módulo `infra/terraform/modules/budget/`:
 Isso sozinho já cobre "me avisar antes de gastar" — é o que a OCI oferece
 nativamente, sem automação extra.
 
-## Passo 3 — Bloqueio automático (zero-quota via prebuilt Function)
+## Passo 3 — Bloqueio automático ⚠️ arquitetura corrigida, implementação em andamento
 
-Baseado no padrão oficial da Oracle ("Enforced budgets on OCI using
-functions and quotas" + "prebuilt functions" — blogs.oracle.com, acesso
-direto bloqueado pra fetch automatizado, pesquisar via Google se precisar
-reconfirmar detalhes).
+**O plano original (zero-quota via prebuilt Function) estava errado.**
+Confirmado em 2026-10-04, direto na documentação oficial da OCI: a
+"Zero Quota Policy Creator" só cria políticas de **Quota**, e Quotas só
+governam **criação de novos recursos** — não chamadas de API pay-per-uso.
+Pior: **Generative AI nem aparece na lista oficial de serviços com Quota**
+("Available Quotas by Service"). Um `Zero generative-ai-family quotas`
+não teria efeito nenhum sobre as chamadas de IA — daria falsa sensação de
+proteção.
 
-Arquitetura: **Budget alert (100%) → Events Rule (evento `TriggeredAlert`
-do serviço `budget`, filtrado pelo `budgetId`) → OCI Function (prebuilt,
-não precisa escrever código nem Docker) → aplica uma quota policy do tipo
-"zero" no compartment**, ex:
+### Arquitetura corrigida: revogar a permissão IAM, não criar uma quota
 
-```
-Zero generative-ai-family quotas in compartment vistoria-mvp-dev
-```
+IAM é checado a cada chamada de API, então revogar a permissão
+`use generative-ai-family` bloqueia de verdade — inclusive chamadas em
+andamento. Fluxo: **Budget alert (100%) → Events Rule (evento
+`com.oraclecloud.budgets.createtriggeredalert`, filtrado por
+`data.additionalDetails.alertRuleId`) → Function customizada (código
+próprio, não prebuilt) → remove o statement `generative-ai-family` das
+policies `vistoria-mvp-devs-policy` e `vistoria-mvp-vm-dg-policy`**.
 
-Passos (via console, feitos pelo usuário — exigem Cloud Shell ou catálogo
-de prebuilt functions, não automatizável de forma confiável por aqui):
+Implementado como código (não mais passos manuais de console):
 
-1. Confirmar que o Budget do Passo 2 está criado e ACTIVE.
-2. No console: **Developer Services → Functions → Applications** → criar
-   uma Application no compartment `vistoria-mvp-dev`, associada à VCN/subnet
-   já existentes.
-3. Procurar a prebuilt function de "zero quota" / enforcement de budget no
-   catálogo de Functions da Oracle (nome exato a confirmar no console —
-   pesquisar "budget" ou "quota" no catálogo) e implantar na Application
-   acima.
-4. Criar um **Dynamic Group** (ex: `vistoria-mvp-budget-fn-dg`) com matching
-   rule pelo OCID da function, e uma **Policy** permitindo esse dynamic
-   group gerenciar quotas no tenancy (`Allow dynamic-group
-   vistoria-mvp-budget-fn-dg to manage quota in tenancy`).
-5. **Governança → Cost Management → Budgets → (o budget criado) → Events**:
-   criar uma Events Rule com condição "Triggered Alert" do serviço Budget,
-   filtrando pelo OCID deste budget, ação = invocar a function do passo 3.
-6. **Testar de verdade antes de confiar**: forçar o threshold (ou simular)
-   e confirmar que, depois da quota aplicada, uma chamada de teste ao
-   Generative AI (`infra/scripts/smoke-tests/test_genai_chat.py`) passa a
-   falhar. **Não assumir que funciona sem esse teste** — não há confirmação
-   de que uma zero-quota em `generative-ai-family` bloqueia chamadas
-   pay-per-uso já em andamento (a documentação de Quotas fala
-   principalmente de contagem de recursos provisionados, não de chamadas de
-   API). Se não bloquear, documentar a limitação e manter só o alerta por
-   e-mail como proteção real.
-7. Depois de confirmado, remover a quota manualmente pra destravar o uso
-   de novo (a zero-quota não se desfaz sozinha).
+- `infra/terraform/modules/budget-enforcer/` — Application de Functions,
+  Dynamic Group (`ALL {resource.type = 'fnfunc', resource.compartment.id =
+  '<compartment>'}`), Policy do dynamic group, e a Events Rule (criada só
+  depois que a function existe, via `var.function_id`).
+- `infra/functions/budget-enforcer/` — código da function (Python/Fn),
+  implantado via Fn CLI (não dá pra fazer build+push de imagem Docker só
+  com Terraform).
+- `infra/docs/deploy-budget-enforcer.md` — passo a passo completo de
+  deploy e, principalmente, de **teste real** (seção "Passo 4", não pular).
+
+### Trade-off aceito: permissão IAM ampla
+
+A Policy do dynamic group da function precisa ser
+`Allow dynamic-group vistoria-mvp-budget-fn-dg to manage policies in
+tenancy` — a linguagem de policy da OCI não permite restringir "manage
+policies" a OCIDs específicos de outras policies, então essa function
+consegue, tecnicamente, alterar qualquer policy do tenant. Avaliado e
+aceito dado o tamanho do projeto; revisar se o tenant crescer.
+
+### Status (2026-10-04)
+
+- ✅ Código do módulo Terraform e da function escritos e `terraform plan`
+  validado (3 recursos a criar: Application, Dynamic Group, Policy).
+- ⏳ `terraform apply` da fase 1 **bloqueado pelo classificador de
+  segurança do Claude Code** (a concessão de `manage policies in tenancy`
+  é tratada como ação de alto risco) — o usuário vai rodar esse apply
+  manualmente.
+- ⏳ Deploy da function via Fn CLI (Cloud Shell) — não iniciado.
+- ⏳ Teste real (invocar a function e confirmar que
+  `test_genai_chat.py` passa a falhar) — não iniciado. **Não considerar
+  este passo "pronto" sem esse teste.**
 
 ## Passo 4 — Observabilidade (sem construir nada novo)
 
@@ -169,9 +178,10 @@ do projeto e a própria OCI já oferece:
       rules estão configuradas e `ACTIVE`, falta um gasto real cruzar 50%
       para confirmar o envio; pode ser testado também criando um alert rule
       temporário com threshold baixo).
-- [ ] A automação de zero-quota foi testada de verdade contra uma chamada
-      real ao Generative AI, com o resultado (bloqueou ou não) documentado
-      aqui.
+- [ ] A automação de bloqueio (revogação de IAM via function) foi testada
+      de verdade contra uma chamada real ao Generative AI — ver
+      `infra/docs/deploy-budget-enforcer.md`, passo 4 — com o resultado
+      documentado aqui.
 - [x] Cost Analysis consegue filtrar pela tag `project=vistoria-mvp` (tag já
       aplicada nos recursos; falta só aparecer no primeiro ciclo de
       faturamento para confirmar visualmente no console).
