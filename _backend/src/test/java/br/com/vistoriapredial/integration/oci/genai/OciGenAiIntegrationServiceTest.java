@@ -186,17 +186,25 @@ class OciGenAiIntegrationServiceTest {
         assertThat(format.getJsonSchema().getIsStrict()).isTrue();
         assertThat(format.getJsonSchema().getName()).isEqualTo("analise_evidencia_v1");
         Map<?, ?> schema = (Map<?, ?>) format.getJsonSchema().getSchema();
-        assertThat(schema.get("additionalProperties")).isEqualTo(false);
+        // additionalProperties/minLength/maxLength não são aceitos pelo schema estilo
+        // protobuf que a OCI usa pro Gemini (ver assertSchemaUsesOnlySupportedFields) —
+        // confirmado rejeitando a API real com "Request contains an invalid argument"
+        // sem detalhe de campo, bem mais opaco que o erro de "type" em lista.
+        assertThat(schema.get("additionalProperties")).isNull();
     }
 
     @Test
-    void everyTypeFieldInTheResponseSchemaMustBeASingleString() {
-        // Regressão: "captureGuidance" já foi declarado como type: List.of("string", "null")
-        // (sintaxe de "nullable" do JSON Schema). A API da OCI Generative AI pro Gemini usa
-        // um schema estilo protobuf/OpenAPI, que exige "type" como string única — "nullable"
-        // tem que ser um campo booleano separado. O erro só aparece em runtime, contra a API
-        // real (400 "Proto field is not repeating, cannot start list"), nunca num teste que
-        // mocka o client, então esse teste varre o schema inteiro recursivamente.
+    void theResponseSchemaMustOnlyUseFieldsTheGeminiProtoSchemaAccepts() {
+        // Regressão dupla, as duas descobertas rodando de verdade contra a API da OCI
+        // (nunca aparecem num teste que mocka o client):
+        // 1) "captureGuidance" já foi declarado como type: List.of("string", "null")
+        //    (sintaxe de nullable do JSON Schema comum) — rejeitado com erro de campo
+        //    específico ("Proto field is not repeating, cannot start list"), porque esse
+        //    schema é estilo protobuf/OpenAPI e "type" tem que ser string única.
+        // 2) minLength/maxLength (em todo campo de texto) e additionalProperties (em todo
+        //    objeto) não existem nesse schema restrito — rejeitados com um erro genérico
+        //    "Request contains an invalid argument", sem apontar o campo.
+        // Esse teste varre o schema inteiro recursivamente garantindo as duas coisas.
         prepararSucesso(MediaType.IMAGE_JPEG, new byte[]{1});
 
         service.analisar(solicitacaoPadrao());
@@ -204,25 +212,33 @@ class OciGenAiIntegrationServiceTest {
         GenericChatRequest request = genericRequest(chatClient.ultimaRequisicao());
         JsonSchemaResponseFormat format = (JsonSchemaResponseFormat) request.getResponseFormat();
         Map<?, ?> schema = (Map<?, ?>) format.getJsonSchema().getSchema();
-        assertSchemaTypesAreScalar(schema);
+        assertSchemaUsesOnlySupportedFields(schema);
     }
 
-    private void assertSchemaTypesAreScalar(Map<?, ?> node) {
+    private static final java.util.Set<String> UNSUPPORTED_SCHEMA_FIELDS =
+            java.util.Set.of("minLength", "maxLength", "additionalProperties", "pattern");
+
+    private void assertSchemaUsesOnlySupportedFields(Map<?, ?> node) {
         Object type = node.get("type");
         if (type != null) {
             assertThat(type)
                     .as("campo 'type' em %s deve ser string única, não lista", node)
                     .isInstanceOf(String.class);
         }
+        for (String unsupported : UNSUPPORTED_SCHEMA_FIELDS) {
+            assertThat(node.containsKey(unsupported))
+                    .as("campo '%s' não é aceito pelo schema do Gemini na OCI, achado em %s", unsupported, node)
+                    .isFalse();
+        }
         Object properties = node.get("properties");
         if (properties instanceof Map<?, ?> propertiesMap) {
             for (Object value : propertiesMap.values()) {
-                assertSchemaTypesAreScalar((Map<?, ?>) value);
+                assertSchemaUsesOnlySupportedFields((Map<?, ?>) value);
             }
         }
         Object items = node.get("items");
         if (items instanceof Map<?, ?> itemsMap) {
-            assertSchemaTypesAreScalar(itemsMap);
+            assertSchemaUsesOnlySupportedFields(itemsMap);
         }
     }
 

@@ -222,22 +222,9 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
             ImagemCarregada imagem) {
         ChatRequest request = request(vistoriaId, evidencia, imagem);
         try {
-            LOGGER.info(
-                    "DIAGNOSTICO schema enviado ao Gemini: {}",
-                    tentarSerializar(((JsonSchemaResponseFormat)
-                            ((GenericChatRequest) request.getChatDetails().getChatRequest())
-                                    .getResponseFormat()).getJsonSchema().getSchema()));
             return chatClient.chat(request);
         } catch (BmcException exception) {
             throw traduzir(exception);
-        }
-    }
-
-    private String tentarSerializar(Object valor) {
-        try {
-            return objectMapper.writeValueAsString(valor);
-        } catch (JsonProcessingException exception) {
-            return String.valueOf(valor);
         }
     }
 
@@ -310,7 +297,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
         rootProperties.put("limitations", Map.of(
                 "type", "array",
                 "items", textSchema()));
-        rootProperties.put("captureGuidance", Map.of("type", "string", "nullable", true, "maxLength", 2_000));
+        rootProperties.put("captureGuidance", Map.of("type", "string", "nullable", true));
         rootProperties.put("findings", Map.of(
                 "type", "array",
                 "maxItems", 100,
@@ -327,7 +314,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
     }
 
     private Map<String, Object> textSchema() {
-        return Map.of("type", "string", "minLength", 1, "maxLength", 2_000);
+        return Map.of("type", "string");
     }
 
     private Map<String, Object> enumSchema(String... values) {
@@ -341,7 +328,6 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
         schema.put("type", "object");
         schema.put("properties", properties);
         schema.put("required", List.copyOf(required));
-        schema.put("additionalProperties", false);
         return schema;
     }
 
