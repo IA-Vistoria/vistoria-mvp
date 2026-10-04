@@ -18,7 +18,26 @@ export type VistoriaStatus =
   | "AGUARDANDO_IA"
   | "FALHA_IA"
   | "REVISAO_PENDENTE"
-  | "RELATORIO_DISPONIVEL";
+  | "RELATORIO_DISPONIVEL"
+  | "AGUARDANDO_ENGENHEIRO"
+  | "CONCLUIDA"
+  | "DEVOLVIDA_CLIENTE";
+
+export type CategoriaEvidencia = "VISAO_GERAL" | "DETALHE";
+
+export type ResultadoAnalise = "APROVADO" | "APROVADO_COM_RESSALVAS" | "NAO_APROVADO" | "INCONCLUSIVO";
+
+export type GravidadeAchado = "BAIXA" | "MEDIA" | "ALTA" | "CRITICA";
+
+export type ConfiancaAchado = "BAIXA" | "MEDIA" | "ALTA";
+
+export type DecisaoRevisao =
+  | "CONCORDO"
+  | "CONTESTO"
+  | "CONTEXTO_ADICIONAL"
+  | "CONFIRMADO"
+  | "CORRIGIDO"
+  | "REJEITADO";
 
 export interface AmbienteRoteiro {
   id?: number;
@@ -39,6 +58,75 @@ export interface CriarVistoriaRequest {
   ambientes: AmbienteRoteiro[];
 }
 
+export interface ImagemVistoria {
+  id: number;
+  ambienteId: number | null;
+  ambienteNome: string | null;
+  categoria: CategoriaEvidencia;
+  protocoloItem: string | null;
+  dataUpload: string;
+  conteudoUrl: string;
+}
+
+export interface AchadoIa {
+  indice: number;
+  criterio: string | null;
+  area: string;
+  tipo: string;
+  descricao: string;
+  evidencia: string;
+  impacto: string | null;
+  gravidade: string;
+  gravidadeNormalizada: GravidadeAchado | null;
+  confianca: string;
+  confiancaNormalizada: ConfiancaAchado | null;
+  recomendacao: string;
+  localizacao: string | null;
+}
+
+export interface QualidadeImagem {
+  utilizavel: boolean | null;
+  nivel: "SUFICIENTE" | "INSUFICIENTE" | null;
+  problemas: string[];
+}
+
+export interface ImagemAnalise {
+  imagemId: number;
+  storagePath: string | null;
+  identificadorAnalise: string | null;
+  ambiente: { id: number; nome: string; categoria: CategoriaEvidencia } | null;
+  resumoGeral: string | null;
+  limitacoes: string[];
+  orientacaoNovaCaptura: string | null;
+  qualidade: QualidadeImagem | null;
+  achados: AchadoIa[];
+}
+
+export interface AmbienteResultado {
+  id: number;
+  nome: string;
+  resultado: ResultadoAnalise;
+  motivoResultado: string | null;
+}
+
+export interface AnaliseVistoria {
+  version: number;
+  execucao: { provider: string; modelo: string; versaoPrompt: string; identificadorAnalise: string; concluidaEm: string } | null;
+  imagens: ImagemAnalise[];
+  ambientes: AmbienteResultado[];
+  resultadoGeral: ResultadoAnalise | null;
+  motivoResultadoGeral: string | null;
+}
+
+export interface RevisaoAchado {
+  imagemId: number;
+  indiceAchado: number;
+  decisao: DecisaoRevisao;
+  contexto: string | null;
+  tipoCorrigido: string | null;
+  revisadoEm: string;
+}
+
 export interface VistoriaResponse {
   id: number;
   version: number;
@@ -49,6 +137,9 @@ export interface VistoriaResponse {
   ambientes: AmbienteVistoria[];
   dataCriacao: string;
   dataConclusao: string | null;
+  imagens: ImagemVistoria[];
+  analiseIa: AnaliseVistoria | null;
+  manifestacoes: RevisaoAchado[];
 }
 
 export const TIPO_IMOVEL_LABEL: Record<TipoImovel, string> = {

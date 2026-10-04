@@ -1,0 +1,251 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+
+import { AsyncState } from "@/components/ui/async-state";
+import { ApiError } from "@/lib/api";
+import { buscarEvidenciaUrl, buscarVistoria, concluirRelatorio, revisarAchado } from "./vistoria-service";
+import type { AchadoIa, DecisaoRevisao, VistoriaResponse } from "./types";
+
+interface VerificacaoScreenProps {
+  vistoriaId: number;
+}
+
+interface PendingFinding {
+  imagemId: number;
+  ambienteNome: string;
+  achado: AchadoIa;
+}
+
+type ChatMessage = { k: "ai"; text: string } | { k: "me"; text: string } | { k: "typing" };
+
+const OPTIONS: { decisao: DecisaoRevisao; label: string; requiresContext: boolean }[] = [
+  { decisao: "CONCORDO", label: "Concordo", requiresContext: false },
+  { decisao: "CONTESTO", label: "Quero contestar", requiresContext: true },
+  { decisao: "CONTEXTO_ADICIONAL", label: "Tenho mais contexto", requiresContext: true },
+];
+
+export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
+  const router = useRouter();
+  const chatRef = useRef<HTMLDivElement>(null);
+
+  const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
+  const [pendentes, setPendentes] = useState<PendingFinding[]>([]);
+  const [index, setIndex] = useState(0);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [awaitingContext, setAwaitingContext] = useState<DecisaoRevisao | null>(null);
+  const [contexto, setContexto] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
+
+  function loadFinding(finding: PendingFinding) {
+    setMessages([{ k: "ai", text: `Vamos conferir ${finding.ambienteNome}: ${finding.achado.descricao}` }]);
+    setAwaitingContext(null);
+    setContexto("");
+    setImageUrl(null);
+    buscarEvidenciaUrl(vistoriaId, finding.imagemId)
+      .then((url) => setImageUrl(url))
+      .catch(() => setImageUrl(null));
+    if (finding.achado.recomendacao) {
+      const recomendacao = finding.achado.recomendacao;
+      setTimeout(() => setMessages((current) => [...current, { k: "ai", text: recomendacao }]), 450);
+    }
+  }
+
+  useEffect(() => {
+    let active = true;
+    buscarVistoria(vistoriaId)
+      .then((result) => {
+        if (!active) return;
+        if (result.status === "AGUARDANDO_IA") {
+          router.replace(`/imovel/${vistoriaId}/gerando`);
+          return;
+        }
+        const ambientesPorId = new Map(result.ambientes.map((ambiente) => [ambiente.id, ambiente.nome]));
+        const respondidos = new Set(result.manifestacoes.map((item) => `${item.imagemId}:${item.indiceAchado}`));
+        const flat: PendingFinding[] = (result.analiseIa?.imagens ?? []).flatMap((img) =>
+          img.achados
+            .filter((achado) => !respondidos.has(`${img.imagemId}:${achado.indice}`))
+            .map((achado) => ({
+              imagemId: img.imagemId,
+              ambienteNome: img.ambiente ? ambientesPorId.get(img.ambiente.id) ?? img.ambiente.nome : "Ambiente",
+              achado,
+            })),
+        );
+        setVistoria(result);
+        setPendentes(flat);
+        if (flat.length > 0) loadFinding(flat[0]);
+      })
+      .catch((reason: unknown) => {
+        if (!active) return;
+        setLoadError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível carregar a verificação.");
+      });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vistoriaId, router]);
+
+  useEffect(() => {
+    if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
+  }, [messages]);
+
+  if (loadError) {
+    return (
+      <main className="screen">
+        <AsyncState role="alert" title="Não foi possível continuar" description={loadError} />
+      </main>
+    );
+  }
+
+  if (!vistoria) {
+    return (
+      <main className="screen">
+        <AsyncState title="Carregando" description="Preparando a verificação guiada…" />
+      </main>
+    );
+  }
+
+  const atual = pendentes[index];
+  const concluido = pendentes.length === 0 || index >= pendentes.length;
+
+  async function enviarDecisao(decisao: DecisaoRevisao, label: string, texto?: string) {
+    if (!atual || busy) return;
+    setBusy(true);
+    setError("");
+    setMessages((current) => [...current, { k: "me", text: texto ? `${label}: ${texto}` : label }, { k: "typing" }]);
+    try {
+      await revisarAchado(vistoriaId, {
+        imagemId: atual.imagemId,
+        indiceAchado: atual.achado.indice,
+        decisao,
+        contexto: texto,
+      });
+      setTimeout(() => {
+        setMessages((current) => current.filter((m) => m.k !== "typing"));
+        const proximo = index + 1;
+        setIndex(proximo);
+        if (proximo < pendentes.length) loadFinding(pendentes[proximo]);
+        setBusy(false);
+      }, 500);
+    } catch (reason: unknown) {
+      setMessages((current) => current.filter((m) => m.k !== "typing"));
+      setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível registrar sua resposta.");
+      setBusy(false);
+    }
+  }
+
+  async function finalizar() {
+    setBusy(true);
+    try {
+      await concluirRelatorio(vistoriaId);
+    } catch {
+      // A vistoria já fica disponível assim que a IA termina a análise;
+      // esta chamada só formaliza o estado quando o backend evoluir isso.
+    }
+    router.push(`/imovel/${vistoriaId}/relatorio`);
+  }
+
+  return (
+    <main className="screen">
+      <header className="screen__header">
+        <button className="back-button" onClick={() => router.push(`/imovel/${vistoriaId}/checklist`)} aria-label="Voltar">
+          ‹
+        </button>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 14, fontWeight: 700 }}>
+            Verificação guiada{atual ? ` · ${atual.ambienteNome}` : ""}
+          </div>
+          <div style={{ fontSize: 11.5, color: "var(--text-secondary)" }}>
+            {concluido ? "Concluída" : `Item ${index + 1} de ${pendentes.length}`}
+          </div>
+        </div>
+      </header>
+
+      {concluido ? (
+        <div className="screen__body screen--canvas" style={{ padding: 16, alignItems: "center", justifyContent: "center", textAlign: "center", gap: 10 }}>
+          <p style={{ fontSize: 16, fontWeight: 800 }}>Verificação concluída</p>
+          <p style={{ fontSize: 13.5, color: "var(--text-secondary)" }}>
+            {pendentes.length === 0 ? "Não havia apontamentos para conferir." : "Todos os apontamentos foram respondidos."}
+          </p>
+        </div>
+      ) : (
+        <div ref={chatRef} className="chat">
+          {imageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={imageUrl} alt="" style={{ borderRadius: 13, height: 160, width: "100%", objectFit: "cover" }} />
+          ) : null}
+          {atual?.achado.localizacao ? (
+            <p style={{ fontSize: 12, color: "var(--text-secondary)" }}>Localização: {atual.achado.localizacao}</p>
+          ) : null}
+          {messages.map((message, idx) => {
+            if (message.k === "typing") {
+              return (
+                <div key={idx} className="chat-typing">
+                  <span />
+                  <span />
+                  <span />
+                </div>
+              );
+            }
+            return (
+              <div key={idx} className={`chat-bubble chat-bubble--${message.k === "ai" ? "ai" : "me"}`}>
+                {message.text}
+              </div>
+            );
+          })}
+
+          {!busy && !awaitingContext ? (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 2 }}>
+              {OPTIONS.map((option) => (
+                <button
+                  key={option.decisao}
+                  type="button"
+                  className="chip"
+                  onClick={() => (option.requiresContext ? setAwaitingContext(option.decisao) : enviarDecisao(option.decisao, option.label))}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          {awaitingContext ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <textarea
+                value={contexto}
+                onChange={(event) => setContexto(event.target.value)}
+                maxLength={1000}
+                rows={3}
+                placeholder="Descreva o que você observou no local…"
+                style={{ width: "100%", padding: "13px 14px", border: "1px solid var(--border)", borderRadius: "var(--radius-md)", fontSize: 14, fontFamily: "inherit" }}
+              />
+              <button
+                className="button button--primary"
+                disabled={!contexto.trim() || busy}
+                onClick={() => {
+                  const label = OPTIONS.find((o) => o.decisao === awaitingContext)?.label ?? "";
+                  enviarDecisao(awaitingContext, label, contexto.trim());
+                }}
+              >
+                Enviar
+              </button>
+            </div>
+          ) : null}
+        </div>
+      )}
+
+      <div className="screen__footer">
+        {error ? <div className="form-alert" role="alert">{error}</div> : null}
+        {concluido ? (
+          <button className="button button--primary" disabled={busy} onClick={finalizar}>
+            {busy ? "Concluindo..." : "Concluir vistoria"}
+          </button>
+        ) : null}
+      </div>
+    </main>
+  );
+}

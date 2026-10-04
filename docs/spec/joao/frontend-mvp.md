@@ -88,10 +88,10 @@ verdade e melhor compatibilidade com PWA/offline):
 | `cad1` | `/imovel/novo` (etapa 1) | Identificação do imóvel: nome, endereço, data de entrega das chaves |
 | `cad2` | `/imovel/novo` (etapa 2) | Upload de memorial/planta OU contadores manuais (quartos, banheiros) + tags (sacada, suíte, vaga, área de serviço) |
 | `plano` | `/imovel/[id]/plano` | Resumo do roteiro (ambientes, tempo estimado), checklist do que levar, aviso "não assine antes de terminar" |
-| `perm` | (modal/sheet, não rota) | Pedido de permissão de câmera, contextual, antes da primeira captura |
-| `captura` | `/imovel/[id]/captura/[ambiente]` | Chat guiado: IA pede fotos em 2 passos (visão geral → detalhes/cantos), comenta achados |
+| `perm` | (sheet, não rota) | Pedido de permissão de câmera, contextual, antes da primeira captura |
+| `captura` | `/imovel/[id]/captura/[ambienteId]` | Chat guiado: IA pede fotos em 2 passos (visão geral → detalhes/cantos), só orientação de enquadramento (decisão abaixo) |
 | `ambientes` | `/imovel/[id]/ambientes` | Lista de ambientes com progresso (✓ feito / ○ pendente), barra de progresso geral |
-| `gerando` | (estado de loading dentro de `/ambientes` ou tela cheia) | Tela escura com progresso de "montando checklist" (4 passos simulados) |
+| `gerando` | `/imovel/[id]/gerando` | Tela escura com polling real do status da vistoria (não um timer simulado) |
 | `checklist` | `/imovel/[id]/checklist` | Lista de itens gerados pela IA, agrupados por ambiente, com badge de severidade (ok/atenção/checar) |
 | `verif` | `/imovel/[id]/verificacao` | Segunda sessão de chat: IA mostra foto com áreas marcadas, pergunta (múltipla escolha), pede foto de perto pra confirmar |
 | `relatorio` | `/imovel/[id]/relatorio` | Resumo final + lista de apontamentos + card do PDF + "Enviar à construtora" |
@@ -126,9 +126,25 @@ O protótipo mocka três coisas que o real não pode. Decisões tomadas:
   só grava as fotos; a análise acontece depois, de uma vez, pro ambiente
   inteiro ou pra vistoria inteira, e aparece no checklist/verificação.
 - **Verificação guiada com perguntas de múltipla escolha** (`verif`):
-  **mockar por enquanto** — opções fixas/genéricas por tipo de achado
-  (mancha, rachadura, etc.), sem exigir que o backend mude o contrato de
-  análise v2 agora. Troca por dado real depois.
+  decisão original era mockar com opções fixas. **Revisado ao implementar**:
+  o backend (`VistoriaService`, `AnaliseVistoria`, `DecisaoRevisao`) já tem
+  exatamente o contrato necessário — achados reais por imagem
+  (`AchadoIa`: área, descrição, gravidade, recomendação, localização) e um
+  endpoint real `PUT /{id}/revisao` que aceita decisões fixas por enum
+  (`CONCORDO`/`CONTESTO`/`CONTEXTO_ADICIONAL` — as únicas que a API aceita
+  do cliente; `CONFIRMADO`/`CORRIGIDO`/`REJEITADO` existem no enum mas são
+  rejeitadas pelo `VistoriaService.validateReview`, parecem reservadas pro
+  fluxo do engenheiro). Como isso já satisfaz "opções fixas, sem mudar o
+  contrato", a implementação real usa os dados verdadeiros da IA em vez de
+  inventar um mock paralelo — é estritamente melhor pro pitch (mostra
+  achado de verdade, não texto fixo) sem custo extra de implementação. O
+  checklist (`/checklist`) também usa `analiseIa` real pelo mesmo motivo.
+  **Gap técnico encontrado**: `AchadoIa` não tem coordenadas de bounding box
+  — só um campo de texto livre `localizacao`. A tela de verificação mostra a
+  foto da evidência original (via `GET /imagens/{id}/conteudo`) e o texto de
+  localização, mas **não desenha as marcações vermelhas sobre a foto** como
+  o protótipo (`mancha?`/`rachadura?` sobrepostos) — isso exigiria o backend
+  devolver coordenadas, que não existem hoje.
 
 ## O que já existe e pode ser reaproveitado (de `_frontend/`, ex-`app-poc/frontend`)
 
@@ -172,19 +188,31 @@ O protótipo mocka três coisas que o real não pode. Decisões tomadas:
       `backend-mvp.md`, não só de frontend.
 - [x] Tela de plano da vistoria (`/imovel/[id]/plano`) — busca a vistoria
       real criada na etapa anterior
-- [ ] Permissão de câmera (modal contextual antes da primeira captura)
-- [ ] Fluxo de captura guiada em chat (`/imovel/[id]/captura/[ambiente]`):
-      2 passos por ambiente (visão geral → detalhes), mensagens da IA são só
-      orientação de enquadramento/o que fotografar — **sem** comentário de
-      achado por foto (isso fica pra verificação guiada)
-- [ ] Lista de ambientes com progresso (`/imovel/[id]/ambientes`)
-- [ ] Tela de "gerando checklist" (loading com passos simulados)
-- [ ] Checklist com badges de severidade (`/imovel/[id]/checklist`)
-- [ ] Verificação guiada em chat 2 (`/imovel/[id]/verificacao`) — mockada
-      com opções fixas por tipo de achado, sem exigir mudança no contrato
-      de análise agora
-- [ ] Relatório final (`/imovel/[id]/relatorio`) — resumo, apontamentos,
-      card de PDF, enviar à construtora
+- [x] Permissão de câmera (sheet contextual antes da primeira captura,
+      controlada por `sessionStorage` — ver `camera-permission.ts`)
+- [x] Fluxo de captura guiada em chat (`/imovel/[id]/captura/[ambienteId]`):
+      2 passos por ambiente (visão geral → detalhes), upload real via
+      `POST /imagens` a cada passo; mensagens da IA são só orientação de
+      enquadramento/o que fotografar — **sem** comentário de achado por
+      foto (isso fica pra verificação guiada). Usa
+      `<input capture="environment">` pra abrir a câmera nativa do celular
+      (suficiente pro pitch; `getUserMedia`/câmera in-app fica pra depois,
+      ver item de "câmera real" abaixo)
+- [x] Lista de ambientes com progresso (`/imovel/[id]/ambientes`) — done
+      calculado a partir de fotos `VISAO_GERAL` reais por ambiente
+- [x] Tela de "gerando checklist" (`/imovel/[id]/gerando`) — faz polling
+      real em `GET /vistorias/{id}` até o status sair de `AGUARDANDO_IA`
+      (não é mais um timer falso como no protótipo); trata `FALHA_IA` com
+      botão de tentar de novo
+- [x] Checklist com badges de severidade (`/imovel/[id]/checklist`) — **usa
+      `analiseIa` real da vistoria**, não mock (ver decisão revisada acima)
+- [x] Verificação guiada em chat 2 (`/imovel/[id]/verificacao`) — **usa
+      achados e o endpoint `PUT /revisao` reais**, não mock (ver decisão
+      revisada acima); sem desenhar marcação sobre a foto (gap documentado)
+- [x] Relatório final (`/imovel/[id]/relatorio`) — resumo e apontamentos
+      reais a partir de `analiseIa`; "Enviar à construtora" é só um toast
+      (sem endpoint real pra isso); "Imprimir" usa `window.print()` do
+      navegador, já que não existe geração de PDF no servidor ainda
 - [x] Lista de relatórios (`/relatorios`) — estado vazio por enquanto, sem
       API de relatório ainda — e Perfil (`/perfil`)
 - [x] Barra inferior de navegação (Início/Relatórios/Perfil)

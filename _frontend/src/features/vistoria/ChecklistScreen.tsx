@@ -1,0 +1,162 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+
+import { AsyncState } from "@/components/ui/async-state";
+import { ApiError } from "@/lib/api";
+import { SEVERITY_BADGE_CLASS, SEVERITY_LABEL, severityVariant } from "./severity";
+import { buscarVistoria } from "./vistoria-service";
+import type { AchadoIa, VistoriaResponse } from "./types";
+
+interface ChecklistScreenProps {
+  vistoriaId: number;
+}
+
+interface GroupedAmbiente {
+  ambienteId: number;
+  nome: string;
+  achados: { achado: AchadoIa; imagemId: number }[];
+  motivoResultado: string | null;
+}
+
+export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
+  const router = useRouter();
+  const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    buscarVistoria(vistoriaId)
+      .then((result) => {
+        if (!active) return;
+        if (result.status === "AGUARDANDO_IA") {
+          router.replace(`/imovel/${vistoriaId}/gerando`);
+          return;
+        }
+        setVistoria(result);
+      })
+      .catch((reason: unknown) => {
+        if (!active) return;
+        setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível carregar o checklist.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [vistoriaId, router]);
+
+  if (error) {
+    return (
+      <main className="screen">
+        <AsyncState role="alert" title="Não foi possível carregar" description={error} />
+      </main>
+    );
+  }
+
+  if (!vistoria) {
+    return (
+      <main className="screen">
+        <AsyncState title="Carregando" description="Buscando o checklist da sua vistoria…" />
+      </main>
+    );
+  }
+
+  const analise = vistoria.analiseIa;
+  if (!analise) {
+    return (
+      <main className="screen">
+        <AsyncState
+          title="Análise ainda não disponível"
+          description="Esta vistoria ainda não tem um resultado de IA registrado."
+        />
+      </main>
+    );
+  }
+
+  const groups: GroupedAmbiente[] = vistoria.ambientes.map((ambiente) => {
+    const achados = analise.imagens
+      .filter((img) => img.ambiente?.id === ambiente.id)
+      .flatMap((img) => img.achados.map((achado) => ({ achado, imagemId: img.imagemId })));
+    const resultado = analise.ambientes.find((item) => item.id === ambiente.id);
+    return { ambienteId: ambiente.id, nome: ambiente.nome, achados, motivoResultado: resultado?.motivoResultado ?? null };
+  });
+
+  const totalAchados = groups.reduce((sum, group) => sum + group.achados.length, 0);
+  const atencoes = groups.reduce(
+    (sum, group) => sum + group.achados.filter((item) => severityVariant(item.achado.gravidadeNormalizada) !== "ok").length,
+    0,
+  );
+
+  return (
+    <main className="screen">
+      <header className="screen__header">
+        <button className="back-button" onClick={() => router.push("/")} aria-label="Voltar">
+          ‹
+        </button>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 14, fontWeight: 700 }}>Checklist da vistoria</div>
+          <div style={{ fontSize: 11.5, color: "var(--text-secondary)" }}>Etapa 3 de 4 · Verificar no local</div>
+        </div>
+      </header>
+
+      <div className="screen__body screen--canvas" style={{ padding: 16, gap: 12 }}>
+        <div className="card">
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+            <span style={{ fontSize: 16, fontWeight: 800, letterSpacing: "-0.02em" }}>{totalAchados} itens gerados</span>
+            {atencoes > 0 ? <span className="badge badge--warn">{atencoes} atenções</span> : <span className="badge badge--ok">Tudo certo</span>}
+          </div>
+          <p style={{ marginTop: 8, fontSize: 13, lineHeight: 1.55, color: "var(--text-secondary)" }}>
+            A partir de {vistoria.imagens.length} fotos. Os itens em vermelho são os que a IA quer conferir com você no local.
+          </p>
+        </div>
+
+        {groups.map((group) => (
+          <div key={group.ambienteId} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--text-secondary)", marginTop: 6 }}>
+              {group.nome}
+            </p>
+            {group.achados.length === 0 ? (
+              <div className="card">
+                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
+                  <span style={{ fontSize: 14, fontWeight: 700 }}>Sem apontamentos nesta área</span>
+                  <span className="badge badge--ok">{SEVERITY_LABEL.ok}</span>
+                </div>
+                <p style={{ marginTop: 6, fontSize: 12.8, lineHeight: 1.55, color: "var(--text-secondary)" }}>
+                  {group.motivoResultado || "Nada chamou atenção nas fotos enviadas."}
+                </p>
+              </div>
+            ) : (
+              group.achados.map(({ achado, imagemId }) => {
+                const variant = severityVariant(achado.gravidadeNormalizada);
+                return (
+                  <div key={`${imagemId}-${achado.indice}`} className="card">
+                    <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
+                      <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: "-0.01em" }}>{achado.area || achado.tipo}</span>
+                      <span className={SEVERITY_BADGE_CLASS[variant]}>{SEVERITY_LABEL[variant]}</span>
+                    </div>
+                    <p style={{ marginTop: 6, fontSize: 12.8, lineHeight: 1.55, color: "var(--text-secondary)" }}>{achado.descricao}</p>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        ))}
+
+        <div style={{ background: "var(--primary-light)", border: "1px solid #99E2D5", borderRadius: "var(--radius-lg)", padding: 14 }}>
+          <p style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--primary)" }}>
+            Fora do alcance da IA
+          </p>
+          <p style={{ marginTop: 6, fontSize: 13, lineHeight: 1.55, color: "#115E59" }}>
+            Elétrica e hidráulica não dá para avaliar por foto. Confira esses pontos manualmente no local.
+          </p>
+        </div>
+      </div>
+
+      <div className="screen__footer">
+        <button className="button button--primary" onClick={() => router.push(`/imovel/${vistoriaId}/verificacao`)}>
+          {totalAchados > 0 ? "Iniciar verificação guiada" : "Concluir vistoria"}
+        </button>
+      </div>
+    </main>
+  );
+}
