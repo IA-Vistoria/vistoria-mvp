@@ -27,8 +27,8 @@ apply_retry.log
 
 # Ansible
 *.retry
-inventory/*.ini
-!inventory/*.ini.example
+ansible/inventory/*.ini
+!ansible/inventory/*.ini.example
 
 # Java / Maven (backend)
 target/

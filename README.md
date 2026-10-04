@@ -12,12 +12,13 @@ mas sua manifestação não sobrescreve o resultado da IA.
 
 ## Status atual do projeto
 
-- ✅ Jornada principal implementada em `_frontend/`/`_backend/` (extraído de `app-poc/`): acesso, imóvel, captura guiada, análise assíncrona, revisão e relatório.
-- ✅ Interface responsiva e relatório preparado para impressão ou PDF pelo navegador.
-- ✅ Contrato de análise v2, decisão automatizada por ambiente e relatório rastreável validados localmente.
 - ✅ Infraestrutura de nuvem provisionada e validada na Oracle (rede, VM, banco de dados, armazenamento de imagens, Generative AI).
-- ⏳ Visual do frontend ainda segue o redesenho "Lente Operacional" herdado — precisa ser refeito seguindo `prototipo/` (decisão confirmada, ver `docs/spec/joao/frontend-mvp.md`).
-- ⏳ `_backend/` e a infra ainda não estão conectados (app usa PostgreSQL/H2 local e o smoke real da OCI é opt-in; a aplicação ainda não foi implantada na VM — deploy via Ansible pendente).
+- ✅ **App implantado e no ar**: http://144.22.164.25 — deploy via Ansible feito e validado (ver `docs/architecture/deploy-na-vm.md`), adiantado por causa do pitch do produto.
+- ✅ Frontend reescrito seguindo o visual e o fluxo do `prototipo/` (não mais o redesenho "Lente Operacional" herdado): login/cadastro reais, onboarding, home, cadastro do imóvel, plano da vistoria.
+- ✅ Integração real com OCI Generative AI (autenticação por instance principal na VM) e autenticação JWT.
+- ⏳ Fluxo ainda incompleto: faltam as telas de captura guiada, lista de ambientes, checklist, verificação guiada e relatório final — ver TODO em `docs/spec/joao/frontend-mvp.md`.
+- ⏳ Banco de dados na VM é **H2 em memória**, de propósito, enquanto a integração com a Autonomous Database real não é feita (falta o driver Oracle — ver `docs/spec/joao/backend-mvp.md`). Dados de teste são perdidos a cada restart do container.
+- ⏳ Sem HTTPS (não há domínio registrado ainda) e sem modo demo pro pitch — ver `docs/spec/joao/modo-demo.md`.
 
 ## Estrutura do repositório
 
@@ -68,7 +69,7 @@ de validade jurídica automática.
 flowchart TD
     User["Usuário (navegador)"] --> VMBox
 
-    subgraph VMBox["VM Ampere A1 (no ar) — deploy do app ainda pendente"]
+    subgraph VMBox["VM Ampere A1 — app no ar em http://144.22.164.25"]
         Nginx["Nginx"]
         Frontend["Frontend<br/>Next.js/React"]
         Backend["Backend<br/>Java/Spring Boot"]
@@ -160,6 +161,20 @@ terraform init && terraform plan && terraform apply
 
 Passo a passo completo: [`docs/architecture/ambiente-dev.md`](docs/architecture/ambiente-dev.md).
 
+**Deploy do app na VM (Ansible):**
+
+```bash
+cd _infra/ansible
+ansible-playbook -i inventory/dev.ini playbooks/site.yml \
+  -e "app_git_repo_url=https://github.com/IA-Vistoria/vistoria-mvp.git" \
+  -e "app_oci_region=sa-saopaulo-1" \
+  -e "app_compartment_ocid=<ocid-do-compartment>"
+```
+
+Passo a passo, decisões tomadas e troubleshooting:
+[`docs/architecture/deploy-na-vm.md`](docs/architecture/deploy-na-vm.md). App
+no ar: **http://144.22.164.25**.
+
 ## 6. Integrantes da equipe e suas respectivas contribuições
 
 | RM | Nome | Contribuição |
@@ -170,13 +185,14 @@ Passo a passo completo: [`docs/architecture/ambiente-dev.md`](docs/architecture/
 
 ## 7. Limitações conhecidas e próximos passos
 
-- `_infra/` e `_backend/` ainda não estão conectados — aplicação ainda não implantada na VM (Docker/Ansible pendente).
-- O adaptador OCI está implementado; falta trocar a persistência de PostgreSQL/H2 para a Autonomous Database real.
+- Fluxo incompleto: captura guiada, ambientes, checklist, verificação e relatório final ainda não existem no frontend novo (ver `docs/spec/joao/frontend-mvp.md`).
+- Banco de dados na VM é H2 em memória (de propósito) — falta trocar pela Autonomous Database real, o que exige o driver Oracle no backend (ver `docs/spec/joao/backend-mvp.md`).
+- `OciObjectStorageService` não existe — fotos ficam em disco local dentro do container, não no Object Storage.
+- Sem HTTPS (não há domínio registrado) e sem rate limiting em `/api/auth/*`.
 - Modelo de IA sem fine-tuning ou dataset próprio de defeitos de vistoria.
-- O visual de `_frontend/` ainda é o redesenho "Lente Operacional" herdado dos devs — precisa ser refeito seguindo `prototipo/` (ver `docs/spec/joao/frontend-mvp.md`).
 - A área de engenharia é um fluxo legado e não integra a jornada principal do MVP.
 - O relatório organiza evidências assistidas por IA e não substitui avaliação profissional quando ela for necessária.
 
-**Próximos passos:** implantar o MVP na VM via Ansible, migrar a persistência
-de PostgreSQL/H2 para a Autonomous Database, e validar o smoke real da
-integração de IA no ambiente OCI provisionado.
+**Próximos passos:** terminar as telas que faltam no frontend, repetir o
+deploy, implementar o modo demo pro pitch (`docs/spec/joao/modo-demo.md`) e,
+depois do pitch, migrar a persistência pra Autonomous Database real.

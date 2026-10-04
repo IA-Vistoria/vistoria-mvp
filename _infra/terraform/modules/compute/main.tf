@@ -52,6 +52,16 @@ resource "oci_core_instance" "this" {
     ssh_authorized_keys = var.ssh_public_key
   }
 
+  # Sem isso, CPU/memória/disco da VM não aparecem no Metrics Explorer
+  # (Observability & Management > Monitoring) — confirmado vazio no console.
+  agent_config {
+    is_monitoring_disabled = false
+    plugins_config {
+      name          = "Compute Instance Monitoring"
+      desired_state = "ENABLED"
+    }
+  }
+
   lifecycle {
     ignore_changes = [source_details[0].source_id]
   }

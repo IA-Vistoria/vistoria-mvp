@@ -1,5 +1,12 @@
 # Spec: backend, frontend e containers Docker (v2)
 
+> **Superada por [backend-mvp.md](backend-mvp.md).** O que esta spec pedia —
+> `OciGenAiIntegrationService`, autenticação via instance principal/config
+> file, análise multimodal numa chamada só — já foi implementado pelo time
+> (branch `codex/especifica-interface-ia-first`, mergeada em `main`). Fica
+> só como registro histórico de como o problema foi pensado originalmente;
+> pra saber o que falta de verdade hoje, ver `backend-mvp.md`.
+
 > Esta versão substitui a spec anterior. Mudanças: stack real é Java 21 + Spring Boot (não Node), banco-alvo é Autonomous DB (não Postgres), e a análise de imagem usa um único modelo multimodal do OCI Generative AI (não há mais OCI Vision customizado nem duas chamadas separadas).
 
 ## Ponto de partida: o repositório já existe
