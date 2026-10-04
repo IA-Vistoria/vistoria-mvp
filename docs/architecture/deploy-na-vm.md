@@ -39,9 +39,14 @@ URL pública, não dá pra esperar o produto estar 100% pronto.
 3. Gera `/opt/vistoria-app/docker-compose.yml` a partir de
    `roles/app/templates/docker-compose.yml.j2`.
 4. Gera `/opt/vistoria-app/.env` a partir de `templates/.env.j2`.
-5. `docker compose up -d` — sobe `nginx`, `frontend` e `backend`.
+5. `docker compose up -d --build` — sobe `nginx`, `frontend` e `backend`,
+   forçando rebuild das imagens com o código recém-clonado (ver bug #7
+   abaixo — sem `--build` o deploy "funciona" mas continua servindo a
+   imagem antiga).
 6. Registra `vistoria-app.service` (systemd), que roda `docker compose up
-   -d` no boot — é o que faz o ambiente voltar sozinho depois de reiniciar.
+   -d` (sem `--build`, de propósito — só precisa religar os containers que
+   já existem) no boot — é o que faz o ambiente voltar sozinho depois de
+   reiniciar.
 
 ## Arquitetura de containers na VM
 
@@ -105,6 +110,15 @@ verdade pela primeira vez:
    `_infra/README.md`, mas fácil de esquecer — faltou uma vez nesta sessão
    e um `apply` ficou com state não salvo, recuperado via
    `terraform state push errored.tfstate`).
+7. **`docker compose up -d` não rebuilda imagem nenhuma** (achado num
+   redeploy posterior, depois de adicionar telas novas no frontend):
+   frontend e backend sobem via `build: context` no compose, não imagem
+   pré-construída. `docker compose up -d` sozinho só verifica se a imagem
+   já existe — nunca se o código-fonte mudou desde o deploy anterior. O
+   Ansible rodou sem erro (`failed=0`), o `git pull` trouxe o código novo,
+   mas o container continuou rodando a imagem antiga, servindo rotas
+   antigas do Next.js (404 nas rotas novas). Corrigido trocando pra
+   `docker compose up -d --build`, que força rebuild sempre.
 
 ## Segurança — pendências conhecidas, ainda não resolvidas
 
@@ -151,3 +165,12 @@ O `inventory/dev.ini` precisa existir com o IP da VM e o caminho da chave
 SSH dentro do WSL — ver conteúdo gerado em
 `_infra/ansible/inventory/dev.ini` (gitignored, não existe até alguém
 gerar).
+
+**Nota sobre rodar isso de dentro do Git Bash/ferramenta de shell do
+Windows** (não direto num terminal WSL): passar esse bloco multi-linha como
+um único argumento `wsl -- bash -lc '...'` corrompeu o comando numa sessão
+(variáveis de ambiente não chegavam no `ansible-playbook`, saída
+embaralhada). Contornado escrevendo os comandos num arquivo `.sh` dentro do
+repo (acessível via `/mnt/c/...`) e chamando
+`wsl -- bash /mnt/c/.../redeploy.sh` como uma única linha, sem quebras de
+linha no argumento.
