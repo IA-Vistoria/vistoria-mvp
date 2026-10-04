@@ -31,3 +31,7 @@ instance_memory_in_gbs = 12
 # Proteção de custo (ver docs/spec-protecao-custo.md)
 budget_amount       = 50
 budget_alert_email  = "CHANGE_ME@example.com"
+
+# Preencher só depois do "fn deploy" (ver docs/deploy-budget-enforcer.md).
+# Deixar comentado/ausente no primeiro apply.
+# budget_enforcer_function_id = "ocid1.fnfunc.oc1...."

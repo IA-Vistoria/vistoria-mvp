@@ -43,23 +43,39 @@ Anote o output `budget_enforcer_application_id` (ou rode
 
 ## Passo 2 — Deploy da function via Fn CLI
 
-No Cloud Shell (ou na sua máquina, se já tiver Fn CLI configurado):
+No Cloud Shell: **não crie um contexto novo** (`fn create context ...`) —
+isso usa o provider `oracle` genérico, que exige um `~/.oci/config` próprio
+e dá erro `Fn: user configuration is missing from file`. O Cloud Shell já
+vem com um contexto pré-autenticado por região (provider `oracle-cs`),
+visível em `fn list context`. Use esse:
 
 ```bash
-# Contexto do Fn CLI apontando pro compartment/região do projeto
-fn create context vistoria-mvp --provider oracle
-fn use context vistoria-mvp
-fn update context oracle.compartment-id <compartment_id>   # output "compartment_id" do terraform
-fn update context api-url https://functions.sa-saopaulo-1.oraclecloud.com
-fn update context registry <region-key>.ocir.io/<namespace>/vistoria-mvp   # ex: gru.ocir.io/<seu-namespace>/vistoria-mvp
+git clone --depth 1 --branch infra https://github.com/IA-Vistoria/vistoria-mvp.git
+cd vistoria-mvp/infra/functions/budget-enforcer
 
-cd infra/functions/budget-enforcer
+fn list context                     # confirme o nome exato, ex: sa-saopaulo-1
+fn use context sa-saopaulo-1
+fn update context oracle.compartment-id <compartment_id>   # output "compartment_id" do terraform
+fn update context registry gru.ocir.io/<namespace>/vistoria-mvp   # namespace = o mesmo do Object Storage
+
 fn deploy --app vistoria-mvp-budget-enforcer-app
 ```
 
-O `fn deploy` builda a imagem (usa o `func.yaml` e o `requirements.txt`
-deste diretório), publica no OCIR e cria a function dentro da Application já
-criada pelo Terraform. Ao final, pegue o OCID da function:
+Duas pegadinhas reais encontradas:
+
+- **Arquitetura**: o Cloud Shell builda em ARM (arm64) e não faz
+  cross-compile. A Application precisa ter `shape = "GENERIC_ARM"`
+  (já é o padrão no módulo `budget-enforcer`) — se a Application já existir
+  com o shape padrão (x86), o Terraform recria ela (destroy + create,
+  seguro se ainda não tiver function implantada).
+- **Login no OCIR antes do push** (senão dá `403` no `docker push`):
+  ```bash
+  docker login gru.ocir.io -u '<namespace>/default/<seu-usuario-oci>'
+  # senha = um Auth Token gerado em Console -> ícone de perfil -> My profile
+  # -> Tokens de autenticação -> Generate token (não é a senha da conta)
+  ```
+
+Ao final, pegue o OCID da function:
 
 ```bash
 fn inspect function vistoria-mvp-budget-enforcer-app budget-enforcer-fn | grep '"id"'

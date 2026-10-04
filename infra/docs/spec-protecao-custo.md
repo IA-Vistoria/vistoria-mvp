@@ -131,16 +131,22 @@ aceito dado o tamanho do projeto; revisar se o tenant crescer.
 
 ### Status (2026-10-04)
 
-- ✅ Código do módulo Terraform e da function escritos e `terraform plan`
-  validado (3 recursos a criar: Application, Dynamic Group, Policy).
-- ⏳ `terraform apply` da fase 1 **bloqueado pelo classificador de
-  segurança do Claude Code** (a concessão de `manage policies in tenancy`
-  é tratada como ação de alto risco) — o usuário vai rodar esse apply
-  manualmente.
-- ⏳ Deploy da function via Fn CLI (Cloud Shell) — não iniciado.
-- ⏳ Teste real (invocar a function e confirmar que
-  `test_genai_chat.py` passa a falhar) — não iniciado. **Não considerar
-  este passo "pronto" sem esse teste.**
+- ✅ Fase 1 aplicada: Application (`vistoria-mvp-budget-enforcer-app`,
+  shape `GENERIC_ARM` — Cloud Shell builda em arm64, não cross-compila),
+  Dynamic Group e Policy criados no ambiente real (rodado manualmente pelo
+  usuário — o apply foi bloqueado pelo classificador de segurança do
+  Claude Code por envolver `manage policies in tenancy`, uma permissão
+  ampla por natureza do mecanismo).
+- ✅ Function implantada via Fn CLI no Cloud Shell
+  (`budget-enforcer-fn`, OCID
+  `ocid1.fnfunc.oc1.sa-saopaulo-1.amaaaaaabj3qwmiais653jrrt4qcgbfbxxfstnorbgemfpaqfuuapekeatfa`).
+  Precisou de `docker login gru.ocir.io` com Auth Token antes do push
+  funcionar (403 na primeira tentativa).
+- ✅ Fase 2 aplicada: Events Rule (`vistoria-mvp-budget-100pct-enforce`)
+  criada, conectando o alert rule de 100% à function.
+- ⏳ **Teste real ainda não feito** — ver
+  `infra/docs/deploy-budget-enforcer.md`, Passo 4. **Não considerar este
+  passo "pronto" sem esse teste.**
 
 ## Passo 4 — Observabilidade (sem construir nada novo)
 
