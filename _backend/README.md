@@ -13,7 +13,8 @@ não é só um esqueleto:
   oficial da OCI (`com.oracle.bmc.generativeaiinference`), modelo
   `google.gemini-2.5-flash` (servido pelo catálogo da própria OCI).
 - ✅ Jornada já pivotada pro formato do protótipo — engenharia virou fluxo
-  legado, não orienta mais a jornada principal (ver `../docs/PRODUCT.md`).
+  legado, não orienta mais a jornada principal (ver
+  `../docs/spec/vini/interface-lente-operacional/spec.md`).
 - ✅ Autenticação JWT, upload por ambiente, contrato de análise v2.
 
 ## O que ainda falta (antes ou depois da extração pra cá, tanto faz a ordem)
@@ -26,4 +27,4 @@ não é só um esqueleto:
 ## Onde rodar
 
 Vai subir na VM já provisionada (`vistoria-mvp-vm`), via Docker, ao lado de
-`_frontend/` e de um `nginx` — ver `../_infra/docs/spec/ansible.md`.
+`_frontend/` e de um `nginx` — ver `../docs/spec/joao/ansible.md`.

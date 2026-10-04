@@ -19,7 +19,7 @@ mesmo monorepo.
 | Bloqueio automático de custo (revoga Generative AI no gasto de 100%) | ✅ criado e **testado de ponta a ponta** |
 
 Diagramas, mapa completo de recursos e detalhes de cada item:
-[docs/architecture/arquitetura.md](docs/architecture/arquitetura.md).
+[../docs/architecture/arquitetura.md](../docs/architecture/arquitetura.md).
 
 ## State do Terraform
 
@@ -53,10 +53,11 @@ ansible/
 functions/
   budget-enforcer/        # código da function de bloqueio automático de custo
 scripts/smoke-tests/      # testa Object Storage, Generative AI e Autonomous DB isoladamente
-docs/
-  architecture/            # como o ambiente ESTÁ hoje (as-built, com diagramas)
-  spec/                    # o que ainda falta construir (Ansible, backend real)
 ```
+
+A documentação (`docs/architecture/`, `docs/spec/`) vive na raiz do
+monorepo, não aqui dentro — é compartilhada com o resto do time, não só
+infra.
 
 ## Como aplicar
 
@@ -79,12 +80,12 @@ ansible-playbook -i inventory/dev.ini playbooks/site.yml
 
 Pré-requisitos e passo a passo completo (chave de API, wallet do banco,
 testes isolados de cada serviço): ver
-[docs/architecture/ambiente-dev.md](docs/architecture/ambiente-dev.md).
+[../docs/architecture/ambiente-dev.md](../docs/architecture/ambiente-dev.md).
 
 ## Documentação
 
-- **[docs/architecture/arquitetura.md](docs/architecture/arquitetura.md)** — como o ambiente está hoje:
+- **[../docs/architecture/arquitetura.md](../docs/architecture/arquitetura.md)** — como o ambiente está hoje:
   diagramas, mapa de recursos, e cada guia (Terraform, ambiente de dev,
   proteção de custo, o que é cobrado).
-- **[docs/spec/](docs/spec/)** — o que ainda falta construir (Ansible,
-  backend real).
+- **[../docs/spec/](../docs/spec/)** — o que ainda falta construir, por
+  pessoa (Ansible e backend real estão em `joao/`).

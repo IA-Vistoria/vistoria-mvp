@@ -6,7 +6,7 @@ Depois que o Terraform cria a VM (mas antes de qualquer avaliação usá-la), o 
 
 ## Pré-requisito
 
-O IP público da VM e o caminho da chave SSH usada no `cloud-init` do Terraform (ver ../architecture/terraform.md). O inventário do Ansible pode ler o IP direto do output do Terraform, não deveria ser digitado à mão.
+O IP público da VM e o caminho da chave SSH usada no `cloud-init` do Terraform (ver ../../architecture/terraform.md). O inventário do Ansible pode ler o IP direto do output do Terraform, não deveria ser digitado à mão.
 
 ## Estrutura esperada
 

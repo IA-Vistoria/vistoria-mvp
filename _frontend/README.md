@@ -6,7 +6,8 @@ for renomeado pra `app-poc/` (passo seguinte, ainda não feito).
 ## Estado herdado de `app/frontend/` (depois do merge da branch dos devs)
 
 Já tem redesenho real feito pelos devs, seguindo a direção visual aprovada
-("Lente Operacional" — ver `../docs/PRODUCT.md`): decisão da IA apresentada
+("Lente Operacional" — ver
+  `../docs/spec/vini/interface-lente-operacional/design.md`): decisão da IA apresentada
 por ambiente, layout responsivo (390/768/1440px), relatório pronto pra
 impressão/PDF pelo navegador.
 
@@ -21,4 +22,4 @@ impressão/PDF pelo navegador.
 ## Onde rodar
 
 Vai subir na VM já provisionada (`vistoria-mvp-vm`), via Docker, ao lado de
-`_backend/` e de um `nginx` — ver `../_infra/docs/spec/ansible.md`.
+`_backend/` e de um `nginx` — ver `../docs/spec/joao/ansible.md`.

@@ -80,7 +80,7 @@ O nome exato da família de recurso do Generative AI (`generative-ai-family`) pr
 
 - `oci_database_autonomous_database`, camada Always Free (`is_free_tier = true`), workload type transacional.
 - Guardar usuário/senha de admin em variável marcada como `sensitive = true`, nunca em texto plano no `.tfvars` versionado.
-- Esta instância substitui o Postgres que o código da aplicação ainda assume como banco-alvo de produção. O ajuste do lado da aplicação (driver JDBC, dialeto do Flyway, migrations) está descrito em `../spec/backend.md`, não é responsabilidade deste módulo, mas o output de connection string daqui é o que alimenta a variável `DB_URL` do backend.
+- Esta instância substitui o Postgres que o código da aplicação ainda assume como banco-alvo de produção. O ajuste do lado da aplicação (driver JDBC, dialeto do Flyway, migrations) está descrito em `../spec/joao/backend.md`, não é responsabilidade deste módulo, mas o output de connection string daqui é o que alimenta a variável `DB_URL` do backend.
 
 ## Módulo `compute`
 

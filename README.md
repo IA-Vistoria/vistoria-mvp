@@ -22,7 +22,7 @@ mas sua manifestação não sobrescreve o resultado da IA.
 
 ```
 .
-├── docs/        # Documentação de produto e design (PRODUCT.md, specs de design)
+├── docs/        # Documentação de arquitetura, specs por pessoa e design
 ├── prototipo/   # Referência histórica do discovery + deck do MVP
 ├── app/         # MVP executável: frontend, backend, persistência e integração de IA
 └── _infra/      # Terraform, Ansible e o ambiente real na OCI
@@ -106,7 +106,7 @@ Detalhes: [`_infra/README.md`](_infra/README.md) · [`app/docs/architecture.md`]
 | Armazenamento | Sistema de arquivos local | **OCI Object Storage** |
 
 Detalhes da validação do modelo de IA e scripts de teste isolado:
-[`_infra/docs/architecture/ambiente-dev.md`](_infra/docs/architecture/ambiente-dev.md).
+[`docs/architecture/ambiente-dev.md`](docs/architecture/ambiente-dev.md).
 
 ## 5. Instruções para instalação ou execução
 
@@ -156,7 +156,7 @@ cp terraform.tfvars.example terraform.tfvars
 terraform init && terraform plan && terraform apply
 ```
 
-Passo a passo completo: [`_infra/docs/architecture/ambiente-dev.md`](_infra/docs/architecture/ambiente-dev.md).
+Passo a passo completo: [`docs/architecture/ambiente-dev.md`](docs/architecture/ambiente-dev.md).
 
 ## 6. Integrantes da equipe e suas respectivas contribuições
 

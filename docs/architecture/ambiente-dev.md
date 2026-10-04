@@ -131,7 +131,7 @@ A conexão com a Autonomous Database é sempre via wallet (usuário/senha +
 mTLS) — isso é **igual** no laptop do dev e na VM de produção do MVP, não
 depende de instance principal nem de API key. Só a autenticação com Object
 Storage e Generative AI muda entre os dois ambientes, e isso já é resolvido
-pelo `OCI_AUTH_MODE` no próprio código (ver `../spec/backend.md`, seção de
+pelo `OCI_AUTH_MODE` no próprio código (ver `../spec/joao/backend.md`, seção de
 autenticação) — nenhum código muda, só a variável de ambiente.
 
 ## O que cada dev NÃO precisa fazer
