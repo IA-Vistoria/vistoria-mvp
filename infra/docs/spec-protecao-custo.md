@@ -9,7 +9,7 @@ promocional da conta (Pay As You Go, ~R$ 1.571 / 365 dias, 0% usado na
 trava automática que bloqueia o serviço que realmente cobra (Generative AI)
 se o gasto passar do esperado.
 
-## Status (atualizado em 2026-10-03)
+## Status (atualizado em 2026-10-04)
 
 - ✅ **Passo 1 concluído**: `freeform_tags = { project = "vistoria-mvp" }`
   aplicada via Terraform em todos os recursos que suportam tag (compartment,
@@ -24,9 +24,18 @@ se o gasto passar do esperado.
   O budget manual antigo `Aviso-de-gasto` (R$ 1, escopo tenancy) foi
   confirmado e **apagado** via API (`BudgetClient.delete_budget`) para não
   duplicar/confundir.
-- ⏳ **Passo 3 (zero-quota automática) ainda não implementado** — ver seção
-  abaixo. Continua sendo feito via console (Functions, Dynamic Group,
-  Policy, Events Rule), não por Terraform.
+- ✅ **Passo 3 concluído e testado de ponta a ponta**: arquitetura
+  corrigida (revogação de IAM, não zero-quota — ver seção abaixo). Teste
+  real executado em 2026-10-04:
+  1. Chamada ao Generative AI via instance principal da VM: **sucesso**.
+  2. `fn invoke` da `budget-enforcer-fn`: removeu `generative-ai-family`
+     das duas policies (`vistoria-mvp-devs-policy`,
+     `vistoria-mvp-vm-dg-policy`).
+  3. Mesma chamada repetida: **`404 Authorization failed or requested
+     resource not found`** — bloqueio confirmado real, não só teórico.
+  4. `terraform apply`: restaurou as duas policies (drift detectado e
+     corrigido automaticamente, sem edição manual).
+  5. Mesma chamada repetida de novo: **sucesso** — acesso restaurado.
 
 ## Contexto que precisa ser revalidado ao retomar este trabalho
 
@@ -87,7 +96,7 @@ Novo módulo `infra/terraform/modules/budget/`:
 Isso sozinho já cobre "me avisar antes de gastar" — é o que a OCI oferece
 nativamente, sem automação extra.
 
-## Passo 3 — Bloqueio automático ⚠️ arquitetura corrigida, implementação em andamento
+## Passo 3 — Bloqueio automático ✅ feito e testado (arquitetura corrigida em relação ao plano original)
 
 **O plano original (zero-quota via prebuilt Function) estava errado.**
 Confirmado em 2026-10-04, direto na documentação oficial da OCI: a
@@ -144,9 +153,11 @@ aceito dado o tamanho do projeto; revisar se o tenant crescer.
   funcionar (403 na primeira tentativa).
 - ✅ Fase 2 aplicada: Events Rule (`vistoria-mvp-budget-100pct-enforce`)
   criada, conectando o alert rule de 100% à function.
-- ⏳ **Teste real ainda não feito** — ver
-  `infra/docs/deploy-budget-enforcer.md`, Passo 4. **Não considerar este
-  passo "pronto" sem esse teste.**
+- ✅ **Teste real executado e passou** (ver resultado completo na seção
+  "Status" no topo deste documento) — chamada via instance principal da VM:
+  funcionava → `fn invoke` revogou → chamada passou a falhar com `404
+  Authorization failed` → `terraform apply` restaurou → chamada voltou a
+  funcionar. **Passo 3 considerado pronto.**
 
 ## Passo 4 — Observabilidade (sem construir nada novo)
 
@@ -184,10 +195,9 @@ do projeto e a própria OCI já oferece:
       rules estão configuradas e `ACTIVE`, falta um gasto real cruzar 50%
       para confirmar o envio; pode ser testado também criando um alert rule
       temporário com threshold baixo).
-- [ ] A automação de bloqueio (revogação de IAM via function) foi testada
-      de verdade contra uma chamada real ao Generative AI — ver
-      `infra/docs/deploy-budget-enforcer.md`, passo 4 — com o resultado
-      documentado aqui.
+- [x] A automação de bloqueio (revogação de IAM via function) foi testada
+      de verdade contra uma chamada real ao Generative AI, em 2026-10-04 —
+      resultado documentado na seção "Status" no topo deste documento.
 - [x] Cost Analysis consegue filtrar pela tag `project=vistoria-mvp` (tag já
       aplicada nos recursos; falta só aparecer no primeiro ciclo de
       faturamento para confirmar visualmente no console).
