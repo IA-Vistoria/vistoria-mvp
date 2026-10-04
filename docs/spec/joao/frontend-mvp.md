@@ -101,31 +101,34 @@ verdade e melhor compatibilidade com PWA/offline):
 Barra inferior de navegação (Início / Relatórios / Perfil) aparece só em
 `home`, `relatorios` e `perfil`.
 
-## O que precisa de decisão de produto (o protótipo mocka, o real não pode)
+## Decisões de produto (resolvidas com o usuário)
+
+O protótipo mocka três coisas que o real não pode. Decisões tomadas:
 
 - **Login/criar conta**: protótipo não autentica de verdade. O real já tem
   `features/auth/` com JWT contra `_backend/` — só restilizar pro visual novo,
   mantendo a chamada real.
 - **Upload de memorial/PDF com leitura automática de ambientes** (`cad2`,
-  "Memorial lido: 9 ambientes"): o protótipo só mocka um toast. Não existe
-  parsing de PDF no backend hoje — decidir se isso entra no MVP real ou se
-  o MVP vai só com o caminho manual (contadores + tags), deixando upload de
-  PDF pra depois. Ver [backend-mvp.md](backend-mvp.md).
-- **Detecção de achados por foto em tempo real durante a captura** (textos
-  tipo "Encontrei dois pontos para conferir"): no protótipo é texto
-  hardcoded por `setTimeout`. No real, isso depende da latência de verdade
-  da OCI Generative AI — decidir se a UI espera a resposta da IA por foto
-  (como o protótipo simula) ou só no fim do ambiente/vistoria completa.
-- **Verificação guiada com perguntas de múltipla escolha** (`verif`): no
-  protótipo as perguntas e fotos são fixas. No real, isso exige que o
-  backend devolva achados estruturados com opções de resposta — checar se o
-  contrato de análise v2 já suporta isso ou se precisa de ajuste (ver
-  `backend-mvp.md`).
-
-Esses pontos não bloqueiam começar a construir a UI (dá pra implementar com
-dados mockados equivalentes aos do protótipo primeiro, e trocar por chamada
-real depois, tela por tela) mas precisam de resposta antes de dar a spec por
-concluída.
+  "Memorial lido: 9 ambientes"): **fica só o caminho manual** (contadores de
+  quarto/banheiro + tags) nesta fase. O cartão de upload de PDF continua
+  visível na tela — igual ao protótipo — mas desabilitado, com um badge "Em
+  construção", pra já comunicar que a funcionalidade existe no roadmap sem
+  implementar o parsing agora.
+- **Comentário da IA durante a captura**: o protótipo simula a IA
+  comentando o achado logo após cada envio de foto ("Encontrei dois pontos
+  para conferir"). **Decisão: não fazer isso nesta fase.** A verificação
+  guiada (`verif`) já é o momento de comentar achados — repetir o comentário
+  na captura seria redundante. Durante a captura, as mensagens da IA no chat
+  são **só orientação de como fotografar** (ex: "Comece pela visão geral:
+  uma foto de cada parede, o piso e o teto", "Agora os cantos, rodapés e
+  tomadas"), nunca análise do conteúdo da foto. Isso também simplifica a
+  implementação real: a captura não depende da latência da OCI por foto,
+  só grava as fotos; a análise acontece depois, de uma vez, pro ambiente
+  inteiro ou pra vistoria inteira, e aparece no checklist/verificação.
+- **Verificação guiada com perguntas de múltipla escolha** (`verif`):
+  **mockar por enquanto** — opções fixas/genéricas por tipo de achado
+  (mancha, rachadura, etc.), sem exigir que o backend mude o contrato de
+  análise v2 agora. Troca por dado real depois.
 
 ## O que já existe e pode ser reaproveitado (de `_frontend/`, ex-`app-poc/frontend`)
 
@@ -150,31 +153,34 @@ concluída.
 
 ## TODO
 
-- [ ] Reescrever `globals.css` com os design tokens exatos do protótipo
+- [x] Reescrever `globals.css` com os design tokens exatos do protótipo
       (tabela acima) — remover o tema de dashboard herdado
-- [ ] Remover rotas/componentes de engenheiro e de dashboard listados acima
-- [ ] Tela de login (`/login`) — visual novo, autenticação real existente
-- [ ] Tela de onboarding (`/onboarding`) — 3 slides com dots de progresso
-- [ ] Home (`/`) — estado sem imóvel ("como funciona" + CTA) e com imóvel
-      (progresso + atalhos)
+- [x] Remover rotas/componentes de engenheiro e de dashboard listados acima
+- [x] Tela de login (`/login`) — visual novo, autenticação real existente
+- [x] Tela de onboarding (`/onboarding`) — 3 slides com dots de progresso
+- [ ] Home (`/`) — estado sem imóvel pronto ("como funciona" + CTA); falta o
+      estado com imóvel (progresso + atalhos), que depende do cadastro abaixo
+      existir
 - [ ] Cadastro do imóvel em 2 etapas (`/imovel/novo`) — identificação +
-      ambientes (manual primeiro; upload de PDF conforme decisão de produto
-      acima)
+      ambientes manual (contadores + tags); cartão de upload de PDF visível
+      mas desabilitado, com badge "Em construção"
 - [ ] Tela de plano da vistoria (`/imovel/[id]/plano`)
 - [ ] Permissão de câmera (modal contextual antes da primeira captura)
 - [ ] Fluxo de captura guiada em chat (`/imovel/[id]/captura/[ambiente]`):
-      2 passos por ambiente (visão geral → detalhes), com comentário da IA
-      após cada envio (mock primeiro, integrar com a API depois — ver
-      decisão de produto acima)
+      2 passos por ambiente (visão geral → detalhes), mensagens da IA são só
+      orientação de enquadramento/o que fotografar — **sem** comentário de
+      achado por foto (isso fica pra verificação guiada)
 - [ ] Lista de ambientes com progresso (`/imovel/[id]/ambientes`)
 - [ ] Tela de "gerando checklist" (loading com passos simulados)
 - [ ] Checklist com badges de severidade (`/imovel/[id]/checklist`)
-- [ ] Verificação guiada em chat 2 (`/imovel/[id]/verificacao`) — mock
-      primeiro, decisão de produto sobre contrato de IA pendente
+- [ ] Verificação guiada em chat 2 (`/imovel/[id]/verificacao`) — mockada
+      com opções fixas por tipo de achado, sem exigir mudança no contrato
+      de análise agora
 - [ ] Relatório final (`/imovel/[id]/relatorio`) — resumo, apontamentos,
       card de PDF, enviar à construtora
-- [ ] Lista de relatórios (`/relatorios`) e Perfil (`/perfil`)
-- [ ] Barra inferior de navegação (Início/Relatórios/Perfil)
+- [x] Lista de relatórios (`/relatorios`) — estado vazio por enquanto, sem
+      API de relatório ainda — e Perfil (`/perfil`)
+- [x] Barra inferior de navegação (Início/Relatórios/Perfil)
 - [ ] Configurar PWA: `manifest.json`, ícone, service worker (cache de
       assets estáticos, "Adicionar à tela inicial")
 - [ ] Captura de foto via câmera do navegador (`<input capture="environment">`
