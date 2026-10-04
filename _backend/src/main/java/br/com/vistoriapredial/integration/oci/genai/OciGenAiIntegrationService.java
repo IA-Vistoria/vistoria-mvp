@@ -148,13 +148,15 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
             return document;
         } catch (OciGenAiIntegrationException exception) {
             LOGGER.warn(
-                    "Análise OCI falhou: vistoria={}, analise={}, provedor={}, modelo={}, categoria={}, duracaoMs={}",
+                    "Análise OCI falhou: vistoria={}, analise={}, provedor={}, modelo={}, categoria={}, duracaoMs={}, causa={}",
                     solicitacao.vistoriaId(),
                     analysisId,
                     PROVIDER,
                     properties.getModelId(),
                     exception.getCategoria(),
-                    Duration.between(inicio, clock.instant()).toMillis());
+                    Duration.between(inicio, clock.instant()).toMillis(),
+                    exception.getCause(),
+                    exception.getCause());
             throw exception;
         }
     }
