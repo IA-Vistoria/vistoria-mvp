@@ -14,8 +14,10 @@ lista de itens, papel de engenheiro). O protótipo é usuário único,
 mobile-first, fluxo guiado uma etapa por vez, terminando num relatório em
 PDF.
 
-**Pré-requisito**: [extracao-monorepo.md](extracao-monorepo.md) concluída —
-este trabalho deve ser feito em `_frontend/`, não em `app-poc/frontend/`.
+**Pré-requisito concluído**: extração do monorepo feita — ver
+[estrutura-do-monorepo.md](../../architecture/estrutura-do-monorepo.md). Este
+trabalho é feito em `_frontend/` (já contém o código extraído de
+`app-poc/frontend/`, com `npm ci`/`lint`/`test`/`build` validados).
 
 **Decisão de visual (confirmada com o usuário)**: segue o visual do
 `prototipo/` original (claro). A direção "Lente Operacional" (escura,

@@ -6,3 +6,7 @@ skills-lock.json
 # Cache/estado local de ferramenta de design (mockups, comparação pixel a
 # pixel) — gerado na máquina de quem roda a ferramenta, não é código/docs.
 .impeccable/
+
+# .env real do docker-compose.yml raiz (copiado de .env.example) — nunca versionar.
+.env
+!.env.example

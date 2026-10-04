@@ -14,7 +14,7 @@ services:
 
   frontend:
     build:
-      context: "{{ app_deploy_dir }}/src/frontend"
+      context: "{{ app_deploy_dir }}/src/_frontend"
     restart: unless-stopped
     expose:
       - "3000"
@@ -24,7 +24,7 @@ services:
     image: "{{ app_image }}"
 {% else %}
     build:
-      context: "{{ app_deploy_dir }}/src"
+      context: "{{ app_deploy_dir }}/src/_backend"
       dockerfile: Dockerfile
 {% endif %}
     restart: unless-stopped

@@ -12,8 +12,10 @@ merge da branch dos devs) pra ele usar de verdade os serviços OCI já
 provisionados e testados em `../../architecture/` — e alinhar o domínio
 com o fluxo de usuário único do protótipo, sem o papel de engenheiro.
 
-**Pré-requisito**: [extracao-monorepo.md](extracao-monorepo.md) concluída —
-este trabalho deve ser feito em `_backend/`, não em `app-poc/`.
+**Pré-requisito concluído**: extração do monorepo feita — ver
+[estrutura-do-monorepo.md](../../architecture/estrutura-do-monorepo.md). Este
+trabalho é feito em `_backend/` (já contém o código extraído de `app-poc/`,
+com `mvnw test` validado — 283 testes, 0 falhas).
 
 ## Stack: Java/Spring Boot (decisão confirmada com o time)
 
