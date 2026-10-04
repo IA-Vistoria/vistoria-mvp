@@ -4,8 +4,12 @@ app_deploy_dir: /opt/vistoria-app
 # git_pull | registry_image — ainda "a decidir com o time" (ver docs/spec-ansible.md).
 app_deploy_method: git_pull
 
-# Obrigatório quando app_deploy_method = git_pull.
-app_git_repo_url: ""
+# Obrigatório quando app_deploy_method = git_pull. Nenhum destes é segredo
+# (o repo é público e a região/compartment já aparecem em texto claro em
+# vários lugares do repo) — ficam aqui como default pra não precisar
+# repetir "-e" gigante toda vez que rodar o playbook. Só sobrescrever via
+# "-e" quando for deployar de verdade pra outro ambiente/fork.
+app_git_repo_url: "https://github.com/IA-Vistoria/vistoria-mvp.git"
 app_git_branch: main
 
 # Obrigatório quando app_deploy_method = registry_image (ex: registry/vistoria-backend:tag).
@@ -13,8 +17,8 @@ app_image: ""
 
 # Não sensíveis — vêm do output do Terraform (ver docs/spec-terraform.md).
 # Nenhuma chave de API aqui: a VM autentica via instance principal.
-app_oci_region: ""
-app_compartment_ocid: ""
+app_oci_region: "sa-saopaulo-1"
+app_compartment_ocid: "ocid1.compartment.oc1..aaaaaaaaogefvhjugrkowz3p5bbtqjvypatdq4c7qtqebn2ef4bciyi44xuq"
 app_bucket_name: vistoria-fotos
 
 # Vazio = H2 em memória (padrão do backend quando DB_URL não é definido).

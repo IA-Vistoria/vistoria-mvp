@@ -165,10 +165,7 @@ Passo a passo completo: [`docs/architecture/ambiente-dev.md`](docs/architecture/
 
 ```bash
 cd _infra/ansible
-ansible-playbook -i inventory/dev.ini playbooks/site.yml \
-  -e "app_git_repo_url=https://github.com/IA-Vistoria/vistoria-mvp.git" \
-  -e "app_oci_region=sa-saopaulo-1" \
-  -e "app_compartment_ocid=<ocid-do-compartment>"
+ansible-playbook -i inventory/dev.ini playbooks/site.yml
 ```
 
 Passo a passo, decisões tomadas e troubleshooting:

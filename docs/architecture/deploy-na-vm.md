@@ -148,18 +148,20 @@ verdade pela primeira vez:
 
 ## Como repetir o deploy (ex: depois de novas telas prontas)
 
-De dentro do WSL, com o Ansible instalado:
+De dentro do WSL, com o Ansible instalado. `app_git_repo_url`,
+`app_oci_region`, `app_compartment_ocid` e `app_bucket_name` já são o
+default em `roles/app/defaults/main.yml` (não são segredo, não precisam
+ser passados toda vez) — então o comando ficou só:
 
 ```bash
 cd /mnt/c/Users/User/Documents/projetos/VistoApto/_infra/ansible
 export ANSIBLE_ROLES_PATH="$PWD/roles"
 export ANSIBLE_HOST_KEY_CHECKING=False
-ansible-playbook -i inventory/dev.ini playbooks/site.yml \
-  -e "app_git_repo_url=https://github.com/IA-Vistoria/vistoria-mvp.git" \
-  -e "app_oci_region=sa-saopaulo-1" \
-  -e "app_compartment_ocid=ocid1.compartment.oc1..aaaaaaaaogefvhjugrkowz3p5bbtqjvypatdq4c7qtqebn2ef4bciyi44xuq" \
-  -e "app_bucket_name=vistoria-fotos"
+ansible-playbook -i inventory/dev.ini playbooks/site.yml
 ```
+
+Só volte a usar `-e "nome_da_var=valor"` se precisar sobrescrever algum
+desses defaults pra um deploy pontual (outro fork, outra região, etc.).
 
 O `inventory/dev.ini` precisa existir com o IP da VM e o caminho da chave
 SSH dentro do WSL — ver conteúdo gerado em
