@@ -353,7 +353,7 @@ class VistoriaServiceTest {
         Vistoria vistoria = editableInspection();
         when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(vistoria));
 
-        assertThatThrownBy(() -> vistoriaService.submeterVistoria(10L, cliente))
+        assertThatThrownBy(() -> vistoriaService.submeterVistoria(10L, cliente, false))
                 .isInstanceOf(InvalidEvidenceException.class)
                 .hasMessageContaining("ao menos uma evidência");
 
@@ -366,7 +366,7 @@ class VistoriaServiceTest {
         addStructuredEvidence(vistoria, vistoria.getAmbientes().getFirst(), CategoriaEvidencia.VISAO_GERAL);
         when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(vistoria));
 
-        assertThatThrownBy(() -> vistoriaService.submeterVistoria(10L, cliente))
+        assertThatThrownBy(() -> vistoriaService.submeterVistoria(10L, cliente, false))
                 .isInstanceOfSatisfying(IncompleteInspectionException.class, exception ->
                         assertThat(exception.getAmbientesAusentes()).containsExactly("Quarto"));
 
@@ -380,7 +380,7 @@ class VistoriaServiceTest {
         addStructuredEvidence(vistoria, vistoria.getAmbientes().getFirst(), CategoriaEvidencia.DETALHE);
         when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(vistoria));
 
-        assertThatThrownBy(() -> vistoriaService.submeterVistoria(10L, cliente))
+        assertThatThrownBy(() -> vistoriaService.submeterVistoria(10L, cliente, false))
                 .isInstanceOfSatisfying(IncompleteInspectionException.class, exception ->
                         assertThat(exception.getAmbientesAusentes()).containsExactly("Sala"));
 
@@ -395,10 +395,35 @@ class VistoriaServiceTest {
         when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(vistoria));
         when(vistoriaRepository.saveAndFlush(vistoria)).thenReturn(vistoria);
 
-        Vistoria submetida = vistoriaService.submeterVistoria(10L, cliente);
+        Vistoria submetida = vistoriaService.submeterVistoria(10L, cliente, false);
 
         assertThat(submetida.getStatus()).isEqualTo(VistoriaStatus.AGUARDANDO_IA);
         verify(eventPublisher).publishEvent(new VistoriaSubmetidaEvent(10L));
+    }
+
+    @Test
+    void shouldSubmitPartialInspectionWhenClientExplicitlyAllowsIt() {
+        Vistoria vistoria = inspectionWithRoute("Sala", "Quarto");
+        addStructuredEvidence(vistoria, vistoria.getAmbientes().getFirst(), CategoriaEvidencia.VISAO_GERAL);
+        when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(vistoria));
+        when(vistoriaRepository.saveAndFlush(vistoria)).thenReturn(vistoria);
+
+        Vistoria submetida = vistoriaService.submeterVistoria(10L, cliente, true);
+
+        assertThat(submetida.getStatus()).isEqualTo(VistoriaStatus.AGUARDANDO_IA);
+        verify(eventPublisher).publishEvent(new VistoriaSubmetidaEvent(10L));
+    }
+
+    @Test
+    void shouldStillRejectPartialSubmissionWithoutAnyEvidence() {
+        Vistoria vistoria = inspectionWithRoute("Sala", "Quarto");
+        when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(vistoria));
+
+        assertThatThrownBy(() -> vistoriaService.submeterVistoria(10L, cliente, true))
+                .isInstanceOf(InvalidEvidenceException.class)
+                .hasMessageContaining("ao menos uma evidência");
+
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test
@@ -407,14 +432,14 @@ class VistoriaServiceTest {
         v.setId(10L);
         v.setCliente(cliente);
         v.setStatus(VistoriaStatus.EM_RASCUNHO);
-        
+
         v.getImagens().add(evidence("uploads/a.jpg"));
         v.getImagens().add(evidence("uploads/b.webp"));
 
         when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(v));
         when(vistoriaRepository.saveAndFlush(any())).thenAnswer(i -> i.getArguments()[0]);
 
-        Vistoria submetida = vistoriaService.submeterVistoria(10L, cliente);
+        Vistoria submetida = vistoriaService.submeterVistoria(10L, cliente, false);
 
         assertThat(submetida).isSameAs(v);
         assertThat(submetida.getStatus()).isEqualTo(VistoriaStatus.AGUARDANDO_IA);
@@ -431,7 +456,7 @@ class VistoriaServiceTest {
 
         when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(v));
 
-        Vistoria submetida = vistoriaService.submeterVistoria(10L, cliente);
+        Vistoria submetida = vistoriaService.submeterVistoria(10L, cliente, false);
 
         assertThat(submetida).isSameAs(v);
         assertThat(submetida.getStatus()).isEqualTo(VistoriaStatus.AGUARDANDO_IA);

@@ -200,14 +200,22 @@ O protótipo mocka três coisas que o real não pode. Decisões tomadas:
       ver item de "câmera real" abaixo)
 - [x] Lista de ambientes com progresso (`/imovel/[id]/ambientes`) — done
       calculado a partir de fotos `VISAO_GERAL` reais por ambiente.
-      **Gap encontrado testando na VM**: o protótipo tem um botão "Gerar
-      checklist com o que já tenho" pra submeter parcialmente, mas o
-      backend real (`VistoriaService.submeterVistoria`) **não aceita
-      submissão parcial** — exige visão geral de todo ambiente, sempre, e
-      rejeita com `IncompleteInspectionException` caso contrário. Esse
-      botão foi removido da tela real por ser estruturalmente enganoso (ia
-      falhar sempre que houvesse ambiente pendente); só existe "Fotografar
-      {próximo ambiente}" enquanto a lista não estiver completa.
+      **Gap encontrado testando na VM, corrigido no backend**: o protótipo
+      tem um botão "Gerar checklist com o que já tenho" pra submeter
+      parcialmente, mas `VistoriaService.submeterVistoria` exigia visão
+      geral de **todo** ambiente, sempre, rejeitando com
+      `IncompleteInspectionException` caso contrário — o botão ia falhar
+      sempre que houvesse ambiente pendente. Resolvido adicionando o
+      parâmetro `permitirParcial` (`POST /submeter?permitirParcial=true`):
+      quando `true`, pula a checagem de ambientes incompletos, mas ainda
+      exige ao menos uma evidência enviada (não dá pra gerar checklist de
+      vistoria 100% vazia). Depois de uma submissão parcial, o ambiente
+      pulado fica definitivamente sem foto nessa vistoria — `uploadImagem`
+      só aceita novas fotos com status `EM_RASCUNHO`/`DEVOLVIDA_CLIENTE`, e
+      submeter already muda o status pra `AGUARDANDO_IA`. O checklist
+      (`/checklist`) mostra esses ambientes como "Ainda não fotografado",
+      não como "sem apontamento" (que implicaria que foram checados e
+      aprovados).
 - [x] Tela de "gerando checklist" (`/imovel/[id]/gerando`) — faz polling
       real em `GET /vistorias/{id}` até o status sair de `AGUARDANDO_IA`
       (não é mais um timer falso como no protótipo); trata `FALHA_IA` com

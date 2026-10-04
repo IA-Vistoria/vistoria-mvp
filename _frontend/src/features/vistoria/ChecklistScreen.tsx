@@ -18,6 +18,7 @@ interface GroupedAmbiente {
   nome: string;
   achados: { achado: AchadoIa; imagemId: number }[];
   motivoResultado: string | null;
+  fotografado: boolean;
 }
 
 export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
@@ -78,7 +79,14 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
       .filter((img) => img.ambiente?.id === ambiente.id)
       .flatMap((img) => img.achados.map((achado) => ({ achado, imagemId: img.imagemId })));
     const resultado = analise.ambientes.find((item) => item.id === ambiente.id);
-    return { ambienteId: ambiente.id, nome: ambiente.nome, achados, motivoResultado: resultado?.motivoResultado ?? null };
+    const fotografado = vistoria.imagens.some((img) => img.ambienteId === ambiente.id);
+    return {
+      ambienteId: ambiente.id,
+      nome: ambiente.nome,
+      achados,
+      motivoResultado: resultado?.motivoResultado ?? null,
+      fotografado,
+    };
   });
 
   const totalAchados = groups.reduce((sum, group) => sum + group.achados.length, 0);
@@ -115,7 +123,17 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
             <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--text-secondary)", marginTop: 6 }}>
               {group.nome}
             </p>
-            {group.achados.length === 0 ? (
+            {!group.fotografado ? (
+              <div className="card">
+                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
+                  <span style={{ fontSize: 14, fontWeight: 700 }}>Ainda não fotografado</span>
+                  <span className="badge badge--warn">Pendente</span>
+                </div>
+                <p style={{ marginTop: 6, fontSize: 12.8, lineHeight: 1.55, color: "var(--text-secondary)" }}>
+                  Esta vistoria foi enviada antes de fotografar este ambiente — confira pessoalmente no local.
+                </p>
+              </div>
+            ) : group.achados.length === 0 ? (
               <div className="card">
                 <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
                   <span style={{ fontSize: 14, fontWeight: 700 }}>Sem apontamentos nesta área</span>

@@ -70,12 +70,12 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
     }
   }
 
-  async function gerarChecklist() {
+  async function gerarChecklist(permitirParcial: boolean) {
     if (busy) return;
     setBusy(true);
     setError("");
     try {
-      await submeterVistoria(vistoriaId);
+      await submeterVistoria(vistoriaId, permitirParcial);
       router.push(`/imovel/${vistoriaId}/gerando`);
     } catch (reason: unknown) {
       setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível enviar a vistoria. Tente novamente.");
@@ -150,13 +150,20 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
 
       <div className="screen__footer">
         {allDone ? (
-          <button className="button button--primary" disabled={busy} onClick={gerarChecklist}>
+          <button className="button button--primary" disabled={busy} onClick={() => gerarChecklist(false)}>
             {busy ? "Enviando..." : "Gerar meu checklist"}
           </button>
         ) : (
-          <button className="button button--primary" onClick={() => openRoom(pending[0])}>
-            Fotografar {pending[0].nome}
-          </button>
+          <>
+            <button className="button button--primary" onClick={() => openRoom(pending[0])}>
+              Fotografar {pending[0].nome}
+            </button>
+            {done.length > 0 ? (
+              <button className="button button--secondary" disabled={busy} onClick={() => gerarChecklist(true)}>
+                {busy ? "Enviando..." : "Gerar checklist com o que já tenho"}
+              </button>
+            ) : null}
+          </>
         )}
       </div>
 

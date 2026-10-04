@@ -26,8 +26,11 @@ export function enviarImagem(
   );
 }
 
-export function submeterVistoria(vistoriaId: number): Promise<VistoriaResponse> {
-  return apiFetch<VistoriaResponse>(`/vistorias/${vistoriaId}/submeter`, { method: "POST" });
+export function submeterVistoria(vistoriaId: number, permitirParcial = false): Promise<VistoriaResponse> {
+  return apiFetch<VistoriaResponse>(
+    `/vistorias/${vistoriaId}/submeter?permitirParcial=${permitirParcial}`,
+    { method: "POST" },
+  );
 }
 
 export interface RevisarAchadoRequest {

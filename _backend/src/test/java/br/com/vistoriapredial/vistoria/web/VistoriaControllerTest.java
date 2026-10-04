@@ -370,7 +370,7 @@ class VistoriaControllerTest {
     @Test
     @WithMockUser(username = "client@test.com", roles = "CLIENTE")
     void shouldReturnMissingEnvironmentsWhenSubmissionIsIncomplete() throws Exception {
-        when(vistoriaService.submeterVistoria(10L, cliente))
+        when(vistoriaService.submeterVistoria(10L, cliente, false))
                 .thenThrow(new IncompleteInspectionException(List.of("Quarto", "Varanda")));
 
         mockMvc.perform(post("/api/vistorias/10/submeter"))
@@ -380,6 +380,20 @@ class VistoriaControllerTest {
                 .andExpect(jsonPath("$.title").value("Vistoria incompleta"))
                 .andExpect(jsonPath("$.ambientesAusentes[0]").value("Quarto"))
                 .andExpect(jsonPath("$.ambientesAusentes[1]").value("Varanda"));
+    }
+
+    @Test
+    @WithMockUser(username = "client@test.com", roles = "CLIENTE")
+    void shouldForwardPermitirParcialToTheService() throws Exception {
+        Vistoria vistoria = new Vistoria();
+        vistoria.setCliente(cliente);
+        vistoria.setStatus(VistoriaStatus.AGUARDANDO_IA);
+        ReflectionTestUtils.setField(vistoria, "id", 10L);
+        when(vistoriaService.submeterVistoria(10L, cliente, true)).thenReturn(vistoria);
+
+        mockMvc.perform(post("/api/vistorias/10/submeter").param("permitirParcial", "true"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.status").value("AGUARDANDO_IA"));
     }
 
     @Test
@@ -583,7 +597,7 @@ class VistoriaControllerTest {
     @Test
     @WithMockUser(username = "client@test.com", roles = "CLIENTE")
     void shouldReturnNotFoundWhenSubmittingUnknownInspection() throws Exception {
-        when(vistoriaService.submeterVistoria(eq(999L), any()))
+        when(vistoriaService.submeterVistoria(eq(999L), any(), eq(false)))
                 .thenThrow(new VistoriaNotFoundException());
 
         mockMvc.perform(post("/api/vistorias/999/submeter"))
@@ -595,7 +609,7 @@ class VistoriaControllerTest {
     @Test
     @WithMockUser(username = "client@test.com", roles = "CLIENTE")
     void shouldReturnForbiddenWhenInspectionBelongsToAnotherClient() throws Exception {
-        when(vistoriaService.submeterVistoria(eq(10L), any()))
+        when(vistoriaService.submeterVistoria(eq(10L), any(), eq(false)))
                 .thenThrow(new VistoriaAccessDeniedException());
 
         mockMvc.perform(post("/api/vistorias/10/submeter"))
@@ -611,7 +625,7 @@ class VistoriaControllerTest {
         vistoria.setCliente(cliente);
         vistoria.setStatus(VistoriaStatus.AGUARDANDO_IA);
         ReflectionTestUtils.setField(vistoria, "id", 10L);
-        when(vistoriaService.submeterVistoria(10L, cliente)).thenReturn(vistoria);
+        when(vistoriaService.submeterVistoria(10L, cliente, false)).thenReturn(vistoria);
 
         mockMvc.perform(post("/api/vistorias/10/submeter"))
                 .andExpect(status().isAccepted())

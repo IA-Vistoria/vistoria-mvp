@@ -116,9 +116,10 @@ public class VistoriaController {
     @PreAuthorize("hasRole('CLIENTE')")
     public ResponseEntity<VistoriaResponseDto> submeterVistoria(
             @PathVariable Long id,
+            @RequestParam(name = "permitirParcial", defaultValue = "false") boolean permitirParcial,
             Authentication auth) {
         Usuario cliente = getUsuario(auth);
-        Vistoria v = vistoriaService.submeterVistoria(id, cliente);
+        Vistoria v = vistoriaService.submeterVistoria(id, cliente, permitirParcial);
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(responseMapper.toResponse(v));
     }
 

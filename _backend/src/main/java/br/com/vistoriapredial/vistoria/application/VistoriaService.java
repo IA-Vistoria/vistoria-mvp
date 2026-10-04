@@ -203,7 +203,7 @@ public class VistoriaService {
     }
 
     @Transactional
-    public Vistoria submeterVistoria(Long vistoriaId, Usuario cliente) {
+    public Vistoria submeterVistoria(Long vistoriaId, Usuario cliente, boolean permitirParcial) {
         Vistoria vistoria = buscarPorIdEValidarCliente(vistoriaId, cliente);
         if (vistoria.getStatus() == VistoriaStatus.AGUARDANDO_IA) {
             return vistoria;
@@ -212,13 +212,15 @@ public class VistoriaService {
                 && vistoria.getStatus() != VistoriaStatus.FALHA_IA) {
             throw new StaleInspectionException();
         }
-        if (vistoria.getAmbientes().isEmpty() && vistoria.getImagens().isEmpty()) {
+        if (vistoria.getImagens().isEmpty()) {
             throw new InvalidEvidenceException(
                     "Adicione ao menos uma evidência antes de enviar a vistoria.");
         }
-        List<String> ambientesAusentes = vistoria.ambientesSemVisaoGeral();
-        if (!ambientesAusentes.isEmpty()) {
-            throw new IncompleteInspectionException(ambientesAusentes);
+        if (!permitirParcial) {
+            List<String> ambientesAusentes = vistoria.ambientesSemVisaoGeral();
+            if (!ambientesAusentes.isEmpty()) {
+                throw new IncompleteInspectionException(ambientesAusentes);
+            }
         }
         vistoria.iniciarAnalise();
         Vistoria saved = salvarComControleConcorrencia(vistoria);
