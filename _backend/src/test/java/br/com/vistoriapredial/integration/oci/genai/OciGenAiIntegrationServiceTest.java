@@ -189,6 +189,43 @@ class OciGenAiIntegrationServiceTest {
         assertThat(schema.get("additionalProperties")).isEqualTo(false);
     }
 
+    @Test
+    void everyTypeFieldInTheResponseSchemaMustBeASingleString() {
+        // Regressão: "captureGuidance" já foi declarado como type: List.of("string", "null")
+        // (sintaxe de "nullable" do JSON Schema). A API da OCI Generative AI pro Gemini usa
+        // um schema estilo protobuf/OpenAPI, que exige "type" como string única — "nullable"
+        // tem que ser um campo booleano separado. O erro só aparece em runtime, contra a API
+        // real (400 "Proto field is not repeating, cannot start list"), nunca num teste que
+        // mocka o client, então esse teste varre o schema inteiro recursivamente.
+        prepararSucesso(MediaType.IMAGE_JPEG, new byte[]{1});
+
+        service.analisar(solicitacaoPadrao());
+
+        GenericChatRequest request = genericRequest(chatClient.ultimaRequisicao());
+        JsonSchemaResponseFormat format = (JsonSchemaResponseFormat) request.getResponseFormat();
+        Map<?, ?> schema = (Map<?, ?>) format.getJsonSchema().getSchema();
+        assertSchemaTypesAreScalar(schema);
+    }
+
+    private void assertSchemaTypesAreScalar(Map<?, ?> node) {
+        Object type = node.get("type");
+        if (type != null) {
+            assertThat(type)
+                    .as("campo 'type' em %s deve ser string única, não lista", node)
+                    .isInstanceOf(String.class);
+        }
+        Object properties = node.get("properties");
+        if (properties instanceof Map<?, ?> propertiesMap) {
+            for (Object value : propertiesMap.values()) {
+                assertSchemaTypesAreScalar((Map<?, ?>) value);
+            }
+        }
+        Object items = node.get("items");
+        if (items instanceof Map<?, ?> itemsMap) {
+            assertSchemaTypesAreScalar(itemsMap);
+        }
+    }
+
     @ParameterizedTest
     @CsvSource({
             "image/jpeg,jpg",

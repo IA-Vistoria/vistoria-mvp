@@ -297,7 +297,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
         rootProperties.put("limitations", Map.of(
                 "type", "array",
                 "items", textSchema()));
-        rootProperties.put("captureGuidance", Map.of("type", List.of("string", "null")));
+        rootProperties.put("captureGuidance", Map.of("type", "string", "nullable", true, "maxLength", 2_000));
         rootProperties.put("findings", Map.of(
                 "type", "array",
                 "maxItems", 100,
