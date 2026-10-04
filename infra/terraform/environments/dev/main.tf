@@ -49,6 +49,7 @@ module "iam" {
   devs_group_name    = var.devs_group_name
   dynamic_group_name = var.dynamic_group_name
   bucket_name        = var.bucket_name
+  tags               = var.tags
 }
 
 module "network" {
@@ -59,6 +60,7 @@ module "network" {
   vcn_cidr         = var.vcn_cidr
   subnet_cidr      = var.subnet_cidr
   ssh_allowed_cidr = var.ssh_allowed_cidr
+  tags             = var.tags
 }
 
 module "storage" {
@@ -66,6 +68,7 @@ module "storage" {
 
   compartment_id = module.iam.compartment_id
   bucket_name    = var.bucket_name
+  tags           = var.tags
 }
 
 module "database" {
@@ -76,6 +79,7 @@ module "database" {
   display_name   = var.db_display_name
   admin_password = var.db_admin_password
   db_version     = var.db_version
+  tags           = var.tags
 }
 
 module "compute" {
@@ -89,4 +93,15 @@ module "compute" {
   instance_ocpus         = var.instance_ocpus
   instance_memory_in_gbs = var.instance_memory_in_gbs
   ssh_public_key         = var.ssh_public_key
+  tags                   = var.tags
+}
+
+module "budget" {
+  source = "../../modules/budget"
+
+  tenancy_ocid     = var.tenancy_ocid
+  compartment_id   = module.iam.compartment_id
+  amount           = var.budget_amount
+  alert_recipients = var.budget_alert_email
+  tags             = var.tags
 }

@@ -36,3 +36,9 @@ variable "db_version" {
   type        = string
   default     = "26ai"
 }
+
+variable "tags" {
+  description = "Freeform tags aplicadas aos recursos, para filtrar custo no Cost Analysis (ver docs/spec-protecao-custo.md)."
+  type        = map(string)
+  default     = {}
+}

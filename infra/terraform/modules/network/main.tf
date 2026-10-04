@@ -3,6 +3,7 @@ resource "oci_core_vcn" "this" {
   cidr_blocks    = [var.vcn_cidr]
   display_name   = "${var.project_name}-vcn"
   dns_label      = "vistoriamvp"
+  freeform_tags  = var.tags
 }
 
 resource "oci_core_internet_gateway" "this" {
@@ -10,12 +11,14 @@ resource "oci_core_internet_gateway" "this" {
   vcn_id         = oci_core_vcn.this.id
   display_name   = "${var.project_name}-igw"
   enabled        = true
+  freeform_tags  = var.tags
 }
 
 resource "oci_core_route_table" "public" {
   compartment_id = var.compartment_id
   vcn_id         = oci_core_vcn.this.id
   display_name   = "${var.project_name}-public-rt"
+  freeform_tags  = var.tags
 
   route_rules {
     destination       = "0.0.0.0/0"
@@ -30,6 +33,7 @@ resource "oci_core_network_security_group" "public" {
   compartment_id = var.compartment_id
   vcn_id         = oci_core_vcn.this.id
   display_name   = "${var.project_name}-public-nsg"
+  freeform_tags  = var.tags
 }
 
 resource "oci_core_network_security_group_security_rule" "ingress_http" {
@@ -99,4 +103,5 @@ resource "oci_core_subnet" "public" {
   dns_label                  = "public"
   route_table_id             = oci_core_route_table.public.id
   prohibit_public_ip_on_vnic = false
+  freeform_tags              = var.tags
 }

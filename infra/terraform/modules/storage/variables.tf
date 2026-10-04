@@ -8,3 +8,9 @@ variable "bucket_name" {
   type        = string
   default     = "vistoria-fotos"
 }
+
+variable "tags" {
+  description = "Freeform tags aplicadas aos recursos, para filtrar custo no Cost Analysis (ver docs/spec-protecao-custo.md)."
+  type        = map(string)
+  default     = {}
+}

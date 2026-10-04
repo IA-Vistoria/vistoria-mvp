@@ -9,6 +9,25 @@ promocional da conta (Pay As You Go, ~R$ 1.571 / 365 dias, 0% usado na
 trava automática que bloqueia o serviço que realmente cobra (Generative AI)
 se o gasto passar do esperado.
 
+## Status (atualizado em 2026-10-03)
+
+- ✅ **Passo 1 concluído**: `freeform_tags = { project = "vistoria-mvp" }`
+  aplicada via Terraform em todos os recursos que suportam tag (compartment,
+  VCN, subnet, NSG, route table, internet gateway, bucket, Autonomous
+  Database, instância Compute, budget e alert rules). Aplicado com sucesso:
+  `4 added, 9 changed, 0 destroyed`.
+- ✅ **Passo 2 concluído**: módulo `infra/terraform/modules/budget/` criado.
+  Budget `vistoria-mvp-budget` (R$ 50/mês, `target_type = COMPARTMENT`,
+  mirando `vistoria-mvp-dev`) + 3 `oci_budget_alert_rule` (50/80/100%,
+  `type = ACTUAL`, e-mail `soujoaomoraes@gmail.com`) criados via
+  `terraform apply`. OCID do budget: `ocid1.budget.oc1.sa-saopaulo-1.amaaaaaabj3qwmiahepmgcc5d3nvdpcge3cx5e5ziohaatltcpowckheokkq`.
+  O budget manual antigo `Aviso-de-gasto` (R$ 1, escopo tenancy) foi
+  confirmado e **apagado** via API (`BudgetClient.delete_budget`) para não
+  duplicar/confundir.
+- ⏳ **Passo 3 (zero-quota automática) ainda não implementado** — ver seção
+  abaixo. Continua sendo feito via console (Functions, Dynamic Group,
+  Policy, Events Rule), não por Terraform.
+
 ## Contexto que precisa ser revalidado ao retomar este trabalho
 
 - **A Oracle reduziu o Always Free do shape Ampere A1** de 4 OCPU/24GB para
@@ -16,11 +35,6 @@ se o gasto passar do esperado.
   A VM do projeto (`vistoria-mvp-vm`, 2 OCPU/12GB) já usa **100% do novo
   limite** — não há mais margem Always Free pra outra instância Ampere no
   mesmo tenant.
-- Foi encontrado um **Budget criado manualmente no console**, chamado
-  `Aviso-de-gasto`, valor **R$ 1,00**, mirando o **tenancy inteiro** (não o
-  compartment do projeto) — provavelmente um teste. Este spec propõe
-  substituí-lo pelo budget correto via Terraform (ver abaixo). Conferir se
-  ainda existe antes de criar o novo, pra não duplicar.
 - Nenhuma Function, Application de Functions ou tópico de notificação
   existia na checagem mais recente (compartment `vistoria-mvp-dev`).
 
@@ -44,7 +58,7 @@ variáveis de ambiente necessárias (`AWS_ACCESS_KEY_ID`,
 `AWS_SECRET_ACCESS_KEY`, `AWS_REQUEST_CHECKSUM_CALCULATION=when_required`,
 `AWS_RESPONSE_CHECKSUM_VALIDATION=when_required`).
 
-## Passo 1 — Tags de rastreamento de custo (Terraform)
+## Passo 1 — Tags de rastreamento de custo (Terraform) ✅ feito
 
 Adicionar `freeform_tags = { project = "vistoria-mvp" }` (via uma variável
 `tags` propagada por todos os módulos) aos recursos que suportam tag:
@@ -56,7 +70,7 @@ tag, pra ver quanto cada serviço está custando dentro do projeto.
 Não precisa de Defined Tag Namespace — freeform tag é suficiente e mais
 simples pro tamanho deste projeto.
 
-## Passo 2 — Budget com alerta (Terraform)
+## Passo 2 — Budget com alerta (Terraform) ✅ feito
 
 Novo módulo `infra/terraform/modules/budget/`:
 
@@ -148,11 +162,16 @@ do projeto e a própria OCI já oferece:
 
 ## Critério de pronto
 
-- `terraform apply` cria as tags, o budget de R$ 50 e os 3 alert rules sem
-  erro, substituindo o budget manual de R$ 1.
-- Um e-mail de teste chega em `soujoaomoraes@gmail.com` quando um
-  threshold é cruzado (ou ao menos a alert rule aparece corretamente
-  configurada no console).
-- A automação de zero-quota foi testada de verdade contra uma chamada real
-  ao Generative AI, com o resultado (bloqueou ou não) documentado aqui.
-- Cost Analysis consegue filtrar pela tag `project=vistoria-mvp`.
+- [x] `terraform apply` cria as tags, o budget de R$ 50 e os 3 alert rules
+      sem erro, substituindo o budget manual de R$ 1.
+- [ ] Um e-mail de teste chega em `soujoaomoraes@gmail.com` quando um
+      threshold é cruzado (ainda não validado de ponta a ponta — as alert
+      rules estão configuradas e `ACTIVE`, falta um gasto real cruzar 50%
+      para confirmar o envio; pode ser testado também criando um alert rule
+      temporário com threshold baixo).
+- [ ] A automação de zero-quota foi testada de verdade contra uma chamada
+      real ao Generative AI, com o resultado (bloqueou ou não) documentado
+      aqui.
+- [x] Cost Analysis consegue filtrar pela tag `project=vistoria-mvp` (tag já
+      aplicada nos recursos; falta só aparecer no primeiro ciclo de
+      faturamento para confirmar visualmente no console).

@@ -25,6 +25,7 @@ resource "oci_core_instance" "this" {
   shape                               = var.instance_shape
   display_name                        = var.display_name
   is_pv_encryption_in_transit_enabled = true
+  freeform_tags                       = var.tags
 
   shape_config {
     ocpus         = var.instance_ocpus

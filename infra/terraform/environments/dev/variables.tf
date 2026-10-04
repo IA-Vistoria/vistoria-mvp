@@ -125,3 +125,24 @@ variable "instance_memory_in_gbs" {
   type        = number
   default     = 12
 }
+
+# --- Observabilidade e proteção de custo (ver docs/spec-protecao-custo.md) ---
+
+variable "tags" {
+  description = "Freeform tags aplicadas a todos os recursos que suportam tag, para filtrar custo no Cost Analysis por projeto."
+  type        = map(string)
+  default = {
+    project = "vistoria-mvp"
+  }
+}
+
+variable "budget_amount" {
+  description = "Valor mensal do budget do projeto, em reais (R$)."
+  type        = number
+  default     = 50
+}
+
+variable "budget_alert_email" {
+  description = "E-mail que recebe os alertas de orçamento em 50/80/100% do gasto real."
+  type        = string
+}

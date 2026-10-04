@@ -28,3 +28,8 @@ output "instance_public_ip" {
   description = "IP público da instância Compute (usado pelo inventário do Ansible)."
   value       = module.compute.public_ip
 }
+
+output "budget_id" {
+  description = "OCID do budget do projeto (usado para configurar a Events Rule do Passo 3 da spec-protecao-custo.md)."
+  value       = module.budget.budget_id
+}

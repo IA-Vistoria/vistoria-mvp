@@ -4,6 +4,7 @@ resource "oci_identity_compartment" "this" {
   name           = var.compartment_name
   description    = var.compartment_description
   enable_delete  = true
+  freeform_tags  = var.tags
 }
 
 # Grupos e dynamic groups só podem ser criados no compartment raiz do tenant.

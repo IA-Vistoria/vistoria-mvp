@@ -27,3 +27,7 @@ instance_display_name  = "vistoria-mvp-vm"
 instance_shape         = "VM.Standard.A1.Flex"
 instance_ocpus         = 2
 instance_memory_in_gbs = 12
+
+# Proteção de custo (ver docs/spec-protecao-custo.md)
+budget_amount       = 50
+budget_alert_email  = "CHANGE_ME@example.com"

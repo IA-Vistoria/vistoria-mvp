@@ -54,3 +54,9 @@ variable "operating_system_version" {
   type        = string
   default     = "22.04"
 }
+
+variable "tags" {
+  description = "Freeform tags aplicadas aos recursos, para filtrar custo no Cost Analysis (ver docs/spec-protecao-custo.md)."
+  type        = map(string)
+  default     = {}
+}

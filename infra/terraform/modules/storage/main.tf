@@ -14,4 +14,5 @@ resource "oci_objectstorage_bucket" "this" {
   access_type           = "NoPublicAccess"
   versioning            = "Enabled"
   object_events_enabled = true
+  freeform_tags         = var.tags
 }

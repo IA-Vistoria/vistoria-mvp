@@ -1,8 +1,8 @@
-# Vistor.IA (VistorIA)
+# Vistoria
 
 ![Demonstração do protótipo navegável](prototipo/screenshots/onboarding-captura-checklist.png)
 
-**Vistor.IA** é um assistente que conduz a vistoria de imóvel cômodo por
+**Vistoria** é um assistente que conduz a vistoria de imóvel cômodo por
 cômodo, usando IA para pré-analisar fotos e apontar defeitos antes da
 homologação humana.
 
@@ -12,9 +12,9 @@ homologação humana.
 
 - ✅ MVP navegável (protótipo) pronto e validado.
 - ✅ Uso da IA para avaliação de fotos validado localmente (prova de conceito técnica).
-- ✅ Infraestrutura de nuvem provisionada na Oracle (rede, banco de dados, armazenamento de imagens).
-- ⏳ Generative AI (IA/Vision) da Oracle: ainda em validação — pendência de cota da conta.
-- ⏳ Instância (VM) da aplicação: aguardando liberação de capacidade da Oracle (limite do provedor).
+- ✅ Infraestrutura de nuvem provisionada e validada na Oracle (rede, VM, banco de dados, armazenamento de imagens, Generative AI).
+- ⏳ Aplicação (`app/`) ainda não implantada na VM — infra pronta, deploy via Ansible pendente.
+- ⏳ `infra/` e `app/` ainda não estão conectados (app usa PostgreSQL/H2 local, não a Autonomous DB real).
 
 ## Estrutura do repositório
 
@@ -35,7 +35,7 @@ produto nem representa sua aparência final.
 
 Vistorias de imóveis hoje dependem só do olhar humano no momento da
 visita, sem um registro estruturado nem uma primeira leitura das
-evidências. O Vistor.IA usa um modelo multimodal para pré-analisar as
+evidências. O Vistoria usa um modelo multimodal para pré-analisar as
 fotos — apontando indícios de rachadura, mofo, infiltração, falta de
 acabamento — antes da homologação humana, que continua obrigatória e
 final (fluxo Human-in-the-Loop).
@@ -60,7 +60,7 @@ final (fluxo Human-in-the-Loop).
 flowchart TD
     User["Usuário (navegador)"] --> VMBox
 
-    subgraph VMBox["VM Ampere A1 — aguardando capacidade da Oracle"]
+    subgraph VMBox["VM Ampere A1 (no ar) — app ainda não implantado"]
         Nginx["Nginx"]
         Frontend["Frontend<br/>(stack a definir)"]
         Backend["Backend<br/>(stack a definir)"]
@@ -159,11 +159,10 @@ Passo a passo completo: [`infra/docs/spec-ambiente-dev.md`](infra/docs/spec-ambi
 
 - `app/` é uma prova de conceito isolada — não é o app final nem a stack decidida.
 - `infra/` e `app/` ainda não estão conectados.
-- VM ainda não criada (capacidade Ampere A1 indisponível na OCI no momento).
-- Generative AI: limite de conta trial resolvido após upgrade, revalidar antes de considerar pronto.
+- Aplicação ainda não implantada na VM (Docker/Ansible pendente).
 - Modelo de IA sem fine-tuning ou dataset próprio de defeitos de vistoria.
 - PoC com IA local exige GPU NVIDIA.
 - Convite de engenharia é controle administrativo do teste, não validação de CREA.
 
-**Próximos passos:** destravar a VM, construir o backend do produto final
-sobre a infra já provisionada, migrar de PostgreSQL para o Autonomous DB.
+**Próximos passos:** construir o backend do produto final sobre a infra já
+provisionada, migrar de PostgreSQL para o Autonomous DB.

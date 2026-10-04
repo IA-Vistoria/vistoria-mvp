@@ -30,3 +30,9 @@ variable "ssh_allowed_cidr" {
     error_message = "ssh_allowed_cidr não pode ser 0.0.0.0/0 — restrinja a um CIDR conhecido do time."
   }
 }
+
+variable "tags" {
+  description = "Freeform tags aplicadas aos recursos, para filtrar custo no Cost Analysis (ver docs/spec-protecao-custo.md)."
+  type        = map(string)
+  default     = {}
+}

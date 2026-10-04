@@ -11,6 +11,7 @@ resource "oci_database_autonomous_database" "this" {
   db_version               = var.db_version
   is_free_tier             = true
   license_model            = "LICENSE_INCLUDED"
+  freeform_tags            = var.tags
 
   lifecycle {
     prevent_destroy = true
