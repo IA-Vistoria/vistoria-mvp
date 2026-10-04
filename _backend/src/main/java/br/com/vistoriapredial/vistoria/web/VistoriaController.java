@@ -144,6 +144,16 @@ public class VistoriaController {
         return ResponseEntity.ok(responseMapper.toResponse(vistoria));
     }
 
+    @PostMapping("/{id}/reabrir")
+    @PreAuthorize("hasRole('CLIENTE')")
+    public ResponseEntity<VistoriaResponseDto> reabrirParaNovasFotos(
+            @PathVariable Long id,
+            Authentication auth) {
+        Usuario cliente = getUsuario(auth);
+        Vistoria vistoria = vistoriaService.reabrirParaNovasFotos(id, cliente);
+        return ResponseEntity.ok(responseMapper.toResponse(vistoria));
+    }
+
     @GetMapping("/{vistoriaId}/imagens/{imagemId}/conteudo")
     @PreAuthorize("hasAnyRole('CLIENTE', 'ENGENHEIRO')")
     public ResponseEntity<Resource> buscarEvidencia(

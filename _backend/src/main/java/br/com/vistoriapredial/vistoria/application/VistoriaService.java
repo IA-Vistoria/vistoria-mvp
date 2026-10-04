@@ -265,6 +265,17 @@ public class VistoriaService {
         return salvarComControleConcorrencia(vistoria);
     }
 
+    @Transactional
+    public Vistoria reabrirParaNovasFotos(Long vistoriaId, Usuario cliente) {
+        Vistoria vistoria = buscarPorIdEValidarCliente(vistoriaId, cliente);
+        if (vistoria.getStatus() != VistoriaStatus.RELATORIO_DISPONIVEL
+                && vistoria.getStatus() != VistoriaStatus.FALHA_IA) {
+            throw new StaleInspectionException();
+        }
+        vistoria.reabrirParaNovasFotos();
+        return salvarComControleConcorrencia(vistoria);
+    }
+
     private RevisarAchadoCommand validateReview(RevisarAchadoCommand command) {
         if (command == null || command.imagemId() == null || command.imagemId() <= 0
                 || command.indiceAchado() == null || command.indiceAchado() < 0

@@ -70,6 +70,10 @@ export function concluirRelatorio(vistoriaId: number): Promise<VistoriaResponse>
   return apiFetch<VistoriaResponse>(`/vistorias/${vistoriaId}/relatorio`, { method: "POST" });
 }
 
+export function reabrirParaNovasFotos(vistoriaId: number): Promise<VistoriaResponse> {
+  return apiFetch<VistoriaResponse>(`/vistorias/${vistoriaId}/reabrir`, { method: "POST" });
+}
+
 export function buscarEvidenciaUrl(vistoriaId: number, imagemId: number): Promise<string> {
   return fetchEvidenceBlob(`/vistorias/${vistoriaId}/imagens/${imagemId}/conteudo`).then((blob) =>
     URL.createObjectURL(blob),

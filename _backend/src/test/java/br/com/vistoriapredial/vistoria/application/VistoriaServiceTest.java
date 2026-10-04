@@ -615,6 +615,42 @@ class VistoriaServiceTest {
     }
 
     @Test
+    void shouldReopenInspectionWithAvailableReportForNewPhotos() {
+        Vistoria vistoria = reviewableInspection(validAnalysisWithTwoFindings());
+        vistoria.setStatus(VistoriaStatus.RELATORIO_DISPONIVEL);
+        vistoria.setRevisaoUsuario("{\"algumaManifestacao\":true}");
+        when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(vistoria));
+        when(vistoriaRepository.saveAndFlush(vistoria)).thenReturn(vistoria);
+
+        Vistoria reaberta = vistoriaService.reabrirParaNovasFotos(10L, cliente);
+
+        assertThat(reaberta.getStatus()).isEqualTo(VistoriaStatus.EM_RASCUNHO);
+        assertThat(reaberta.getPreLaudoIa()).isNull();
+        assertThat(reaberta.getRevisaoUsuario()).isNull();
+        assertThat(reaberta.getImagens()).hasSize(1);
+    }
+
+    @Test
+    void shouldReopenInspectionAfterAnalysisFailure() {
+        Vistoria vistoria = inspectionWithEvidence(VistoriaStatus.FALHA_IA);
+        when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(vistoria));
+        when(vistoriaRepository.saveAndFlush(vistoria)).thenReturn(vistoria);
+
+        Vistoria reaberta = vistoriaService.reabrirParaNovasFotos(10L, cliente);
+
+        assertThat(reaberta.getStatus()).isEqualTo(VistoriaStatus.EM_RASCUNHO);
+    }
+
+    @Test
+    void shouldRejectReopeningInspectionThatIsStillBeingDrafted() {
+        Vistoria vistoria = inspectionWithEvidence(VistoriaStatus.EM_RASCUNHO);
+        when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(vistoria));
+
+        assertThatThrownBy(() -> vistoriaService.reabrirParaNovasFotos(10L, cliente))
+                .isInstanceOf(StaleInspectionException.class);
+    }
+
+    @Test
     void shouldAprovarVistoria() {
         Vistoria v = new Vistoria();
         v.setId(10L);

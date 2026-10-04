@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
 import { SEVERITY_BADGE_CLASS, SEVERITY_LABEL, severityVariant } from "./severity";
-import { buscarVistoria } from "./vistoria-service";
+import { buscarVistoria, reabrirParaNovasFotos } from "./vistoria-service";
 import type { AchadoIa, VistoriaResponse } from "./types";
 
 interface ChecklistScreenProps {
@@ -25,6 +25,8 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
   const router = useRouter();
   const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
   const [error, setError] = useState("");
+  const [reopenError, setReopenError] = useState("");
+  const [reopening, setReopening] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -94,6 +96,22 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
     (sum, group) => sum + group.achados.filter((item) => severityVariant(item.achado.gravidadeNormalizada) !== "ok").length,
     0,
   );
+  const pendentes = groups.filter((group) => !group.fotografado);
+
+  async function fotografarPendentes() {
+    if (reopening) return;
+    setReopening(true);
+    setReopenError("");
+    try {
+      await reabrirParaNovasFotos(vistoriaId);
+      router.push(`/imovel/${vistoriaId}/ambientes`);
+    } catch (reason: unknown) {
+      setReopenError(
+        reason instanceof ApiError ? reason.problem.detail : "Não foi possível reabrir a vistoria para novas fotos.",
+      );
+      setReopening(false);
+    }
+  }
 
   return (
     <main className="screen">
@@ -117,6 +135,29 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
             A partir de {vistoria.imagens.length} fotos. Os itens em vermelho são os que a IA quer conferir com você no local.
           </p>
         </div>
+
+        {pendentes.length > 0 ? (
+          <div className="card" style={{ borderColor: "var(--warning-border)", background: "var(--warning-bg)" }}>
+            <p style={{ fontSize: 13.5, fontWeight: 700, color: "var(--warning-text)" }}>
+              {pendentes.length === 1
+                ? `${pendentes[0].nome} ficou sem foto nesta vistoria`
+                : `${pendentes.length} ambientes ficaram sem foto nesta vistoria`}
+            </p>
+            <p style={{ marginTop: 6, fontSize: 12.8, lineHeight: 1.55, color: "#7a4a06" }}>
+              Dá pra voltar e fotografar agora — isso reabre a vistoria e refaz a análise com as fotos novas.
+            </p>
+            <button
+              type="button"
+              className="button button--secondary"
+              style={{ marginTop: 10, width: "auto", padding: "9px 14px" }}
+              disabled={reopening}
+              onClick={fotografarPendentes}
+            >
+              {reopening ? "Reabrindo..." : "Fotografar ambientes pendentes"}
+            </button>
+            {reopenError ? <div className="form-alert" role="alert" style={{ marginTop: 10 }}>{reopenError}</div> : null}
+          </div>
+        ) : null}
 
         {groups.map((group) => (
           <div key={group.ambienteId} style={{ display: "flex", flexDirection: "column", gap: 10 }}>

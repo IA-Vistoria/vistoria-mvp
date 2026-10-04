@@ -798,6 +798,20 @@ class VistoriaControllerTest {
                 .andExpect(jsonPath("$.dataConclusao").value("2026-09-30T12:00:00"));
     }
 
+    @Test
+    @WithMockUser(username = "client@test.com", roles = "CLIENTE")
+    void shouldReopenInspectionForNewPhotos() throws Exception {
+        Vistoria vistoria = reviewableInspectionResponse();
+        vistoria.setStatus(VistoriaStatus.EM_RASCUNHO);
+        vistoria.setPreLaudoIa(null);
+        when(vistoriaService.reabrirParaNovasFotos(10L, cliente)).thenReturn(vistoria);
+
+        mockMvc.perform(post("/api/vistorias/10/reabrir"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("EM_RASCUNHO"))
+                .andExpect(jsonPath("$.analiseIa").doesNotExist());
+    }
+
     private Vistoria reviewableInspectionResponse() {
         Vistoria vistoria = new Vistoria();
         vistoria.setCliente(cliente);

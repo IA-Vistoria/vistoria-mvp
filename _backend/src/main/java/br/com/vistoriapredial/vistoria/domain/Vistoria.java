@@ -386,6 +386,24 @@ public class Vistoria {
         dataConclusao = concludedAt;
     }
 
+    /**
+     * Reabre a vistoria pra permitir fotografar ambientes que ficaram sem
+     * foto (submissão parcial) ou tentar de novo com fotos diferentes depois
+     * de uma falha. As fotos já enviadas são preservadas; a análise e as
+     * manifestações anteriores são descartadas porque uma reanálise completa
+     * vai gerar índices de achados novos, que não correspondem mais aos
+     * antigos.
+     */
+    public void reabrirParaNovasFotos() {
+        if (status != VistoriaStatus.RELATORIO_DISPONIVEL && status != VistoriaStatus.FALHA_IA) {
+            throw new IllegalStateException("Esta vistoria não pode ser reaberta para novas fotos neste estado.");
+        }
+        status = VistoriaStatus.EM_RASCUNHO;
+        preLaudoIa = null;
+        dataConclusao = null;
+        revisaoUsuario = null;
+    }
+
     @PrePersist
     protected void onCreate() {
         this.dataCriacao = LocalDateTime.now();
