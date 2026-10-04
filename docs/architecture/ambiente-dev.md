@@ -80,7 +80,7 @@ Sobe um objeto pequeno, lê de volta, apaga. Validado ✅ em 2026-09-19.
 ### Generative AI
 
 O smoke canônico do backend, com gate explícito de custo e fixture sintética,
-está em [`../../app/docs/oci-genai-smoke.md`](../../app/docs/oci-genai-smoke.md).
+está em [`../../app-poc/docs/oci-genai-smoke.md`](../../app-poc/docs/oci-genai-smoke.md).
 Os scripts Python desta pasta são utilitários históricos para diagnóstico
 isolado e não substituem o teste do adaptador Java atual.
 
@@ -115,7 +115,9 @@ Validado ✅ em 2026-09-19.
 
 Depois dos testes acima passarem:
 
-1. Clone o monorepo e entre na pasta `app/`.
+1. Clone o monorepo e entre na pasta `app-poc/` (prova de conceito técnica
+   — o produto real está sendo construído em `_frontend/`/`_backend/`, ver
+   `../../README.md`).
 2. Copie `.env.example` para `.env`, preenchendo o caminho do seu
    `~/.oci/config` e o OCID do compartment (seção 3 acima).
 3. Para desenvolvimento com `config_file` (seu laptop): rode

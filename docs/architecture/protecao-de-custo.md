@@ -278,12 +278,14 @@ do projeto e a própria OCI já oferece:
   feita.
 - Ansible ainda não foi rodado contra a VM (`vistoria-mvp-vm`,
   `144.22.164.25`) — Docker/nginx/app ainda não instalados nela. A role
-  `app` precisa ser ajustada: o repositório da aplicação agora é o
-  monorepo `IA-Vistoria/vistoria-mvp`, usando só a pasta `app/` dele — a
-  variável `app_git_repo_url` e a lógica de clone em
+  `app` precisa ser ajustada: o repositório é o monorepo
+  `IA-Vistoria/vistoria-mvp`, usando as pastas `_backend/` e `_frontend/` da
+  raiz dele (produto real — `app-poc/` é só a prova de conceito técnica,
+  não é implantada) — a variável `app_git_repo_url` e a lógica de clone em
   `_infra/ansible/roles/app/tasks/main.yml` ainda apontam pro modelo antigo
   (repo dedicado), precisam ser adaptadas pra monorepo (clonar o repo
-  inteiro e usar `app/` como contexto, ou usar git sparse-checkout).
+  inteiro e usar `_backend/`/`_frontend/` como contexto, ou usar git
+  sparse-checkout).
 
 ## Critério de pronto
 

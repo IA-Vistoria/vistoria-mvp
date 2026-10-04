@@ -1,9 +1,9 @@
 # Frontend — Vistoria (produto real)
 
-Ainda vazio. Vai receber `app/frontend/`, extraído daqui depois que `app/`
-for renomeado pra `app-poc/` (passo seguinte, ainda não feito).
+Ainda vazio. Vai receber `../app-poc/frontend/`, extraído de lá (próximo
+passo, ainda não feito).
 
-## Estado herdado de `app/frontend/` (depois do merge da branch dos devs)
+## Estado herdado de `app-poc/frontend/` (depois do merge da branch dos devs)
 
 Já tem redesenho real feito pelos devs, seguindo a direção visual aprovada
 ("Lente Operacional" — ver

@@ -1,13 +1,12 @@
 # Backend — Vistoria (produto real)
 
-Ainda vazio. Vai receber a parte Java/Spring Boot de `app/`, extraída daqui
-depois que `app/` for renomeado pra `app-poc/` (passo seguinte, ainda não
-feito).
+Ainda vazio. Vai receber a parte Java/Spring Boot de `../app-poc/`, extraída
+de lá (próximo passo, ainda não feito).
 
-## Estado herdado de `app/` (depois do merge da branch dos devs)
+## Estado herdado de `app-poc/` (depois do merge da branch dos devs)
 
-Diferente do que parecia antes do merge, `app/` já tem bastante coisa real,
-não é só um esqueleto:
+Diferente do que parecia antes do merge, `app-poc/` já tem bastante coisa
+real, não é só um esqueleto:
 
 - ✅ `OciGenAiIntegrationService` implementado de verdade, usando o SDK
   oficial da OCI (`com.oracle.bmc.generativeaiinference`), modelo

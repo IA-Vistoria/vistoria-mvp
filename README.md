@@ -12,11 +12,11 @@ mas sua manifestação não sobrescreve o resultado da IA.
 
 ## Status atual do projeto
 
-- ✅ Jornada principal implementada em `app/`: acesso, imóvel, captura guiada, análise assíncrona, revisão e relatório.
+- ✅ Jornada principal implementada em `app-poc/`: acesso, imóvel, captura guiada, análise assíncrona, revisão e relatório.
 - ✅ Interface responsiva e relatório preparado para impressão ou PDF pelo navegador.
 - ✅ Contrato de análise v2, decisão automatizada por ambiente e relatório rastreável validados localmente.
 - ✅ Infraestrutura de nuvem provisionada e validada na Oracle (rede, VM, banco de dados, armazenamento de imagens, Generative AI).
-- ⏳ `app/` e a infra ainda não estão conectados (app usa PostgreSQL/H2 local e o smoke real da OCI é opt-in; a aplicação ainda não foi implantada na VM — deploy via Ansible pendente).
+- ⏳ `app-poc/` e a infra ainda não estão conectados (app usa PostgreSQL/H2 local e o smoke real da OCI é opt-in; a aplicação ainda não foi implantada na VM — deploy via Ansible pendente).
 
 ## Estrutura do repositório
 
@@ -24,12 +24,12 @@ mas sua manifestação não sobrescreve o resultado da IA.
 .
 ├── docs/        # Documentação de arquitetura, specs por pessoa e design
 ├── prototipo/   # Referência histórica do discovery + deck do MVP
-├── app/         # MVP executável: frontend, backend, persistência e integração de IA
+├── app-poc/     # MVP executável: frontend, backend, persistência e integração de IA
 └── _infra/      # Terraform, Ansible e o ambiente real na OCI
 ```
 
 `prototipo/` preserva o material de discovery. A fonte atual do produto é
-`app/`, com Next.js no frontend e Java/Spring Boot no backend. O fluxo antigo
+`app-poc/`, com Next.js no frontend e Java/Spring Boot no backend. O fluxo antigo
 de engenharia continua isolado apenas para compatibilidade; ele não é o
 destino da jornada principal do MVP.
 
@@ -48,10 +48,10 @@ de validade jurídica automática.
 | Camada | Tecnologia | Onde |
 | --- | --- | --- |
 | Protótipo de produto | HTML, CSS, JavaScript | `prototipo/` |
-| Backend do MVP | Java 21, Spring Boot, Spring Security, JPA, Flyway | `app/` |
-| Frontend do MVP | Next.js, React, TypeScript | `app/frontend/` |
-| Análise visual | OCI Generative AI com Gemini via SDK oficial; mock somente em `test`/`demo`; VLM legado opt-in | `app/` |
-| Persistência | PostgreSQL como alvo e H2 para desenvolvimento local | `app/` |
+| Backend do MVP | Java 21, Spring Boot, Spring Security, JPA, Flyway | `app-poc/` |
+| Frontend do MVP | Next.js, React, TypeScript | `app-poc/frontend/` |
+| Análise visual | OCI Generative AI com Gemini via SDK oficial; mock somente em `test`/`demo`; VLM legado opt-in | `app-poc/` |
+| Persistência | PostgreSQL como alvo e H2 para desenvolvimento local | `app-poc/` |
 | Infraestrutura real | Terraform (`oracle/oci`), Ansible | `_infra/` |
 | Nuvem | OCI: Object Storage, Autonomous Database, Generative AI | `_infra/` |
 
@@ -95,11 +95,11 @@ flowchart TD
     DG --> Compartment
 ```
 
-Detalhes: [`_infra/README.md`](_infra/README.md) · [`app/docs/architecture.md`](app/docs/architecture.md).
+Detalhes: [`_infra/README.md`](_infra/README.md) · [`app-poc/docs/architecture.md`](app-poc/docs/architecture.md).
 
 ## 4. APIs, modelos de IA e bases de dados utilizadas
 
-| Camada | No MVP (`app/`) | Ambiente OCI (`_infra/`) |
+| Camada | No MVP (`app-poc/`) | Ambiente OCI (`_infra/`) |
 | --- | --- | --- |
 | Modelo de IA | **OCI Generative AI** com `google.gemini-2.5-flash` configurável | Mesmo serviço, com `config_file` no desenvolvimento e `instance_principal` no workload OCI |
 | Banco de dados | PostgreSQL / H2 | **Oracle Autonomous Database** (Always Free, 26ai) |
@@ -117,20 +117,20 @@ Detalhes da validação do modelo de IA e scripts de teste isolado:
 **Sem Docker — demonstração local sem chamada externa** (H2 e fixture mock v2):
 
 ```powershell
-cd app
+cd app-poc
 $env:JWT_SECRET = "defina-um-segredo-local-com-pelo-menos-32-bytes"
 $env:SPRING_PROFILES_ACTIVE = "demo"
 $env:APP_IA_PROVIDER = "mock"
 .\mvnw.cmd spring-boot:run    # backend em :8080
 
-cd app/frontend
+cd app-poc/frontend
 npm ci && npm run dev         # frontend em :3000
 ```
 
 **Com Docker e OCI Generative AI** (`config_file` local):
 
 ```powershell
-cd app
+cd app-poc
 copy .env.example .env
 docker compose -f docker-compose.yml -f docker-compose.oci-config.yml up --build -d
 ```
@@ -146,7 +146,7 @@ Jornada de teste: criar conta → definir os ambientes → enviar uma visão ger
 por ambiente → submeter à IA → consultar o resultado e, se necessário,
 registrar uma manifestação → imprimir ou compartilhar o relatório. O smoke
 real da OCI é opt-in porque usa credenciais e pode consumir créditos:
-[`app/docs/oci-genai-smoke.md`](app/docs/oci-genai-smoke.md).
+[`app-poc/docs/oci-genai-smoke.md`](app-poc/docs/oci-genai-smoke.md).
 
 **Infraestrutura na OCI:**
 
@@ -168,7 +168,7 @@ Passo a passo completo: [`docs/architecture/ambiente-dev.md`](docs/architecture/
 
 ## 7. Limitações conhecidas e próximos passos
 
-- `_infra/` e `app/` ainda não estão conectados — aplicação ainda não implantada na VM (Docker/Ansible pendente).
+- `_infra/` e `app-poc/` ainda não estão conectados — aplicação ainda não implantada na VM (Docker/Ansible pendente).
 - O adaptador OCI está implementado; falta trocar a persistência de PostgreSQL/H2 para a Autonomous Database real.
 - Modelo de IA sem fine-tuning ou dataset próprio de defeitos de vistoria.
 - O provider VLM legado exige GPU NVIDIA quando utilizado.

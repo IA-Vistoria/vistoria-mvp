@@ -2,8 +2,9 @@
 
 Infraestrutura como código (Terraform + Ansible) do ambiente único de
 desenvolvimento e teste do Vistoria na OCI, compartilhado por todo o time.
-Esta pasta cobre só a infra — o código da aplicação vive em `../app/` deste
-mesmo monorepo.
+Esta pasta cobre só a infra — o código da aplicação vive em `../_backend/` e
+`../_frontend/` deste mesmo monorepo (`../app-poc/` é a prova de conceito
+técnica anterior, mantida só como referência).
 
 ## Status atual
 
