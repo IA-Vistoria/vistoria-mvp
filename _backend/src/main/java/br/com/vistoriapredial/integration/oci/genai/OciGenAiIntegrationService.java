@@ -13,15 +13,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.oracle.bmc.generativeaiinference.model.AssistantMessage;
 import com.oracle.bmc.generativeaiinference.model.ChatChoice;
-import com.oracle.bmc.generativeaiinference.model.ChatContent;
 import com.oracle.bmc.generativeaiinference.model.ChatDetails;
 import com.oracle.bmc.generativeaiinference.model.GenericChatRequest;
 import com.oracle.bmc.generativeaiinference.model.GenericChatResponse;
 import com.oracle.bmc.generativeaiinference.model.ImageContent;
 import com.oracle.bmc.generativeaiinference.model.ImageUrl;
-import com.oracle.bmc.generativeaiinference.model.JsonSchemaResponseFormat;
 import com.oracle.bmc.generativeaiinference.model.OnDemandServingMode;
-import com.oracle.bmc.generativeaiinference.model.ResponseJsonSchema;
 import com.oracle.bmc.generativeaiinference.model.TextContent;
 import com.oracle.bmc.generativeaiinference.model.UserMessage;
 import com.oracle.bmc.generativeaiinference.requests.ChatRequest;
@@ -40,10 +37,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -242,7 +237,32 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 o impacto possível e a recomendação prudente. Não invente causas ocultas,
                 medições, conformidade normativa ou validade jurídica. Se a imagem não for
                 suficiente, marque a qualidade como INSUFICIENTE e explique a nova captura.
-                Responda somente com JSON aderente ao schema fornecido.
+
+                Responda APENAS com um objeto JSON válido, sem comentários e sem bloco de
+                código markdown (nunca use ```), seguindo exatamente este formato — troque
+                os valores de exemplo pela sua análise real; "findings" pode ser uma lista
+                vazia [] se não houver nenhum achado:
+
+                {
+                  "imageQuality": "SUFICIENTE ou INSUFICIENTE",
+                  "summary": "resumo geral da imagem em uma ou duas frases",
+                  "limitations": ["limitações da análise, pode ser uma lista vazia"],
+                  "captureGuidance": "orientação pra nova foto se imageQuality for INSUFICIENTE, ou null caso contrário",
+                  "findings": [
+                    {
+                      "criterion": "critério normativo ou técnico usado",
+                      "area": "parede, piso, teto, porta, janela etc",
+                      "category": "tipo do achado: mancha, rachadura, infiltração etc",
+                      "description": "o que foi observado",
+                      "evidence": "o que na imagem sustenta essa observação",
+                      "impact": "impacto possível",
+                      "severity": "BAIXA, MEDIA, ALTA ou CRITICA",
+                      "confidence": "BAIXA, MEDIA ou ALTA",
+                      "recommendation": "recomendação prudente",
+                      "location": "localização específica dentro do ambiente"
+                    }
+                  ]
+                }
                 """.formatted(
                 vistoriaId,
                 evidencia.ambienteNome(),
@@ -260,7 +280,6 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 .messages(List.of(message))
                 .temperature(0.1)
                 .isStream(false)
-                .responseFormat(responseFormat())
                 .build();
         ChatDetails details = ChatDetails.builder()
                 .compartmentId(properties.getCompartmentId())
@@ -275,66 +294,10 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 .build();
     }
 
-    private JsonSchemaResponseFormat responseFormat() {
-        Map<String, Object> findingProperties = new LinkedHashMap<>();
-        findingProperties.put("criterion", textSchema());
-        findingProperties.put("area", textSchema());
-        findingProperties.put("type", textSchema());
-        findingProperties.put("description", textSchema());
-        findingProperties.put("evidence", textSchema());
-        findingProperties.put("impact", textSchema());
-        findingProperties.put("severity", enumSchema("BAIXA", "MEDIA", "ALTA", "CRITICA"));
-        findingProperties.put("confidence", enumSchema("BAIXA", "MEDIA", "ALTA"));
-        findingProperties.put("recommendation", textSchema());
-        findingProperties.put("location", textSchema());
-
-        Map<String, Object> finding = objectSchema(
-                findingProperties,
-                findingProperties.keySet());
-        Map<String, Object> rootProperties = new LinkedHashMap<>();
-        rootProperties.put("imageQuality", enumSchema("SUFICIENTE", "INSUFICIENTE"));
-        rootProperties.put("summary", textSchema());
-        rootProperties.put("limitations", Map.of(
-                "type", "array",
-                "items", textSchema()));
-        rootProperties.put("captureGuidance", Map.of("type", "string", "nullable", true));
-        rootProperties.put("findings", Map.of(
-                "type", "array",
-                "maxItems", 100,
-                "items", finding));
-        Map<String, Object> schema = objectSchema(rootProperties, rootProperties.keySet());
-        return JsonSchemaResponseFormat.builder()
-                .jsonSchema(ResponseJsonSchema.builder()
-                        .name("analise_evidencia_v1")
-                        .description("Observação visual estruturada de uma evidência de vistoria.")
-                        .schema(schema)
-                        .isStrict(true)
-                        .build())
-                .build();
-    }
-
-    private Map<String, Object> textSchema() {
-        return Map.of("type", "string");
-    }
-
-    private Map<String, Object> enumSchema(String... values) {
-        return Map.of("type", "string", "enum", List.of(values));
-    }
-
-    private Map<String, Object> objectSchema(
-            Map<String, Object> properties,
-            java.util.Collection<String> required) {
-        Map<String, Object> schema = new LinkedHashMap<>();
-        schema.put("type", "object");
-        schema.put("properties", properties);
-        schema.put("required", List.copyOf(required));
-        return schema;
-    }
-
     private AnaliseVistoriaDocumentFactory.ObservacaoImagem converterResposta(
             String storagePath,
             ChatResponse response) {
-        String raw = textoResposta(response);
+        String raw = removerBlocoMarkdown(textoResposta(response));
         try {
             JsonNode root = objectMapper.readTree(raw);
             if (root == null || !root.isObject()
@@ -367,7 +330,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
         return new AnaliseVistoriaDocumentFactory.ObservacaoAchado(
                 finding.criterion(),
                 finding.area(),
-                finding.type(),
+                finding.category(),
                 finding.description(),
                 finding.evidence(),
                 finding.impact(),
@@ -397,6 +360,29 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 .filter(text -> text != null && !text.isBlank())
                 .findFirst()
                 .orElseThrow(this::invalidResponse);
+    }
+
+    /**
+     * O Gemini, sem um schema estruturado imposto pela API (ver histórico no
+     * git: JsonSchemaResponseFormat não é aceito pela OCI pra esse modelo,
+     * mesmo com um schema válido), costuma envolver o JSON pedido em bloco
+     * de código markdown apesar da instrução contrária no prompt.
+     */
+    private String removerBlocoMarkdown(String raw) {
+        String texto = raw.strip();
+        if (!texto.startsWith("```")) {
+            return texto;
+        }
+        int primeiraQuebra = texto.indexOf('\n');
+        if (primeiraQuebra == -1) {
+            return texto;
+        }
+        texto = texto.substring(primeiraQuebra + 1);
+        int ultimaCerca = texto.lastIndexOf("```");
+        if (ultimaCerca != -1) {
+            texto = texto.substring(0, ultimaCerca);
+        }
+        return texto.strip();
     }
 
     private Set<String> fieldNames(JsonNode root) {
@@ -456,7 +442,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
     private record ModelFinding(
             String criterion,
             String area,
-            String type,
+            String category,
             String description,
             String evidence,
             String impact,

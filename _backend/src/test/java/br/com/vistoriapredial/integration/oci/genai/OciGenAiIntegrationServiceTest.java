@@ -18,7 +18,6 @@ import com.oracle.bmc.generativeaiinference.model.ChatResult;
 import com.oracle.bmc.generativeaiinference.model.GenericChatRequest;
 import com.oracle.bmc.generativeaiinference.model.GenericChatResponse;
 import com.oracle.bmc.generativeaiinference.model.ImageContent;
-import com.oracle.bmc.generativeaiinference.model.JsonSchemaResponseFormat;
 import com.oracle.bmc.generativeaiinference.model.OnDemandServingMode;
 import com.oracle.bmc.generativeaiinference.model.AssistantMessage;
 import com.oracle.bmc.generativeaiinference.model.TextContent;
@@ -44,7 +43,6 @@ import java.time.ZoneOffset;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -148,7 +146,7 @@ class OciGenAiIntegrationServiceTest {
                 .contains("Analise a evidência fotográfica")
                 .contains("Ambiente: Sala integrada")
                 .contains("Categoria: VISAO_GERAL")
-                .contains("Responda somente com JSON");
+                .contains("Responda APENAS com um objeto JSON");
     }
 
     @Test
@@ -175,71 +173,61 @@ class OciGenAiIntegrationServiceTest {
     }
 
     @Test
-    void deveExigirSchemaJsonEstritoNaResposta() {
+    void naoDeveUsarResponseFormatEstruturado() {
+        // Regressão: JsonSchemaResponseFormat parecia a forma correta de garantir
+        // JSON aderente ao contrato, e passava em todo teste que mocka o client —
+        // mas contra a API real da OCI, o Gemini (google.gemini-2.5-flash,
+        // sa-saopaulo-1) rejeita QUALQUER schema estruturado com 400
+        // "Request contains an invalid argument", mesmo um schema minimalista e
+        // sem nenhum campo fora do padrão. Confirmado isolando a variável: a
+        // mesma chamada, trocando só responseFormat por null, funciona e devolve
+        // uma análise real. A solução agora é descrever o JSON esperado no texto
+        // do prompt (ver REQUIRED_PROMPT_FIELD_NAMES) e tolerar o model
+        // envolvendo a resposta em bloco de código markdown, que ele faz mesmo
+        // quando instruído a não fazer (ver removerBlocoMarkdownNaResposta).
         prepararSucesso(MediaType.IMAGE_JPEG, new byte[]{1});
 
         service.analisar(solicitacaoPadrao());
 
         GenericChatRequest request = genericRequest(chatClient.ultimaRequisicao());
-        assertThat(request.getResponseFormat()).isInstanceOf(JsonSchemaResponseFormat.class);
-        JsonSchemaResponseFormat format = (JsonSchemaResponseFormat) request.getResponseFormat();
-        assertThat(format.getJsonSchema().getIsStrict()).isTrue();
-        assertThat(format.getJsonSchema().getName()).isEqualTo("analise_evidencia_v1");
-        Map<?, ?> schema = (Map<?, ?>) format.getJsonSchema().getSchema();
-        // additionalProperties/minLength/maxLength não são aceitos pelo schema estilo
-        // protobuf que a OCI usa pro Gemini (ver assertSchemaUsesOnlySupportedFields) —
-        // confirmado rejeitando a API real com "Request contains an invalid argument"
-        // sem detalhe de campo, bem mais opaco que o erro de "type" em lista.
-        assertThat(schema.get("additionalProperties")).isNull();
+        assertThat(request.getResponseFormat()).isNull();
     }
 
     @Test
-    void theResponseSchemaMustOnlyUseFieldsTheGeminiProtoSchemaAccepts() {
-        // Regressão dupla, as duas descobertas rodando de verdade contra a API da OCI
-        // (nunca aparecem num teste que mocka o client):
-        // 1) "captureGuidance" já foi declarado como type: List.of("string", "null")
-        //    (sintaxe de nullable do JSON Schema comum) — rejeitado com erro de campo
-        //    específico ("Proto field is not repeating, cannot start list"), porque esse
-        //    schema é estilo protobuf/OpenAPI e "type" tem que ser string única.
-        // 2) minLength/maxLength (em todo campo de texto) e additionalProperties (em todo
-        //    objeto) não existem nesse schema restrito — rejeitados com um erro genérico
-        //    "Request contains an invalid argument", sem apontar o campo.
-        // Esse teste varre o schema inteiro recursivamente garantindo as duas coisas.
+    void devePedirOFormatoJsonExatoNoTextoDoPrompt() {
+        // Sem responseFormat estruturado, o único jeito do Gemini saber o
+        // formato esperado é o texto do prompt — precisa nomear exatamente os
+        // campos que ModelResponse/ModelFinding exigem (ver RESPONSE_FIELDS),
+        // senão ele usa nomes livres (confirmado contra a API real: sem essa
+        // instrução, o modelo respondeu com "qualidade_imagem" em vez de
+        // "imageQuality").
         prepararSucesso(MediaType.IMAGE_JPEG, new byte[]{1});
 
         service.analisar(solicitacaoPadrao());
 
-        GenericChatRequest request = genericRequest(chatClient.ultimaRequisicao());
-        JsonSchemaResponseFormat format = (JsonSchemaResponseFormat) request.getResponseFormat();
-        Map<?, ?> schema = (Map<?, ?>) format.getJsonSchema().getSchema();
-        assertSchemaUsesOnlySupportedFields(schema);
+        String prompt = textoDa(chatClient.ultimaRequisicao());
+        List<String> camposObrigatorios = List.of(
+                "imageQuality", "summary", "limitations", "captureGuidance", "findings",
+                "criterion", "area", "category", "description", "evidence", "impact",
+                "severity", "confidence", "recommendation", "location");
+        for (String campo : camposObrigatorios) {
+            assertThat(prompt).as("prompt deve citar o campo '%s'", campo).contains(campo);
+        }
     }
 
-    private static final java.util.Set<String> UNSUPPORTED_SCHEMA_FIELDS =
-            java.util.Set.of("minLength", "maxLength", "additionalProperties", "pattern");
+    @Test
+    void deveRemoverBlocoDeCodigoMarkdownAntesDeInterpretarAResposta() throws Exception {
+        // O Gemini costuma envolver o JSON em ```json ... ``` mesmo quando o
+        // prompt pede explicitamente pra não fazer isso — confirmado contra a
+        // API real. O parser precisa tolerar isso.
+        chatClient.responder("```json\n" + RESPOSTA_VALIDA + "\n```");
+        armazenar("uploads/sala.jpg", MediaType.IMAGE_JPEG, new byte[]{1});
 
-    private void assertSchemaUsesOnlySupportedFields(Map<?, ?> node) {
-        Object type = node.get("type");
-        if (type != null) {
-            assertThat(type)
-                    .as("campo 'type' em %s deve ser string única, não lista", node)
-                    .isInstanceOf(String.class);
-        }
-        for (String unsupported : UNSUPPORTED_SCHEMA_FIELDS) {
-            assertThat(node.containsKey(unsupported))
-                    .as("campo '%s' não é aceito pelo schema do Gemini na OCI, achado em %s", unsupported, node)
-                    .isFalse();
-        }
-        Object properties = node.get("properties");
-        if (properties instanceof Map<?, ?> propertiesMap) {
-            for (Object value : propertiesMap.values()) {
-                assertSchemaUsesOnlySupportedFields((Map<?, ?>) value);
-            }
-        }
-        Object items = node.get("items");
-        if (items instanceof Map<?, ?> itemsMap) {
-            assertSchemaUsesOnlySupportedFields(itemsMap);
-        }
+        String documento = service.analisar(new SolicitacaoAnaliseIa(1L, List.of(
+                evidencia(1L, 10L, "Sala", CategoriaEvidencia.VISAO_GERAL,
+                        "uploads/sala.jpg", "image/jpeg"))));
+
+        assertThat(objectMapper.readTree(documento)).isNotNull();
     }
 
     @ParameterizedTest

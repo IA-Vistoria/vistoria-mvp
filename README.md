@@ -14,9 +14,8 @@ mas sua manifestação não sobrescreve o resultado da IA.
 
 - ✅ Infraestrutura de nuvem provisionada e validada na Oracle (rede, VM, banco de dados, armazenamento de imagens, Generative AI).
 - ✅ **App implantado e no ar**: http://144.22.164.25 — deploy via Ansible feito e validado (ver `docs/architecture/deploy-na-vm.md`), adiantado por causa do pitch do produto.
-- ✅ Frontend reescrito seguindo o visual e o fluxo do `prototipo/` (não mais o redesenho "Lente Operacional" herdado): login/cadastro reais, onboarding, home, cadastro do imóvel, plano da vistoria.
-- ✅ Integração real com OCI Generative AI (autenticação por instance principal na VM) e autenticação JWT.
-- ⏳ Fluxo ainda incompleto: faltam as telas de captura guiada, lista de ambientes, checklist, verificação guiada e relatório final — ver TODO em `docs/spec/joao/frontend-mvp.md`.
+- ✅ **Fluxo completo do frontend**, seguindo o visual e o fluxo do `prototipo/` (não mais o redesenho "Lente Operacional" herdado): login/cadastro reais, onboarding, cadastro do imóvel, plano, captura guiada, ambientes, checklist e verificação guiada (com achados reais da IA, não mock), relatório final.
+- ✅ **Integração real com OCI Generative AI validada ponta a ponta** (2026-10-04) — não só "existe", uma vistoria de teste foi submetida de verdade contra a API real e voltou com análise completa. Achou e corrigiu, nesse processo, um bug crítico que fazia toda análise real falhar desde sempre (nunca tinha sido testado de ponta a ponta antes) — ver `docs/spec/joao/backend-mvp.md`.
 - ⏳ Banco de dados na VM é **H2 em memória**, de propósito, enquanto a integração com a Autonomous Database real não é feita (falta o driver Oracle — ver `docs/spec/joao/backend-mvp.md`). Dados de teste são perdidos a cada restart do container.
 - ⏳ Sem HTTPS (não há domínio registrado ainda) e sem modo demo pro pitch — ver `docs/spec/joao/modo-demo.md`.
 
@@ -182,14 +181,16 @@ no ar: **http://144.22.164.25**.
 
 ## 7. Limitações conhecidas e próximos passos
 
-- Fluxo incompleto: captura guiada, ambientes, checklist, verificação e relatório final ainda não existem no frontend novo (ver `docs/spec/joao/frontend-mvp.md`).
 - Banco de dados na VM é H2 em memória (de propósito) — falta trocar pela Autonomous Database real, o que exige o driver Oracle no backend (ver `docs/spec/joao/backend-mvp.md`).
 - `OciObjectStorageService` não existe — fotos ficam em disco local dentro do container, não no Object Storage.
 - Sem HTTPS (não há domínio registrado) e sem rate limiting em `/api/auth/*`.
+- Sem geração de PDF no servidor — o relatório final usa a impressão do próprio navegador.
+- A verificação guiada não desenha marcação visual sobre a foto — o backend ainda não devolve coordenadas de onde o achado está na imagem, só uma descrição textual de localização.
+- "Gerar checklist com o que já tenho" (submissão parcial) é definitivo: depois de usado, os ambientes pulados não podem mais ser fotografados nessa vistoria.
 - Modelo de IA sem fine-tuning ou dataset próprio de defeitos de vistoria.
 - A área de engenharia é um fluxo legado e não integra a jornada principal do MVP.
 - O relatório organiza evidências assistidas por IA e não substitui avaliação profissional quando ela for necessária.
 
-**Próximos passos:** terminar as telas que faltam no frontend, repetir o
-deploy, implementar o modo demo pro pitch (`docs/spec/joao/modo-demo.md`) e,
-depois do pitch, migrar a persistência pra Autonomous Database real.
+**Próximos passos:** implementar o modo demo pro pitch
+(`docs/spec/joao/modo-demo.md`) e, depois do pitch, migrar a persistência
+pra Autonomous Database real e as fotos pro Object Storage.

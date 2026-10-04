@@ -49,9 +49,25 @@ npx skills add wshobson/agents@typescript-advanced-types
 
 - `OciGenAiIntegrationService` real, usando o SDK oficial da OCI
   (`com.oracle.bmc.generativeaiinference`), modelo configurável via
-  `OCI_GENAI_MODEL_ID` (default `google.gemini-2.5-flash`).
+  `OCI_GENAI_MODEL_ID` (default `google.gemini-2.5-flash`). **Validado de
+  verdade ponta a ponta pela primeira vez em 2026-10-04**, testando contra
+  a API real (não só os testes com client mockado) — achou e corrigiu um
+  bug crítico que fazia **toda análise real falhar silenciosamente** desde
+  sempre (nunca tinha sido exercitado de ponta a ponta antes, só testes
+  unitários com fake). Causa raiz: `JsonSchemaResponseFormat` (saída
+  estruturada via JSON Schema) não é aceito pela OCI pra esse modelo nessa
+  região — rejeita com 400 `"Request contains an invalid argument"`, às
+  vezes sem nenhum detalhe de campo. Confirmado isolando a variável:
+  removendo só o `responseFormat`, a mesma chamada funciona. Resolvido
+  descrevendo o JSON esperado no texto do prompt em vez de impor via
+  schema estruturado, com parsing tolerante a bloco de código markdown
+  (o Gemini envolve a resposta em ```` ```json ... ``` ```` mesmo quando
+  instruído a não fazer isso). Ver commit e `OciGenAiIntegrationServiceTest`
+  pros detalhes e os testes de regressão.
 - `OciAuthenticationProviderFactory` (alterna `config_file`/
-  `instance_principal` automaticamente).
+  `instance_principal` automaticamente) — autenticação confirmada
+  funcionando nos dois modos (local via `config_file` contra a API real,
+  e na VM via `instance_principal`).
 - Autenticação JWT, upload de evidência por ambiente, contrato de análise
   v2.
 
@@ -73,9 +89,12 @@ npx skills add wshobson/agents@typescript-advanced-types
 - [ ] Implementar geração de relatório em PDF no servidor (hoje o frontend
       só deixa "pronto pra impressão/PDF pelo navegador", não existe PDF
       gerado pelo backend)
-- [ ] Rodar o smoke test real de Generative AI (ver
-      `app-poc/docs/oci-genai-smoke.md` como referência) contra Object
-      Storage e Autonomous DB depois da troca acima
+- [x] Rodar o smoke test real de Generative AI (ver
+      `app-poc/docs/oci-genai-smoke.md` como referência) — feito em
+      2026-10-04, achou e corrigiu o bug do `JsonSchemaResponseFormat`
+      acima. **Pendente repetir** contra Object Storage e Autonomous DB
+      de verdade depois da troca desses dois itens (hoje ainda é
+      `LocalStorageService` + H2).
 - [ ] Validar o fluxo ponta a ponta local (`docker compose up` com
       `config_file`), depois contra a VM (`instance_principal`)
 - [ ] Mover este documento para `../../architecture/` depois de tudo
