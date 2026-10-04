@@ -9,6 +9,10 @@ resource "oci_functions_application" "this" {
   subnet_ids     = [var.subnet_id]
   freeform_tags  = var.tags
 
+  # ARM, não o padrão x86: o deploy é feito via Cloud Shell (OL8, host
+  # arm64), que não faz cross-compile pra outra arquitetura.
+  shape = "GENERIC_ARM"
+
   config = {
     GENAI_POLICY_IDS = join(",", var.genai_policy_ids)
   }
