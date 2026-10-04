@@ -173,6 +173,22 @@ class OciGenAiIntegrationServiceTest {
     }
 
     @Test
+    void deveLimitarTokensDeSaidaParaEvitarRespostaTruncada() {
+        // Regressão: sem maxTokens, o default do modelo truncava a resposta
+        // no meio de uma string sempre que a foto real gerava vários achados
+        // detalhados — nunca reproduzido com uma foto sintética simples
+        // (resposta curta demais pra bater no limite), só descoberto com uma
+        // foto real de obra inacabada na VM (JsonEOFException esperando
+        // fechar aspa que nunca chegou).
+        prepararSucesso(MediaType.IMAGE_JPEG, new byte[]{1});
+
+        service.analisar(solicitacaoPadrao());
+
+        GenericChatRequest request = genericRequest(chatClient.ultimaRequisicao());
+        assertThat(request.getMaxTokens()).isNotNull().isGreaterThanOrEqualTo(4096);
+    }
+
+    @Test
     void naoDeveUsarResponseFormatEstruturado() {
         // Regressão: JsonSchemaResponseFormat parecia a forma correta de garantir
         // JSON aderente ao contrato, e passava em todo teste que mocka o client —

@@ -64,6 +64,13 @@ npx skills add wshobson/agents@typescript-advanced-types
   (o Gemini envolve a resposta em ```` ```json ... ``` ```` mesmo quando
   instruído a não fazer isso). Ver commit e `OciGenAiIntegrationServiceTest`
   pros detalhes e os testes de regressão.
+- **Segundo bug real, achado no mesmo dia testando com foto de verdade na
+  VM** (não uma foto sintética): sem `maxTokens` definido, o modelo
+  truncava a resposta no meio de uma string sempre que a foto gerava
+  vários achados detalhados (uma cozinha em obra, por exemplo) — o JSON
+  cortado não fechava as aspas e dava erro de parsing (`JsonEOFException`).
+  Fotos sintéticas simples nunca geravam resposta longa o bastante pra
+  expor isso. Corrigido fixando `maxTokens=8192` na chamada.
 - `OciAuthenticationProviderFactory` (alterna `config_file`/
   `instance_principal` automaticamente) — autenticação confirmada
   funcionando nos dois modos (local via `config_file` contra a API real,

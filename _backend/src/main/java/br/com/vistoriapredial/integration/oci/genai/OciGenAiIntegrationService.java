@@ -48,6 +48,12 @@ import java.util.function.Supplier;
 public class OciGenAiIntegrationService implements IaIntegrationService {
 
     static final long MAX_IMAGE_BYTES = 7L * 1024 * 1024;
+    // Sem isso, o default do modelo truncava a resposta no meio de um valor
+    // de string sempre que a foto real tinha vários achados detalhados (uma
+    // foto sintética simples nunca gera resposta longa o bastante pra expor
+    // isso) — confirmado em produção com JsonEOFException ao tentar fechar
+    // uma aspa que nunca chegou.
+    private static final int MAX_OUTPUT_TOKENS = 8192;
     private static final String PROVIDER = "oci";
     private static final String PROMPT_VERSION = "oci-gemini-evidencia-v1";
     private static final Set<String> SUPPORTED_MEDIA_TYPES = Set.of(
@@ -280,6 +286,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 .messages(List.of(message))
                 .temperature(0.1)
                 .isStream(false)
+                .maxTokens(MAX_OUTPUT_TOKENS)
                 .build();
         ChatDetails details = ChatDetails.builder()
                 .compartmentId(properties.getCompartmentId())
