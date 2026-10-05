@@ -41,9 +41,10 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
   // disparado no upload), atualiza a tela sozinha pra mostrar o progresso
   // real sem a pessoa precisar sair e voltar. Depende só do booleano (não do
   // objeto vistoria inteiro) pra não recriar o intervalo a cada tick.
-  const emAndamento = vistoria?.imagens.some(
+  const imagensEmAndamento = vistoria?.imagens.filter(
     (img) => img.statusAnalise === "PROCESSANDO" || img.statusAnalise === "PENDENTE",
-  ) ?? false;
+  ).length ?? 0;
+  const emAndamento = imagensEmAndamento > 0;
 
   useEffect(() => {
     if (!emAndamento) return;
@@ -144,11 +145,9 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
             const icone = status === "PROCESSANDO" ? "⏳" : status === "FALHOU" ? "⚠" : "✓";
             const corFundo = status === "PROCESSANDO" ? "#FEF3C7" : status === "FALHOU" ? "#FEE2E2" : "var(--success-bg)";
             const corTexto = status === "PROCESSANDO" ? "#92400E" : status === "FALHOU" ? "#991B1B" : "var(--success-text)";
-            const legenda = status === "PROCESSANDO"
-              ? "analisando essa foto…"
-              : status === "FALHOU"
-                ? "não deu certo — nova tentativa ao gerar o checklist"
-                : `${totalFotos(ambiente.id)} fotos enviadas`;
+            const legenda = status === "FALHOU"
+              ? "não deu certo — nova tentativa ao gerar o checklist"
+              : `${totalFotos(ambiente.id)} fotos enviadas`;
             return (
               <div key={ambiente.id} className="card" style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <span
@@ -158,9 +157,20 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
                 </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 13.5, fontWeight: 700 }}>{ambiente.nome}</div>
-                  <div style={{ marginTop: 2, fontSize: 12, color: "var(--text-secondary)" }}>
-                    {legenda}
-                  </div>
+                  {status === "PROCESSANDO" ? (
+                    <div style={{ marginTop: 6 }}>
+                      <div className="progress-bar progress-bar--indeterminate" style={{ height: 5 }}>
+                        <div className="progress-bar__fill" />
+                      </div>
+                      <div style={{ marginTop: 4, fontSize: 11.5, color: "#92400E", fontWeight: 600 }}>
+                        Analisando as fotos deste ambiente…
+                      </div>
+                    </div>
+                  ) : (
+                    <div style={{ marginTop: 2, fontSize: 12, color: "var(--text-secondary)" }}>
+                      {legenda}
+                    </div>
+                  )}
                 </div>
               </div>
             );
@@ -191,6 +201,17 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
       </div>
 
       <div className="screen__footer">
+        {emAndamento ? (
+          <div style={{ marginBottom: 10 }}>
+            <div className="progress-bar progress-bar--indeterminate" style={{ height: 6 }}>
+              <div className="progress-bar__fill" />
+            </div>
+            <p style={{ marginTop: 6, fontSize: 12.5, color: "var(--text-secondary)", textAlign: "center" }}>
+              Terminando de analisar {imagensEmAndamento} {imagensEmAndamento === 1 ? "foto" : "fotos"} — pode esperar
+              pra deixar o checklist mais rápido.
+            </p>
+          </div>
+        ) : null}
         {allDone ? (
           <button className="button button--primary" disabled={busy} onClick={() => gerarChecklist(false)}>
             {busy ? "Enviando..." : "Gerar meu checklist"}
