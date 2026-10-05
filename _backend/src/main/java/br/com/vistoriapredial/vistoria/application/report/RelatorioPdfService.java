@@ -240,10 +240,6 @@ public class RelatorioPdfService {
             card.append("<p class=\"label\">Localização</p>");
             card.append("<p class=\"valor\">").append(escape(achado.localizacao())).append("</p>");
         }
-        if (achado.recomendacao() != null && !achado.recomendacao().isBlank()) {
-            card.append("<p class=\"label\">Recomendação</p>");
-            card.append("<p class=\"valor\">").append(escape(achado.recomendacao())).append("</p>");
-        }
 
         Optional<RevisaoAchado> manifestacao = manifestacoes.stream()
                 .filter(item -> item.matches(imagemId, achado.indice()))
