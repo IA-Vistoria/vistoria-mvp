@@ -18,7 +18,11 @@ interface PendingFinding {
   achado: AchadoIa;
 }
 
-type ChatMessage = { k: "ai"; text: string } | { k: "me"; text: string } | { k: "typing" };
+type ChatMessage =
+  | { k: "ai"; text: string }
+  | { k: "me"; text: string }
+  | { k: "typing" }
+  | { k: "photo"; url: string; localizacao: string | null };
 
 const OPTIONS: { decisao: DecisaoRevisao; label: string; requiresContext: boolean }[] = [
   { decisao: "CONCORDO", label: "Concordo", requiresContext: false },
@@ -34,24 +38,25 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
   const [pendentes, setPendentes] = useState<PendingFinding[]>([]);
   const [index, setIndex] = useState(0);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [awaitingContext, setAwaitingContext] = useState<DecisaoRevisao | null>(null);
   const [contexto, setContexto] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState("");
 
-  function loadFinding(finding: PendingFinding) {
+  async function loadFinding(finding: PendingFinding) {
     setMessages((current) => [
       ...current,
       { k: "ai", text: `Vamos conferir ${finding.ambienteNome}: ${finding.achado.descricao}` },
     ]);
     setAwaitingContext(null);
     setContexto("");
-    setImageUrl(null);
-    buscarEvidenciaUrl(vistoriaId, finding.imagemId)
-      .then((url) => setImageUrl(url))
-      .catch(() => setImageUrl(null));
+    try {
+      const url = await buscarEvidenciaUrl(vistoriaId, finding.imagemId);
+      setMessages((current) => [...current, { k: "photo", url, localizacao: finding.achado.localizacao }]);
+    } catch {
+      // Sem a foto disponível, a conversa segue só com o texto do achado.
+    }
     if (finding.achado.recomendacao) {
       const recomendacao = finding.achado.recomendacao;
       setTimeout(() => setMessages((current) => [...current, { k: "ai", text: recomendacao }]), 450);
@@ -177,13 +182,6 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
         </div>
       ) : (
         <div ref={chatRef} className="chat">
-          {imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={imageUrl} alt="" style={{ borderRadius: 13, height: 160, width: "100%", objectFit: "cover" }} />
-          ) : null}
-          {atual?.achado.localizacao ? (
-            <p style={{ fontSize: 12, color: "var(--text-secondary)" }}>Localização: {atual.achado.localizacao}</p>
-          ) : null}
           {messages.map((message, idx) => {
             if (message.k === "typing") {
               return (
@@ -191,6 +189,17 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
                   <span />
                   <span />
                   <span />
+                </div>
+              );
+            }
+            if (message.k === "photo") {
+              return (
+                <div key={idx} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={message.url} alt="" style={{ borderRadius: 13, height: 160, width: "100%", objectFit: "cover" }} />
+                  {message.localizacao ? (
+                    <p style={{ fontSize: 12, color: "var(--text-secondary)" }}>Localização: {message.localizacao}</p>
+                  ) : null}
                 </div>
               );
             }
