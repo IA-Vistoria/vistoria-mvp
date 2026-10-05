@@ -31,8 +31,12 @@ import java.util.Locale;
 public class ImagemAnaliseService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ImagemAnaliseService.class);
-    private static final int MAX_TENTATIVAS_ESPERA = 40;
-    private static final long INTERVALO_ESPERA_MS = 500;
+    // Confirmado em produção contra o Gemini de verdade: uma única chamada
+    // pode levar de 5 a quase 30 segundos. Um teto de 20s (o valor anterior)
+    // fazia a vistoria inteira falhar por impaciência mesmo quando a chamada
+    // em andamento ia terminar com sucesso 1-2 segundos depois.
+    private static final int MAX_TENTATIVAS_ESPERA = 90;
+    private static final long INTERVALO_ESPERA_MS = 1000;
 
     private final ImagemVistoriaRepository imagemRepository;
     private final IaIntegrationService iaIntegrationService;
