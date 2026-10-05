@@ -9,8 +9,11 @@ import br.com.vistoriapredial.vistoria.application.command.CriarVistoriaCommand;
 import br.com.vistoriapredial.vistoria.domain.AmbienteVistoria;
 import br.com.vistoriapredial.vistoria.domain.TipoAmbiente;
 import br.com.vistoriapredial.vistoria.domain.TipoImovel;
+import br.com.vistoriapredial.vistoria.domain.ImagemVistoria;
+import br.com.vistoriapredial.vistoria.domain.StatusAnaliseImagem;
 import br.com.vistoriapredial.vistoria.domain.Vistoria;
 import br.com.vistoriapredial.vistoria.persistence.VistoriaRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -57,7 +60,7 @@ class DemoDataSeederTest {
         Clock clock = Clock.fixed(Instant.parse("2026-10-05T12:00:00Z"), ZoneOffset.UTC);
         seeder = new DemoDataSeeder(
                 usuarioRepository, vistoriaRepository, vistoriaService, storageService,
-                passwordEncoder, clock, "VistoriaDemo#2026");
+                passwordEncoder, clock, new ObjectMapper(), "VistoriaDemo#2026");
     }
 
     @Test
@@ -91,6 +94,15 @@ class DemoDataSeederTest {
 
         verify(storageService, org.mockito.Mockito.times(2)).store(any(), any());
         assertThat(vistoriaComRoteiro.getImagens()).hasSize(2);
+        // Essas fotos são inseridas direto (sem passar pelo upload normal, que
+        // dispara o evento de análise) — sem marcar como já concluídas aqui,
+        // ficariam PENDENTE pra sempre e a tela mostraria "analisando" sem fim.
+        assertThat(vistoriaComRoteiro.getImagens())
+                .extracting(ImagemVistoria::getStatusAnalise)
+                .containsOnly(StatusAnaliseImagem.CONCLUIDA);
+        assertThat(vistoriaComRoteiro.getImagens())
+                .extracting(ImagemVistoria::getAnaliseJson)
+                .allMatch(json -> json != null && !json.isBlank());
         verify(vistoriaRepository).saveAndFlush(vistoriaComRoteiro);
     }
 

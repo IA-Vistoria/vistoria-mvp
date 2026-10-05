@@ -5,6 +5,8 @@ import br.com.vistoriapredial.usuario.domain.PerfilEnum;
 import br.com.vistoriapredial.usuario.domain.Usuario;
 import br.com.vistoriapredial.usuario.persistence.UsuarioRepository;
 import br.com.vistoriapredial.vistoria.application.VistoriaService;
+import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
+import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoriaDocumentFactory;
 import br.com.vistoriapredial.vistoria.application.command.AmbienteRoteiroCommand;
 import br.com.vistoriapredial.vistoria.application.command.CriarVistoriaCommand;
 import br.com.vistoriapredial.vistoria.domain.AmbienteVistoria;
@@ -14,6 +16,7 @@ import br.com.vistoriapredial.vistoria.domain.TipoAmbiente;
 import br.com.vistoriapredial.vistoria.domain.TipoImovel;
 import br.com.vistoriapredial.vistoria.domain.Vistoria;
 import br.com.vistoriapredial.vistoria.persistence.VistoriaRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -64,6 +67,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final StorageService storageService;
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
+    private final ObjectMapper objectMapper;
     private final String demoSenha;
 
     public DemoDataSeeder(
@@ -73,6 +77,7 @@ public class DemoDataSeeder implements ApplicationRunner {
             StorageService storageService,
             PasswordEncoder passwordEncoder,
             Clock clock,
+            ObjectMapper objectMapper,
             @Value("${app.demo.password:VistoriaDemo#2026}") String demoSenha) {
         this.usuarioRepository = usuarioRepository;
         this.vistoriaRepository = vistoriaRepository;
@@ -80,6 +85,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         this.storageService = storageService;
         this.passwordEncoder = passwordEncoder;
         this.clock = clock;
+        this.objectMapper = objectMapper;
         this.demoSenha = demoSenha;
     }
 
@@ -136,12 +142,33 @@ public class DemoDataSeeder implements ApplicationRunner {
         MultipartFile arquivo = carregarImagemDemo();
         String fileName = vistoria.getId() + "_" + UUID.randomUUID() + ".jpg";
         String storedPath = storageService.store(arquivo, fileName);
-        vistoria.getImagens().add(new ImagemVistoria(
+        ImagemVistoria imagem = new ImagemVistoria(
                 vistoria,
                 ambiente,
                 CategoriaEvidencia.VISAO_GERAL,
                 storedPath,
-                LocalDateTime.now(clock)));
+                LocalDateTime.now(clock));
+        // Essa foto é inserida direto (não passa por VistoriaService.uploadImagem),
+        // então nenhum evento de análise é publicado pra ela — sem isso, ficaria
+        // PENDENTE pra sempre e a tela mostraria "analisando" indefinidamente.
+        // A análise de verdade acontece ao vivo no pitch; aqui só marcamos como
+        // já concluída, sem achados, pra essa foto decorativa parecer pronta.
+        imagem.registrarAnaliseIndividual(observacaoDemoJson(storedPath));
+        vistoria.getImagens().add(imagem);
+    }
+
+    private String observacaoDemoJson(String storagePath) {
+        try {
+            return objectMapper.writeValueAsString(new AnaliseVistoriaDocumentFactory.ObservacaoImagem(
+                    storagePath,
+                    AnaliseVistoria.QualidadeEvidencia.SUFICIENTE,
+                    "Cenário demonstrativo: evidência pré-carregada para a demonstração.",
+                    List.of(),
+                    null,
+                    List.of()));
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
     }
 
     private MultipartFile carregarImagemDemo() {
