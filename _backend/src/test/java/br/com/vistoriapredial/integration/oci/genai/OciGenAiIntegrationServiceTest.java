@@ -246,6 +246,63 @@ class OciGenAiIntegrationServiceTest {
         assertThat(objectMapper.readTree(documento)).isNotNull();
     }
 
+    @Test
+    void deveAceitarGravidadeEConfiancaComAcentoEmPortugues() throws Exception {
+        // Confirmado em produção: o Gemini às vezes escreve "MÉDIA"/"CRÍTICA"
+        // com acento mesmo o prompt pedindo os tokens exatos sem acento — isso
+        // derrubava a análise da imagem inteira com IA_INVALID_RESPONSE.
+        String respostaComAcento = """
+                {
+                  "imageQuality":"SUFICIENTE",
+                  "summary":"A evidência permite avaliar visualmente o ambiente.",
+                  "limitations":[],
+                  "captureGuidance":null,
+                  "findings":[{
+                    "criterion":"c","area":"parede","category":"mancha",
+                    "description":"d","evidence":"e","impact":"i",
+                    "severity":"MÉDIA","confidence":"ALTA",
+                    "recommendation":"r","location":"l","guidance":"g",
+                    "boundingBox":null
+                  }]
+                }
+                """;
+        chatClient.responder(respostaComAcento);
+        armazenar("uploads/sala.jpg", MediaType.IMAGE_JPEG, new byte[]{1});
+
+        String documento = service.analisar(new SolicitacaoAnaliseIa(1L, List.of(
+                evidencia(1L, 10L, "Sala", CategoriaEvidencia.VISAO_GERAL,
+                        "uploads/sala.jpg", "image/jpeg"))));
+
+        JsonNode finding = objectMapper.readTree(documento).path("images").get(0).path("findings").get(0);
+        assertThat(finding.path("severity").textValue()).isEqualTo("MEDIA");
+        assertThat(finding.path("confidence").textValue()).isEqualTo("ALTA");
+    }
+
+    @Test
+    void deveClassificarRespostaComGravidadeDesconhecidaMesmoAposNormalizar() {
+        String respostaInvalida = """
+                {
+                  "imageQuality":"SUFICIENTE",
+                  "summary":"A evidência permite avaliar visualmente o ambiente.",
+                  "limitations":[],
+                  "captureGuidance":null,
+                  "findings":[{
+                    "criterion":"c","area":"parede","category":"mancha",
+                    "description":"d","evidence":"e","impact":"i",
+                    "severity":"NAO_EXISTE","confidence":"ALTA",
+                    "recommendation":"r","location":"l","guidance":"g",
+                    "boundingBox":null
+                  }]
+                }
+                """;
+        prepararResposta(respostaInvalida);
+
+        assertThatThrownBy(() -> service.analisar(solicitacaoPadrao()))
+                .isInstanceOf(OciGenAiIntegrationException.class)
+                .extracting("categoria")
+                .isEqualTo(OciGenAiFailureCategory.IA_INVALID_RESPONSE);
+    }
+
     @ParameterizedTest
     @CsvSource({
             "image/jpeg,jpg",

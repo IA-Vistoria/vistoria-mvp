@@ -173,8 +173,8 @@ public class VistoriaService {
             // em "img") que o id gerado da nova imagem realmente aparece.
             Long novaImagemId = saved.getImagens().stream()
                     .filter(imagem -> storedPath.equals(imagem.getUrl()))
-                    .map(ImagemVistoria::getId)
                     .findFirst()
+                    .map(ImagemVistoria::getId)
                     .orElse(null);
             // Dispara a análise desta foto assim que ela existe, aproveitando o
             // tempo que a pessoa gasta fotografando os outros ambientes — veja

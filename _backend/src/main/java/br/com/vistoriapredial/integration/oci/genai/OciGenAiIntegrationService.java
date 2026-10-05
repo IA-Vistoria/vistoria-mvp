@@ -391,6 +391,13 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
     }
 
     private AnaliseVistoriaDocumentFactory.ObservacaoAchado converterAchado(ModelFinding finding) {
+        AnaliseVistoria.GravidadeAchado severity =
+                enumTolerante(AnaliseVistoria.GravidadeAchado.class, finding.severity());
+        AnaliseVistoria.ConfiancaAchado confidence =
+                enumTolerante(AnaliseVistoria.ConfiancaAchado.class, finding.confidence());
+        if (severity == null || confidence == null) {
+            throw invalidResponse();
+        }
         return new AnaliseVistoriaDocumentFactory.ObservacaoAchado(
                 finding.criterion(),
                 finding.area(),
@@ -398,12 +405,34 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 finding.description(),
                 finding.evidence(),
                 finding.impact(),
-                finding.severity(),
-                finding.confidence(),
+                severity,
+                confidence,
                 finding.recommendation(),
                 finding.location(),
                 finding.guidance(),
                 converterAreaMarcada(finding.boundingBox()));
+    }
+
+    /**
+     * O Gemini escreve em português natural às vezes ("MÉDIA", "CRÍTICA"),
+     * mesmo o prompt pedindo os tokens exatos sem acento — confirmado em
+     * produção (InvalidFormatException ao desserializar "MÉDIA" direto como
+     * enum). Em vez de derrubar a análise da imagem inteira por causa de um
+     * acento, normaliza removendo diacríticos antes de comparar.
+     */
+    private static <T extends Enum<T>> T enumTolerante(Class<T> tipo, String valor) {
+        if (valor == null) {
+            return null;
+        }
+        String normalizado = java.text.Normalizer.normalize(valor, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .strip()
+                .toUpperCase(java.util.Locale.ROOT);
+        try {
+            return Enum.valueOf(tipo, normalizado);
+        } catch (IllegalArgumentException exception) {
+            return null;
+        }
     }
 
     private AnaliseVistoria.AreaMarcada converterAreaMarcada(ModelBoundingBox box) {
@@ -519,8 +548,12 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
             String description,
             String evidence,
             String impact,
-            AnaliseVistoria.GravidadeAchado severity,
-            AnaliseVistoria.ConfiancaAchado confidence,
+            // String, não o enum diretamente: o Gemini às vezes escreve "MÉDIA"/
+            // "CRÍTICA" com acento, e a desserialização direta pro enum falhava
+            // assim que via um valor fora da lista exata — normalizado depois em
+            // converterAchado() -> enumTolerante().
+            String severity,
+            String confidence,
             String recommendation,
             String location,
             String guidance,
