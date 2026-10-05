@@ -25,6 +25,7 @@ class MockIaIntegrationServiceTest {
     private final MockIaIntegrationService service = new MockIaIntegrationService(
             new AnaliseVistoriaDocumentFactory(
                     objectMapper, new ResultadoAnaliseCalculator()),
+            objectMapper,
             Clock.fixed(AGORA, ZoneOffset.UTC));
 
     @Test
@@ -88,6 +89,24 @@ class MockIaIntegrationServiceTest {
     void deveSimularFalhaSemProduzirDocumentoParcial() {
         assertThatThrownBy(() -> service.analisar(solicitacao(
                 evidencia(1L, 10L, "Sala", "uploads/trigger-fail.jpg"))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Falha simulada do provedor de IA.");
+    }
+
+    @Test
+    void deveAnalisarUmaUnicaImagemRetornandoObservacaoSerializada() throws Exception {
+        String json = service.analisarImagem(7L, evidencia(1L, 10L, "Sala", "uploads/sala.jpg"));
+
+        JsonNode observacao = objectMapper.readTree(json);
+        assertThat(observacao.path("storagePath").textValue()).isEqualTo("uploads/sala.jpg");
+        assertThat(observacao.path("qualidade").textValue()).isNotBlank();
+        assertThat(observacao.path("resumo").textValue()).contains("Cenário demonstrativo");
+    }
+
+    @Test
+    void deveSimularFalhaNaAnaliseDeUmaUnicaImagem() {
+        assertThatThrownBy(() -> service.analisarImagem(
+                7L, evidencia(1L, 10L, "Sala", "uploads/trigger-fail.jpg")))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Falha simulada do provedor de IA.");
     }

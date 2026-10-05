@@ -37,6 +37,30 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
     };
   }, [vistoriaId]);
 
+  // Enquanto alguma foto ainda está sendo analisada em segundo plano (gatilho
+  // disparado no upload), atualiza a tela sozinha pra mostrar o progresso
+  // real sem a pessoa precisar sair e voltar. Depende só do booleano (não do
+  // objeto vistoria inteiro) pra não recriar o intervalo a cada tick.
+  const emAndamento = vistoria?.imagens.some(
+    (img) => img.statusAnalise === "PROCESSANDO" || img.statusAnalise === "PENDENTE",
+  ) ?? false;
+
+  useEffect(() => {
+    if (!emAndamento) return;
+    let active = true;
+    const timer = setInterval(() => {
+      buscarVistoria(vistoriaId).then((result) => {
+        if (active) setVistoria(result);
+      }).catch(() => {
+        // Falha de rede num polling silencioso não precisa virar erro na tela.
+      });
+    }, 4000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [vistoriaId, emAndamento]);
+
   if (loadError) {
     return (
       <main className="screen">
@@ -56,6 +80,15 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
   const fotosVisaoGeral = (ambienteId: number) =>
     vistoria.imagens.filter((img) => img.ambienteId === ambienteId && img.categoria === "VISAO_GERAL").length;
   const totalFotos = (ambienteId: number) => vistoria.imagens.filter((img) => img.ambienteId === ambienteId).length;
+
+  // Pior status entre as fotos do ambiente: mostra se ainda está sendo
+  // analisado (ou falhou) em vez de um ✓ fixo que não reflete a realidade.
+  const statusAmbiente = (ambienteId: number): "PROCESSANDO" | "FALHOU" | "CONCLUIDA" => {
+    const imagens = vistoria.imagens.filter((img) => img.ambienteId === ambienteId);
+    if (imagens.some((img) => img.statusAnalise === "PROCESSANDO" || img.statusAnalise === "PENDENTE")) return "PROCESSANDO";
+    if (imagens.some((img) => img.statusAnalise === "FALHOU")) return "FALHOU";
+    return "CONCLUIDA";
+  };
 
   const done = vistoria.ambientes.filter((ambiente) => fotosVisaoGeral(ambiente.id) > 0);
   const pending = vistoria.ambientes.filter((ambiente) => fotosVisaoGeral(ambiente.id) === 0);
@@ -107,17 +140,26 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
         {vistoria.ambientes.map((ambiente) => {
           const fotos = fotosVisaoGeral(ambiente.id);
           if (fotos > 0) {
+            const status = statusAmbiente(ambiente.id);
+            const icone = status === "PROCESSANDO" ? "⏳" : status === "FALHOU" ? "⚠" : "✓";
+            const corFundo = status === "PROCESSANDO" ? "#FEF3C7" : status === "FALHOU" ? "#FEE2E2" : "var(--success-bg)";
+            const corTexto = status === "PROCESSANDO" ? "#92400E" : status === "FALHOU" ? "#991B1B" : "var(--success-text)";
+            const legenda = status === "PROCESSANDO"
+              ? "analisando essa foto…"
+              : status === "FALHOU"
+                ? "não deu certo — nova tentativa ao gerar o checklist"
+                : `${totalFotos(ambiente.id)} fotos enviadas`;
             return (
               <div key={ambiente.id} className="card" style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <span
-                  style={{ flex: "0 0 auto", width: 30, height: 30, borderRadius: 9, background: "var(--success-bg)", color: "var(--success-text)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 800 }}
+                  style={{ flex: "0 0 auto", width: 30, height: 30, borderRadius: 9, background: corFundo, color: corTexto, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 800 }}
                 >
-                  ✓
+                  {icone}
                 </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 13.5, fontWeight: 700 }}>{ambiente.nome}</div>
                   <div style={{ marginTop: 2, fontSize: 12, color: "var(--text-secondary)" }}>
-                    {totalFotos(ambiente.id)} fotos enviadas
+                    {legenda}
                   </div>
                 </div>
               </div>

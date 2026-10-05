@@ -33,6 +33,13 @@ public class ImagemVistoria {
     @Column(nullable = false, updatable = false)
     private LocalDateTime dataUpload;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status_analise", nullable = false, length = 20)
+    private StatusAnaliseImagem statusAnalise = StatusAnaliseImagem.PENDENTE;
+
+    @Column(name = "analise_json", columnDefinition = "TEXT")
+    private String analiseJson;
+
     public ImagemVistoria() {
     }
 
@@ -111,6 +118,51 @@ public class ImagemVistoria {
 
     public void setDataUpload(LocalDateTime dataUpload) {
         this.dataUpload = dataUpload;
+    }
+
+    public StatusAnaliseImagem getStatusAnalise() {
+        return statusAnalise;
+    }
+
+    public String getAnaliseJson() {
+        return analiseJson;
+    }
+
+    /**
+     * Chamado assim que uma thread assume a análise desta imagem (gatilho do
+     * upload ou rede de segurança no envio final). Só é permitido a partir de
+     * PENDENTE ou FALHOU — se outra thread já estiver processando ou já
+     * tiver concluído, o chamador deve verificar o estado antes de chegar
+     * aqui (evita sobrescrever um resultado já em andamento ou pronto).
+     */
+    public void marcarProcessando() {
+        if (statusAnalise != StatusAnaliseImagem.PENDENTE && statusAnalise != StatusAnaliseImagem.FALHOU) {
+            throw new IllegalStateException("A imagem não está pendente de análise.");
+        }
+        statusAnalise = StatusAnaliseImagem.PROCESSANDO;
+    }
+
+    public void registrarAnaliseIndividual(String analiseJson) {
+        if (analiseJson == null || analiseJson.isBlank()) {
+            throw new IllegalArgumentException("O resultado da análise da imagem é obrigatório.");
+        }
+        this.analiseJson = analiseJson;
+        this.statusAnalise = StatusAnaliseImagem.CONCLUIDA;
+    }
+
+    public void falharAnaliseIndividual() {
+        this.analiseJson = null;
+        this.statusAnalise = StatusAnaliseImagem.FALHOU;
+    }
+
+    /**
+     * Usado ao reabrir a vistoria para novas fotos: uma reanálise completa
+     * vai gerar índices de achados novos, então o resultado em cache desta
+     * imagem não pode conviver com o que vier depois.
+     */
+    public void resetarAnalise() {
+        this.analiseJson = null;
+        this.statusAnalise = StatusAnaliseImagem.PENDENTE;
     }
 
     @PrePersist

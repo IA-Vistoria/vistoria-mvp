@@ -404,6 +404,7 @@ public class Vistoria {
         preLaudoIa = null;
         dataConclusao = null;
         revisaoUsuario = null;
+        imagens.forEach(ImagemVistoria::resetarAnalise);
     }
 
     @PrePersist

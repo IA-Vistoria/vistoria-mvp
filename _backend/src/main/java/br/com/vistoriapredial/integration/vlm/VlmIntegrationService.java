@@ -21,6 +21,7 @@ import br.com.vistoriapredial.integration.vlm.dto.VlmHealthResponse;
 import br.com.vistoriapredial.storage.StorageService;
 import br.com.vistoriapredial.storage.StoredFile;
 import br.com.vistoriapredial.vistoria.application.IaIntegrationService;
+import br.com.vistoriapredial.vistoria.application.ia.EvidenciaAnaliseIa;
 import br.com.vistoriapredial.vistoria.application.ia.SolicitacaoAnaliseIa;
 
 @Service
@@ -72,6 +73,12 @@ public class VlmIntegrationService implements IaIntegrationService {
             analyzed.add(new VlmPreLaudoFormatter.AnalyzedImage(path, analyzeOne(path)));
         }
         return VlmPreLaudoFormatter.format(analyzed);
+    }
+
+    @Override
+    public String analisarImagem(Long vistoriaId, EvidenciaAnaliseIa evidencia) {
+        throw new UnsupportedOperationException(
+                "O provedor vlm (legado) não suporta análise incremental por imagem.");
     }
 
     @Override

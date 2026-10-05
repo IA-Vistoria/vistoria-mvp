@@ -7,6 +7,8 @@ import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoriaDocum
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoriaDocumentFactory.ObservacaoImagem;
 import br.com.vistoriapredial.vistoria.application.ia.EvidenciaAnaliseIa;
 import br.com.vistoriapredial.vistoria.application.ia.SolicitacaoAnaliseIa;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
@@ -23,14 +25,18 @@ public class MockIaIntegrationService implements IaIntegrationService {
 
     private static final String LIMITACAO_DEMO =
             "A execução em modo demo usa dados predefinidos e não interpreta o conteúdo real da foto.";
+    private static final String PROMPT_VERSION = "vistoria-demo-v2";
 
     private final AnaliseVistoriaDocumentFactory documentFactory;
+    private final ObjectMapper objectMapper;
     private final Clock clock;
 
     public MockIaIntegrationService(
             AnaliseVistoriaDocumentFactory documentFactory,
+            ObjectMapper objectMapper,
             Clock clock) {
         this.documentFactory = documentFactory;
+        this.objectMapper = objectMapper;
         this.clock = clock;
     }
 
@@ -55,10 +61,27 @@ public class MockIaIntegrationService implements IaIntegrationService {
                 new MetadadosExecucao(
                         "mock",
                         "fixture-visual-v2",
-                        "vistoria-demo-v2",
+                        PROMPT_VERSION,
                         "mock-demo-" + solicitacao.vistoriaId(),
                         Instant.now(clock)),
                 observacoes);
+    }
+
+    @Override
+    public String analisarImagem(Long vistoriaId, EvidenciaAnaliseIa evidencia) {
+        if (vistoriaId == null || evidencia == null) {
+            throw new IllegalArgumentException("Vistoria e evidência são obrigatórias.");
+        }
+        if (evidencia.storagePath().contains("trigger-fail")) {
+            throw new IllegalStateException("Falha simulada do provedor de IA.");
+        }
+        ObservacaoImagem observacao = criarCenario(evidencia, (int) (evidencia.imagemId() % 4));
+        try {
+            return objectMapper.writeValueAsString(observacao);
+        } catch (JsonProcessingException exception) {
+            throw new IllegalStateException(
+                    "Não foi possível serializar a observação da imagem.", exception);
+        }
     }
 
     @Override
@@ -69,6 +92,11 @@ public class MockIaIntegrationService implements IaIntegrationService {
     @Override
     public String modelo() {
         return "fixture-visual-v2";
+    }
+
+    @Override
+    public String versaoPrompt() {
+        return PROMPT_VERSION;
     }
 
     private ObservacaoImagem criarCenario(EvidenciaAnaliseIa evidencia, int index) {

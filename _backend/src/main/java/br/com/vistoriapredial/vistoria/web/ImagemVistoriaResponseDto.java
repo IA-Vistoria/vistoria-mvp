@@ -2,6 +2,7 @@ package br.com.vistoriapredial.vistoria.web;
 
 import br.com.vistoriapredial.vistoria.domain.ImagemVistoria;
 import br.com.vistoriapredial.vistoria.domain.CategoriaEvidencia;
+import br.com.vistoriapredial.vistoria.domain.StatusAnaliseImagem;
 
 import java.time.LocalDateTime;
 
@@ -12,7 +13,8 @@ public record ImagemVistoriaResponseDto(
         CategoriaEvidencia categoria,
         String protocoloItem,
         LocalDateTime dataUpload,
-        String conteudoUrl
+        String conteudoUrl,
+        StatusAnaliseImagem statusAnalise
 ) {
     public static ImagemVistoriaResponseDto from(Long vistoriaId, ImagemVistoria imagem) {
         return new ImagemVistoriaResponseDto(
@@ -22,7 +24,8 @@ public record ImagemVistoriaResponseDto(
                 imagem.getCategoria(),
                 imagem.getProtocoloItem(),
                 imagem.getDataUpload(),
-                "/api/vistorias/" + vistoriaId + "/imagens/" + imagem.getId() + "/conteudo"
+                "/api/vistorias/" + vistoriaId + "/imagens/" + imagem.getId() + "/conteudo",
+                imagem.getStatusAnalise()
         );
     }
 }

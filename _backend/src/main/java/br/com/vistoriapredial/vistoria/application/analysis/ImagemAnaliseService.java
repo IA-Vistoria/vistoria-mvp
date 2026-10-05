@@ -1,0 +1,184 @@
+package br.com.vistoriapredial.vistoria.application.analysis;
+
+import br.com.vistoriapredial.vistoria.application.IaIntegrationService;
+import br.com.vistoriapredial.vistoria.application.ia.EvidenciaAnaliseIa;
+import br.com.vistoriapredial.vistoria.domain.AmbienteVistoria;
+import br.com.vistoriapredial.vistoria.domain.ImagemVistoria;
+import br.com.vistoriapredial.vistoria.domain.StatusAnaliseImagem;
+import br.com.vistoriapredial.vistoria.persistence.ImagemVistoriaRepository;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.util.Locale;
+
+/**
+ * Processa a análise de IA de uma imagem isolada (uma chamada ao provedor
+ * por imagem), de forma independente do restante da vistoria. Usado tanto
+ * pelo gatilho assíncrono disparado no upload (ver {@link ImagemAnalysisListener})
+ * quanto pela montagem final em {@link VistoriaAnalysisProcessor}, que
+ * reaproveita o resultado já calculado em vez de reprocessar tudo de novo.
+ *
+ * Atualiza {@link ImagemVistoria} direto pelo seu próprio repositório (nunca
+ * resalvando o agregado {@code Vistoria} inteiro), para não disputar o
+ * {@code @Version} otimista da vistoria com o que o usuário estiver fazendo
+ * ao mesmo tempo (ex: enviando a próxima foto).
+ */
+@Service
+public class ImagemAnaliseService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(ImagemAnaliseService.class);
+    private static final int MAX_TENTATIVAS_ESPERA = 40;
+    private static final long INTERVALO_ESPERA_MS = 500;
+
+    private final ImagemVistoriaRepository imagemRepository;
+    private final IaIntegrationService iaIntegrationService;
+    private final ObjectMapper objectMapper;
+    private final TransactionTemplate transactionTemplate;
+
+    public ImagemAnaliseService(
+            ImagemVistoriaRepository imagemRepository,
+            IaIntegrationService iaIntegrationService,
+            ObjectMapper objectMapper,
+            TransactionTemplate transactionTemplate) {
+        this.imagemRepository = imagemRepository;
+        this.iaIntegrationService = iaIntegrationService;
+        this.objectMapper = objectMapper;
+        this.transactionTemplate = transactionTemplate;
+    }
+
+    /**
+     * Ponto de entrada assíncrono, chamado assim que a foto é enviada.
+     * Processa a imagem agora mesmo se ela ainda estiver pendente (ou tiver
+     * falhado antes); se outra chamada já estiver processando ou já tiver
+     * concluído, não faz nada — evita duplicar a chamada ao provedor de IA.
+     */
+    public void processar(Long imagemId) {
+        if (imagemId == null) {
+            return;
+        }
+        tentarProcessarAgora(imagemId);
+    }
+
+    /**
+     * Usado na montagem final da vistoria (submissão): devolve o resultado já
+     * calculado da imagem, esperando se a análise já estiver em andamento, ou
+     * processando agora mesmo (rede de segurança) se ela ainda não tiver
+     * começado ou tiver falhado antes.
+     */
+    public AnaliseVistoriaDocumentFactory.ObservacaoImagem obterResultado(Long imagemId) {
+        ImagemVistoria imagem = buscar(imagemId);
+        if (imagem.getStatusAnalise() == StatusAnaliseImagem.PENDENTE
+                || imagem.getStatusAnalise() == StatusAnaliseImagem.FALHOU) {
+            tentarProcessarAgora(imagemId);
+            imagem = buscar(imagemId);
+        }
+        int tentativas = 0;
+        while (imagem.getStatusAnalise() == StatusAnaliseImagem.PROCESSANDO
+                && tentativas < MAX_TENTATIVAS_ESPERA) {
+            dormir();
+            imagem = buscar(imagemId);
+            tentativas++;
+        }
+        if (imagem.getStatusAnalise() == StatusAnaliseImagem.CONCLUIDA) {
+            return deserializar(imagem.getAnaliseJson());
+        }
+        throw new IllegalStateException(
+                "A análise da imagem " + imagemId + " não foi concluída a tempo.");
+    }
+
+    private void tentarProcessarAgora(Long imagemId) {
+        Pendente pendente = transactionTemplate.execute(status -> imagemRepository.findById(imagemId)
+                .filter(img -> img.getStatusAnalise() == StatusAnaliseImagem.PENDENTE
+                        || img.getStatusAnalise() == StatusAnaliseImagem.FALHOU)
+                .map(img -> {
+                    img.marcarProcessando();
+                    imagemRepository.saveAndFlush(img);
+                    return new Pendente(img.getVistoria().getId(), criarEvidencia(img));
+                })
+                .orElse(null));
+        if (pendente == null) {
+            return;
+        }
+        try {
+            String json = iaIntegrationService.analisarImagem(pendente.vistoriaId(), pendente.evidencia());
+            transactionTemplate.execute(status -> {
+                imagemRepository.findById(imagemId).ifPresent(img -> {
+                    img.registrarAnaliseIndividual(json);
+                    imagemRepository.saveAndFlush(img);
+                });
+                return null;
+            });
+        } catch (RuntimeException exception) {
+            LOGGER.warn("Análise da imagem {} falhou: {}", imagemId, exception.toString());
+            transactionTemplate.execute(status -> {
+                imagemRepository.findById(imagemId).ifPresent(img -> {
+                    img.falharAnaliseIndividual();
+                    imagemRepository.saveAndFlush(img);
+                });
+                return null;
+            });
+            throw exception;
+        }
+    }
+
+    private ImagemVistoria buscar(Long imagemId) {
+        return imagemRepository.findById(imagemId)
+                .orElseThrow(() -> new IllegalStateException("Imagem " + imagemId + " não encontrada."));
+    }
+
+    private void dormir() {
+        try {
+            Thread.sleep(INTERVALO_ESPERA_MS);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Espera pela análise da imagem foi interrompida.", exception);
+        }
+    }
+
+    private AnaliseVistoriaDocumentFactory.ObservacaoImagem deserializar(String json) {
+        try {
+            return objectMapper.readValue(json, AnaliseVistoriaDocumentFactory.ObservacaoImagem.class);
+        } catch (JsonProcessingException exception) {
+            throw new IllegalStateException("Resultado de análise da imagem corrompido.", exception);
+        }
+    }
+
+    private EvidenciaAnaliseIa criarEvidencia(ImagemVistoria imagem) {
+        AmbienteVistoria ambiente = imagem.getAmbiente();
+        if (ambiente == null) {
+            throw new IllegalArgumentException("Toda evidência enviada à IA deve possuir ambiente.");
+        }
+        return new EvidenciaAnaliseIa(
+                imagem.getId(),
+                ambiente.getId(),
+                ambiente.getNome(),
+                imagem.getCategoria(),
+                imagem.getUrl(),
+                contentType(imagem.getUrl()));
+    }
+
+    private String contentType(String storagePath) {
+        if (storagePath == null) {
+            throw new IllegalArgumentException("O caminho da evidência é obrigatório.");
+        }
+        String normalized = storagePath.toLowerCase(Locale.ROOT);
+        if (normalized.endsWith(".jpg") || normalized.endsWith(".jpeg")) {
+            return "image/jpeg";
+        }
+        if (normalized.endsWith(".png")) {
+            return "image/png";
+        }
+        if (normalized.endsWith(".webp")) {
+            return "image/webp";
+        }
+        throw new IllegalArgumentException(
+                "O tipo da evidência não é compatível com a análise por IA.");
+    }
+
+    private record Pendente(Long vistoriaId, EvidenciaAnaliseIa evidencia) {
+    }
+}

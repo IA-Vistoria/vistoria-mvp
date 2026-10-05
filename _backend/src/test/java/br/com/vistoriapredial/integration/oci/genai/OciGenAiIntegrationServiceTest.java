@@ -378,6 +378,36 @@ class OciGenAiIntegrationServiceTest {
     }
 
     @Test
+    void deveAnalisarUmaUnicaImagemRetornandoObservacaoSerializada() throws Exception {
+        prepararSucesso(MediaType.IMAGE_JPEG, new byte[]{1, 2, 3});
+
+        String json = service.analisarImagem(77L, evidencia(
+                1L, 10L, "Sala integrada", CategoriaEvidencia.VISAO_GERAL,
+                "uploads/sala.jpg", "image/jpeg"));
+
+        JsonNode observacao = objectMapper.readTree(json);
+        assertThat(observacao.path("storagePath").textValue()).isEqualTo("uploads/sala.jpg");
+        assertThat(observacao.path("qualidade").textValue()).isEqualTo("SUFICIENTE");
+        assertThat(chatClient.requisicoes).hasSize(1);
+    }
+
+    @Test
+    void deveClassificarFalhaNaAnaliseDeUmaUnicaImagem() {
+        armazenar("uploads/sala.jpg", MediaType.IMAGE_JPEG, new byte[]{1});
+        chatClient.falhar(excecaoOci(503, false));
+
+        assertThatThrownBy(() -> service.analisarImagem(77L, solicitacaoPadrao().evidencias().get(0)))
+                .isInstanceOf(OciGenAiIntegrationException.class)
+                .extracting("categoria")
+                .isEqualTo(OciGenAiFailureCategory.OCI_TEMPORARILY_UNAVAILABLE);
+    }
+
+    @Test
+    void deveExporVersaoDoPromptUsadaNaAnalise() {
+        assertThat(service.versaoPrompt()).isEqualTo("oci-gemini-evidencia-v1");
+    }
+
+    @Test
     void deveClassificarFalhaAoLerResourceSemChamarRede() throws Exception {
         ByteArrayResource resource = mock(ByteArrayResource.class);
         when(resource.getContentAsByteArray()).thenThrow(new IOException("conteúdo privado"));

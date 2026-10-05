@@ -38,6 +38,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import br.com.vistoriapredial.vistoria.application.analysis.VistoriaSubmetidaEvent;
+import br.com.vistoriapredial.vistoria.application.analysis.ImagemEnviadaEvent;
 import br.com.vistoriapredial.vistoria.application.analysis.PreLaudoParser;
 import br.com.vistoriapredial.vistoria.application.exception.InvalidReviewException;
 import br.com.vistoriapredial.vistoria.application.review.DecisaoRevisao;
@@ -165,7 +166,21 @@ public class VistoriaService {
         
         vistoria.getImagens().add(img);
         try {
-            return vistoriaRepository.saveAndFlush(vistoria);
+            Vistoria saved = vistoriaRepository.saveAndFlush(vistoria);
+            // vistoria já existe (id não nulo), então save()/saveAndFlush() faz
+            // merge() em vez de persist() — "saved" é um grafo gerenciado
+            // separado do "vistoria"/"img" que construímos acima, e é nele (não
+            // em "img") que o id gerado da nova imagem realmente aparece.
+            Long novaImagemId = saved.getImagens().stream()
+                    .filter(imagem -> storedPath.equals(imagem.getUrl()))
+                    .map(ImagemVistoria::getId)
+                    .findFirst()
+                    .orElse(null);
+            // Dispara a análise desta foto assim que ela existe, aproveitando o
+            // tempo que a pessoa gasta fotografando os outros ambientes — veja
+            // docs/spec/joao/analise-incremental-por-ambiente.md.
+            eventPublisher.publishEvent(new ImagemEnviadaEvent(novaImagemId));
+            return saved;
         } catch (RuntimeException persistenceFailure) {
             vistoria.getImagens().remove(img);
             try {

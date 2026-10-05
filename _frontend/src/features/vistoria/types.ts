@@ -25,6 +25,8 @@ export type VistoriaStatus =
 
 export type CategoriaEvidencia = "VISAO_GERAL" | "DETALHE";
 
+export type StatusAnaliseImagem = "PENDENTE" | "PROCESSANDO" | "CONCLUIDA" | "FALHOU";
+
 export type ResultadoAnalise = "APROVADO" | "APROVADO_COM_RESSALVAS" | "NAO_APROVADO" | "INCONCLUSIVO";
 
 export type GravidadeAchado = "BAIXA" | "MEDIA" | "ALTA" | "CRITICA";
@@ -66,6 +68,7 @@ export interface ImagemVistoria {
   protocoloItem: string | null;
   dataUpload: string;
   conteudoUrl: string;
+  statusAnalise: StatusAnaliseImagem;
 }
 
 export interface AchadoIa {

@@ -10,6 +10,7 @@ import br.com.vistoriapredial.vistoria.domain.VistoriaStatus;
 import br.com.vistoriapredial.vistoria.persistence.VistoriaRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -19,7 +20,16 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
+import java.util.function.Supplier;
 
+/**
+ * Monta a análise final da vistoria a partir dos resultados por imagem (ver
+ * {@link ImagemAnaliseService}), reaproveitando o que já foi calculado
+ * durante a captura em vez de chamar o provedor de IA de novo para tudo.
+ * Imagens que ainda não foram processadas (ou que falharam antes) são
+ * processadas agora mesmo, como rede de segurança.
+ */
 @Service
 public class VistoriaAnalysisProcessor {
 
@@ -27,21 +37,50 @@ public class VistoriaAnalysisProcessor {
 
     private final VistoriaRepository repository;
     private final IaIntegrationService iaIntegrationService;
+    private final ImagemAnaliseService imagemAnaliseService;
+    private final AnaliseVistoriaDocumentFactory documentFactory;
     private final PreLaudoParser parser;
     private final TransactionTemplate transactionTemplate;
     private final Clock clock;
+    private final Supplier<String> analysisIdSupplier;
 
+    @Autowired
     public VistoriaAnalysisProcessor(
             VistoriaRepository repository,
             IaIntegrationService iaIntegrationService,
+            ImagemAnaliseService imagemAnaliseService,
+            AnaliseVistoriaDocumentFactory documentFactory,
             PreLaudoParser parser,
             TransactionTemplate transactionTemplate,
             Clock clock) {
+        this(
+                repository,
+                iaIntegrationService,
+                imagemAnaliseService,
+                documentFactory,
+                parser,
+                transactionTemplate,
+                clock,
+                () -> UUID.randomUUID().toString());
+    }
+
+    VistoriaAnalysisProcessor(
+            VistoriaRepository repository,
+            IaIntegrationService iaIntegrationService,
+            ImagemAnaliseService imagemAnaliseService,
+            AnaliseVistoriaDocumentFactory documentFactory,
+            PreLaudoParser parser,
+            TransactionTemplate transactionTemplate,
+            Clock clock,
+            Supplier<String> analysisIdSupplier) {
         this.repository = repository;
         this.iaIntegrationService = iaIntegrationService;
+        this.imagemAnaliseService = imagemAnaliseService;
+        this.documentFactory = documentFactory;
         this.parser = parser;
         this.transactionTemplate = transactionTemplate;
         this.clock = clock;
+        this.analysisIdSupplier = analysisIdSupplier;
     }
 
     public void process(Long vistoriaId) {
@@ -76,7 +115,19 @@ public class VistoriaAnalysisProcessor {
         String rawAnalysis;
         AnaliseVistoria analise;
         try {
-            rawAnalysis = iaIntegrationService.analisar(pendente.solicitacao());
+            List<AnaliseVistoriaDocumentFactory.ObservacaoImagem> observacoes = pendente.solicitacao().evidencias()
+                    .stream()
+                    .map(evidencia -> imagemAnaliseService.obterResultado(evidencia.imagemId()))
+                    .toList();
+            rawAnalysis = documentFactory.criar(
+                    pendente.solicitacao(),
+                    new AnaliseVistoriaDocumentFactory.MetadadosExecucao(
+                            provedor,
+                            modelo,
+                            valorSeguro(iaIntegrationService.versaoPrompt()),
+                            analysisIdSupplier.get(),
+                            clock.instant()),
+                    observacoes);
             analise = parser.parse(pendente.snapshot(), rawAnalysis);
         } catch (RuntimeException exception) {
             LOGGER.warn(

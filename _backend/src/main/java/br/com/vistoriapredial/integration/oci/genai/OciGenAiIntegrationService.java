@@ -163,6 +163,38 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
     }
 
     @Override
+    public String analisarImagem(Long vistoriaId, EvidenciaAnaliseIa evidencia) {
+        if (vistoriaId == null || evidencia == null) {
+            throw new IllegalArgumentException("Vistoria e evidência são obrigatórias.");
+        }
+        Instant inicio = clock.instant();
+        LOGGER.info(
+                "Análise OCI (imagem) iniciada: vistoria={}, imagem={}, provedor={}, modelo={}, categoria=INICIADA, duracaoMs=0",
+                vistoriaId, evidencia.imagemId(), PROVIDER, properties.getModelId());
+        try {
+            ImagemCarregada imagem = carregar(evidencia);
+            ChatResponse response = chamarOci(vistoriaId, evidencia, imagem);
+            AnaliseVistoriaDocumentFactory.ObservacaoImagem observacao =
+                    converterResposta(evidencia.storagePath(), response);
+            String json = objectMapper.writeValueAsString(observacao);
+            LOGGER.info(
+                    "Análise OCI (imagem) concluída: vistoria={}, imagem={}, provedor={}, modelo={}, duracaoMs={}",
+                    vistoriaId, evidencia.imagemId(), PROVIDER, properties.getModelId(),
+                    Duration.between(inicio, clock.instant()).toMillis());
+            return json;
+        } catch (OciGenAiIntegrationException exception) {
+            LOGGER.warn(
+                    "Análise OCI (imagem) falhou: vistoria={}, imagem={}, provedor={}, modelo={}, categoria={}, duracaoMs={}",
+                    vistoriaId, evidencia.imagemId(), PROVIDER, properties.getModelId(),
+                    exception.getCategoria(), Duration.between(inicio, clock.instant()).toMillis());
+            throw exception;
+        } catch (JsonProcessingException exception) {
+            throw new IllegalStateException(
+                    "Não foi possível serializar a observação da imagem.", exception);
+        }
+    }
+
+    @Override
     public String provedor() {
         return PROVIDER;
     }
@@ -170,6 +202,11 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
     @Override
     public String modelo() {
         return properties.getModelId();
+    }
+
+    @Override
+    public String versaoPrompt() {
+        return PROMPT_VERSION;
     }
 
     private String categoriaResultado(String document) {

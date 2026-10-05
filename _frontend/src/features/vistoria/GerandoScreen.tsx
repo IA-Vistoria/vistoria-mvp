@@ -5,13 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/api";
 import { buscarVistoria, submeterVistoria } from "./vistoria-service";
-
-const STEPS = [
-  "Analisando as fotos enviadas",
-  "Identificando ambientes e acabamentos",
-  "Cruzando com a NBR 15.575",
-  "Escrevendo as instruções de verificação",
-];
+import type { VistoriaResponse } from "./types";
 
 const POLL_INTERVAL_MS = 2500;
 
@@ -21,32 +15,30 @@ interface GerandoScreenProps {
 
 export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
   const router = useRouter();
-  const [stepIndex, setStepIndex] = useState(0);
+  const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
   const [error, setError] = useState("");
   const [retrying, setRetrying] = useState(false);
   const stoppedRef = useRef(false);
 
   useEffect(() => {
     stoppedRef.current = false;
-    const stepTimer = setInterval(() => {
-      setStepIndex((current) => Math.min(current + 1, STEPS.length - 1));
-    }, 2200);
 
     async function poll() {
       try {
-        const vistoria = await buscarVistoria(vistoriaId);
+        const result = await buscarVistoria(vistoriaId);
         if (stoppedRef.current) return;
-        if (vistoria.status === "REVISAO_PENDENTE" || vistoria.status === "RELATORIO_DISPONIVEL") {
+        setVistoria(result);
+        if (result.status === "REVISAO_PENDENTE" || result.status === "RELATORIO_DISPONIVEL") {
           stoppedRef.current = true;
           router.replace(`/imovel/${vistoriaId}/checklist`);
           return;
         }
-        if (vistoria.status === "FALHA_IA") {
+        if (result.status === "FALHA_IA") {
           stoppedRef.current = true;
           setError("A análise não foi concluída. Você pode tentar novamente.");
           return;
         }
-        if (vistoria.status === "AGUARDANDO_IA") {
+        if (result.status === "AGUARDANDO_IA") {
           setTimeout(poll, POLL_INTERVAL_MS);
         }
       } catch (reason: unknown) {
@@ -58,7 +50,6 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
 
     return () => {
       stoppedRef.current = true;
-      clearInterval(stepTimer);
     };
   }, [vistoriaId, router]);
 
@@ -74,7 +65,6 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
       // mesmo IncompleteInspectionException.
       await submeterVistoria(vistoriaId, true);
       stoppedRef.current = false;
-      setStepIndex(0);
       setRetrying(false);
     } catch (reason: unknown) {
       setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível reenviar a vistoria para análise.");
@@ -82,7 +72,25 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
     }
   }
 
-  const pct = error ? 100 : 10 + stepIndex * 26;
+  const imagens = vistoria?.imagens ?? [];
+  const total = imagens.length;
+  const concluidas = imagens.filter((img) => img.statusAnalise === "CONCLUIDA").length;
+  const pct = error ? 100 : total === 0 ? 10 : Math.max(10, Math.round((concluidas / total) * 100));
+
+  // Lista por ambiente, na ordem do roteiro, pra mostrar exatamente o que
+  // falta em vez de um teatro de frases genéricas e desconectadas do real.
+  const porAmbiente = (vistoria?.ambientes ?? []).map((ambiente) => {
+    const fotos = imagens.filter((img) => img.ambienteId === ambiente.id);
+    const status: "SEM_FOTO" | "PROCESSANDO" | "FALHOU" | "CONCLUIDA" =
+      fotos.length === 0
+        ? "SEM_FOTO"
+        : fotos.some((img) => img.statusAnalise === "PROCESSANDO" || img.statusAnalise === "PENDENTE")
+          ? "PROCESSANDO"
+          : fotos.some((img) => img.statusAnalise === "FALHOU")
+            ? "FALHOU"
+            : "CONCLUIDA";
+    return { ambiente, status };
+  }).filter((item) => item.status !== "SEM_FOTO");
 
   return (
     <main className="screen screen--dark">
@@ -106,8 +114,24 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
           />
         </div>
         <p style={{ marginTop: 14, fontSize: 14, color: "var(--dark-text-secondary)" }}>
-          {error || STEPS[stepIndex]}
+          {error ? error : total === 0 ? "Preparando a análise…" : `${concluidas} de ${total} fotos analisadas`}
         </p>
+
+        {!error && porAmbiente.length > 0 ? (
+          <div style={{ marginTop: 18, display: "flex", flexDirection: "column", gap: 8 }}>
+            {porAmbiente.map(({ ambiente, status }) => (
+              <div key={ambiente.id} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <span style={{ fontSize: 13 }} aria-hidden="true">
+                  {status === "PROCESSANDO" ? "⏳" : status === "FALHOU" ? "⚠" : "✓"}
+                </span>
+                <span style={{ fontSize: 13, color: "var(--dark-text-secondary)" }}>
+                  {ambiente.nome} — {status === "PROCESSANDO" ? "analisando" : status === "FALHOU" ? "vai tentar de novo" : "pronto"}
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : null}
+
         {error ? (
           <button className="button button--on-dark" style={{ marginTop: 20 }} disabled={retrying} onClick={tentarNovamente}>
             {retrying ? "Reenviando..." : "Tentar novamente"}

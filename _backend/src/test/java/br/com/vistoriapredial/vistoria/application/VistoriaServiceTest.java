@@ -43,6 +43,7 @@ import static org.mockito.Mockito.*;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import br.com.vistoriapredial.vistoria.application.analysis.VistoriaSubmetidaEvent;
+import br.com.vistoriapredial.vistoria.application.analysis.ImagemEnviadaEvent;
 import br.com.vistoriapredial.vistoria.application.analysis.PreLaudoParser;
 import br.com.vistoriapredial.vistoria.application.exception.FindingNotFoundException;
 import br.com.vistoriapredial.vistoria.application.exception.InvalidReviewException;
@@ -248,6 +249,10 @@ class VistoriaServiceTest {
         assertThat(fileName.getValue())
                 .matches("10_[0-9a-f-]{36}\\.jpg")
                 .doesNotContain("nome-do-cliente");
+
+        ArgumentCaptor<ImagemEnviadaEvent> event = ArgumentCaptor.forClass(ImagemEnviadaEvent.class);
+        verify(eventPublisher).publishEvent(event.capture());
+        assertThat(event.getValue().imagemId()).isEqualTo(v.getImagens().getFirst().getId());
     }
 
     @Test
