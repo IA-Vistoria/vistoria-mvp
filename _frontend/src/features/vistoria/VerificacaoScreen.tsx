@@ -194,13 +194,16 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
             if (message.k === "photo") {
               const area = message.areaMarcada;
               return (
-                <div key={idx} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                  <div style={{ position: "relative", width: "100%" }}>
+                <div key={idx} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+                  <div style={{ position: "relative", display: "inline-block", maxWidth: "100%" }}>
+                    {/* Sem recorte (nem object-fit: cover): a marcação é calculada
+                        sobre a foto inteira, então o retângulo exibido tem que
+                        corresponder exatamente à área visível, sem cortar nada. */}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={message.url}
                       alt=""
-                      style={{ borderRadius: 13, width: "100%", height: "auto", display: "block" }}
+                      style={{ borderRadius: 13, display: "block", width: "auto", height: "auto", maxWidth: "100%", maxHeight: 340 }}
                     />
                     {area ? (
                       <div
