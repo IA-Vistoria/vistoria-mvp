@@ -16,6 +16,7 @@ mas sua manifestação não sobrescreve o resultado da IA.
 - ✅ **App implantado e no ar**: http://144.22.164.25 — deploy via Ansible feito e validado (ver `docs/architecture/deploy-na-vm.md`), adiantado por causa do pitch do produto.
 - ✅ **Fluxo completo do frontend**, seguindo o visual e o fluxo do `prototipo/` (não mais o redesenho "Lente Operacional" herdado): login/cadastro reais, onboarding, cadastro do imóvel, plano, captura guiada, ambientes, checklist e verificação guiada (com achados reais da IA, não mock), relatório final.
 - ✅ **Integração real com OCI Generative AI validada ponta a ponta** (2026-10-04) — não só "existe", uma vistoria de teste foi submetida de verdade contra a API real e voltou com análise completa. Achou e corrigiu, nesse processo, um bug crítico que fazia toda análise real falhar desde sempre (nunca tinha sido testado de ponta a ponta antes) — ver `docs/spec/joao/backend-mvp.md`.
+- ✅ **Status de revisão corrigido** (2026-10-05): a vistoria agora fica em "aguardando revisão" assim que a IA termina, e só vira "relatório disponível" (emitido) depois que o cliente de fato envia pra construtora — antes os dois eram o mesmo status, fazendo a home mostrar relatórios como "emitidos" antes da hora.
 - ⏳ Banco de dados na VM é **H2 em memória**, de propósito, enquanto a integração com a Autonomous Database real não é feita (falta o driver Oracle — ver `docs/spec/joao/backend-mvp.md`). Dados de teste são perdidos a cada restart do container.
 - ⏳ Sem HTTPS (não há domínio registrado ainda) e sem modo demo pro pitch — ver `docs/spec/joao/modo-demo.md`.
 
@@ -187,7 +188,6 @@ no ar: **http://144.22.164.25**.
 - Sem geração de PDF no servidor — o relatório final usa a impressão do próprio navegador.
 - A verificação guiada não desenha marcação visual sobre a foto — o backend ainda não devolve coordenadas de onde o achado está na imagem, só uma descrição textual de localização.
 - "Gerar checklist com o que já tenho" (submissão parcial) não é mais definitivo: o checklist mostra "Fotografar ambientes pendentes", que reabre a vistoria (preserva as fotos já enviadas, descarta a análise/manifestações antigas) — validado localmente, ainda não num celular real.
-- A IA, ao terminar a análise, já deixa a vistoria em `RELATORIO_DISPONIVEL` — não existe hoje um status "revisão pendente" real no backend (o enum existe mas nunca é usado). Em tese isso faz a home classificar a vistoria como "relatório emitido" assim que a IA termina, antes mesmo do checklist/verificação — achado em teste local, ainda não confirmado como problema real na prática nem decidido se/como corrigir.
 - Modelo de IA sem fine-tuning ou dataset próprio de defeitos de vistoria.
 - A área de engenharia é um fluxo legado e não integra a jornada principal do MVP.
 - O relatório organiza evidências assistidas por IA e não substitui avaliação profissional quando ela for necessária.

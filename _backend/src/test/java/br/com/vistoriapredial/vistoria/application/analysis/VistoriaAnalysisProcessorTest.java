@@ -81,13 +81,13 @@ class VistoriaAnalysisProcessorTest {
     }
 
     @Test
-    void deveDisponibilizarRelatorioDepoisDeAnaliseContextualValida() {
+    void deveColocarEmRevisaoDepoisDeAnaliseContextualValida() {
         String raw = analiseValida();
         when(iaIntegrationService.analisar(any())).thenReturn(raw);
 
         processor.process(10L);
 
-        assertThat(vistoria.getStatus()).isEqualTo(VistoriaStatus.RELATORIO_DISPONIVEL);
+        assertThat(vistoria.getStatus()).isEqualTo(VistoriaStatus.REVISAO_PENDENTE);
         assertThat(vistoria.getPreLaudoIa()).isEqualTo(raw);
         assertThat(vistoria.getDataConclusao()).isEqualTo(CONCLUSAO);
         verify(repository).saveAndFlush(vistoria);
@@ -253,7 +253,7 @@ class VistoriaAnalysisProcessorTest {
 
         verify(repository, never()).saveAndFlush(any());
         assertThat(concluida.getPreLaudoIa()).isEqualTo("documento anterior");
-        assertThat(concluida.getStatus()).isEqualTo(VistoriaStatus.RELATORIO_DISPONIVEL);
+        assertThat(concluida.getStatus()).isEqualTo(VistoriaStatus.REVISAO_PENDENTE);
     }
 
     @Test
@@ -269,7 +269,7 @@ class VistoriaAnalysisProcessorTest {
 
         verify(repository, never()).saveAndFlush(any());
         assertThat(concluida.getPreLaudoIa()).isEqualTo("documento anterior");
-        assertThat(concluida.getStatus()).isEqualTo(VistoriaStatus.RELATORIO_DISPONIVEL);
+        assertThat(concluida.getStatus()).isEqualTo(VistoriaStatus.REVISAO_PENDENTE);
     }
 
     private Vistoria vistoriaPendente(String path, CategoriaEvidencia categoria) {

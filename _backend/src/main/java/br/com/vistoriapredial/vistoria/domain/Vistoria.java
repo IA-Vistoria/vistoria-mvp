@@ -362,7 +362,7 @@ public class Vistoria {
         }
         preLaudoIa = analiseOriginal;
         dataConclusao = concludedAt;
-        status = VistoriaStatus.RELATORIO_DISPONIVEL;
+        status = VistoriaStatus.REVISAO_PENDENTE;
     }
 
     public void falharAnalise() {
@@ -395,7 +395,9 @@ public class Vistoria {
      * antigos.
      */
     public void reabrirParaNovasFotos() {
-        if (status != VistoriaStatus.RELATORIO_DISPONIVEL && status != VistoriaStatus.FALHA_IA) {
+        if (status != VistoriaStatus.REVISAO_PENDENTE
+                && status != VistoriaStatus.RELATORIO_DISPONIVEL
+                && status != VistoriaStatus.FALHA_IA) {
             throw new IllegalStateException("Esta vistoria não pode ser reaberta para novas fotos neste estado.");
         }
         status = VistoriaStatus.EM_RASCUNHO;

@@ -78,36 +78,45 @@ npx skills add wshobson/agents@typescript-advanced-types
 - Autenticação JWT, upload de evidência por ambiente, contrato de análise
   v2.
 - `POST /vistorias/{id}/reabrir` (`VistoriaService.reabrirParaNovasFotos`,
-  **2026-10-04**) — permite voltar uma vistoria com `RELATORIO_DISPONIVEL`
-  ou `FALHA_IA` pra `EM_RASCUNHO`, preservando as fotos já enviadas e
-  limpando análise/manifestações antigas. Existe porque, sem isso, depois
-  de "Gerar checklist com o que já tenho" (submissão parcial) os ambientes
-  pulados ficavam travados pra sempre — `uploadImagem`/`submeterVistoria`
-  só aceitam `EM_RASCUNHO`/`FALHA_IA`. Validado localmente via script
-  (IA mockada): parcial → reabrir → fotografar o que faltava → reenviar →
-  análise cobrindo tudo. Testes novos em `VistoriaAnaliseTest`,
-  `VistoriaServiceTest`, `VistoriaControllerTest`.
+  **2026-10-04**) — permite voltar uma vistoria com `REVISAO_PENDENTE`,
+  `RELATORIO_DISPONIVEL` ou `FALHA_IA` pra `EM_RASCUNHO`, preservando as
+  fotos já enviadas e limpando análise/manifestações antigas. Existe
+  porque, sem isso, depois de "Gerar checklist com o que já tenho"
+  (submissão parcial) os ambientes pulados ficavam travados pra sempre —
+  `uploadImagem`/`submeterVistoria` só aceitam `EM_RASCUNHO`/`FALHA_IA`.
+  Validado localmente via script (IA mockada): parcial → reabrir →
+  fotografar o que faltava → reenviar → análise cobrindo tudo. Testes
+  novos em `VistoriaAnaliseTest`, `VistoriaServiceTest`,
+  `VistoriaControllerTest`.
 
-## Achado em aberto, ainda não decidido
+## Corrigido: status real de "revisão pendente" (2026-10-05)
 
-- **`registrarAnalise()` (em `Vistoria.java`) põe o status direto em
-  `RELATORIO_DISPONIVEL` assim que a IA termina** — o enum
-  `VistoriaStatus.REVISAO_PENDENTE` existe mas não é atribuído em nenhum
-  lugar do código hoje (confirmado via busca; só é *lido* em guards de
-  `revisarAchado`/`concluirRelatorio`/`disponibilizarRelatorio`, que por
-  isso nunca disparam de verdade). Isso parece intencional — tem teste
-  dedicado (`VistoriaAnaliseTest.deveDisponibilizarRelatorioAssimQueAAnaliseValidaForRegistrada`)
-  — mas na prática significa que não existe, hoje, um jeito de distinguir
-  "IA terminou, aguardando o cliente revisar" de "relatório já enviado pra
-  construtora": os dois são o mesmíssimo status. Achado testando a home
-  "com imóvel" (`frontend-mvp.md`): o card de progresso pode classificar a
-  vistoria como "relatório emitido" assim que a IA termina, antes do
-  cliente sequer abrir o checklist. Não decidido ainda se isso é
-  realmente um problema de produto (talvez "relatório disponível" já
-  devesse significar "pronto pra ver", independente de verificação) ou se
-  vale a pena introduzir um campo novo tipo `enviadoEm` pra marcar o
-  envio de fato — não mexi no status/transições existentes porque são
-  testados e aparentam ser decisão deliberada, não bug.
+`registrarAnalise()` (em `Vistoria.java`) colocava o status direto em
+`RELATORIO_DISPONIVEL` assim que a IA terminava — o enum
+`VistoriaStatus.REVISAO_PENDENTE` existia mas nunca era atribuído em
+nenhum lugar do código (só era *lido* em guards de
+`revisarAchado`/`concluirRelatorio`/`disponibilizarRelatorio`, que por
+isso nunca disparavam de verdade). Na prática isso misturava "IA
+terminou, aguardando o cliente revisar" com "relatório já enviado pra
+construtora" no mesmíssimo status — achado testando a home "com imóvel"
+(`frontend-mvp.md`): o card de progresso classificava a vistoria como
+"relatório emitido" assim que a IA terminava, antes do cliente sequer
+abrir o checklist.
+
+**Corrigido a pedido do usuário**: `registrarAnalise()` agora põe o status
+em `REVISAO_PENDENTE`; só `concluirRelatorio()` (endpoint "Enviar à
+construtora", via `disponibilizarRelatorio()`) avança pra
+`RELATORIO_DISPONIVEL`, que agora sim significa "enviado", não só "a IA
+terminou". `reabrirParaNovasFotos()` passou a aceitar também
+`REVISAO_PENDENTE` como estado de origem (o caso mais comum agora, já que
+é o que toda vistoria recém-analisada tem). Validado localmente via script
+(IA mockada): status vira `REVISAO_PENDENTE` ao terminar a análise,
+`RELATORIO_DISPONIVEL` só depois de `POST /relatorio`, chamada repetida é
+idempotente. Testes atualizados em `VistoriaAnaliseTest` (+3 novos, 1
+renomeado), `VistoriaAnalysisProcessorTest` (3 asserts atualizados),
+`VistoriaServiceTest` (+1 novo). Suite completa roda limpa (300 testes, só
+o teste que depende de Docker — `PostgreSqlMigrationIntegrationTest` —
+falha neste ambiente local, por falta de Docker, não por regressão).
 
 ## O que falta
 

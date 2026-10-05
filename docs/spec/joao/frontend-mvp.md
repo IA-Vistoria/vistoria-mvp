@@ -232,11 +232,18 @@ O protótipo mocka três coisas que o real não pode. Decisões tomadas:
       sem foto; ele reabre a vistoria e volta pra tela de ambientes.
       Validado localmente (fluxo completo via script contra IA mockada:
       parcial → reabrir → fotografar o que faltava → reenviar → análise
-      cobrindo tudo) — **ainda não testado no celular real**.
+      cobrindo tudo) — **ainda não testado no celular real**. **Atualizado
+      2026-10-05**: junto da correção do status `REVISAO_PENDENTE` (ver
+      `backend-mvp.md`), `reabrirParaNovasFotos` passou a aceitar também
+      vistoria em `REVISAO_PENDENTE` como ponto de partida — esse é o caso
+      mais comum agora, já que toda vistoria recém-analisada fica nesse
+      status (antes só existia `RELATORIO_DISPONIVEL`/`FALHA_IA`).
 - [x] Tela de "gerando checklist" (`/imovel/[id]/gerando`) — faz polling
       real em `GET /vistorias/{id}` até o status sair de `AGUARDANDO_IA`
       (não é mais um timer falso como no protótipo); trata `FALHA_IA` com
-      botão de tentar de novo
+      botão de tentar de novo. **Atualizado 2026-10-05**: vai pro checklist
+      em `REVISAO_PENDENTE` (status real pós-análise, desde a correção em
+      `backend-mvp.md`) ou `RELATORIO_DISPONIVEL` (fallback de segurança).
 - [x] Checklist com badges de severidade (`/imovel/[id]/checklist`) — **usa
       `analiseIa` real da vistoria**, não mock (ver decisão revisada acima)
 - [x] Verificação guiada em chat 2 (`/imovel/[id]/verificacao`) — **usa

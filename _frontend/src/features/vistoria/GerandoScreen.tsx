@@ -36,7 +36,7 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
       try {
         const vistoria = await buscarVistoria(vistoriaId);
         if (stoppedRef.current) return;
-        if (vistoria.status === "RELATORIO_DISPONIVEL") {
+        if (vistoria.status === "REVISAO_PENDENTE" || vistoria.status === "RELATORIO_DISPONIVEL") {
           stoppedRef.current = true;
           router.replace(`/imovel/${vistoriaId}/checklist`);
           return;

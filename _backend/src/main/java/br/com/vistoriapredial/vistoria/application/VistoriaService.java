@@ -268,7 +268,8 @@ public class VistoriaService {
     @Transactional
     public Vistoria reabrirParaNovasFotos(Long vistoriaId, Usuario cliente) {
         Vistoria vistoria = buscarPorIdEValidarCliente(vistoriaId, cliente);
-        if (vistoria.getStatus() != VistoriaStatus.RELATORIO_DISPONIVEL
+        if (vistoria.getStatus() != VistoriaStatus.REVISAO_PENDENTE
+                && vistoria.getStatus() != VistoriaStatus.RELATORIO_DISPONIVEL
                 && vistoria.getStatus() != VistoriaStatus.FALHA_IA) {
             throw new StaleInspectionException();
         }

@@ -615,6 +615,18 @@ class VistoriaServiceTest {
     }
 
     @Test
+    void shouldReopenInspectionWithPendingReviewForNewPhotos() {
+        Vistoria vistoria = reviewableInspection(validAnalysisWithTwoFindings());
+        when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(vistoria));
+        when(vistoriaRepository.saveAndFlush(vistoria)).thenReturn(vistoria);
+
+        Vistoria reaberta = vistoriaService.reabrirParaNovasFotos(10L, cliente);
+
+        assertThat(reaberta.getStatus()).isEqualTo(VistoriaStatus.EM_RASCUNHO);
+        assertThat(reaberta.getPreLaudoIa()).isNull();
+    }
+
+    @Test
     void shouldReopenInspectionWithAvailableReportForNewPhotos() {
         Vistoria vistoria = reviewableInspection(validAnalysisWithTwoFindings());
         vistoria.setStatus(VistoriaStatus.RELATORIO_DISPONIVEL);

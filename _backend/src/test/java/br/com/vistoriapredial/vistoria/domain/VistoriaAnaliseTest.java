@@ -14,12 +14,12 @@ class VistoriaAnaliseTest {
             LocalDateTime.of(2026, 9, 30, 20, 0);
 
     @Test
-    void deveDisponibilizarRelatorioAssimQueAAnaliseValidaForRegistrada() {
+    void deveColocarEmRevisaoAssimQueAAnaliseValidaForRegistrada() {
         Vistoria vistoria = aguardandoAnalise();
 
         vistoria.registrarAnalise(DOCUMENTO_VALIDO, CONCLUIDA_EM);
 
-        assertThat(vistoria.getStatus()).isEqualTo(VistoriaStatus.RELATORIO_DISPONIVEL);
+        assertThat(vistoria.getStatus()).isEqualTo(VistoriaStatus.REVISAO_PENDENTE);
         assertThat(vistoria.getPreLaudoIa()).isEqualTo(DOCUMENTO_VALIDO);
         assertThat(vistoria.getDataConclusao()).isEqualTo(CONCLUIDA_EM);
     }
@@ -82,6 +82,44 @@ class VistoriaAnaliseTest {
         assertThat(vistoria.getStatus()).isEqualTo(VistoriaStatus.RELATORIO_DISPONIVEL);
         assertThat(vistoria.getPreLaudoIa()).isEqualTo(DOCUMENTO_VALIDO);
         assertThat(vistoria.getDataConclusao()).isEqualTo(CONCLUIDA_EM);
+    }
+
+    @Test
+    void deveDisponibilizarRelatorioQuandoRevisaoEstaPendente() {
+        Vistoria vistoria = new Vistoria();
+        vistoria.setStatus(VistoriaStatus.REVISAO_PENDENTE);
+        vistoria.setPreLaudoIa(DOCUMENTO_VALIDO);
+
+        vistoria.disponibilizarRelatorio(CONCLUIDA_EM);
+
+        assertThat(vistoria.getStatus()).isEqualTo(VistoriaStatus.RELATORIO_DISPONIVEL);
+        assertThat(vistoria.getDataConclusao()).isEqualTo(CONCLUIDA_EM);
+    }
+
+    @Test
+    void deveRejeitarDisponibilizarRelatorioForaDaRevisaoPendente() {
+        Vistoria vistoria = aguardandoAnalise();
+
+        assertThatThrownBy(() -> vistoria.disponibilizarRelatorio(CONCLUIDA_EM))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("A vistoria não está pronta para gerar o relatório.");
+        assertThat(vistoria.getStatus()).isEqualTo(VistoriaStatus.AGUARDANDO_IA);
+    }
+
+    @Test
+    void deveReabrirVistoriaComRevisaoPendenteLimpandoAnaliseEManifestacoes() {
+        Vistoria vistoria = new Vistoria();
+        vistoria.setStatus(VistoriaStatus.REVISAO_PENDENTE);
+        vistoria.setPreLaudoIa(DOCUMENTO_VALIDO);
+        vistoria.setDataConclusao(CONCLUIDA_EM);
+        vistoria.setRevisaoUsuario("{\"algumaManifestacao\":true}");
+
+        vistoria.reabrirParaNovasFotos();
+
+        assertThat(vistoria.getStatus()).isEqualTo(VistoriaStatus.EM_RASCUNHO);
+        assertThat(vistoria.getPreLaudoIa()).isNull();
+        assertThat(vistoria.getDataConclusao()).isNull();
+        assertThat(vistoria.getRevisaoUsuario()).isNull();
     }
 
     @Test
