@@ -42,7 +42,10 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
   const [loadError, setLoadError] = useState("");
 
   function loadFinding(finding: PendingFinding) {
-    setMessages([{ k: "ai", text: `Vamos conferir ${finding.ambienteNome}: ${finding.achado.descricao}` }]);
+    setMessages((current) => [
+      ...current,
+      { k: "ai", text: `Vamos conferir ${finding.ambienteNome}: ${finding.achado.descricao}` },
+    ]);
     setAwaitingContext(null);
     setContexto("");
     setImageUrl(null);
