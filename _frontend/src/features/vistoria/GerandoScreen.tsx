@@ -66,7 +66,13 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
     setRetrying(true);
     setError("");
     try {
-      await submeterVistoria(vistoriaId);
+      // permitirParcial=true sempre: se a vistoria já estava completa, não
+      // muda nada (a checagem passa de qualquer forma); se foi submetida
+      // parcialmente da primeira vez, preserva essa decisão em vez de
+      // reimpor a checagem de ambientes completos que o usuário já
+      // conscientemente pulou — sem isso, o retry falha pra sempre com o
+      // mesmo IncompleteInspectionException.
+      await submeterVistoria(vistoriaId, true);
       stoppedRef.current = false;
       setStepIndex(0);
       setRetrying(false);
