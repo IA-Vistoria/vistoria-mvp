@@ -8,6 +8,10 @@ import { buscarVistoria, submeterVistoria } from "./vistoria-service";
 import type { VistoriaResponse } from "./types";
 
 const POLL_INTERVAL_MS = 2500;
+// Com a análise incremental, o checklist às vezes fica pronto quase
+// instantaneamente (fotos já analisadas durante a captura) — sem um tempo
+// mínimo de tela, a transição parece um pulo/bug em vez de "terminou rápido".
+const TEMPO_MINIMO_TELA_MS = 1600;
 
 interface GerandoScreenProps {
   vistoriaId: number;
@@ -22,6 +26,16 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
 
   useEffect(() => {
     stoppedRef.current = false;
+    const iniciadoEm = Date.now();
+
+    async function irParaChecklistRespeitandoTempoMinimo() {
+      const decorrido = Date.now() - iniciadoEm;
+      const espera = Math.max(0, TEMPO_MINIMO_TELA_MS - decorrido);
+      if (espera > 0) {
+        await new Promise((resolve) => setTimeout(resolve, espera));
+      }
+      router.replace(`/imovel/${vistoriaId}/checklist`);
+    }
 
     async function poll() {
       try {
@@ -30,7 +44,7 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
         setVistoria(result);
         if (result.status === "REVISAO_PENDENTE" || result.status === "RELATORIO_DISPONIVEL") {
           stoppedRef.current = true;
-          router.replace(`/imovel/${vistoriaId}/checklist`);
+          irParaChecklistRespeitandoTempoMinimo();
           return;
         }
         if (result.status === "FALHA_IA") {
@@ -76,6 +90,10 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
   const total = imagens.length;
   const concluidas = imagens.filter((img) => img.statusAnalise === "CONCLUIDA").length;
   const pct = error ? 100 : total === 0 ? 10 : Math.max(10, Math.round((concluidas / total) * 100));
+  // Diferencia "ainda esperando a IA terminar" de "já processado, só montando
+  // o documento final" — sem isso, a mensagem genérica não deixava claro que
+  // o app estava mesmo aguardando a análise de fotos específicas.
+  const aguardandoFotos = !error && total > 0 && concluidas < total;
 
   // Lista por ambiente, na ordem do roteiro, pra mostrar exatamente o que
   // falta em vez de um teatro de frases genéricas e desconectadas do real.
@@ -100,7 +118,7 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
           V
         </div>
         <h1 style={{ marginTop: 22, fontSize: 26, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.15 }}>
-          {error ? "Não deu certo desta vez" : "Montando seu checklist"}
+          {error ? "Não deu certo desta vez" : aguardandoFotos ? "Aguardando suas fotos" : "Montando seu checklist"}
         </h1>
         <div style={{ marginTop: 20, height: 6, borderRadius: 999, background: "rgba(255,255,255,.14)", overflow: "hidden" }}>
           <div
