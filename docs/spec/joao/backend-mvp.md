@@ -88,6 +88,11 @@ npx skills add wshobson/agents@typescript-advanced-types
   fotografar o que faltava → reenviar → análise cobrindo tudo. Testes
   novos em `VistoriaAnaliseTest`, `VistoriaServiceTest`,
   `VistoriaControllerTest`.
+- Modo demo (`APP_DEMO_MODE`, `DemoDataSeeder`, `GET /api/config`,
+  `POST /api/auth/demo-login`), **2026-10-05** — conta
+  `demo@vistoria.app` com o mesmo acesso de um usuário novo
+  (`ROLE_CLIENTE` comum), seedada idempotentemente no boot com uma
+  vistoria de exemplo. Detalhes completos em `modo-demo.md`.
 
 ## Corrigido: status real de "revisão pendente" (2026-10-05)
 
@@ -118,6 +123,27 @@ renomeado), `VistoriaAnalysisProcessorTest` (3 asserts atualizados),
 o teste que depende de Docker — `PostgreSqlMigrationIntegrationTest` —
 falha neste ambiente local, por falta de Docker, não por regressão).
 
+## Implementado: geração de relatório em PDF no servidor (2026-10-05)
+
+Pedido do usuário ("o PDF faz parte do core da solução"). Novo
+`GET /vistorias/{id}/relatorio/pdf` (`RelatorioPdfService`), que renderiza
+um template HTML/CSS via **openhtmltopdf** (`io.github.openhtmltopdf:openhtmltopdf-pdfbox:1.1.87`)
+a partir dos mesmos dados já expostos em `GET /vistorias/{id}` (reaproveita
+`VistoriaResponseMapper`, não duplica parsing): endereço, status, resumo,
+achados agrupados por ambiente com gravidade/descrição/localização/
+recomendação, manifestação do cliente quando houver, e a foto de cada
+achado embutida em base64 (lida de verdade do `StorageService`, não um
+link). Rodapé com o mesmo aviso legal do README.
+
+Validado de verdade — não só o status HTTP: gerei PDFs reais localmente e
+na VM e **li o conteúdo renderizado** (não só confirmei "200 OK"), o que
+achou um bug visual (a foto saía do tamanho da página inteira porque
+`object-fit`/`max-height` não são suportados pelo motor HTML/CSS do
+openhtmltopdf — corrigido com altura fixa em CSS). Testes novos:
+`RelatorioPdfServiceTest` (PDF válido com achado+foto embutida, PDF mesmo
+sem foto disponível no storage, PDF pra vistoria sem análise ainda),
+`VistoriaControllerTest.shouldDownloadPdfReport`.
+
 ## O que falta
 
 - [ ] Implementar `OciObjectStorageService` (hoje só existe
@@ -133,9 +159,8 @@ falha neste ambiente local, por falta de Docker, não por regressão).
       de vez do domínio, ou manter só como campo legado sem novo código
       dependendo dele (conforme `../vini/interface-lente-operacional/spec.md`:
       "compatibilidade histórica não faz parte da jornada principal")
-- [ ] Implementar geração de relatório em PDF no servidor (hoje o frontend
-      só deixa "pronto pra impressão/PDF pelo navegador", não existe PDF
-      gerado pelo backend)
+- [x] Implementar geração de relatório em PDF no servidor — feito em
+      2026-10-05, ver seção acima.
 - [x] Rodar o smoke test real de Generative AI (ver
       `app-poc/docs/oci-genai-smoke.md` como referência) — feito em
       2026-10-04, achou e corrigiu dois bugs críticos (`JsonSchemaResponseFormat`

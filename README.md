@@ -17,8 +17,10 @@ mas sua manifestação não sobrescreve o resultado da IA.
 - ✅ **Fluxo completo do frontend**, seguindo o visual e o fluxo do `prototipo/` (não mais o redesenho "Lente Operacional" herdado): login/cadastro reais, onboarding, cadastro do imóvel, plano, captura guiada, ambientes, checklist e verificação guiada (com achados reais da IA, não mock), relatório final.
 - ✅ **Integração real com OCI Generative AI validada ponta a ponta** (2026-10-04) — não só "existe", uma vistoria de teste foi submetida de verdade contra a API real e voltou com análise completa. Achou e corrigiu, nesse processo, um bug crítico que fazia toda análise real falhar desde sempre (nunca tinha sido testado de ponta a ponta antes) — ver `docs/spec/joao/backend-mvp.md`.
 - ✅ **Status de revisão corrigido** (2026-10-05): a vistoria agora fica em "aguardando revisão" assim que a IA termina, e só vira "relatório disponível" (emitido) depois que o cliente de fato envia pra construtora — antes os dois eram o mesmo status, fazendo a home mostrar relatórios como "emitidos" antes da hora.
+- ✅ **Relatório em PDF gerado de verdade pelo servidor** (2026-10-05) — layout por ambiente com gravidade, descrição, recomendação e a foto de cada apontamento embutida, não mais só "imprimir pelo navegador". Ver `docs/spec/joao/backend-mvp.md`.
+- ✅ **Modo demo pro pitch** (2026-10-05) — conta `demo@vistoria.app` com o mesmo acesso (e a mesma experiência, incluindo onboarding) de um usuário novo, já com uma vistoria de exemplo; liga/desliga por deploy (`app_demo_mode`). Ver `docs/spec/joao/modo-demo.md`.
 - ⏳ Banco de dados na VM é **H2 em memória**, de propósito, enquanto a integração com a Autonomous Database real não é feita (falta o driver Oracle — ver `docs/spec/joao/backend-mvp.md`). Dados de teste são perdidos a cada restart do container.
-- ⏳ Sem HTTPS (não há domínio registrado ainda) e sem modo demo pro pitch — ver `docs/spec/joao/modo-demo.md`.
+- ⏳ Sem HTTPS (não há domínio registrado ainda) e sem rate limiting em `/api/auth/*`.
 
 ## Estrutura do repositório
 
@@ -57,6 +59,7 @@ de validade jurídica automática.
 | Backend do MVP | Java 21, Spring Boot, Spring Security, JPA, Flyway | `_backend/` |
 | Frontend do MVP | Next.js, React, TypeScript | `_frontend/` |
 | Análise visual | OCI Generative AI com Gemini via SDK oficial; mock somente em `test`/`demo` | `_backend/` |
+| Geração de relatório em PDF | openhtmltopdf (renderiza HTML/CSS para PDF) | `_backend/` |
 | Persistência | PostgreSQL como alvo e H2 para desenvolvimento local | `_backend/` |
 | Infraestrutura real | Terraform (`oracle/oci`), Ansible | `_infra/` |
 | Nuvem | OCI: Object Storage, Autonomous Database, Generative AI | `_infra/` |
@@ -147,7 +150,7 @@ compose base sem o override de credenciais.
 
 Jornada de teste: criar conta → definir os ambientes → enviar uma visão geral
 por ambiente → submeter à IA → consultar o resultado e, se necessário,
-registrar uma manifestação → imprimir ou compartilhar o relatório. O smoke
+registrar uma manifestação → baixar o relatório em PDF. O smoke
 real da OCI é opt-in porque usa credenciais e pode consumir créditos:
 [`app-poc/docs/oci-genai-smoke.md`](app-poc/docs/oci-genai-smoke.md) (histórico, pré-extração).
 
@@ -185,13 +188,15 @@ no ar: **http://144.22.164.25**.
 - Banco de dados na VM é H2 em memória (de propósito) — falta trocar pela Autonomous Database real, o que exige o driver Oracle no backend (ver `docs/spec/joao/backend-mvp.md`).
 - `OciObjectStorageService` não existe — fotos ficam em disco local dentro do container, não no Object Storage.
 - Sem HTTPS (não há domínio registrado) e sem rate limiting em `/api/auth/*`.
-- Sem geração de PDF no servidor — o relatório final usa a impressão do próprio navegador.
-- A verificação guiada não desenha marcação visual sobre a foto — o backend ainda não devolve coordenadas de onde o achado está na imagem, só uma descrição textual de localização.
+- A verificação guiada não desenha marcação visual sobre a foto — o backend ainda não devolve coordenadas de onde o achado está na imagem, só uma descrição textual de localização. Decisão explícita do usuário: avaliar só depois do pitch (exigiria mudar o prompt da IA pra pedir coordenadas, com risco de o modelo marcar errado).
 - "Gerar checklist com o que já tenho" (submissão parcial) não é mais definitivo: o checklist mostra "Fotografar ambientes pendentes", que reabre a vistoria (preserva as fotos já enviadas, descarta a análise/manifestações antigas) — validado localmente, ainda não num celular real.
 - Modelo de IA sem fine-tuning ou dataset próprio de defeitos de vistoria.
 - A área de engenharia é um fluxo legado e não integra a jornada principal do MVP.
 - O relatório organiza evidências assistidas por IA e não substitui avaliação profissional quando ela for necessária.
 
-**Próximos passos:** implementar o modo demo pro pitch
-(`docs/spec/joao/modo-demo.md`) e, depois do pitch, migrar a persistência
-pra Autonomous Database real e as fotos pro Object Storage.
+**Próximos passos:** continuar testando no celular os caminhos ainda não
+exercitados (contestar/dar contexto adicional na verificação guiada, uma
+vistoria com 3+ ambientes fotografados com fotos reais) e, depois do
+pitch, decidir a marcação visual na foto, migrar a persistência pra
+Autonomous Database real, as fotos pro Object Storage, e desligar o modo
+demo (`app_demo_mode=false`).

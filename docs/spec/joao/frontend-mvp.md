@@ -180,9 +180,15 @@ O protótipo mocka três coisas que o real não pode. Decisões tomadas:
       "+ Nova vistoria"), usando `GET /vistorias/minhas` de verdade — não
       mock. A vistoria "em andamento" é a mais recente com status diferente
       de `RELATORIO_DISPONIVEL`/`CONCLUIDA`; o card de relatório mostra a
-      mais recente nesses dois status. **Ainda não testado num celular
-      real** com mais de uma vistoria simultânea — só localmente com dados
-      sintéticos.
+      mais recente nesses dois status. **Bug achado e corrigido no celular
+      real (2026-10-04)**: criar uma segunda vistoria via "+ Nova vistoria"
+      fazia a anterior sumir da home inteira (não aparecia nem no card "em
+      andamento" nem em "Relatórios emitidos") — ela continuava existindo
+      no backend, só ficava inacessível pela UI. Corrigido com uma seção
+      "Outras vistorias em andamento" listando toda vistoria não concluída
+      além da mais recente. Confirmado funcionando de verdade no celular
+      depois, com a conta demo gerenciando duas vistorias simultâneas
+      ("Apto 704" semeada + "teste 728" criada manualmente).
 - [x] Cadastro do imóvel em 2 etapas (`/imovel/novo`) — endereço + tipo de
       imóvel, ambientes manual (contadores + tags); cartão de upload de PDF
       visível mas desabilitado, com badge "Em construção". **Gap encontrado**:
@@ -244,17 +250,40 @@ O protótipo mocka três coisas que o real não pode. Decisões tomadas:
       botão de tentar de novo. **Atualizado 2026-10-05**: vai pro checklist
       em `REVISAO_PENDENTE` (status real pós-análise, desde a correção em
       `backend-mvp.md`) ou `RELATORIO_DISPONIVEL` (fallback de segurança).
+      **Bug achado pelo usuário via DevTools/Network, corrigido no mesmo
+      dia**: depois de uma submissão parcial que falhava (`FALHA_IA`),
+      "Tentar novamente" chamava `submeterVistoria` sem `permitirParcial`
+      (default `false`), caindo pra sempre em `IncompleteInspectionException`
+      — visível como 5+ chamadas `422` repetidas no Network. Corrigido
+      sempre reenviando com `permitirParcial=true` (inofensivo se a
+      vistoria já estava completa; preserva a submissão parcial original
+      caso contrário).
 - [x] Checklist com badges de severidade (`/imovel/[id]/checklist`) — **usa
       `analiseIa` real da vistoria**, não mock (ver decisão revisada acima)
 - [x] Verificação guiada em chat 2 (`/imovel/[id]/verificacao`) — **usa
       achados e o endpoint `PUT /revisao` reais**, não mock (ver decisão
-      revisada acima); sem desenhar marcação sobre a foto (gap documentado)
+      revisada acima); sem desenhar marcação sobre a foto (gap documentado,
+      decisão do usuário: avaliar só depois do pitch). **Dois bugs reais
+      achados e corrigidos em 2026-10-05**, testando com achados de IA de
+      verdade: (1) `loadFinding()` substituía todo o array de mensagens a
+      cada novo achado em vez de acrescentar — a tela "resetava" visualmente
+      a cada "Concordo", parecendo sempre devolver a mesma informação
+      quando o ambiente tinha vários apontamentos temáticamente parecidos;
+      corrigido acumulando as mensagens, ficando de fato como um chat
+      contínuo. (2) a foto ficava fixa no topo da tela (só a do achado
+      atual), sem reaparecer a cada novo item do histórico, quebrando a
+      metáfora de chat assim que (1) foi corrigido; corrigido movendo a
+      foto (+ localização) pra dentro do fluxo de mensagens como um novo
+      tipo `ChatMessage` ("photo"), reenviada a cada achado.
 - [x] Relatório final (`/imovel/[id]/relatorio`) — resumo e apontamentos
-      reais a partir de `analiseIa`; "Enviar à construtora" agora chama de
+      reais a partir de `analiseIa`; "Enviar à construtora" chama de
       verdade `POST /vistorias/{id}/relatorio` (`concluirRelatorio`), que
       muda o status pra `RELATORIO_DISPONIVEL` — deixou de ser um toast
-      falso. "Imprimir" usa `window.print()` do navegador, já que não existe
-      geração de PDF no servidor ainda
+      falso. **Atualizado 2026-10-05**: "Baixar PDF" agora baixa um PDF
+      real gerado pelo servidor (`GET /vistorias/{id}/relatorio/pdf`,
+      fetch autenticado + blob), com as fotos como referência — deixou de
+      ser só "Imprimir" via `window.print()`. Ver `backend-mvp.md` pros
+      detalhes da geração.
 - [x] Lista de relatórios (`/relatorios`) — busca de verdade em
       `GET /vistorias/minhas` e filtra por `RELATORIO_DISPONIVEL`/`CONCLUIDA`;
       deixou de ser uma lista vazia fixa — e Perfil (`/perfil`)
@@ -267,9 +296,9 @@ O protótipo mocka três coisas que o real não pode. Decisões tomadas:
       (câmera customizada dentro do app, sem sair pro app nativo da câmera)
       fica como melhoria futura opcional, não bloqueia o MVP.
 - [ ] Fila local (IndexedDB) pra reenviar fotos tiradas sem sinal
-- [ ] Botão de gerar/baixar o relatório em PDF (confirmar com
-      [backend-mvp.md](backend-mvp.md) se o PDF é gerado no servidor ou
-      só "imprimir pelo navegador" é suficiente pro MVP)
+- [x] Botão de gerar/baixar o relatório em PDF — feito em 2026-10-05, PDF
+      gerado de verdade no servidor (ver `backend-mvp.md`), não mais
+      "imprimir pelo navegador".
 - [ ] Validar contraste, alvos de toque (mínimo 44px) e leitura em
       390/768/1440px (WCAG 2.2 AA) — seguindo o visual do `prototipo/`, não
       a direção "Lente Operacional"
@@ -278,8 +307,13 @@ O protótipo mocka três coisas que o real não pode. Decisões tomadas:
       vistoria e fotos reais do celular do usuário: cadastro → captura →
       checklist → verificação → relatório, incluindo a análise de IA real
       completando (depois de corrigir os bugs documentados em
-      `backend-mvp.md`). Fluxo ainda não testado com múltiplos ambientes
-      fotografados numa mesma vistoria nem com a verificação guiada
-      completa (concordar/contestar um achado de verdade).
+      `backend-mvp.md`). **Atualizado 2026-10-05**: verificação guiada
+      completa com achado real (foto de mofo/umidade tirada pelo usuário)
+      testada no celular de verdade, respondendo "Concordo" — foi esse
+      teste que achou os dois bugs do chat corrigidos acima. **Ainda não
+      testado no celular**: contestar/dar contexto adicional (só
+      "Concordo" foi exercitado) e uma vistoria com 3+ ambientes
+      fotografados com fotos reais (só testado localmente com IA mockada
+      via script).
 - [ ] Mover este documento para `../../architecture/` depois de tudo
       validado

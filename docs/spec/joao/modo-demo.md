@@ -39,7 +39,11 @@ digitar login ao vivo) e pra reduzir risco de uma demo "vazia" sem dados.
 - **No frontend**, a tela de login consulta esse endpoint ao carregar. Se
   `demoMode` for `true`, mostra um botão extra **"Entrar como demo"** (além
   do login normal) que já faz login com a conta fixa, sem o apresentador
-  digitar nada.
+  digitar nada, e **passa pelo onboarding antes da home** — pedido
+  explícito do usuário: a conta demo deve ter a mesma *experiência* de um
+  usuário novo, não só o mesmo nível de acesso. Login normal (retorno de
+  quem já tem conta) continua pulando o onboarding direto pra home; só o
+  cadastro novo (`register`) e o login demo passam pelos slides.
 - Com `APP_DEMO_MODE=false` (produção real, depois do pitch), nada disso
   existe: endpoint devolve `false`, botão não aparece, conta demo não é
   criada.
@@ -85,9 +89,20 @@ Autonomous DB real entrar (`backend-mvp.md`).
 - [x] Documentado em `.env.example`, `_infra/ansible/roles/app/defaults/main.yml`
       e `docs/architecture/deploy-na-vm.md` como ligar (`-e app_demo_mode=true`
       no deploy) e desligar depois do pitch.
-- [ ] **Ainda não testado no celular/navegador real** — só validado via
-      curl (backend) e testes com serviço mockado (frontend). Falta: subir
-      a VM com `app_demo_mode=true`, abrir `/login` de verdade e clicar no
-      botão.
-- [ ] Mover este documento para `../../architecture/` depois de validado
-      num navegador de verdade.
+- [x] Login demo passa pelo onboarding antes da home, igual um cadastro
+      novo — pedido explícito do usuário depois de testar e notar que
+      caía direto na home (como um login comum). `router.replace("/onboarding")`
+      em vez de `"/"` só no fluxo de demo; onboarding em si não muda (os
+      três botões — avançar/pular — já levavam pra home no final).
+- [x] **Testado no celular/navegador real (2026-10-04/05)** — a VM rodou
+      com `app_demo_mode=true` enquanto o usuário testava ao vivo: entrou
+      como demo, passou pelo onboarding, viu a vistoria semente ("Apto
+      704"), e criou uma **segunda vistoria própria** ("teste 728") com
+      fotos reais — confirmando na prática que a conta demo tem o mesmo
+      acesso de um usuário novo (consegue criar, fotografar, submeter,
+      verificar e receber uma análise de IA real nela, exatamente como
+      qualquer conta seria capaz). Foi testando com essa segunda vistoria
+      que os bugs do chat de verificação guiada (ver `frontend-mvp.md`)
+      foram achados.
+- [ ] Mover este documento para `../../architecture/` depois do pitch
+      (ainda em uso ativo pra testes, não faz sentido mover antes).

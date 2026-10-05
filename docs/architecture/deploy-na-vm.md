@@ -133,6 +133,16 @@ verdade pela primeira vez:
    (via `ansible ... -b -m shell -a "cd /opt/vistoria-app/src && git log -1"`)
    e `docker ps` (campo `CREATED`) mostram na hora se o container é mais
    velho do que o commit que você espera estar rodando.
+9. **WSL perde rede do nada** (achado em 2026-10-05, entre dois deploys
+   seguidos no mesmo dia): `ansible-playbook` falhou com
+   `ssh: connect to host ... Network is unreachable`, e o próprio
+   `wsl -- bash -lc "curl ..."` pra um site externo já não respondia. O
+   terminal mostrou, num comando anterior, um erro interno do WSL
+   (`CreateInstance/CreateVm/ConfigureNetworking 0x8007054f`) caindo pra
+   `networkingMode None` — a instância ficou sem internet nenhuma depois
+   disso, não só sem rota pra VM. Resolvido com `wsl --shutdown` (reinicia
+   a VM do WSL do zero; não mexe em nada remoto) e confirmando com um
+   `curl` de teste antes de tentar o deploy de novo.
 
 ## Segurança — pendências conhecidas, ainda não resolvidas
 
