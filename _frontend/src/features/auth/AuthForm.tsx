@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { ApiError } from "@/lib/api";
 import { setSession } from "@/lib/auth";
 import { BrandMark } from "@/components/brand/BrandMark";
-import { login, register } from "./auth-service";
+import { getPublicConfig, login, loginDemo, register } from "./auth-service";
 
 interface AuthFormProps {
   mode: "login" | "register";
@@ -22,6 +22,43 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [senha, setSenha] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [demoMode, setDemoMode] = useState(false);
+  const [demoBusy, setDemoBusy] = useState(false);
+
+  const isLogin = mode === "login";
+
+  useEffect(() => {
+    if (!isLogin) return;
+    let active = true;
+    getPublicConfig()
+      .then((config) => {
+        if (active) setDemoMode(config.demoMode);
+      })
+      .catch(() => {
+        // Sem /config, só não mostra o botão de demo — login normal continua funcionando.
+      });
+    return () => {
+      active = false;
+    };
+  }, [isLogin]);
+
+  async function handleDemoLogin() {
+    if (demoBusy) return;
+    setDemoBusy(true);
+    setError("");
+    try {
+      const session = await loginDemo();
+      setSession(session);
+      router.replace("/");
+    } catch (reason: unknown) {
+      setError(
+        reason instanceof ApiError
+          ? reason.problem.detail
+          : "Não foi possível entrar com a conta demo.",
+      );
+      setDemoBusy(false);
+    }
+  }
 
   const isRegister = mode === "register";
   const expiredSession = useSyncExternalStore(
@@ -155,6 +192,16 @@ export function AuthForm({ mode }: AuthFormProps) {
         <Link className="button button--secondary" href={isRegister ? "/login" : "/register"} style={{ textDecoration: "none" }}>
           {isRegister ? "Já tenho conta" : "Criar conta"}
         </Link>
+        {!isRegister && demoMode ? (
+          <button
+            type="button"
+            className="button button--ghost"
+            disabled={demoBusy}
+            onClick={handleDemoLogin}
+          >
+            {demoBusy ? "Entrando..." : "Entrar como demo"}
+          </button>
+        ) : null}
         {!isRegister ? (
           <p style={{ textAlign: "center", fontSize: 12, color: "var(--text-muted)", marginTop: 4, lineHeight: 1.5 }}>
             Primeira vez? Criar conta mostra o passo a passo do app.

@@ -106,6 +106,27 @@ class AuthControllerTest {
     }
 
     @Test
+    @DisplayName("Deve logar como demo sem corpo na requisição quando o modo demo está ativo")
+    void demoLoginValid() throws Exception {
+        AuthResponseDto res = new AuthResponseDto("token-demo", 1L, "Conta demo", "ROLE_CLIENTE");
+        when(usuarioService.loginDemo()).thenReturn(res);
+
+        mockMvc.perform(post("/api/auth/demo-login"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("token-demo"))
+                .andExpect(jsonPath("$.perfil").value("ROLE_CLIENTE"));
+    }
+
+    @Test
+    @DisplayName("Deve retornar 401 quando o modo demo está desativado")
+    void demoLoginDisabled() throws Exception {
+        when(usuarioService.loginDemo()).thenThrow(new BadCredentialsException("Modo demo desativado."));
+
+        mockMvc.perform(post("/api/auth/demo-login"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     @DisplayName("Deve retornar 403 ProblemDetail para convite profissional inválido")
     void registerEngineerWithInvalidInvite() throws Exception {
         RegisterRequestDto req = new RegisterRequestDto(

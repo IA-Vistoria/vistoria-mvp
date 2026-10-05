@@ -177,6 +177,23 @@ ansible-playbook -i inventory/dev.ini playbooks/site.yml
 Só volte a usar `-e "nome_da_var=valor"` se precisar sobrescrever algum
 desses defaults pra um deploy pontual (outro fork, outra região, etc.).
 
+## Ligar/desligar o modo demo pro pitch
+
+Desligado por padrão (`app_demo_mode: false`). No dia do pitch, ligar com:
+
+```bash
+ansible-playbook -i inventory/dev.ini playbooks/site.yml -e "app_demo_mode=true"
+```
+
+Isso faz o backend criar (se ainda não existir) a conta
+`demo@vistoria.app` — acesso de cliente comum, igual a qualquer conta nova
+— com uma vistoria de exemplo já com 2 de 4 ambientes fotografados, e
+expõe o botão "Entrar como demo" na tela de login. Depois do pitch, rodar
+de novo **sem** o `-e` (ou com `app_demo_mode=false` explícito) desliga o
+botão; a conta demo continua existindo no banco (H2 em memória, então some
+sozinha no próximo restart do container de qualquer forma). Ver
+`docs/spec/joao/modo-demo.md`.
+
 O `inventory/dev.ini` precisa existir com o IP da VM e o caminho da chave
 SSH dentro do WSL — ver conteúdo gerado em
 `_infra/ansible/inventory/dev.ini` (gitignored, não existe até alguém

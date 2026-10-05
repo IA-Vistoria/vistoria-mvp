@@ -44,28 +44,50 @@ digitar login ao vivo) e pra reduzir risco de uma demo "vazia" sem dados.
   existe: endpoint devolve `false`, botão não aparece, conta demo não é
   criada.
 
-## O que falta decidir antes de implementar
+## Decisão: conta demo recriada do zero a cada subida
 
-- Confirmar com o time se a conta demo deve ser **recriada do zero a cada
-  subida do backend** (perde progresso de testes da plateia a cada restart —
-  aceitável, já que hoje o banco é H2 em memória mesmo, perde tudo nos
-  restarts de qualquer forma) ou se deve **persistir e só resetar sob
-  demanda** (precisaria de um endpoint `/api/demo/reset`, mais trabalho, só
-  vale a pena se o banco real já estiver em produção — não é o caso agora).
-  **Recomendação**: recriar do zero a cada subida, é grátis dado que já
-  usamos H2 — revisitar quando a Autonomous DB entrar (`backend-mvp.md`).
+Confirmado (2026-10-05): a conta demo é verificada/recriada
+idempotentemente a cada boot do backend (`DemoDataSeeder`), nunca duplica.
+Como o banco ainda é H2 em memória, qualquer progresso feito pela plateia
+já some no próximo restart do container de qualquer forma — não vale a
+pena um endpoint `/api/demo/reset` separado agora. Revisitar quando a
+Autonomous DB real entrar (`backend-mvp.md`).
 
-## TODO
+## Implementado (2026-10-05)
 
-- [ ] Backend: variável `APP_DEMO_MODE` (default `false`) e lógica de seed
-      (usuário + vistoria de exemplo) rodando uma vez no boot, só quando
-      ativa
-- [ ] Backend: endpoint público `GET /api/config` devolvendo `{ demoMode }`
-- [ ] Frontend: tela de login consulta `/api/config` e mostra "Entrar como
-      demo" condicionalmente
-- [ ] Documentar no `.env` de exemplo e no `deploy-na-vm.md` como ligar/
-      desligar pra cada deploy (ligado pro pitch, desligado depois)
-- [ ] Testar o fluxo completo com o modo ligado, incluindo o que a conta
-      demo já mostra de cara (vistoria em andamento, não tela vazia)
-- [ ] Mover este documento para `../../architecture/` depois de tudo
-      validado
+- [x] Backend: `app.demo.mode` (`APP_DEMO_MODE`, default `false`) +
+      `DemoDataSeeder` (`ApplicationRunner` condicional) — garante no boot
+      a conta `demo@vistoria.app` (**`ROLE_CLIENTE` normal, sem nenhum
+      privilégio especial** — mesmo acesso de um usuário recém-cadastrado,
+      conforme pedido) e uma vistoria de exemplo ("Apto 704 · Ed.
+      Alvorada", 4 ambientes, 2 já fotografados — não cai numa tela vazia,
+      mas também não entrega o checklist pronto, pra análise acontecer ao
+      vivo no pitch). Idempotente: testado localmente criando e
+      reiniciando, não duplica.
+- [x] Backend: `GET /api/config` (público, sem auth) devolvendo
+      `{ demoMode }`.
+- [x] Backend: `POST /api/auth/demo-login` (público) — gera token
+      diretamente pra conta demo **sem precisar da senha**, então o
+      frontend não embute nenhuma credencial no bundle. A senha fixa
+      (`app.demo.password`) só existe pra permitir login manual
+      email+senha também funcionar, não é usada pelo botão.
+- [x] Frontend: tela de login consulta `/api/config` ao carregar; se
+      `demoMode` for `true`, mostra o botão "Entrar como demo" (só na tela
+      de login, nunca na de cadastro), que chama `POST /auth/demo-login`
+      direto.
+- [x] Testes novos: `DemoDataSeederTest` (3), `ConfigControllerTest` (2),
+      `ConfigEndpointSecurityTest` (1, confirma que `/api/config` fica
+      público mesmo com o resto da API exigindo token), `UsuarioServiceTest`
+      (+3 pro `loginDemo`), `AuthControllerTest` (+2), `AuthForm.test.tsx`
+      (+3). Validado localmente via curl: `/api/config` → `demoMode:true`,
+      `/api/auth/demo-login` → token válido de `ROLE_CLIENTE`, conta já
+      com a vistoria de exemplo.
+- [x] Documentado em `.env.example`, `_infra/ansible/roles/app/defaults/main.yml`
+      e `docs/architecture/deploy-na-vm.md` como ligar (`-e app_demo_mode=true`
+      no deploy) e desligar depois do pitch.
+- [ ] **Ainda não testado no celular/navegador real** — só validado via
+      curl (backend) e testes com serviço mockado (frontend). Falta: subir
+      a VM com `app_demo_mode=true`, abrir `/login` de verdade e clicar no
+      botão.
+- [ ] Mover este documento para `../../architecture/` depois de validado
+      num navegador de verdade.

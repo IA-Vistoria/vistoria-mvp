@@ -28,3 +28,18 @@ export function register(request: RegisterRequest): Promise<AuthSession> {
     body: JSON.stringify(request),
   });
 }
+
+export function loginDemo(): Promise<AuthSession> {
+  return apiFetch<AuthSession>("/auth/demo-login", {
+    method: "POST",
+    auth: false,
+  });
+}
+
+export interface PublicConfig {
+  demoMode: boolean;
+}
+
+export function getPublicConfig(): Promise<PublicConfig> {
+  return apiFetch<PublicConfig>("/config", { auth: false });
+}

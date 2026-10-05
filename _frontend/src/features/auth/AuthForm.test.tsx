@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api";
 import { getSession } from "@/lib/auth";
 import { AuthForm } from "./AuthForm";
-import { login, register } from "./auth-service";
+import { getPublicConfig, login, loginDemo, register } from "./auth-service";
 
 const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
 
@@ -24,6 +24,8 @@ const clientSession = {
 vi.mock("./auth-service", () => ({
   login: vi.fn(),
   register: vi.fn(),
+  loginDemo: vi.fn(),
+  getPublicConfig: vi.fn(),
 }));
 
 describe("AuthForm", () => {
@@ -32,6 +34,9 @@ describe("AuthForm", () => {
     replace.mockReset();
     vi.mocked(login).mockReset();
     vi.mocked(register).mockReset();
+    vi.mocked(loginDemo).mockReset();
+    vi.mocked(getPublicConfig).mockReset();
+    vi.mocked(getPublicConfig).mockResolvedValue({ demoMode: false });
   });
 
   it("entra e vai para a home, sem distinção de papel", async () => {
@@ -105,6 +110,33 @@ describe("AuthForm", () => {
     expect(screen.queryByLabelText("CREA")).toBeNull();
     expect(screen.queryByLabelText("Código de convite")).toBeNull();
     expect(screen.queryByText(/engenheir/i)).toBeNull();
+  });
+
+  it("não mostra o botão de demo quando o modo demo está desligado", async () => {
+    render(<AuthForm mode="login" />);
+
+    await waitFor(() => expect(getPublicConfig).toHaveBeenCalled());
+    expect(screen.queryByRole("button", { name: "Entrar como demo" })).toBeNull();
+  });
+
+  it("mostra e usa o botão de demo quando o modo demo está ligado", async () => {
+    vi.mocked(getPublicConfig).mockResolvedValue({ demoMode: true });
+    vi.mocked(loginDemo).mockResolvedValue(clientSession);
+    const user = userEvent.setup();
+    render(<AuthForm mode="login" />);
+
+    const demoButton = await screen.findByRole("button", { name: "Entrar como demo" });
+    await user.click(demoButton);
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    expect(getSession()?.usuarioId).toBe(1);
+  });
+
+  it("não mostra o botão de demo na tela de cadastro mesmo com o modo ligado", async () => {
+    vi.mocked(getPublicConfig).mockResolvedValue({ demoMode: true });
+    render(<AuthForm mode="register" />);
+
+    expect(screen.queryByRole("button", { name: "Entrar como demo" })).toBeNull();
   });
 
   it("segue o texto do protótipo na tela de login", () => {

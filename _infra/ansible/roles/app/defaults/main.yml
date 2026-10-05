@@ -31,3 +31,9 @@ app_db_url: ""
 # máquina que roda o ansible-playbook, nunca commitado nem vai pra VM como
 # arquivo — só o valor entra no .env gerado).
 app_jwt_secret: "{{ lookup('ansible.builtin.password', '/tmp/vistoria-mvp-jwt-secret chars=ascii_letters,digits length=48') }}"
+
+# Modo demo (pitch) — desligado por padrão. Ligar só no deploy do dia do
+# pitch com "-e app_demo_mode=true" e desligar depois com um novo deploy
+# sem essa flag (ver docs/spec/joao/modo-demo.md).
+app_demo_mode: false
+app_demo_password: "VistoriaDemo#2026"

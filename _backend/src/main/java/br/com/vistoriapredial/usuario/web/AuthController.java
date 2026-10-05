@@ -30,4 +30,10 @@ public class AuthController {
         AuthResponseDto response = usuarioService.login(request);
         return ResponseEntity.ok(response);
     }
+
+    @PostMapping("/demo-login")
+    public ResponseEntity<AuthResponseDto> demoLogin() {
+        AuthResponseDto response = usuarioService.loginDemo();
+        return ResponseEntity.ok(response);
+    }
 }

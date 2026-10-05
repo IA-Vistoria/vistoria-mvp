@@ -1,5 +1,6 @@
 package br.com.vistoriapredial.usuario.application;
 
+import br.com.vistoriapredial.config.demo.DemoDataSeeder;
 import br.com.vistoriapredial.config.security.JwtService;
 import br.com.vistoriapredial.usuario.application.dto.AuthResponseDto;
 import br.com.vistoriapredial.usuario.application.dto.LoginRequestDto;
@@ -25,16 +26,19 @@ public class UsuarioService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final String engineerRegistrationCode;
+    private final boolean demoModeEnabled;
 
     public UsuarioService(
             UsuarioRepository usuarioRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
-            @Value("${app.engineer-registration-code:}") String engineerRegistrationCode) {
+            @Value("${app.engineer-registration-code:}") String engineerRegistrationCode,
+            @Value("${app.demo.mode:false}") boolean demoModeEnabled) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.engineerRegistrationCode = engineerRegistrationCode;
+        this.demoModeEnabled = demoModeEnabled;
     }
 
     @Transactional
@@ -78,6 +82,19 @@ public class UsuarioService {
         if (!passwordEncoder.matches(request.senha(), usuario.getSenha())) {
             throw new BadCredentialsException("Credenciais inválidas");
         }
+
+        String token = jwtService.generateToken(usuario.getEmail(), usuario.getId(), usuario.getPerfil().name());
+
+        return new AuthResponseDto(token, usuario.getId(), usuario.getNome(), usuario.getPerfil().name());
+    }
+
+    @Transactional(readOnly = true)
+    public AuthResponseDto loginDemo() {
+        if (!demoModeEnabled) {
+            throw new BadCredentialsException("Modo demo desativado.");
+        }
+        Usuario usuario = usuarioRepository.findByEmail(DemoDataSeeder.DEMO_EMAIL)
+                .orElseThrow(() -> new BadCredentialsException("Conta demo ainda não disponível."));
 
         String token = jwtService.generateToken(usuario.getEmail(), usuario.getId(), usuario.getPerfil().name());
 

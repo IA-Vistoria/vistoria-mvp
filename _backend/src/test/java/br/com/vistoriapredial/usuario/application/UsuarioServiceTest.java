@@ -41,7 +41,8 @@ class UsuarioServiceTest {
                 usuarioRepository,
                 passwordEncoder,
                 jwtService,
-                "convite-seguro");
+                "convite-seguro",
+                false);
     }
 
     @Test
@@ -116,5 +117,42 @@ class UsuarioServiceTest {
 
         assertNotNull(usuarioService.register(request));
         verify(usuarioRepository).save(any());
+    }
+
+    @Test
+    @DisplayName("loginDemo gera token pra conta demo quando o modo demo está ativo")
+    void loginDemoGeraTokenQuandoModoAtivo() {
+        UsuarioService comDemoAtivo = new UsuarioService(
+                usuarioRepository, passwordEncoder, jwtService, "convite-seguro", true);
+        Usuario demo = new Usuario(
+                "Conta demo", "demo@vistoria.app", "hash", PerfilEnum.ROLE_CLIENTE, null);
+        when(usuarioRepository.findByEmail("demo@vistoria.app")).thenReturn(Optional.of(demo));
+        when(jwtService.generateToken(any(), any(), any())).thenReturn("token-demo");
+
+        AuthResponseDto response = comDemoAtivo.loginDemo();
+
+        assertEquals("token-demo", response.token());
+        assertEquals("ROLE_CLIENTE", response.perfil());
+    }
+
+    @Test
+    @DisplayName("loginDemo recusa quando o modo demo está desativado")
+    void loginDemoRecusaQuandoModoDesativado() {
+        assertThrows(
+                org.springframework.security.authentication.BadCredentialsException.class,
+                () -> usuarioService.loginDemo());
+        verify(usuarioRepository, never()).findByEmail(any());
+    }
+
+    @Test
+    @DisplayName("loginDemo recusa quando a conta demo ainda não foi criada")
+    void loginDemoRecusaQuandoContaNaoExiste() {
+        UsuarioService comDemoAtivo = new UsuarioService(
+                usuarioRepository, passwordEncoder, jwtService, "convite-seguro", true);
+        when(usuarioRepository.findByEmail("demo@vistoria.app")).thenReturn(Optional.empty());
+
+        assertThrows(
+                org.springframework.security.authentication.BadCredentialsException.class,
+                comDemoAtivo::loginDemo);
     }
 }
