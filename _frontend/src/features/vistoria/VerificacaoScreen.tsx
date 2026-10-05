@@ -37,6 +37,11 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
   const [pendentes, setPendentes] = useState<PendingFinding[]>([]);
   const [index, setIndex] = useState(0);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  // Tela de transição entre ambientes: mostrada quando o próximo apontamento
+  // pendente pertence a um ambiente diferente do atual, pra dar a sensação de
+  // "terminei esse cômodo" antes de seguir pro próximo, em vez de tudo correr
+  // junto no mesmo chat contínuo.
+  const [transicaoAmbiente, setTransicaoAmbiente] = useState<{ concluido: string; proximo: string } | null>(null);
   const [awaitingContext, setAwaitingContext] = useState<DecisaoRevisao | null>(null);
   const [contexto, setContexto] = useState("");
   const [busy, setBusy] = useState(false);
@@ -135,7 +140,14 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
         setMessages((current) => current.filter((m) => m.k !== "typing"));
         const proximo = index + 1;
         setIndex(proximo);
-        if (proximo < pendentes.length) loadFinding(pendentes[proximo]);
+        if (proximo < pendentes.length) {
+          const proximoAmbiente = pendentes[proximo].ambienteNome;
+          if (proximoAmbiente !== atual.ambienteNome) {
+            setTransicaoAmbiente({ concluido: atual.ambienteNome, proximo: proximoAmbiente });
+          } else {
+            loadFinding(pendentes[proximo]);
+          }
+        }
         setBusy(false);
       }, 500);
     } catch (reason: unknown) {
@@ -143,6 +155,12 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
       setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível registrar sua resposta.");
       setBusy(false);
     }
+  }
+
+  function avancarParaProximoAmbiente() {
+    setTransicaoAmbiente(null);
+    const proximo = pendentes[index];
+    if (proximo) loadFinding(proximo);
   }
 
   async function finalizar() {
@@ -172,7 +190,24 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
         </div>
       </header>
 
-      {concluido ? (
+      {transicaoAmbiente ? (
+        <div
+          className="screen__body screen--canvas"
+          style={{ padding: 24, alignItems: "center", justifyContent: "center", textAlign: "center", gap: 14, background: "var(--success-bg)" }}
+        >
+          <div
+            style={{ width: 64, height: 64, borderRadius: "50%", background: "var(--success-text)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30, fontWeight: 800 }}
+          >
+            ✓
+          </div>
+          <p style={{ fontSize: 18, fontWeight: 800, color: "var(--success-text)" }}>
+            Verificação da {transicaoAmbiente.concluido} concluída!
+          </p>
+          <p style={{ fontSize: 13.5, color: "var(--success-text)" }}>
+            Vamos continuar para o próximo ambiente.
+          </p>
+        </div>
+      ) : concluido ? (
         <div className="screen__body screen--canvas" style={{ padding: 16, alignItems: "center", justifyContent: "center", textAlign: "center", gap: 10 }}>
           <p style={{ fontSize: 16, fontWeight: 800 }}>Verificação concluída</p>
           <p style={{ fontSize: 13.5, color: "var(--text-secondary)" }}>
@@ -294,7 +329,11 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
 
       <div className="screen__footer">
         {error ? <div className="form-alert" role="alert">{error}</div> : null}
-        {concluido ? (
+        {transicaoAmbiente ? (
+          <button className="button button--primary" onClick={avancarParaProximoAmbiente}>
+            Iniciar verificação: {transicaoAmbiente.proximo}
+          </button>
+        ) : concluido ? (
           <button className="button button--primary" disabled={busy} onClick={finalizar}>
             {busy ? "Concluindo..." : "Concluir vistoria"}
           </button>
