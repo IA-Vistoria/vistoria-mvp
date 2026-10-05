@@ -81,7 +81,8 @@ public class AnaliseVistoriaDocumentFactory {
                         achado.confianca(),
                         achado.recomendacao(),
                         achado.localizacao(),
-                        achado.mensagemGuiada()));
+                        achado.mensagemGuiada(),
+                        achado.areaMarcada()));
             }
             imagens.add(new AnaliseVistoria.ImagemAnalise(
                     evidencia.imagemId(),
@@ -166,6 +167,19 @@ public class AnaliseVistoriaDocumentFactory {
         node.put("recommendation", achado.recomendacao());
         node.put("location", achado.localizacao());
         node.put("guidance", achado.mensagemGuiada());
+        node.put("boundingBox", boundingBoxNode(achado.areaMarcada()));
+        return node;
+    }
+
+    private Map<String, Object> boundingBoxNode(AnaliseVistoria.AreaMarcada area) {
+        if (area == null) {
+            return null;
+        }
+        Map<String, Object> node = new LinkedHashMap<>();
+        node.put("x", area.x());
+        node.put("y", area.y());
+        node.put("width", area.largura());
+        node.put("height", area.altura());
         return node;
     }
 
@@ -232,7 +246,8 @@ public class AnaliseVistoriaDocumentFactory {
             AnaliseVistoria.ConfiancaAchado confianca,
             String recomendacao,
             String localizacao,
-            String mensagemGuiada) {
+            String mensagemGuiada,
+            AnaliseVistoria.AreaMarcada areaMarcada) {
 
         public ObservacaoAchado {
             criterio = requiredText(criterio, "O critério do achado é obrigatório.");
@@ -250,7 +265,32 @@ public class AnaliseVistoriaDocumentFactory {
             // da verificação guiada — se a IA não mandar, a tela cai pra
             // descricao em vez de quebrar a análise inteira.
             mensagemGuiada = optionalText(mensagemGuiada);
+            // Opcional e tolerante: uma caixa fora do padrão (NaN, negativa,
+            // maior que a foto) só faz a gente não desenhar nada, nunca
+            // derruba a análise inteira por causa de um campo cosmético.
+            areaMarcada = validarAreaMarcada(areaMarcada);
         }
+    }
+
+    private static AnaliseVistoria.AreaMarcada validarAreaMarcada(AnaliseVistoria.AreaMarcada area) {
+        if (area == null) {
+            return null;
+        }
+        double x = area.x();
+        double y = area.y();
+        double largura = area.largura();
+        double altura = area.altura();
+        boolean valores = Double.isFinite(x) && Double.isFinite(y)
+                && Double.isFinite(largura) && Double.isFinite(altura);
+        if (!valores) {
+            return null;
+        }
+        boolean dentroDosLimites = x >= 0 && y >= 0 && largura > 0 && altura > 0
+                && x <= 1 && y <= 1 && x + largura <= 1.01 && y + altura <= 1.01;
+        if (!dentroDosLimites) {
+            return null;
+        }
+        return area;
     }
 
     private static String requiredText(String value, String message) {

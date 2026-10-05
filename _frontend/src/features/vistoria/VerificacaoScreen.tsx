@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
 import { buscarEvidenciaUrl, buscarVistoria, concluirRelatorio, revisarAchado } from "./vistoria-service";
-import type { AchadoIa, DecisaoRevisao, VistoriaResponse } from "./types";
+import type { AchadoIa, AreaMarcada, DecisaoRevisao, VistoriaResponse } from "./types";
 
 interface VerificacaoScreenProps {
   vistoriaId: number;
@@ -22,7 +22,7 @@ type ChatMessage =
   | { k: "ai"; text: string }
   | { k: "me"; text: string }
   | { k: "typing" }
-  | { k: "photo"; url: string; localizacao: string | null };
+  | { k: "photo"; url: string; localizacao: string | null; areaMarcada: AreaMarcada | null };
 
 const OPTIONS: { decisao: DecisaoRevisao; label: string; requiresContext: boolean }[] = [
   { decisao: "CONCORDO", label: "Registrar", requiresContext: false },
@@ -53,7 +53,10 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
     setMessages((current) => [...current, { k: "ai", text: texto }]);
     try {
       const url = await buscarEvidenciaUrl(vistoriaId, finding.imagemId);
-      setMessages((current) => [...current, { k: "photo", url, localizacao: finding.achado.localizacao }]);
+      setMessages((current) => [
+        ...current,
+        { k: "photo", url, localizacao: finding.achado.localizacao, areaMarcada: finding.achado.areaMarcada },
+      ]);
     } catch {
       // Sem a foto disponível, a conversa segue só com o texto do achado.
     }
@@ -189,10 +192,50 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
               );
             }
             if (message.k === "photo") {
+              const area = message.areaMarcada;
               return (
                 <div key={idx} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={message.url} alt="" style={{ borderRadius: 13, height: 160, width: "100%", objectFit: "cover" }} />
+                  <div style={{ position: "relative", width: "100%" }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={message.url}
+                      alt=""
+                      style={{ borderRadius: 13, width: "100%", height: "auto", display: "block" }}
+                    />
+                    {area ? (
+                      <div
+                        style={{
+                          position: "absolute",
+                          left: `${area.x * 100}%`,
+                          top: `${area.y * 100}%`,
+                          width: `${area.largura * 100}%`,
+                          height: `${area.altura * 100}%`,
+                          border: "2px dashed #FACC15",
+                          borderRadius: 4,
+                          background: "rgba(250, 204, 21, 0.12)",
+                          boxSizing: "border-box",
+                          pointerEvents: "none",
+                        }}
+                      >
+                        <span
+                          style={{
+                            position: "absolute",
+                            top: -22,
+                            left: -2,
+                            fontSize: 10.5,
+                            fontWeight: 700,
+                            color: "#92400E",
+                            background: "#FEF9C3",
+                            padding: "2px 6px",
+                            borderRadius: 999,
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          área aproximada
+                        </span>
+                      </div>
+                    ) : null}
+                  </div>
                   {message.localizacao ? (
                     <p style={{ fontSize: 12, color: "var(--text-secondary)" }}>Localização: {message.localizacao}</p>
                   ) : null}

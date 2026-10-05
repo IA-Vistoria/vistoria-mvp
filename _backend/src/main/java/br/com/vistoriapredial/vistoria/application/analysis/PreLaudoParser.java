@@ -241,7 +241,24 @@ public class PreLaudoParser {
                 requiredEnum(node, "confidence", AnaliseVistoria.ConfiancaAchado.class),
                 requiredText(node, "recommendation"),
                 requiredText(node, "location"),
-                optionalText(node, "guidance"));
+                optionalText(node, "guidance"),
+                parseAreaMarcada(node.get("boundingBox")));
+    }
+
+    private AnaliseVistoria.AreaMarcada parseAreaMarcada(JsonNode node) {
+        if (node == null || node.isNull() || !node.isObject()) {
+            return null;
+        }
+        JsonNode x = node.get("x");
+        JsonNode y = node.get("y");
+        JsonNode width = node.get("width");
+        JsonNode height = node.get("height");
+        if (x == null || y == null || width == null || height == null
+                || !x.isNumber() || !y.isNumber() || !width.isNumber() || !height.isNumber()) {
+            return null;
+        }
+        return new AnaliseVistoria.AreaMarcada(
+                x.doubleValue(), y.doubleValue(), width.doubleValue(), height.doubleValue());
     }
 
     private void validateDeclaredResults(

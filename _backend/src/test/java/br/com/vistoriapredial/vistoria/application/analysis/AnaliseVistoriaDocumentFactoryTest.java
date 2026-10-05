@@ -56,6 +56,11 @@ class AnaliseVistoriaDocumentFactoryTest {
         assertThat(finding.path("location").textValue()).isEqualTo("Parede ao fundo");
         assertThat(finding.path("guidance").textValue())
                 .isEqualTo("Notei um possível sinal de umidade na parede. Pode tocar a região pra ver se está úmida?");
+        JsonNode boundingBox = finding.path("boundingBox");
+        assertThat(boundingBox.path("x").doubleValue()).isEqualTo(0.2);
+        assertThat(boundingBox.path("y").doubleValue()).isEqualTo(0.3);
+        assertThat(boundingBox.path("width").doubleValue()).isEqualTo(0.4);
+        assertThat(boundingBox.path("height").doubleValue()).isEqualTo(0.25);
 
         JsonNode environment = root.path("environments").get(0);
         assertThat(environment.path("id").longValue()).isEqualTo(8L);
@@ -110,6 +115,36 @@ class AnaliseVistoriaDocumentFactoryTest {
         assertThat(root.path("overallResult").textValue()).isEqualTo("INCONCLUSIVO");
         assertThat(root.path("images").get(0).path("captureGuidance").textValue())
                 .isEqualTo("Refaça a foto com a luz acesa.");
+    }
+
+    @Test
+    void deveDescartarAreaMarcadaForaDosLimitesDaImagem() throws Exception {
+        AnaliseVistoriaDocumentFactory.ObservacaoImagem observacao =
+                new AnaliseVistoriaDocumentFactory.ObservacaoImagem(
+                        "uploads/banheiro.webp",
+                        AnaliseVistoria.QualidadeEvidencia.SUFICIENTE,
+                        "Mofo aparente na parede.",
+                        List.of("Sem medição de umidade."),
+                        null,
+                        List.of(new AnaliseVistoriaDocumentFactory.ObservacaoAchado(
+                                "Integridade aparente da parede",
+                                "parede",
+                                "UMIDADE_OU_MOFO_APARENTE",
+                                "Manchas escuras visíveis.",
+                                "Padrão irregular na superfície.",
+                                "Pode indicar degradação do revestimento.",
+                                AnaliseVistoria.GravidadeAchado.ALTA,
+                                AnaliseVistoria.ConfiancaAchado.ALTA,
+                                "Avaliar a origem da umidade.",
+                                "Parede ao fundo",
+                                "Notei um possível sinal de umidade na parede.",
+                                // x + width > 1: a IA "alucinou" uma caixa maior que a própria foto.
+                                new AnaliseVistoria.AreaMarcada(0.8, 0.1, 0.5, 0.2))));
+
+        String document = factory.criar(solicitacao(), execucao(), List.of(observacao));
+        JsonNode finding = objectMapper.readTree(document).path("images").get(0).path("findings").get(0);
+
+        assertThat(finding.path("boundingBox").isNull()).isTrue();
     }
 
     @Test
@@ -185,6 +220,7 @@ class AnaliseVistoriaDocumentFactoryTest {
                         AnaliseVistoria.ConfiancaAchado.ALTA,
                         "Avaliar a origem da umidade.",
                         "Parede ao fundo",
-                        "Notei um possível sinal de umidade na parede. Pode tocar a região pra ver se está úmida?")));
+                        "Notei um possível sinal de umidade na parede. Pode tocar a região pra ver se está úmida?",
+                        new AnaliseVistoria.AreaMarcada(0.2, 0.3, 0.4, 0.25))));
     }
 }

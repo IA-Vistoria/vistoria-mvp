@@ -254,6 +254,14 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 ver se aquilo já existia antes). Nunca repita a recomendação técnica nem o
                 impacto nessa mensagem.
 
+                Inclua também "boundingBox": um retângulo aproximado de onde o achado está
+                NESTA imagem, em coordenadas normalizadas de 0 a 1 (0,0 é o canto superior
+                esquerdo da foto, 1,1 é o canto inferior direito), com "x" e "y" sendo o
+                canto superior esquerdo do retângulo e "width"/"height" sua largura/altura,
+                todos como frações da imagem. Só preencha se você tiver confiança razoável
+                de onde o achado está visualmente — é melhor devolver "boundingBox": null do
+                que arriscar marcar um lugar errado da foto.
+
                 Responda APENAS com um objeto JSON válido, sem comentários e sem bloco de
                 código markdown (nunca use ```), seguindo exatamente este formato — troque
                 os valores de exemplo pela sua análise real; "findings" pode ser uma lista
@@ -276,7 +284,8 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                       "confidence": "BAIXA, MEDIA ou ALTA",
                       "recommendation": "recomendação prudente",
                       "location": "localização específica dentro do ambiente",
-                      "guidance": "mensagem curta, conversacional e em primeira pessoa, guiando a pessoa a confirmar isso no local"
+                      "guidance": "mensagem curta, conversacional e em primeira pessoa, guiando a pessoa a confirmar isso no local",
+                      "boundingBox": {"x": 0.0, "y": 0.0, "width": 0.0, "height": 0.0} ou null se não tiver confiança
                     }
                   ]
                 }
@@ -356,7 +365,15 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 finding.confidence(),
                 finding.recommendation(),
                 finding.location(),
-                finding.guidance());
+                finding.guidance(),
+                converterAreaMarcada(finding.boundingBox()));
+    }
+
+    private AnaliseVistoria.AreaMarcada converterAreaMarcada(ModelBoundingBox box) {
+        if (box == null || box.x() == null || box.y() == null || box.width() == null || box.height() == null) {
+            return null;
+        }
+        return new AnaliseVistoria.AreaMarcada(box.x(), box.y(), box.width(), box.height());
     }
 
     private String textoResposta(ChatResponse response) {
@@ -469,6 +486,10 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
             AnaliseVistoria.ConfiancaAchado confidence,
             String recommendation,
             String location,
-            String guidance) {
+            String guidance,
+            ModelBoundingBox boundingBox) {
+    }
+
+    private record ModelBoundingBox(Double x, Double y, Double width, Double height) {
     }
 }

@@ -83,6 +83,14 @@ export interface AchadoIa {
   recomendacao: string;
   localizacao: string | null;
   mensagemGuiada: string | null;
+  areaMarcada: AreaMarcada | null;
+}
+
+export interface AreaMarcada {
+  x: number;
+  y: number;
+  largura: number;
+  altura: number;
 }
 
 export interface QualidadeImagem {
