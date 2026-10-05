@@ -102,7 +102,8 @@ public record AnaliseVistoria(
             String confianca,
             ConfiancaAchado confiancaNormalizada,
             String recomendacao,
-            String localizacao) {
+            String localizacao,
+            String mensagemGuiada) {
 
         public AchadoIa(
                 int indice,
@@ -117,7 +118,7 @@ public record AnaliseVistoria(
             this(indice, null, area, tipo, descricao, evidencia, null,
                     gravidade, enumOpcional(GravidadeAchado.class, gravidade),
                     confianca, enumOpcional(ConfiancaAchado.class, confianca),
-                    recomendacao, localizacao);
+                    recomendacao, localizacao, null);
         }
 
         public AchadoIa(
@@ -131,11 +132,12 @@ public record AnaliseVistoria(
                 GravidadeAchado gravidade,
                 ConfiancaAchado confianca,
                 String recomendacao,
-                String localizacao) {
+                String localizacao,
+                String mensagemGuiada) {
             this(indice, criterio, area, tipo, descricao, evidencia, impacto,
                     gravidade == null ? null : gravidade.name(), gravidade,
                     confianca == null ? null : confianca.name(), confianca,
-                    recomendacao, localizacao);
+                    recomendacao, localizacao, mensagemGuiada);
         }
     }
 

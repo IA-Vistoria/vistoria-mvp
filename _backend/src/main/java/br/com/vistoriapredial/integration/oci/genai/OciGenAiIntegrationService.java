@@ -244,6 +244,16 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 medições, conformidade normativa ou validade jurídica. Se a imagem não for
                 suficiente, marque a qualidade como INSUFICIENTE e explique a nova captura.
 
+                Além dos campos técnicos do achado (que vão só pro relatório final), escreva
+                também um campo "guidance": uma mensagem curta (1 a 2 frases, no máximo
+                180 caracteres), em primeira pessoa e em tom de conversa — não um resumo
+                técnico. Essa mensagem é o que a pessoa lê na hora, guiando a vistoria: diga
+                rapidamente o que você notou e onde, e sugira UMA ação simples que ela possa
+                fazer ali mesmo pra ajudar a confirmar (ex: tocar a superfície pra sentir se
+                está úmida, iluminar de lado com a lanterna do celular pra realçar a textura,
+                ver se aquilo já existia antes). Nunca repita a recomendação técnica nem o
+                impacto nessa mensagem.
+
                 Responda APENAS com um objeto JSON válido, sem comentários e sem bloco de
                 código markdown (nunca use ```), seguindo exatamente este formato — troque
                 os valores de exemplo pela sua análise real; "findings" pode ser uma lista
@@ -265,7 +275,8 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                       "severity": "BAIXA, MEDIA, ALTA ou CRITICA",
                       "confidence": "BAIXA, MEDIA ou ALTA",
                       "recommendation": "recomendação prudente",
-                      "location": "localização específica dentro do ambiente"
+                      "location": "localização específica dentro do ambiente",
+                      "guidance": "mensagem curta, conversacional e em primeira pessoa, guiando a pessoa a confirmar isso no local"
                     }
                   ]
                 }
@@ -344,7 +355,8 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 finding.severity(),
                 finding.confidence(),
                 finding.recommendation(),
-                finding.location());
+                finding.location(),
+                finding.guidance());
     }
 
     private String textoResposta(ChatResponse response) {
@@ -456,6 +468,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
             AnaliseVistoria.GravidadeAchado severity,
             AnaliseVistoria.ConfiancaAchado confidence,
             String recommendation,
-            String location) {
+            String location,
+            String guidance) {
     }
 }

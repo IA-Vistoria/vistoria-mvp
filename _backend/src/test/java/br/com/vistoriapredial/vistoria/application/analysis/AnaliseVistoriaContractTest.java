@@ -47,7 +47,8 @@ class AnaliseVistoriaContractTest {
                 AnaliseVistoria.GravidadeAchado.ALTA,
                 AnaliseVistoria.ConfiancaAchado.ALTA,
                 "Solicitar avaliação da origem da umidade.",
-                "Parede ao fundo");
+                "Parede ao fundo",
+                "Notei um possível sinal de umidade na parede. Pode tocar a região pra ver se está úmida?");
 
         assertThat(achado.criterio()).isEqualTo("Superfície e sinais de umidade");
         assertThat(achado.descricao()).isEqualTo("Áreas escurecidas e irregulares.");

@@ -225,7 +225,7 @@ class OciGenAiIntegrationServiceTest {
         List<String> camposObrigatorios = List.of(
                 "imageQuality", "summary", "limitations", "captureGuidance", "findings",
                 "criterion", "area", "category", "description", "evidence", "impact",
-                "severity", "confidence", "recommendation", "location");
+                "severity", "confidence", "recommendation", "location", "guidance");
         for (String campo : camposObrigatorios) {
             assertThat(prompt).as("prompt deve citar o campo '%s'", campo).contains(campo);
         }

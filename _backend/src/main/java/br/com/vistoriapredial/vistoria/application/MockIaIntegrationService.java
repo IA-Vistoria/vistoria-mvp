@@ -98,7 +98,9 @@ public class MockIaIntegrationService implements IaIntegrationService {
                         AnaliseVistoria.GravidadeAchado.ALTA,
                         AnaliseVistoria.ConfiancaAchado.ALTA,
                         "Verificar a origem da umidade e realizar avaliação presencial antes de qualquer reparo.",
-                        "Parede principal do ambiente (simulação)")));
+                        "Parede principal do ambiente (simulação)",
+                        "Identifiquei uma possível mancha de umidade na parede (simulação). Pode tocar a região "
+                                + "pra sentir se está úmida, ou passar a lanterna rente à parede pra ver melhor o relevo?")));
     }
 
     private ObservacaoImagem cenarioFissura(EvidenciaAnaliseIa evidencia) {
@@ -119,7 +121,9 @@ public class MockIaIntegrationService implements IaIntegrationService {
                         AnaliseVistoria.GravidadeAchado.MEDIA,
                         AnaliseVistoria.ConfiancaAchado.MEDIA,
                         "Registrar a evolução e solicitar avaliação presencial se houver aumento ou recorrência.",
-                        "Encontro entre parede e teto (simulação)")));
+                        "Encontro entre parede e teto (simulação)",
+                        "Notei uma linha fina no encontro entre parede e teto (simulação), parecendo uma fissura. "
+                                + "Dá pra ver se ela já existia antes ou se aumentou nas últimas semanas?")));
     }
 
     private ObservacaoImagem cenarioSemAchados(EvidenciaAnaliseIa evidencia) {

@@ -160,6 +160,6 @@ class ResultadoAnaliseCalculatorTest {
         return new AnaliseVistoria.AchadoIa(
                 indice, "Critério", "Parede", "INDICIO", "Descrição", "Evidência",
                 "Impacto", gravidade, AnaliseVistoria.ConfiancaAchado.ALTA,
-                "Recomendação", "Parede ao fundo");
+                "Recomendação", "Parede ao fundo", "Orientação curta.");
     }
 }

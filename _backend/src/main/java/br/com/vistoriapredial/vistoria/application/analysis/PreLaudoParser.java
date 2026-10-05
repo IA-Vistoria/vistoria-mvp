@@ -240,7 +240,8 @@ public class PreLaudoParser {
                 requiredEnum(node, "severity", AnaliseVistoria.GravidadeAchado.class),
                 requiredEnum(node, "confidence", AnaliseVistoria.ConfiancaAchado.class),
                 requiredText(node, "recommendation"),
-                requiredText(node, "location"));
+                requiredText(node, "location"),
+                optionalText(node, "guidance"));
     }
 
     private void validateDeclaredResults(

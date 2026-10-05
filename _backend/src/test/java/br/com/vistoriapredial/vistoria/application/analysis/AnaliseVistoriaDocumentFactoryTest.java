@@ -54,6 +54,8 @@ class AnaliseVistoriaDocumentFactoryTest {
         assertThat(finding.path("confidence").textValue()).isEqualTo("ALTA");
         assertThat(finding.path("recommendation").textValue()).isEqualTo("Avaliar a origem da umidade.");
         assertThat(finding.path("location").textValue()).isEqualTo("Parede ao fundo");
+        assertThat(finding.path("guidance").textValue())
+                .isEqualTo("Notei um possível sinal de umidade na parede. Pode tocar a região pra ver se está úmida?");
 
         JsonNode environment = root.path("environments").get(0);
         assertThat(environment.path("id").longValue()).isEqualTo(8L);
@@ -182,6 +184,7 @@ class AnaliseVistoriaDocumentFactoryTest {
                         AnaliseVistoria.GravidadeAchado.ALTA,
                         AnaliseVistoria.ConfiancaAchado.ALTA,
                         "Avaliar a origem da umidade.",
-                        "Parede ao fundo")));
+                        "Parede ao fundo",
+                        "Notei um possível sinal de umidade na parede. Pode tocar a região pra ver se está úmida?")));
     }
 }

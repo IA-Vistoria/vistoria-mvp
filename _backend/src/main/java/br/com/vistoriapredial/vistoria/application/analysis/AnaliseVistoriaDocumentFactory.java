@@ -80,7 +80,8 @@ public class AnaliseVistoriaDocumentFactory {
                         achado.gravidade(),
                         achado.confianca(),
                         achado.recomendacao(),
-                        achado.localizacao()));
+                        achado.localizacao(),
+                        achado.mensagemGuiada()));
             }
             imagens.add(new AnaliseVistoria.ImagemAnalise(
                     evidencia.imagemId(),
@@ -164,6 +165,7 @@ public class AnaliseVistoriaDocumentFactory {
         node.put("confidence", achado.confiancaNormalizada().name());
         node.put("recommendation", achado.recomendacao());
         node.put("location", achado.localizacao());
+        node.put("guidance", achado.mensagemGuiada());
         return node;
     }
 
@@ -229,7 +231,8 @@ public class AnaliseVistoriaDocumentFactory {
             AnaliseVistoria.GravidadeAchado gravidade,
             AnaliseVistoria.ConfiancaAchado confianca,
             String recomendacao,
-            String localizacao) {
+            String localizacao,
+            String mensagemGuiada) {
 
         public ObservacaoAchado {
             criterio = requiredText(criterio, "O critério do achado é obrigatório.");
@@ -243,6 +246,10 @@ public class AnaliseVistoriaDocumentFactory {
             }
             recomendacao = requiredText(recomendacao, "A recomendação do achado é obrigatória.");
             localizacao = requiredText(localizacao, "A localização do achado é obrigatória.");
+            // Opcional (não requiredText): texto curto e conversacional pro chat
+            // da verificação guiada — se a IA não mandar, a tela cai pra
+            // descricao em vez de quebrar a análise inteira.
+            mensagemGuiada = optionalText(mensagemGuiada);
         }
     }
 

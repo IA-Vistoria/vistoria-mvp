@@ -71,6 +71,7 @@ class MockIaIntegrationServiceTest {
         assertThat(finding.path("evidence").textValue()).isNotBlank();
         assertThat(finding.path("impact").textValue()).isNotBlank();
         assertThat(finding.path("recommendation").textValue()).isNotBlank();
+        assertThat(finding.path("guidance").textValue()).isNotBlank();
         assertThat(finding.path("severity").textValue()).isEqualTo("ALTA");
         assertThat(finding.path("confidence").textValue()).isEqualTo("ALTA");
         assertThat(result).doesNotContain("Pré-laudo gerado pela IA (MOCK)");

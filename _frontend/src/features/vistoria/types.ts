@@ -82,6 +82,7 @@ export interface AchadoIa {
   confiancaNormalizada: ConfiancaAchado | null;
   recomendacao: string;
   localizacao: string | null;
+  mensagemGuiada: string | null;
 }
 
 export interface QualidadeImagem {

@@ -29,15 +29,6 @@ const OPTIONS: { decisao: DecisaoRevisao; label: string; requiresContext: boolea
   { decisao: "CONTEXTO_ADICIONAL", label: "Mais contexto", requiresContext: true },
 ];
 
-const LIMITE_PREVIA = 110;
-
-function previaTexto(texto: string, limite: number): string {
-  if (texto.length <= limite) return texto;
-  const cortado = texto.slice(0, limite);
-  const ultimoEspaco = cortado.lastIndexOf(" ");
-  return (ultimoEspaco > 40 ? cortado.slice(0, ultimoEspaco) : cortado).trimEnd() + "…";
-}
-
 export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
   const router = useRouter();
   const chatRef = useRef<HTMLDivElement>(null);
@@ -47,46 +38,24 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
   const [index, setIndex] = useState(0);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [awaitingContext, setAwaitingContext] = useState<DecisaoRevisao | null>(null);
-  const [expandidas, setExpandidas] = useState<Set<number>>(new Set());
   const [contexto, setContexto] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState("");
 
   async function loadFinding(finding: PendingFinding) {
-    setMessages((current) => [
-      ...current,
-      { k: "ai", text: `Vamos conferir ${finding.ambienteNome}: ${finding.achado.descricao}` },
-    ]);
     setAwaitingContext(null);
     setContexto("");
+    // Mensagem curta e conversacional (gerada pela IA) que guia a pessoa na
+    // vistoria. Os campos técnicos completos (evidência, impacto, recomendação)
+    // só aparecem no relatório em PDF — aqui viram parede de texto.
+    const texto = finding.achado.mensagemGuiada ?? finding.achado.descricao;
+    setMessages((current) => [...current, { k: "ai", text: texto }]);
     try {
       const url = await buscarEvidenciaUrl(vistoriaId, finding.imagemId);
       setMessages((current) => [...current, { k: "photo", url, localizacao: finding.achado.localizacao }]);
     } catch {
       // Sem a foto disponível, a conversa segue só com o texto do achado.
-    }
-
-    let atraso = 450;
-    if (finding.achado.evidencia) {
-      const evidencia = finding.achado.evidencia;
-      setTimeout(
-        () => setMessages((current) => [...current, { k: "ai", text: `O que me chamou atenção: ${evidencia}` }]),
-        atraso,
-      );
-      atraso += 450;
-    }
-    if (finding.achado.impacto && finding.achado.gravidadeNormalizada !== "BAIXA") {
-      const impacto = finding.achado.impacto;
-      setTimeout(
-        () => setMessages((current) => [...current, { k: "ai", text: `Por que isso importa: ${impacto}` }]),
-        atraso,
-      );
-      atraso += 450;
-    }
-    if (finding.achado.recomendacao) {
-      const recomendacao = finding.achado.recomendacao;
-      setTimeout(() => setMessages((current) => [...current, { k: "ai", text: recomendacao }]), atraso);
     }
   }
 
@@ -230,41 +199,8 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
                 </div>
               );
             }
-            if (message.k === "ai") {
-              const longa = message.text.length > LIMITE_PREVIA;
-              const expandida = expandidas.has(idx);
-              return (
-                <div key={idx} className="chat-bubble chat-bubble--ai">
-                  {longa && !expandida ? previaTexto(message.text, LIMITE_PREVIA) : message.text}
-                  {longa ? (
-                    <button
-                      type="button"
-                      onClick={() => setExpandidas((current) => {
-                        const next = new Set(current);
-                        if (expandida) next.delete(idx);
-                        else next.add(idx);
-                        return next;
-                      })}
-                      style={{
-                        display: "block",
-                        marginTop: 4,
-                        padding: 0,
-                        border: "none",
-                        background: "none",
-                        color: "var(--primary)",
-                        fontWeight: 700,
-                        fontSize: 12.5,
-                        cursor: "pointer",
-                      }}
-                    >
-                      {expandida ? "Ver menos" : "Ver mais"}
-                    </button>
-                  ) : null}
-                </div>
-              );
-            }
             return (
-              <div key={idx} className="chat-bubble chat-bubble--me">
+              <div key={idx} className={`chat-bubble chat-bubble--${message.k === "ai" ? "ai" : "me"}`}>
                 {message.text}
               </div>
             );
