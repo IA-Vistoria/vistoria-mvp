@@ -44,6 +44,7 @@ import br.com.vistoriapredial.vistoria.application.review.DecisaoRevisao;
 import br.com.vistoriapredial.vistoria.application.review.RevisaoAchado;
 import br.com.vistoriapredial.vistoria.application.review.RevisaoAchadoStore;
 import br.com.vistoriapredial.vistoria.application.review.RevisarAchadoCommand;
+import br.com.vistoriapredial.vistoria.application.report.RelatorioPdfService;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.stream.IntStream;
@@ -58,6 +59,7 @@ public class VistoriaService {
     private final PreLaudoParser preLaudoParser;
     private final RevisaoAchadoStore reviewStore;
     private final Clock clock;
+    private final RelatorioPdfService relatorioPdfService;
 
     public VistoriaService(
             VistoriaRepository vistoriaRepository,
@@ -66,7 +68,8 @@ public class VistoriaService {
             ApplicationEventPublisher eventPublisher,
             PreLaudoParser preLaudoParser,
             RevisaoAchadoStore reviewStore,
-            Clock clock) {
+            Clock clock,
+            RelatorioPdfService relatorioPdfService) {
         this.vistoriaRepository = vistoriaRepository;
         this.storageService = storageService;
         this.evidenceFileValidator = evidenceFileValidator;
@@ -74,6 +77,7 @@ public class VistoriaService {
         this.preLaudoParser = preLaudoParser;
         this.reviewStore = reviewStore;
         this.clock = clock;
+        this.relatorioPdfService = relatorioPdfService;
     }
 
     // Fluxo Cliente
@@ -373,6 +377,12 @@ public class VistoriaService {
         autorizarAcessoAVistoria(vistoria, usuario);
         vistoria.getAmbientes().size();
         return vistoria;
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] gerarRelatorioPdf(Long vistoriaId, Usuario usuario) {
+        Vistoria vistoria = buscarVistoria(vistoriaId, usuario);
+        return relatorioPdfService.gerar(vistoria);
     }
 
     /**

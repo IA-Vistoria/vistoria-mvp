@@ -79,3 +79,7 @@ export function buscarEvidenciaUrl(vistoriaId: number, imagemId: number): Promis
     URL.createObjectURL(blob),
   );
 }
+
+export function baixarRelatorioPdf(vistoriaId: number): Promise<Blob> {
+  return fetchEvidenceBlob(`/vistorias/${vistoriaId}/relatorio/pdf`);
+}

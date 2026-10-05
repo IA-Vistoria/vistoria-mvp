@@ -14,6 +14,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.CacheControl;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -93,6 +95,19 @@ public class VistoriaController {
         Usuario usuario = getUsuario(auth);
         Vistoria vistoria = vistoriaService.buscarVistoria(id, usuario);
         return ResponseEntity.ok(responseMapper.toResponse(vistoria));
+    }
+
+    @GetMapping("/{id}/relatorio/pdf")
+    @PreAuthorize("hasAnyRole('CLIENTE', 'ENGENHEIRO')")
+    public ResponseEntity<byte[]> baixarRelatorioPdf(
+            @PathVariable Long id,
+            Authentication auth) {
+        Usuario usuario = getUsuario(auth);
+        byte[] pdf = vistoriaService.gerarRelatorioPdf(id, usuario);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"vistoria-" + id + ".pdf\"")
+                .body(pdf);
     }
 
     @PostMapping("/{id}/imagens")

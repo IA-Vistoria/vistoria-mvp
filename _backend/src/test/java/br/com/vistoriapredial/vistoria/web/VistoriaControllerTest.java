@@ -572,6 +572,19 @@ class VistoriaControllerTest {
 
     @Test
     @WithMockUser(username = "client@test.com", roles = "CLIENTE")
+    void shouldDownloadPdfReport() throws Exception {
+        byte[] fakePdf = {'%', 'P', 'D', 'F', '-', '1', '.', '4'};
+        when(vistoriaService.gerarRelatorioPdf(10L, cliente)).thenReturn(fakePdf);
+
+        mockMvc.perform(get("/api/vistorias/10/relatorio/pdf"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+                .andExpect(header().string("Content-Disposition", "attachment; filename=\"vistoria-10.pdf\""))
+                .andExpect(content().bytes(fakePdf));
+    }
+
+    @Test
+    @WithMockUser(username = "client@test.com", roles = "CLIENTE")
     void shouldReturnForbiddenProblemForAnotherClient() throws Exception {
         when(vistoriaService.buscarEvidencia(10L, 20L, cliente))
                 .thenThrow(new EvidenceAccessDeniedException());

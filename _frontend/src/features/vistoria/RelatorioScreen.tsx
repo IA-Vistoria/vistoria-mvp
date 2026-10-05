@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
-import { buscarVistoria, concluirRelatorio } from "./vistoria-service";
+import { baixarRelatorioPdf, buscarVistoria, concluirRelatorio } from "./vistoria-service";
 import type { VistoriaResponse } from "./types";
 
 interface RelatorioScreenProps {
@@ -18,6 +18,7 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [baixando, setBaixando] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -52,6 +53,25 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
 
   const achados = (vistoria.analiseIa?.imagens ?? []).flatMap((img) => img.achados);
   const manifestacoesRespondidas = vistoria.manifestacoes.length;
+
+  async function baixarPdf() {
+    if (baixando) return;
+    setBaixando(true);
+    try {
+      const blob = await baixarRelatorioPdf(vistoriaId);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `vistoria-${vistoriaId}.pdf`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (reason: unknown) {
+      setToast(reason instanceof ApiError ? reason.problem.detail : "Não foi possível gerar o PDF agora.");
+      setTimeout(() => setToast(""), 2200);
+    } finally {
+      setBaixando(false);
+    }
+  }
 
   async function enviarConstrutora() {
     if (enviando || vistoria?.status === "RELATORIO_DISPONIVEL") return;
@@ -124,11 +144,11 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
             PDF
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 13.5, fontWeight: 700 }}>Imprimir ou salvar este relatório</div>
-            <div style={{ marginTop: 2, fontSize: 12, color: "var(--text-secondary)" }}>Geração de PDF pelo servidor ainda não existe — use a impressão do navegador.</div>
+            <div style={{ fontSize: 13.5, fontWeight: 700 }}>Relatório em PDF</div>
+            <div style={{ marginTop: 2, fontSize: 12, color: "var(--text-secondary)" }}>Gerado pelo servidor, com as fotos e os apontamentos.</div>
           </div>
-          <button className="button button--secondary" style={{ width: "auto", padding: "8px 14px" }} onClick={() => window.print()}>
-            Imprimir
+          <button className="button button--secondary" style={{ width: "auto", padding: "8px 14px" }} disabled={baixando} onClick={baixarPdf}>
+            {baixando ? "Gerando..." : "Baixar PDF"}
           </button>
         </div>
       </div>

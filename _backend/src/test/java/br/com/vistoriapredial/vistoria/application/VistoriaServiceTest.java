@@ -75,6 +75,9 @@ class VistoriaServiceTest {
     @Mock
     private ApplicationEventPublisher eventPublisher;
 
+    @Mock
+    private br.com.vistoriapredial.vistoria.application.report.RelatorioPdfService relatorioPdfService;
+
     private VistoriaService vistoriaService;
 
     private Usuario cliente;
@@ -98,7 +101,8 @@ class VistoriaServiceTest {
                 eventPublisher,
                 new PreLaudoParser(objectMapper),
                 new RevisaoAchadoStore(objectMapper),
-                Clock.fixed(Instant.parse("2026-09-30T12:00:00Z"), ZoneOffset.UTC));
+                Clock.fixed(Instant.parse("2026-09-30T12:00:00Z"), ZoneOffset.UTC),
+                relatorioPdfService);
 
     }
 

@@ -115,6 +115,13 @@
 			<artifactId>oci-java-sdk-common-httpclient-jersey3</artifactId>
 		</dependency>
 
+		<!-- Geração do relatório em PDF: renderiza um template HTML/CSS -->
+		<dependency>
+			<groupId>io.github.openhtmltopdf</groupId>
+			<artifactId>openhtmltopdf-pdfbox</artifactId>
+			<version>1.1.87</version>
+		</dependency>
+
 		<!-- Test: Spring Boot Test (JUnit 5 + Mockito) -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
