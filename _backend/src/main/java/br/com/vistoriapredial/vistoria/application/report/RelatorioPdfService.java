@@ -14,6 +14,8 @@ import br.com.vistoriapredial.vistoria.web.VistoriaResponseMapper;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import org.springframework.stereotype.Service;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -51,20 +53,78 @@ public class RelatorioPdfService {
         return renderizarPdf(html);
     }
 
+    /**
+     * Proporção (largura/altura) do quadro de foto no card do relatório
+     * ({@code .achado-foto}, hoje 100% da largura do card por 200px de
+     * altura). O openhtmltopdf não respeita {@code object-fit}/
+     * {@code background-size: cover} (testado e confirmado: ele estica a
+     * imagem pra preencher a caixa em vez de recortar) — por isso a foto
+     * precisa já chegar recortada nessa proporção, senão qualquer foto fora
+     * dessa proporção (ex: retrato de celular) sai visivelmente deformada.
+     */
+    private static final double PROPORCAO_FOTO_ACHADO = 10.0 / 3.0;
+
     private Map<Long, String> carregarFotosBase64(Vistoria vistoria) {
         Map<Long, String> fotos = new LinkedHashMap<>();
         for (ImagemVistoria imagem : vistoria.getImagens()) {
             try {
                 StoredFile arquivo = storageService.load(imagem.getUrl());
                 byte[] bytes = arquivo.resource().getInputStream().readAllBytes();
-                String base64 = Base64.getEncoder().encodeToString(bytes);
-                fotos.put(imagem.getId(), "data:" + arquivo.mediaType() + ";base64," + base64);
+                byte[] recortado = recortarParaProporcao(bytes, PROPORCAO_FOTO_ACHADO);
+                String mediaType = recortado == bytes ? arquivo.mediaType().toString() : "image/jpeg";
+                String base64 = Base64.getEncoder().encodeToString(recortado);
+                fotos.put(imagem.getId(), "data:" + mediaType + ";base64," + base64);
             } catch (RuntimeException | IOException ignored) {
                 // Foto pode não estar mais acessível no storage; o relatório
                 // segue sem ela nesse card em vez de falhar o PDF inteiro.
             }
         }
         return fotos;
+    }
+
+    /**
+     * Recorta a imagem (centralizado) pra bater com a proporção do quadro no
+     * PDF antes de embutir. Se o formato não puder ser decodificado aqui
+     * (ex: WebP, que o ImageIO não lê sem plugin extra), devolve os bytes
+     * originais sem recorte — a foto pode sair esticada nesse caso raro, mas
+     * nunca falha a geração do relatório por causa disso.
+     */
+    private byte[] recortarParaProporcao(byte[] original, double proporcaoAlvo) {
+        BufferedImage imagem;
+        try {
+            imagem = ImageIO.read(new java.io.ByteArrayInputStream(original));
+        } catch (IOException exception) {
+            return original;
+        }
+        if (imagem == null) {
+            return original;
+        }
+        int largura = imagem.getWidth();
+        int altura = imagem.getHeight();
+        double proporcaoAtual = (double) largura / altura;
+
+        int largCorte = largura;
+        int altCorte = altura;
+        if (proporcaoAtual > proporcaoAlvo) {
+            largCorte = (int) Math.round(altura * proporcaoAlvo);
+        } else {
+            altCorte = (int) Math.round(largura / proporcaoAlvo);
+        }
+        largCorte = Math.max(1, Math.min(largCorte, largura));
+        altCorte = Math.max(1, Math.min(altCorte, altura));
+        int x = (largura - largCorte) / 2;
+        int y = (altura - altCorte) / 2;
+
+        try {
+            BufferedImage recortada = imagem.getSubimage(x, y, largCorte, altCorte);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            if (!ImageIO.write(recortada, "jpg", out)) {
+                return original;
+            }
+            return out.toByteArray();
+        } catch (IOException | RuntimeException exception) {
+            return original;
+        }
     }
 
     private byte[] renderizarPdf(String html) {
@@ -222,7 +282,7 @@ public class RelatorioPdfService {
 
     private String labelDecisao(DecisaoRevisao decisao) {
         return switch (decisao) {
-            case CONCORDO -> "Concordo";
+            case CONCORDO -> "Registrado pelo cliente";
             case CONTESTO -> "Contestado";
             case CONTEXTO_ADICIONAL -> "Contexto adicional";
             case CONFIRMADO -> "Confirmado";

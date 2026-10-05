@@ -25,9 +25,8 @@ type ChatMessage =
   | { k: "photo"; url: string; localizacao: string | null };
 
 const OPTIONS: { decisao: DecisaoRevisao; label: string; requiresContext: boolean }[] = [
-  { decisao: "CONCORDO", label: "Concordo", requiresContext: false },
-  { decisao: "CONTESTO", label: "Quero contestar", requiresContext: true },
-  { decisao: "CONTEXTO_ADICIONAL", label: "Tenho mais contexto", requiresContext: true },
+  { decisao: "CONCORDO", label: "Registrar", requiresContext: false },
+  { decisao: "CONTEXTO_ADICIONAL", label: "Mais contexto", requiresContext: true },
 ];
 
 export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
@@ -57,9 +56,27 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
     } catch {
       // Sem a foto disponível, a conversa segue só com o texto do achado.
     }
+
+    let atraso = 450;
+    if (finding.achado.evidencia) {
+      const evidencia = finding.achado.evidencia;
+      setTimeout(
+        () => setMessages((current) => [...current, { k: "ai", text: `O que me chamou atenção: ${evidencia}` }]),
+        atraso,
+      );
+      atraso += 450;
+    }
+    if (finding.achado.impacto && finding.achado.gravidadeNormalizada !== "BAIXA") {
+      const impacto = finding.achado.impacto;
+      setTimeout(
+        () => setMessages((current) => [...current, { k: "ai", text: `Por que isso importa: ${impacto}` }]),
+        atraso,
+      );
+      atraso += 450;
+    }
     if (finding.achado.recomendacao) {
       const recomendacao = finding.achado.recomendacao;
-      setTimeout(() => setMessages((current) => [...current, { k: "ai", text: recomendacao }]), 450);
+      setTimeout(() => setMessages((current) => [...current, { k: "ai", text: recomendacao }]), atraso);
     }
   }
 
@@ -232,7 +249,7 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
                 onChange={(event) => setContexto(event.target.value)}
                 maxLength={1000}
                 rows={3}
-                placeholder="Descreva o que você observou no local…"
+                placeholder="O que você quer acrescentar? (ex: o que um profissional disse no local, se você acha que não é isso, histórico do imóvel...)"
                 style={{ width: "100%", padding: "13px 14px", border: "1px solid var(--border)", borderRadius: "var(--radius-md)", fontSize: 14, fontFamily: "inherit" }}
               />
               <button
