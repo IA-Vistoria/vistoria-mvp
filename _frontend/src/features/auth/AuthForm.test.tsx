@@ -119,7 +119,7 @@ describe("AuthForm", () => {
     expect(screen.queryByRole("button", { name: "Entrar como demo" })).toBeNull();
   });
 
-  it("mostra e usa o botão de demo quando o modo demo está ligado", async () => {
+  it("mostra o botão de demo e leva pro onboarding, igual um cadastro novo", async () => {
     vi.mocked(getPublicConfig).mockResolvedValue({ demoMode: true });
     vi.mocked(loginDemo).mockResolvedValue(clientSession);
     const user = userEvent.setup();
@@ -128,7 +128,7 @@ describe("AuthForm", () => {
     const demoButton = await screen.findByRole("button", { name: "Entrar como demo" });
     await user.click(demoButton);
 
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/onboarding"));
     expect(getSession()?.usuarioId).toBe(1);
   });
 

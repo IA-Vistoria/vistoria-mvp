@@ -49,7 +49,10 @@ export function AuthForm({ mode }: AuthFormProps) {
     try {
       const session = await loginDemo();
       setSession(session);
-      router.replace("/");
+      // Mesma jornada de um cadastro novo (register -> /onboarding), não a
+      // de um login comum (-> /) — a conta demo deve passar pela mesma
+      // experiência de primeira vez que qualquer usuário novo teria.
+      router.replace("/onboarding");
     } catch (reason: unknown) {
       setError(
         reason instanceof ApiError
