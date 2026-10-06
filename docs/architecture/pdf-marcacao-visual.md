@@ -146,65 +146,15 @@ o traço inteiro sempre visível nos 4 lados.
 aparece numa faixa de colunas perto de cada lado (não só "a cor aparece
 em algum lugar").
 
-## Melhoria: recorte ampliado ("zoom") do achado pequeno
+## Melhoria tentada e revertida: recorte ampliado ("zoom") do achado pequeno
 
-Depois dos 3 problemas acima resolvidos, pesquisamos como o mercado
-resolve a visualização de um detalhe pequeno dentro de uma foto grande —
-a técnica mais usada em laudos técnicos/vistoria é o **callout zoom**
-(dupla exibição: foto inteira pra contexto + um recorte ampliado só da
-área de interesse). Implementado como melhoria (não era bug): quando a
-área marcada é pequena (fio fino, rachadura, mancha pontual — difícil de
-enxergar mesmo com o retângulo apontando), o card do achado ganha um
-segundo bloco abaixo da foto principal com um recorte ampliado.
-
-### Como funciona
-
-`RelatorioPdfService`:
-- `valeAPenaAmpliar(area)`: só ativa o zoom quando a área marcada cobre
-  menos de 50% da largura **e** 50% da altura da foto. Achados que já
-  cobrem boa parte da foto (piso, parede inteira, janela — os mesmos
-  casos do problema 3) não ganham zoom: a própria foto inteira já é o
-  detalhe, ampliar não ajuda em nada.
-- `recortarZoom()`: recorta uma região centrada na área marcada, com uma
-  margem de contexto ao redor (`ZOOM_PADDING_FATOR = 0.6`, ou seja, 60%
-  de contexto extra), desenha o mesmo retângulo de `marcarArea()`
-  reposicionado pra esse recorte (reaproveitando a correção do problema
-  3), e amplia pra um tamanho de exibição fixo (até 320x240px). É um
-  "zoom digital" — recorta da própria foto já carregada pro relatório
-  (até 680x520px, ver problema 1), não busca o arquivo original de novo
-  em resolução máxima; suficiente pra destacar visualmente o achado, não
-  pensado pra análise forense pixel a pixel.
-- **Bug encontrado e corrigido durante a implementação**: achados muito
-  finos numa dimensão (ex: um fio horizontal fino) geram uma área marcada
-  bem alongada — sem um tamanho mínimo de recorte, o zoom saía curto
-  demais na dimensão fina pro rótulo "área apontada" caber dentro dele,
-  vazando pra fora da miniatura (confirmado visualmente, rasterizando um
-  PDF de teste). Corrigido com `ZOOM_CROP_MINIMO_PX = 160`: o recorte
-  nunca fica menor que isso em nenhuma dimensão, mesmo que a área marcada
-  original seja uma linha fina.
-- Layout: o bloco de zoom fica **empilhado abaixo** da foto principal
-  (não ao lado) — mais simples e sem risco de estourar a largura da
-  página, já que a foto principal já usa quase toda a largura disponível
-  do card.
-
-### Teste de regressão
-
-- `deveConsiderarAreaPequenaDignaDeAmpliacaoEAreaGrandeNao` — unitário
-  direto em `valeAPenaAmpliar()`.
-- `deveRecortarZoomCentradoNaAreaMarcadaComMargemDeContexto` — unitário
-  direto em `recortarZoom()`, com um marcador colorido maior que a área
-  marcada (pra sobrar uma borda de cor pura fora do tingimento da
-  marcação) confirmando que o recorte pega a região certa da foto.
-- `deveMostrarRotuloDeDetalheAmpliadoSoQuandoAreaMarcadaEPequena` /
-  `naoDeveMostrarRotuloDeDetalheAmpliadoQuandoAreaMarcadaCobreAFotoToda`
-  — ponta a ponta via `gerar()` + extração de texto do PDF (PDFBox
-  `PDFTextStripper`), confirmando que o rótulo "Detalhe ampliado" aparece
-  só quando esperado.
-- Validação visual manual: PDF de teste com dois achados na mesma foto
-  (um fio fino perto do topo, um "piso" cobrindo a base inteira) —
-  confirmado que o primeiro ganha zoom com o rótulo cabendo certinho, o
-  segundo não ganha zoom, e a borda da marcação aparece completa nos 4
-  lados em ambos (problema 3 continua resolvido com a nova feature).
+Chegou a ser implementado um segundo bloco ("Detalhe ampliado da área
+apontada") com um recorte mais fechado do achado, pesquisando a técnica
+de **callout zoom** usada em laudos técnicos/vistoria de mercado. Depois
+de ver isso na VM, o usuário pediu pra tirar: não queria esse bloco
+extra. **Removido por completo** (`valeAPenaAmpliar`, `blocoZoom`,
+`recortarZoom` e o CSS `.achado-zoom-*` não existem mais) — o card do
+achado mostra só a foto quadrada principal com a marcação.
 
 ## Redesign depois de testar na VM com foto real (2026-10-06)
 
@@ -313,6 +263,42 @@ Reproduzido localmente com a descrição longa real do usuário (a mesma do
 achado "parede" mostrado na VM) — o card inteiro (foto + zoom + texto)
 coube numa página só, sem quebrar no meio, e o título do ambiente seguinte
 ("BANHEIRO") ficou corretamente junto do seu conteúdo.
+
+## Problema 4: traço da marcação diluído pelo downscale (RESOLVIDO)
+
+Descoberto ao remover o zoom e reduzir `FOTO_QUADRADA_EXIBICAO_PX` de 320
+pra 260: o teste `deveDesenharMarcacaoComoRetanguloVisivelNaoSoUmaLinha`
+passou a falhar — nenhum pixel da página renderizada batia com a cor pura
+da borda (`0xFACC15`), em lugar nenhum.
+
+Causa: `recortarQuadradoCentralizado()` desenhava a marcação (traço de
+3px) **no recorte quadrado ainda na resolução original** (`lado`, que
+pode ser bem maior que o tamanho final de exibição — no teste, 520px; numa
+foto de celular real, muito mais) e só depois reduzia pro tamanho final
+com `drawImage` + interpolação bilinear. Um traço fino desenhado em alta
+resolução, ao passar por um downscale significativo, vira uma linha
+sub-pixel que a interpolação mistura com o fundo ao redor — visualmente
+ainda dava pra perceber um "amarelado", mas nenhum pixel chegava perto da
+cor pura. Esse bug **já existia antes** (desde que a foto quadrada foi
+introduzida) — só não era grave o suficiente pra falhar o teste com o
+tamanho de exibição maior (320px); ficou pior ao reduzir pra 260px, e
+seria ainda pior numa foto de celular de verdade (resolução original
+muito maior que 520px usados no teste).
+
+### Correção aplicada
+
+Inverter a ordem: `recortarQuadradoCentralizado()` agora **redimensiona
+primeiro**, pro tamanho final de exibição, e só depois chama
+`marcarArea()` nessa imagem já pequena — o traço de 3px é desenhado
+direto na resolução final, nunca sofre downscale depois. As frações
+normalizadas de `areaMarcada` continuam funcionando sem ajuste (são
+proporcionais, não dependem da resolução).
+
+### Teste de regressão
+
+`deveDesenharMarcacaoComoRetanguloVisivelNaoSoUmaLinha` (já existente)
+voltou a passar com a correção — nenhum teste novo foi necessário, o
+existente já cobria exatamente esse sintoma.
 
 ## Fora de escopo por enquanto
 

@@ -19,7 +19,6 @@ import com.fasterxml.jackson.databind.json.JsonMapper;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.rendering.PDFRenderer;
-import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
@@ -191,9 +190,9 @@ class RelatorioPdfServiceTest {
     }
 
     /**
-     * Procura a cor em todas as páginas do PDF (não só a primeira) —
-     * cards com foto + zoom ficam mais altos e podem acabar quebrando pra
-     * página seguinte, igual qualquer relatório real com vários achados.
+     * Procura a cor em todas as páginas do PDF (não só a primeira) — um
+     * achado pode acabar numa página seguinte dependendo do que vem antes
+     * dele, igual qualquer relatório real com vários achados.
      */
     private int[] regiaoDaCorEmTodasAsPaginas(byte[] pdf, Color alvo, int tolerancia) {
         try (PDDocument doc = Loader.loadPDF(pdf)) {
@@ -280,95 +279,6 @@ class RelatorioPdfServiceTest {
             }
         }
         return false;
-    }
-
-    @Test
-    void deveConsiderarAreaPequenaDignaDeAmpliacaoEAreaGrandeNao() {
-        // Pedido do usuário: só vale a pena mostrar o recorte ampliado
-        // quando o achado é pequeno dentro da foto (fio fino, rachadura,
-        // mancha pontual). Quando a área já cobre boa parte da foto (casos
-        // reais vistos num relatório de verdade: "piso", "parede inteira",
-        // "janela"), a própria foto inteira já é o detalhe — ampliar não
-        // ajuda em nada.
-        assertThat(pdfService.valeAPenaAmpliar(new AnaliseVistoria.AreaMarcada(0.4, 0.4, 0.15, 0.15))).isTrue();
-        assertThat(pdfService.valeAPenaAmpliar(new AnaliseVistoria.AreaMarcada(0.0, 0.3, 1.0, 0.2))).isFalse();
-        assertThat(pdfService.valeAPenaAmpliar(new AnaliseVistoria.AreaMarcada(0.0, 0.0, 1.0, 1.0))).isFalse();
-        assertThat(pdfService.valeAPenaAmpliar(null)).isFalse();
-    }
-
-    @Test
-    void deveRecortarZoomCentradoNaAreaMarcadaComMargemDeContexto() {
-        // A área marcada fica num quadrado verde bem pequeno (40x40) dentro
-        // de uma foto 680x520 de fundo cinza. O recorte ampliado precisa
-        // conter esse quadrado verde (maior, 80x80, com a área marcada
-        // centrada nele) — provando que o recorte foi calculado na posição
-        // certa, não em qualquer lugar da foto.
-        BufferedImage foto = new BufferedImage(680, 520, BufferedImage.TYPE_INT_RGB);
-        Graphics2D g = foto.createGraphics();
-        g.setColor(new Color(90, 95, 105));
-        g.fillRect(0, 0, 680, 520);
-        Color verde = new Color(20, 180, 60);
-        g.setColor(verde);
-        g.fillRect(480, 80, 80, 80);
-        g.dispose();
-
-        AnaliseVistoria.AreaMarcada area = new AnaliseVistoria.AreaMarcada(
-                500.0 / 680, 100.0 / 520, 40.0 / 680, 40.0 / 520);
-
-        BufferedImage zoom = pdfService.recortarZoom(foto, area);
-
-        assertThat(regiaoDaCor(zoom, verde, 25))
-                .as("o recorte ampliado deveria conter parte do quadrado verde ao redor da área marcada")
-                .isNotNull();
-    }
-
-    @Test
-    void deveMostrarRotuloDeDetalheAmpliadoSoQuandoAreaMarcadaEPequena() throws Exception {
-        Vistoria vistoriaComAreaPequena = vistoriaComAchado(); // boundingBox 0.2x0.2, já é pequena
-        when(storageService.load("uploads/banheiro.webp")).thenReturn(
-                new StoredFile(new ByteArrayResource(fotoSintetica()), MediaType.IMAGE_JPEG, 1));
-
-        byte[] pdfComAreaPequena = pdfService.gerar(vistoriaComAreaPequena);
-
-        // openhtmltopdf aplica o text-transform:uppercase do CSS também na
-        // camada de texto extraível do PDF, não só visualmente — por isso a
-        // checagem é sem diferenciar maiúsculas/minúsculas.
-        assertThat(extrairTexto(pdfComAreaPequena))
-                .as("achado com área marcada pequena deveria mostrar o detalhe ampliado")
-                .containsIgnoringCase("detalhe ampliado");
-    }
-
-    @Test
-    void naoDeveMostrarRotuloDeDetalheAmpliadoQuandoAreaMarcadaCobreAFotoToda() throws Exception {
-        Vistoria vistoriaComAreaGrande = vistoriaComAchado();
-        vistoriaComAreaGrande.setPreLaudoIa(analiseV2Valida().replace(
-                "\"boundingBox\": {\"x\": 0.5, \"y\": 0.4, \"width\": 0.2, \"height\": 0.2}",
-                "\"boundingBox\": {\"x\": 0.0, \"y\": 0.0, \"width\": 1.0, \"height\": 1.0}"));
-        when(storageService.load("uploads/banheiro.webp")).thenReturn(
-                new StoredFile(new ByteArrayResource(fotoSintetica()), MediaType.IMAGE_JPEG, 1));
-
-        byte[] pdfComAreaGrande = pdfService.gerar(vistoriaComAreaGrande);
-
-        assertThat(extrairTexto(pdfComAreaGrande))
-                .as("achado com área marcada cobrindo a foto toda não deveria mostrar o detalhe ampliado")
-                .doesNotContainIgnoringCase("detalhe ampliado");
-    }
-
-    private byte[] fotoSintetica() throws Exception {
-        BufferedImage foto = new BufferedImage(680, 520, BufferedImage.TYPE_INT_RGB);
-        Graphics2D g = foto.createGraphics();
-        g.setColor(new Color(90, 95, 105));
-        g.fillRect(0, 0, 680, 520);
-        g.dispose();
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        ImageIO.write(foto, "jpg", out);
-        return out.toByteArray();
-    }
-
-    private String extrairTexto(byte[] pdf) throws Exception {
-        try (PDDocument doc = Loader.loadPDF(pdf)) {
-            return new PDFTextStripper().getText(doc);
-        }
     }
 
     @Test
