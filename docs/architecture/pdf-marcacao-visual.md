@@ -206,6 +206,70 @@ segundo bloco abaixo da foto principal com um recorte ampliado.
   segundo não ganha zoom, e a borda da marcação aparece completa nos 4
   lados em ambos (problema 3 continua resolvido com a nova feature).
 
+## Redesign depois de testar na VM com foto real (2026-10-06)
+
+Testado de verdade na VM contra uma foto real (mofo numa parede), o usuário
+pediu dois ajustes depois de ver o resultado (uma primeira leitura errada
+de "2 fotos por página" como "grade de 2 colunas" foi corrigida pelo
+próprio usuário em seguida — fica registrado aqui pra não repetir o
+engano: a pedida foi sempre **coluna única**, só com o card mais
+compacto):
+
+1. **Tirar o preenchimento da marcação.** O amarelo translúcido cobria
+   justamente a mancha que se queria destacar. Removido — `marcarArea()`
+   agora só desenha a borda tracejada, sem `fillRect`.
+2. **Foto principal vira um recorte quadrado centralizado na área
+   apontada**, não mais a foto inteira sem recortar, e **compacto** o
+   suficiente pra caber em torno de 2 achados por página (em coluna
+   única, um embaixo do outro — não lado a lado). Isso é uma reversão
+   deliberada da decisão original ("nunca recorta") — agora que a marcação
+   funciona de verdade, cortar em torno do achado é seguro (o recorte é
+   sempre centralizado nele, nunca corta o próprio achado fora, só escolhe
+   conscientemente que contexto ao redor mostrar).
+
+### Como funciona
+
+`RelatorioPdfService`:
+- `recortarQuadradoCentralizado(imagem, area)`: recorta um quadrado (lado =
+  a menor dimensão da foto, pra manter o máximo de contexto possível)
+  centralizado na área marcada (ou no centro geométrico, sem área),
+  desenha a marcação reposicionada pra esse recorte (mesma lógica de
+  `marcarArea`/`recortarZoom`), e reduz/amplia pro tamanho final de
+  exibição (`FOTO_QUADRADA_EXIBICAO_PX = 320`, bem menor que a largura de
+  conteúdo da página — ~680px nesse template — de propósito, pra deixar o
+  card compacto). Quando centralizar exatamente deixaria o quadrado fora
+  dos limites da foto (achado perto de um canto), desloca o mínimo
+  necessário pra caber inteiro — mesma filosofia de clamping já usada em
+  `recortarZoom`.
+- A foto (e o zoom, quando existe) ficam centralizados horizontalmente
+  dentro do card via `text-align: center` no wrapper — o card continua
+  ocupando a largura inteira da página (coluna única), só a foto em si é
+  menor que ele.
+- `ZOOM_LARGURA_MAXIMA_PX`/`ZOOM_ALTURA_MAXIMA_PX` ajustados pro mesmo
+  tamanho do recorte quadrado principal, pra manter os dois blocos
+  visualmente consistentes.
+
+Na prática: um achado **sem** zoom (área grande, tipo piso/parede
+inteira/janela) fica compacto o bastante pra realmente caber ~2 por
+página. Um achado **com** zoom (área pequena, mostra o bloco extra de
+detalhe ampliado) ocupa mais espaço — fica mais perto de 1 por página,
+porque o zoom é conteúdo real adicional, não um desperdício de espaço.
+"Em torno de 2 por página" é uma média, não uma garantia por achado.
+
+### Teste de regressão
+
+- `deveCentralizarRecorteQuadradoNaAreaMarcadaSemCortarApontamento` /
+  `deveDeslocarRecorteQuadradoQuandoAreaEstaPertoDaBordaMasManterAIntacta`
+  — unitários diretos em `recortarQuadradoCentralizado()`, confirmando que
+  o achado nunca fica de fora do recorte, mesmo perto de uma borda/canto.
+- `naoDeveDeixarPreenchimentoDentroDaAreaMarcada` — confirma que o pixel
+  central da área marcada mantém a cor original da foto (sem tingimento).
+- Validação visual manual: PDF de teste com 3 achados na mesma sala —
+  confirmado visualmente que a marcação não tem preenchimento, o recorte
+  quadrado mantém o achado sempre visível e centralizado, e achados sem
+  zoom ficam compactos o bastante pra caber ~2 por página (o com zoom,
+  mais perto de 1).
+
 ## Fora de escopo por enquanto
 
 - Testar com fotos em paisagem (só retrato foi testado de ponta a ponta,

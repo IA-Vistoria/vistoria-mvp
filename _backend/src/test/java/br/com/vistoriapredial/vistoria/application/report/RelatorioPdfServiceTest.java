@@ -71,33 +71,81 @@ class RelatorioPdfServiceTest {
     }
 
     @Test
-    void deveMostrarFotoRetratoInteiraSemCortarAtePontaFinal() throws Exception {
-        // Regressão: uma primeira versão do ajuste de tamanho (width:auto +
-        // height:auto + max-height no CSS) fazia o openhtmltopdf truncar a
-        // foto bem antes do fim real dela — confirmado rasterizando a página
-        // e vendo que uma marca colocada na borda inferior da foto nunca
-        // aparecia no PDF. A correção fixa a largura/altura finais em Java e
-        // as embute como atributos width/height do <img> (não CSS).
+    void deveCentralizarRecorteQuadradoNaAreaMarcadaSemCortarApontamento() {
+        // Decisão de produto (depois de ver um relatório real): a foto do
+        // achado virou um recorte QUADRADO centralizado na área apontada —
+        // não a foto inteira sem recortar (decisão anterior) — pra caber
+        // dois achados por linha no relatório. Continua garantindo que o
+        // apontamento nunca fica de fora: em vez de nunca recortar, agora
+        // sempre recorta centralizado nele. Esse teste prova isso com uma
+        // foto retrato (celular) e um achado perto do topo, replicando o
+        // caso real que motivou o fix original (fio no topo do teto).
         BufferedImage fotoRetrato = new BufferedImage(600, 1000, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = fotoRetrato.createGraphics();
         g.setColor(new Color(210, 225, 235));
         g.fillRect(0, 0, 600, 1000);
-        g.setColor(Color.BLUE);
-        g.fillRect(0, 980, 600, 20);
+        Color laranja = new Color(230, 120, 20);
+        g.setColor(laranja);
+        g.fillRect(250, 40, 100, 30); // achado perto do topo da foto
         g.dispose();
-        ByteArrayOutputStream fotoBytes = new ByteArrayOutputStream();
-        ImageIO.write(fotoRetrato, "jpg", fotoBytes);
-        byte[] jpeg = fotoBytes.toByteArray();
 
-        Vistoria vistoria = vistoriaComAchado();
-        when(storageService.load("uploads/banheiro.webp")).thenReturn(
-                new StoredFile(new ByteArrayResource(jpeg), MediaType.IMAGE_JPEG, jpeg.length));
+        AnaliseVistoria.AreaMarcada area = new AnaliseVistoria.AreaMarcada(
+                250.0 / 600, 40.0 / 1000, 100.0 / 600, 30.0 / 1000);
 
-        byte[] pdf = pdfService.gerar(vistoria);
+        BufferedImage quadrado = pdfService.recortarQuadradoCentralizado(fotoRetrato, area);
 
-        assertThat(regiaoDaCorEmTodasAsPaginas(pdf, Color.BLUE, 40))
-                .as("a marca azul da borda inferior da foto retrato deve aparecer no PDF renderizado")
+        assertThat(quadrado.getWidth()).isEqualTo(quadrado.getHeight());
+        assertThat(regiaoDaCor(quadrado, laranja, 40))
+                .as("o recorte quadrado deveria conter o achado laranja perto do topo da foto")
                 .isNotNull();
+    }
+
+    @Test
+    void deveDeslocarRecorteQuadradoQuandoAreaEstaPertoDaBordaMasManterAIntacta() {
+        // Quando centralizar exatamente deixaria o quadrado fora dos limites
+        // da foto (achado bem no canto), o recorte desloca o mínimo
+        // necessário pra caber inteiro na foto — a área pode não ficar
+        // perfeitamente no centro nesse caso, mas nunca fica de fora.
+        BufferedImage foto = new BufferedImage(600, 1000, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = foto.createGraphics();
+        g.setColor(new Color(210, 225, 235));
+        g.fillRect(0, 0, 600, 1000);
+        Color laranja = new Color(230, 120, 20);
+        g.setColor(laranja);
+        g.fillRect(0, 0, 40, 40); // achado bem no canto superior esquerdo
+        g.dispose();
+
+        AnaliseVistoria.AreaMarcada areaNoCanto = new AnaliseVistoria.AreaMarcada(
+                0.0, 0.0, 40.0 / 600, 40.0 / 1000);
+
+        BufferedImage quadrado = pdfService.recortarQuadradoCentralizado(foto, areaNoCanto);
+
+        assertThat(regiaoDaCor(quadrado, laranja, 40))
+                .as("mesmo com o achado no canto, ele não pode ficar de fora do recorte quadrado")
+                .isNotNull();
+    }
+
+    @Test
+    void naoDeveDeixarPreenchimentoDentroDaAreaMarcada() {
+        // Pedido do usuário: tirar o preenchimento translúcido da marcação
+        // (só a borda ajuda) — um preenchimento por cima do achado podia
+        // esconder justamente a mancha/detalhe que se quer destacar.
+        BufferedImage foto = new BufferedImage(200, 200, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = foto.createGraphics();
+        Color manchaRoxa = new Color(120, 40, 140);
+        g.setColor(manchaRoxa);
+        g.fillRect(0, 0, 200, 200);
+        g.dispose();
+
+        AnaliseVistoria.AreaMarcada area = new AnaliseVistoria.AreaMarcada(0.3, 0.3, 0.4, 0.4);
+        BufferedImage marcada = pdfService.marcarArea(foto, area);
+
+        // Centro da área marcada: bem longe de qualquer borda tracejada,
+        // só podia estar diferente da cor original se houvesse preenchimento.
+        Color pixelCentral = new Color(marcada.getRGB(100, 100));
+        assertThat(Math.abs(pixelCentral.getRed() - manchaRoxa.getRed())).isLessThan(10);
+        assertThat(Math.abs(pixelCentral.getGreen() - manchaRoxa.getGreen())).isLessThan(10);
+        assertThat(Math.abs(pixelCentral.getBlue() - manchaRoxa.getBlue())).isLessThan(10);
     }
 
     @Test
@@ -252,13 +300,9 @@ class RelatorioPdfServiceTest {
     void deveRecortarZoomCentradoNaAreaMarcadaComMargemDeContexto() {
         // A área marcada fica num quadrado verde bem pequeno (40x40) dentro
         // de uma foto 680x520 de fundo cinza. O recorte ampliado precisa
-        // conter esse quadrado verde no meio. O quadrado verde (80x80) é
-        // maior que a própria área marcada (40x40, centrada nele) de
-        // propósito: marcarArea tinge de amarelo translúcido exatamente a
-        // área marcada, então só a borda externa do quadrado (fora da área
-        // marcada, mas dentro da margem de contexto do zoom) fica verde
-        // pura — é ela que o teste procura, provando que o recorte foi
-        // calculado na posição certa (não em qualquer lugar da foto).
+        // conter esse quadrado verde (maior, 80x80, com a área marcada
+        // centrada nele) — provando que o recorte foi calculado na posição
+        // certa, não em qualquer lugar da foto.
         BufferedImage foto = new BufferedImage(680, 520, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = foto.createGraphics();
         g.setColor(new Color(90, 95, 105));

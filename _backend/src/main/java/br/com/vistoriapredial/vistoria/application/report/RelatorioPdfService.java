@@ -292,24 +292,26 @@ public class RelatorioPdfService {
     }
 
     /**
-     * Monta a foto do achado sem recortar nada (a imagem inteira — ver
-     * {@code .achado-foto-wrap}/{@code .achado-foto} no CSS), com a marcação
-     * "área apontada" queimada direto nos pixels da foto via
-     * {@link #marcarArea}, não como uma camada HTML/CSS posicionada por cima.
+     * Monta a foto do achado como um recorte **quadrado centralizado na área
+     * apontada** (não a foto inteira — ver {@link #recortarQuadradoCentralizado}),
+     * com a marcação "área apontada" queimada direto nos pixels via
+     * {@link #marcarArea} (só a borda, sem preenchimento — um preenchimento
+     * translúcido por cima do achado podia esconder justamente a mancha/
+     * detalhe que se quer mostrar, pedido explícito do usuário depois de ver
+     * um relatório real).
      *
-     * <p>É assim que o mercado resolve esse mesmo problema em relatório de
-     * vistoria/inspeção (ex: softwares como myInspections, SwiftReporter):
-     * a marcação vira parte da imagem, não um overlay separado — porque o
-     * documento final é estático (sem interatividade depois de gerado), e
-     * overlay via CSS é pensado pra visualização interativa. No nosso caso
-     * resolve de vez a classe de bug que tínhamos: o
-     * {@code openhtmltopdf} não resolve bem porcentagem de altura num
-     * elemento {@code position:absolute} (a caixa "área apontada" aparecia
-     * sem altura visível, só uma linha fina — confirmado com uma foto real
-     * do usuário). Desenhando em pixels, não existe mais esse resolver de
-     * CSS no caminho.</p>
+     * <p>Centralizar o recorte na área marcada (em vez de nunca recortar)
+     * continua garantindo que o achado nunca fica de fora da foto mostrada —
+     * é só uma estratégia diferente da anterior (foto inteira) pra chegar no
+     * mesmo objetivo, com um card bem mais compacto (cabe em torno de 2
+     * achados por página, pedido do usuário).</p>
      *
-     * <p>Sem área marcada, mostra só a foto, como antes.</p>
+     * <p>É assim que o mercado resolve a marcação em si (não o recorte) em
+     * relatório de vistoria/inspeção (ex: myInspections, SwiftReporter): a
+     * marcação vira parte da imagem, não um overlay HTML/CSS separado.</p>
+     *
+     * <p>Sem área marcada, centraliza o recorte quadrado no centro
+     * geométrico da foto, sem desenhar marcação nenhuma.</p>
      */
     private String blocoFoto(FotoPdf foto, AnaliseVistoria.AreaMarcada area) {
         if (!foto.decodificavel()) {
@@ -317,16 +319,66 @@ public class RelatorioPdfService {
                     + Base64.getEncoder().encodeToString(foto.fallbackBytes());
             return "<div class=\"achado-foto-wrap\"><img class=\"achado-foto\" src=\"" + dataUri + "\" /></div>";
         }
-        BufferedImage paraExibir = area != null ? marcarArea(foto.imagem(), area) : foto.imagem();
-        String dataUri = "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(codificarJpeg(paraExibir));
+        BufferedImage quadrado = recortarQuadradoCentralizado(foto.imagem(), area);
+        String dataUri = "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(codificarJpeg(quadrado));
         StringBuilder bloco = new StringBuilder();
         bloco.append("<div class=\"achado-foto-wrap\"><img class=\"achado-foto\" src=\"").append(dataUri)
-                .append("\" width=\"").append(foto.largura()).append("\" height=\"").append(foto.altura())
+                .append("\" width=\"").append(quadrado.getWidth()).append("\" height=\"").append(quadrado.getHeight())
                 .append("\" /></div>");
         if (valeAPenaAmpliar(area)) {
             bloco.append(blocoZoom(foto.imagem(), area));
         }
         return bloco.toString();
+    }
+
+    // Lado final (em pixels) do recorte quadrado exibido no relatório.
+    // Compacto de propósito (bem menor que a largura de conteúdo da página,
+    // ~680px nesse template) pra caber em torno de 2 achados por página —
+    // pedido do usuário depois de ver o card antigo (foto grande ocupando
+    // quase a página toda) na VM.
+    private static final int FOTO_QUADRADA_EXIBICAO_PX = 320;
+
+    /**
+     * Recorta um quadrado da foto (lado = a menor dimensão original, pra
+     * preservar o máximo de contexto possível) centralizado na área
+     * marcada — ou no centro geométrico da foto, sem área nenhuma — e
+     * amplia/reduz pro tamanho final de exibição. Quando centralizar
+     * exatamente deixaria o quadrado fora dos limites da foto (área perto
+     * de uma borda), desloca o recorte o mínimo necessário pra caber
+     * inteiro dentro da foto — a área marcada pode não ficar perfeitamente
+     * no centro nesse caso, mas nunca fica de fora do recorte.
+     *
+     * <p>Visibilidade do pacote só pra permitir teste direto.</p>
+     */
+    BufferedImage recortarQuadradoCentralizado(BufferedImage original, AnaliseVistoria.AreaMarcada area) {
+        int largura = original.getWidth();
+        int altura = original.getHeight();
+        int lado = Math.min(largura, altura);
+
+        double centroX = area != null ? (area.x() + area.largura() / 2) * largura : largura / 2.0;
+        double centroY = area != null ? (area.y() + area.altura() / 2) * altura : altura / 2.0;
+
+        int cropX = clamp((int) Math.round(centroX - lado / 2.0), 0, largura - lado);
+        int cropY = clamp((int) Math.round(centroY - lado / 2.0), 0, altura - lado);
+
+        BufferedImage recorte = original.getSubimage(cropX, cropY, lado, lado);
+        BufferedImage recorteFinal = recorte;
+        if (area != null) {
+            AnaliseVistoria.AreaMarcada areaRelativaAoCrop = new AnaliseVistoria.AreaMarcada(
+                    (area.x() * largura - cropX) / lado,
+                    (area.y() * altura - cropY) / lado,
+                    (area.largura() * largura) / lado,
+                    (area.altura() * altura) / lado);
+            recorteFinal = marcarArea(recorte, areaRelativaAoCrop);
+        }
+
+        BufferedImage quadrado = new BufferedImage(
+                FOTO_QUADRADA_EXIBICAO_PX, FOTO_QUADRADA_EXIBICAO_PX, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = quadrado.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.drawImage(recorteFinal, 0, 0, FOTO_QUADRADA_EXIBICAO_PX, FOTO_QUADRADA_EXIBICAO_PX, null);
+        g.dispose();
+        return quadrado;
     }
 
     /**
@@ -355,7 +407,10 @@ public class RelatorioPdfService {
                 + "</div>";
     }
 
-    private static final int ZOOM_LARGURA_MAXIMA_PX = 320;
+    // Mesmo tamanho do recorte quadrado principal (ver
+    // FOTO_QUADRADA_EXIBICAO_PX), pra manter os dois blocos visualmente
+    // consistentes dentro do card.
+    private static final int ZOOM_LARGURA_MAXIMA_PX = FOTO_QUADRADA_EXIBICAO_PX;
     private static final int ZOOM_ALTURA_MAXIMA_PX = 240;
     private static final double ZOOM_PADDING_FATOR = 0.6;
     // Achados muito finos numa dimensão (um fio, uma rachadura comprida)
@@ -467,8 +522,11 @@ public class RelatorioPdfService {
         int w = direita - esquerda;
         int h = base - topo;
 
-        g.setColor(COR_MARCACAO_PREENCHIMENTO);
-        g.fillRect(x, y, w, h);
+        // Só a borda, sem preenchimento: um preenchimento translúcido por
+        // cima da área marcada podia esconder justamente a mancha/detalhe
+        // que se quer destacar — pedido explícito do usuário depois de ver
+        // isso acontecer num relatório real (mancha de mofo quase coberta
+        // pelo amarelo translúcido).
         g.setColor(COR_MARCACAO_BORDA);
         g.setStroke(new BasicStroke(3f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f,
                 new float[] {8f, 5f}, 0f));
@@ -483,7 +541,6 @@ public class RelatorioPdfService {
     private static final int MARGEM_BORDA_PX = 4;
     private static final int TAMANHO_MINIMO_MARCACAO_PX = 16;
     private static final Color COR_MARCACAO_BORDA = new Color(0xFA, 0xCC, 0x15);
-    private static final Color COR_MARCACAO_PREENCHIMENTO = new Color(0xFA, 0xCC, 0x15, 46);
     private static final Color COR_ROTULO_FUNDO = new Color(0xFE, 0xF9, 0xC3);
     private static final Color COR_ROTULO_TEXTO = new Color(0x92, 0x40, 0x0E);
 
@@ -589,11 +646,11 @@ public class RelatorioPdfService {
               .badge-ok { background: #D1FADF; color: #027A48; }
               .badge-warn { background: #FEF0C7; color: #B54708; }
               .badge-bad { background: #FEE4E2; color: #B42318; }
-              .achado-foto-wrap { margin: 8px 0; }
-              .achado-foto { display: block; max-width: 100%; border-radius: 6px; }
-              .achado-zoom-wrap { margin: 6px 0 8px; }
+              .achado-foto-wrap { margin: 8px 0; text-align: center; }
+              .achado-foto { display: inline-block; max-width: 100%; border-radius: 6px; }
+              .achado-zoom-wrap { margin: 6px 0 8px; text-align: center; }
               .achado-zoom-label { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.4px; color: #92400E; font-weight: bold; margin: 0 0 4px; }
-              .achado-zoom-foto { display: block; border-radius: 6px; border: 1px solid #E8EAF0; }
+              .achado-zoom-foto { display: inline-block; border-radius: 6px; border: 1px solid #E8EAF0; }
               .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: #9AA1B4; font-weight: bold; margin-top: 8px; }
               .valor { font-size: 11.5px; line-height: 1.5; }
               .manifestacao { background: #F9FAFB; border-left: 3px solid #0F766E; padding: 6px 10px; margin-top: 8px; font-size: 11px; }
