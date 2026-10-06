@@ -331,8 +331,11 @@ public class RelatorioPdfService {
      * já validada/clampada em {@code AnaliseVistoriaDocumentFactory}); aqui
      * convertemos pra pixels absolutos na resolução final já definida em
      * {@link #ajustarParaCaixa}.
+     *
+     * <p>Visibilidade do pacote (não {@code private}) só pra permitir teste
+     * direto sem precisar passar pelo PDF inteiro.</p>
      */
-    private BufferedImage marcarArea(BufferedImage original, AnaliseVistoria.AreaMarcada area) {
+    BufferedImage marcarArea(BufferedImage original, AnaliseVistoria.AreaMarcada area) {
         int largura = original.getWidth();
         int altura = original.getHeight();
         BufferedImage copia = new BufferedImage(largura, altura, BufferedImage.TYPE_INT_RGB);
@@ -341,10 +344,36 @@ public class RelatorioPdfService {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
-        int x = clamp((int) Math.round(area.x() * largura), 0, largura - 1);
-        int y = clamp((int) Math.round(area.y() * altura), 0, altura - 1);
-        int w = clamp((int) Math.round(area.largura() * largura), 2, largura - x);
-        int h = clamp((int) Math.round(area.altura() * altura), 2, altura - y);
+        // Achados comuns ("piso", "parede inteira", "janela") cobrem a
+        // largura e/ou altura inteiras da foto (x=0/width=1, por exemplo).
+        // Desenhar o traço exatamente em cima da borda real da imagem corta
+        // metade da espessura dele pra fora do canvas — a borda esquerda,
+        // direita, de cima ou de baixo some (ou fica translúcida demais pra
+        // ser percebida), mesmo o cálculo em pixels estando certo.
+        // Confirmado com um relatório real: TODOS os achados cuja área
+        // marcada encostava numa borda da foto saíam sem aquela borda do
+        // retângulo visível. Por isso o retângulo nunca é desenhado mais
+        // perto da borda real da foto do que MARGEM_BORDA_PX, mesmo que a
+        // área original chegue até lá — perde alguns pixels de precisão
+        // bem na borda, mas garante o traço inteiro sempre visível.
+        int esquerda = clamp((int) Math.round(area.x() * largura), MARGEM_BORDA_PX, largura - MARGEM_BORDA_PX);
+        int topo = clamp((int) Math.round(area.y() * altura), MARGEM_BORDA_PX, altura - MARGEM_BORDA_PX);
+        int direita = clamp((int) Math.round((area.x() + area.largura()) * largura),
+                MARGEM_BORDA_PX, largura - MARGEM_BORDA_PX);
+        int base = clamp((int) Math.round((area.y() + area.altura()) * altura),
+                MARGEM_BORDA_PX, altura - MARGEM_BORDA_PX);
+        if (direita - esquerda < TAMANHO_MINIMO_MARCACAO_PX) {
+            direita = Math.min(largura - MARGEM_BORDA_PX, esquerda + TAMANHO_MINIMO_MARCACAO_PX);
+            esquerda = Math.max(MARGEM_BORDA_PX, direita - TAMANHO_MINIMO_MARCACAO_PX);
+        }
+        if (base - topo < TAMANHO_MINIMO_MARCACAO_PX) {
+            base = Math.min(altura - MARGEM_BORDA_PX, topo + TAMANHO_MINIMO_MARCACAO_PX);
+            topo = Math.max(MARGEM_BORDA_PX, base - TAMANHO_MINIMO_MARCACAO_PX);
+        }
+        int x = esquerda;
+        int y = topo;
+        int w = direita - esquerda;
+        int h = base - topo;
 
         g.setColor(COR_MARCACAO_PREENCHIMENTO);
         g.fillRect(x, y, w, h);
@@ -359,6 +388,8 @@ public class RelatorioPdfService {
         return copia;
     }
 
+    private static final int MARGEM_BORDA_PX = 4;
+    private static final int TAMANHO_MINIMO_MARCACAO_PX = 16;
     private static final Color COR_MARCACAO_BORDA = new Color(0xFA, 0xCC, 0x15);
     private static final Color COR_MARCACAO_PREENCHIMENTO = new Color(0xFA, 0xCC, 0x15, 46);
     private static final Color COR_ROTULO_FUNDO = new Color(0xFE, 0xF9, 0xC3);

@@ -4,6 +4,7 @@ import br.com.vistoriapredial.storage.StorageService;
 import br.com.vistoriapredial.storage.StoredFile;
 import br.com.vistoriapredial.usuario.domain.PerfilEnum;
 import br.com.vistoriapredial.usuario.domain.Usuario;
+import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
 import br.com.vistoriapredial.vistoria.application.analysis.PreLaudoParser;
 import br.com.vistoriapredial.vistoria.application.review.RevisaoAchadoStore;
 import br.com.vistoriapredial.vistoria.domain.AmbienteVistoria;
@@ -173,6 +174,54 @@ class RelatorioPdfServiceTest {
             }
         }
         return maxX < 0 ? null : new int[] {minX, minY, maxX, maxY};
+    }
+
+    @Test
+    void deveManterBordaVisivelQuandoAreaMarcadaEncostaNasBordasDaFoto() {
+        // Regressão: achados reais e comuns ("piso", "parede inteira",
+        // "janela") têm área marcada cobrindo a largura e/ou altura
+        // inteiras da foto (x=0/width=1, por exemplo). O retângulo era
+        // desenhado exatamente em cima da borda real da imagem, cortando
+        // metade do traço pra fora do canvas — confirmado num relatório
+        // real do usuário onde TODOS os achados (todos com área cobrindo
+        // uma borda inteira) saíam sem aquele lado do retângulo visível.
+        // A correção nunca desenha mais perto da borda real da foto do
+        // que uma margem de segurança (ver MARGEM_BORDA_PX).
+        BufferedImage foto = new BufferedImage(680, 520, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = foto.createGraphics();
+        g.setColor(new Color(90, 95, 105));
+        g.fillRect(0, 0, 680, 520);
+        g.dispose();
+
+        AnaliseVistoria.AreaMarcada areaLarguraInteira = new AnaliseVistoria.AreaMarcada(0.0, 0.3, 1.0, 0.2);
+        BufferedImage marcada = pdfService.marcarArea(foto, areaLarguraInteira);
+
+        // Faixa vertical no "meio" da marcação (longe do topo/base dela, só
+        // testa as laterais) — varrida em várias linhas, não só uma, porque
+        // o traço é tracejado (pode ter um "vão" exatamente numa linha).
+        int yInicio = (int) Math.round(0.35 * 520);
+        int yFim = (int) Math.round(0.45 * 520);
+        Color corBorda = new Color(0xFA, 0xCC, 0x15);
+        assertThat(existeCorNaRegiao(marcada, 0, 20, yInicio, yFim, corBorda))
+                .as("a borda esquerda deveria estar visível, não colada e cortada na borda real da foto")
+                .isTrue();
+        assertThat(existeCorNaRegiao(marcada, 660, 679, yInicio, yFim, corBorda))
+                .as("a borda direita deveria estar visível, não colada e cortada na borda real da foto")
+                .isTrue();
+    }
+
+    private boolean existeCorNaRegiao(BufferedImage imagem, int xInicio, int xFim, int yInicio, int yFim, Color alvo) {
+        for (int y = yInicio; y <= yFim && y < imagem.getHeight(); y++) {
+            for (int x = xInicio; x <= xFim && x < imagem.getWidth(); x++) {
+                Color pixel = new Color(imagem.getRGB(x, y));
+                if (Math.abs(pixel.getRed() - alvo.getRed()) < 30
+                        && Math.abs(pixel.getGreen() - alvo.getGreen()) < 30
+                        && Math.abs(pixel.getBlue() - alvo.getBlue()) < 30) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     @Test
