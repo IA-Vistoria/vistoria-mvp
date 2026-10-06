@@ -270,6 +270,50 @@ porque o zoom é conteúdo real adicional, não um desperdício de espaço.
   zoom ficam compactos o bastante pra caber ~2 por página (o com zoom,
   mais perto de 1).
 
+## Redesign: foto à esquerda, texto à direita (2026-10-06)
+
+Testando na VM com uma foto e descrição reais, o usuário percebeu dois
+problemas no relatório:
+
+1. O título do ambiente ("QUARTO") aparecia sozinho no fim de uma página,
+   com todo o conteúdo do ambiente começando só na página seguinte —
+   título órfão, sobrando bastante espaço em branco.
+2. Num PDF visto em modo "páginas lado a lado" (spread) de um leitor de
+   PDF, pareceu que a foto principal e o zoom do mesmo achado apareciam
+   lado a lado — o usuário esclareceu depois que isso era só um artefato
+   de visualização (duas páginas adjacentes mostradas lado a lado pelo
+   leitor), não um bug de verdade. Investigado e não reproduzido
+   localmente com o mesmo HTML/CSS, confirmando que era só isso.
+
+A partir daí o usuário sugeriu uma mudança de layout: em vez de foto e
+texto (badge, descrição, localização, manifestação) **empilhados** dentro
+do card (o que fazia o card ficar bem mais alto que uma página quando a
+descrição era longa, arriscando `page-break-inside: avoid` falhar por não
+ter nenhuma página onde o bloco inteiro coubesse), colocar a foto numa
+coluna à esquerda e o texto numa coluna à direita — a altura do card vira
+o maior dos dois lados, não a soma.
+
+### Como funciona
+
+`RelatorioPdfService`:
+- `cardAchado()`: reestruturado em `.achado-corpo` (CSS table) com duas
+  `table-cell`: `.achado-foto-coluna` (foto + zoom, largura fixa 280px) e
+  `.achado-texto-coluna` (badge, título, descrição, localização,
+  manifestação, largura automática — ocupa o resto do card).
+- `FOTO_QUADRADA_EXIBICAO_PX` reduzido de 320 pra 260, pra caber
+  confortavelmente dentro da coluna de 280px.
+- `.ambiente-titulo` ganhou `page-break-after: avoid`, pra nunca mais
+  ficar sozinho no fim de uma página — se o conteúdo do ambiente não
+  couber no resto da página atual, o título inteiro (não só o conteúdo)
+  passa pra próxima.
+
+### Validado
+
+Reproduzido localmente com a descrição longa real do usuário (a mesma do
+achado "parede" mostrado na VM) — o card inteiro (foto + zoom + texto)
+coube numa página só, sem quebrar no meio, e o título do ambiente seguinte
+("BANHEIRO") ficou corretamente junto do seu conteúdo.
+
 ## Fora de escopo por enquanto
 
 - Testar com fotos em paisagem (só retrato foi testado de ponta a ponta,

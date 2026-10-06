@@ -247,13 +247,35 @@ public class RelatorioPdfService {
                 + "<p class=\"valor\">" + escape(descricao) + "</p></div>";
     }
 
+    /**
+     * Foto numa coluna à esquerda, texto (título/badge/descrição/
+     * localização/manifestação) numa coluna à direita — não mais
+     * empilhado. Pedido do usuário depois de ver na VM um card com
+     * descrição longa + foto + zoom empilhados virar mais alto que uma
+     * página inteira: {@code page-break-inside: avoid} não tem como ser
+     * respeitado quando o bloco não cabe em NENHUMA página, então o motor
+     * de PDF quebra o card no meio mesmo assim — o card acabava partido
+     * entre a foto e o zoom. Lado a lado, a altura do card é o maior dos
+     * dois lados, não a soma — cabe muito mais fácil numa página só, e
+     * ainda aproxima bem mais do pedido original de "em torno de 2
+     * achados por página".
+     */
     private String cardAchado(
             AmbienteVistoriaResponseDto ambiente,
             AnaliseVistoria.AchadoIa achado,
             Long imagemId,
             Map<Long, FotoPdf> fotos,
             List<RevisaoAchado> manifestacoes) {
-        StringBuilder card = new StringBuilder("<div class=\"achado\">");
+        StringBuilder card = new StringBuilder("<div class=\"achado\"><div class=\"achado-corpo\">");
+
+        card.append("<div class=\"achado-foto-coluna\">");
+        FotoPdf foto = fotos.get(imagemId);
+        if (foto != null) {
+            card.append(blocoFoto(foto, achado.areaMarcada()));
+        }
+        card.append("</div>");
+
+        card.append("<div class=\"achado-texto-coluna\">");
         card.append("<div class=\"achado-header\">");
         card.append("<span class=\"badge ").append(classeBadge(achado.gravidadeNormalizada())).append("\">")
                 .append(escape(labelGravidade(achado.gravidadeNormalizada())))
@@ -261,11 +283,6 @@ public class RelatorioPdfService {
         String titulo = achado.area() != null && !achado.area().isBlank() ? achado.area() : achado.tipo();
         card.append("<span class=\"achado-titulo\">").append(escape(titulo)).append("</span>");
         card.append("</div>");
-
-        FotoPdf foto = fotos.get(imagemId);
-        if (foto != null) {
-            card.append(blocoFoto(foto, achado.areaMarcada()));
-        }
 
         card.append("<p class=\"valor\">").append(escape(achado.descricao())).append("</p>");
 
@@ -286,8 +303,9 @@ public class RelatorioPdfService {
             }
             card.append("</div>");
         });
+        card.append("</div>"); // achado-texto-coluna
 
-        card.append("</div>");
+        card.append("</div></div>"); // achado-corpo, achado
         return card.toString();
     }
 
@@ -332,11 +350,9 @@ public class RelatorioPdfService {
     }
 
     // Lado final (em pixels) do recorte quadrado exibido no relatório.
-    // Compacto de propósito (bem menor que a largura de conteúdo da página,
-    // ~680px nesse template) pra caber em torno de 2 achados por página —
-    // pedido do usuário depois de ver o card antigo (foto grande ocupando
-    // quase a página toda) na VM.
-    private static final int FOTO_QUADRADA_EXIBICAO_PX = 320;
+    // Dimensionado pra caber na coluna de foto (ver ACHADO_FOTO_COLUNA_PX
+    // no CSS), ao lado do texto — não mais empilhado acima dele.
+    private static final int FOTO_QUADRADA_EXIBICAO_PX = 260;
 
     /**
      * Recorta um quadrado da foto (lado = a menor dimensão original, pra
@@ -638,8 +654,11 @@ public class RelatorioPdfService {
               .eyebrow { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: #0F766E; font-weight: bold; }
               .meta { color: #5A6072; font-size: 11px; margin-bottom: 14px; }
               .resumo { background: #F4FBFA; border: 1px solid #CCFBF1; border-radius: 8px; padding: 10px 14px; margin-bottom: 20px; font-size: 11.5px; }
-              .ambiente-titulo { font-size: 13px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: #5A6072; margin: 22px 0 8px; border-bottom: 1px solid #E8EAF0; padding-bottom: 4px; }
+              .ambiente-titulo { font-size: 13px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: #5A6072; margin: 22px 0 8px; border-bottom: 1px solid #E8EAF0; padding-bottom: 4px; page-break-after: avoid; }
               .achado { border: 1px solid #E8EAF0; border-radius: 8px; padding: 12px; margin-bottom: 12px; page-break-inside: avoid; }
+              .achado-corpo { display: table; width: 100%; }
+              .achado-foto-coluna { display: table-cell; width: 280px; vertical-align: top; padding-right: 14px; }
+              .achado-texto-coluna { display: table-cell; vertical-align: top; }
               .achado-header { display: block; margin-bottom: 6px; }
               .achado-titulo { font-size: 13px; font-weight: bold; }
               .badge { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 10px; font-weight: bold; float: right; }
