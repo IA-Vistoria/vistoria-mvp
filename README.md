@@ -17,7 +17,8 @@ mas sua manifestação não sobrescreve o resultado da IA.
 - ✅ **Fluxo completo do frontend**, seguindo o visual e o fluxo do `prototipo/` (não mais o redesenho "Lente Operacional" herdado): login/cadastro reais, onboarding, cadastro do imóvel, plano, captura guiada, ambientes, checklist e verificação guiada (com achados reais da IA, não mock), relatório final.
 - ✅ **Integração real com OCI Generative AI validada ponta a ponta** (2026-10-04) — não só "existe", uma vistoria de teste foi submetida de verdade contra a API real e voltou com análise completa. Achou e corrigiu, nesse processo, um bug crítico que fazia toda análise real falhar desde sempre (nunca tinha sido testado de ponta a ponta antes) — ver `docs/spec/joao/backend-mvp.md`.
 - ✅ **Status de revisão corrigido** (2026-10-05): a vistoria agora fica em "aguardando revisão" assim que a IA termina, e só vira "relatório disponível" (emitido) depois que o cliente de fato envia pra construtora — antes os dois eram o mesmo status, fazendo a home mostrar relatórios como "emitidos" antes da hora.
-- ✅ **Relatório em PDF gerado de verdade pelo servidor** (2026-10-05) — layout por ambiente com gravidade, descrição, recomendação e a foto de cada apontamento embutida, não mais só "imprimir pelo navegador". Ver `docs/spec/joao/backend-mvp.md`.
+- ✅ **Relatório em PDF gerado de verdade pelo servidor** (2026-10-05/06) — layout por ambiente com gravidade, descrição, recomendação e a foto de cada apontamento embutida, não mais só "imprimir pelo navegador". A foto do achado mostra um recorte quadrado sempre centralizado na área apontada pela IA, com a marcação ("área apontada") queimada direto nos pixels — não um overlay CSS, que se mostrou quebrado num teste real. Card em duas colunas (foto à esquerda, texto à direita) pra não ficar mais alto que uma página. Ver `docs/architecture/pdf-marcacao-visual.md`.
+- ✅ **Análise de cada foto assim que é enviada**, não só no envio final da vistoria (2026-10-05/06) — aproveita o tempo que a pessoa gasta fotografando os outros ambientes; status visível por imagem (analisando/concluída/falhou) nas telas de ambientes e de geração do checklist. Ver `docs/architecture/analise-incremental-por-ambiente.md`.
 - ✅ **Modo demo pro pitch** (2026-10-05) — conta `demo@vistoria.app` com o mesmo acesso (e a mesma experiência, incluindo onboarding) de um usuário novo, já com uma vistoria de exemplo; liga/desliga por deploy (`app_demo_mode`). Ver `docs/architecture/modo-demo.md`.
 - ⏳ Banco de dados na VM é **H2 em memória**, de propósito, enquanto a integração com a Autonomous Database real não é feita (falta o driver Oracle — ver `docs/spec/joao/backend-mvp.md`). Dados de teste são perdidos a cada restart do container.
 - ⏳ Sem HTTPS (não há domínio registrado ainda) e sem rate limiting em `/api/auth/*`.
@@ -26,7 +27,9 @@ mas sua manifestação não sobrescreve o resultado da IA.
 
 ```
 .
-├── docs/        # Documentação de arquitetura, specs por pessoa e design
+├── docs/
+│   ├── architecture/   # Documentação do que está implementado e validado no ambiente real
+│   └── spec/<pessoa>/  # Specs em andamento/propostas — somem ou migram pra architecture/ quando prontas
 ├── prototipo/   # Referência histórica do discovery + deck do MVP
 ├── app-poc/     # Referência histórica: VLM self-hospedado e specs antigas do time
 ├── _frontend/   # MVP executável: Next.js (precisa ser refeito seguindo prototipo/)
@@ -40,6 +43,14 @@ parte do produto ativo (VLM self-hospedado, specs históricas do time). A fonte
 atual do produto é `_frontend/` (Next.js) e `_backend/` (Java/Spring Boot). O
 fluxo antigo de engenharia continua isolado apenas para compatibilidade; ele
 não é o destino da jornada principal do MVP.
+
+**Documentação**: antes de mexer em qualquer parte do sistema, vale olhar
+[`docs/architecture/`](docs/architecture/) — é onde fica o que já está
+implementado e validado de verdade no ambiente real (infra, deploy, modo
+demo, análise incremental por imagem, marcação visual no PDF, etc.), em vez
+de supor pelo código. `docs/spec/<pessoa>/` guarda specs ainda em
+andamento ou propostas; a convenção de quando uma migra pra outra está em
+[`docs/architecture/arquitetura-da-documentacao.md`](docs/architecture/arquitetura-da-documentacao.md).
 
 ## 1. Descrição da solução
 
@@ -188,7 +199,6 @@ no ar: **http://144.22.164.25**.
 - Banco de dados na VM é H2 em memória (de propósito) — falta trocar pela Autonomous Database real, o que exige o driver Oracle no backend (ver `docs/spec/joao/backend-mvp.md`).
 - `OciObjectStorageService` não existe — fotos ficam em disco local dentro do container, não no Object Storage.
 - Sem HTTPS (não há domínio registrado) e sem rate limiting em `/api/auth/*`.
-- A verificação guiada não desenha marcação visual sobre a foto — o backend ainda não devolve coordenadas de onde o achado está na imagem, só uma descrição textual de localização. Decisão explícita do usuário: avaliar só depois do pitch (exigiria mudar o prompt da IA pra pedir coordenadas, com risco de o modelo marcar errado).
 - "Gerar checklist com o que já tenho" (submissão parcial) não é mais definitivo: o checklist mostra "Fotografar ambientes pendentes", que reabre a vistoria (preserva as fotos já enviadas, descarta a análise/manifestações antigas) — validado localmente, ainda não num celular real.
 - Modelo de IA sem fine-tuning ou dataset próprio de defeitos de vistoria.
 - A área de engenharia é um fluxo legado e não integra a jornada principal do MVP.
@@ -197,6 +207,6 @@ no ar: **http://144.22.164.25**.
 **Próximos passos:** continuar testando no celular os caminhos ainda não
 exercitados (contestar/dar contexto adicional na verificação guiada, uma
 vistoria com 3+ ambientes fotografados com fotos reais) e, depois do
-pitch, decidir a marcação visual na foto, migrar a persistência pra
-Autonomous Database real, as fotos pro Object Storage, e desligar o modo
+pitch, migrar a persistência pra Autonomous Database real, as fotos pro
+Object Storage, e desligar o modo
 demo (`app_demo_mode=false`).
