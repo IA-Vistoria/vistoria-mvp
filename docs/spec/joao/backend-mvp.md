@@ -157,30 +157,29 @@ curto demais, enum com acento quebrando a desserialização, bug de
 `merge()` vs `persist()` no JPA, pool de threads insuficiente). Detalhes
 completos, validados de ponta a ponta na VM:
 [analise-incremental-por-ambiente.md](../../architecture/analise-incremental-por-ambiente.md).
-**Ainda não mergeado em `main`** — segue na branch
-`feature/analise-incremental-por-ambiente`.
+Mergeado em `main` em 2026-10-05.
 
-## Implementado: foto do achado no PDF sem recortar (2026-10-06)
+## Implementado: foto do achado no PDF sem recortar e com marcação visual (2026-10-05/06)
 
 O relatório em PDF recortava a foto de cada achado numa caixa larga fixa,
 cortando o próprio defeito apontado quando ele ficava perto de uma borda
-(achado real do usuário, com uma foto de verdade). Corrigido: a foto
-agora é mostrada inteira (redimensionada em Java, nunca recorta), com um
-retângulo tracejado desenhado por cima indicando onde o achado está
-(mesma técnica da tela de verificação guiada). **A parte de não recortar
-está validada** (foto real do usuário confirmou); **a marcação visual
-ainda tem um bug aberto** (o retângulo não aparece com altura visível no
-PDF, só uma linha fina) — ver
-[pdf-marcacao-visual.md](pdf-marcacao-visual.md) pros detalhes e
-hipótese de causa raiz antes de continuar.
+(achado real do usuário, com uma foto de verdade). Corrigido em duas
+partes: a foto passou a ser mostrada inteira (redimensionada em Java,
+nunca recorta), e depois a marcação "área apontada" passou a ser
+**queimada direto nos pixels da foto** (como o mercado de software de
+vistoria/inspeção resolve o mesmo problema), depois que a primeira
+tentativa via overlay CSS se mostrou quebrada num relatório real do
+usuário (aparecia como uma linha fina, não um retângulo). Detalhes
+completos, incluindo a pesquisa de mercado e os testes de regressão:
+[pdf-marcacao-visual.md](../../architecture/pdf-marcacao-visual.md).
+Validado com imagens sintéticas e inspeção visual manual; falta validar
+com uma vistoria real de ponta a ponta na VM.
 
 ## O que falta
 
-- [ ] Corrigir a marcação visual do achado no PDF (retângulo sem altura
-      visível) — ver [pdf-marcacao-visual.md](pdf-marcacao-visual.md)
-- [ ] Decidir o momento de abrir PR pra `main` da branch
-      `feature/analise-incremental-por-ambiente` (funcionalmente pronta e
-      validada, ver `../../architecture/analise-incremental-por-ambiente.md`)
+- [ ] Validar a marcação visual do PDF com uma vistoria real na VM (feito
+      até aqui só com imagens sintéticas) — ver
+      [pdf-marcacao-visual.md](../../architecture/pdf-marcacao-visual.md)
 - [ ] Implementar `OciObjectStorageService` (hoje só existe
       `LocalStorageService`, salva em disco)
 - [ ] Trocar o datasource de H2/PostgreSQL pelo driver Oracle

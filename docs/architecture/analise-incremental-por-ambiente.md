@@ -184,8 +184,9 @@ evento de análise era publicado pra elas).
 ## Fora de escopo (ainda)
 
 - Marcação visual no PDF usando os mesmos dados de `areaMarcada` — ver
-  `docs/spec/joao/pdf-marcacao-visual.md` (bug aberto, não relacionado à
-  análise incremental em si, mas trabalhado na mesma branch).
+  `docs/architecture/pdf-marcacao-visual.md` (implementada numa branch
+  separada, `fix/pdf-marcacao-visual`, depois que esta branch já tinha
+  sido mergeada em `main`).
 - Cancelar/pausar uma análise em andamento.
 - Usuário fechar o app no meio do processamento (o job assíncrono roda e
   salva mesmo assim; só não há tela acompanhando).

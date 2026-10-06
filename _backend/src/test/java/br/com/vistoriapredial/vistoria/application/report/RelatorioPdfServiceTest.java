@@ -103,17 +103,76 @@ class RelatorioPdfServiceTest {
     }
 
     private boolean contemCorAproximada(BufferedImage imagem, Color alvo) {
+        return regiaoDaCor(imagem, alvo, 40) != null;
+    }
+
+    @Test
+    void deveDesenharMarcacaoComoRetanguloVisivelNaoSoUmaLinha() throws Exception {
+        // Regressão: a marcação "área apontada" era um <div> posicionado por
+        // cima da foto via CSS (left/top/width/height em porcentagem). O
+        // openhtmltopdf não resolvia a altura em porcentagem de um elemento
+        // position:absolute dentro de um pai sem altura explícita, então a
+        // caixa aparecia como uma linha fina (ou ponto) no PDF renderizado,
+        // nunca como um retângulo com altura visível — confirmado com um
+        // relatório real do usuário. A correção desenha a marcação direto
+        // nos pixels da foto (ver RelatorioPdfService#marcarArea), então essa
+        // verificação checa que a região da cor da borda tem largura E
+        // altura relevantes no PDF final, não só "a cor aparece em algum
+        // pixel" (o que um bug de linha fina também passaria).
+        BufferedImage foto = new BufferedImage(680, 520, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = foto.createGraphics();
+        g.setColor(new Color(90, 95, 105));
+        g.fillRect(0, 0, 680, 520);
+        g.dispose();
+        ByteArrayOutputStream fotoBytes = new ByteArrayOutputStream();
+        ImageIO.write(foto, "jpg", fotoBytes);
+        byte[] jpeg = fotoBytes.toByteArray();
+
+        Vistoria vistoria = vistoriaComAchado();
+        when(storageService.load("uploads/banheiro.webp")).thenReturn(
+                new StoredFile(new ByteArrayResource(jpeg), MediaType.IMAGE_JPEG, jpeg.length));
+
+        byte[] pdf = pdfService.gerar(vistoria);
+
+        try (PDDocument doc = Loader.loadPDF(pdf)) {
+            PDFRenderer renderer = new PDFRenderer(doc);
+            BufferedImage pagina = renderer.renderImageWithDPI(0, 100);
+            int[] regiao = regiaoDaCor(pagina, new Color(0xFA, 0xCC, 0x15), 25);
+            assertThat(regiao)
+                    .as("a cor da borda da marcação deveria aparecer no PDF renderizado")
+                    .isNotNull();
+            int larguraRegiao = regiao[2] - regiao[0];
+            int alturaRegiao = regiao[3] - regiao[1];
+            assertThat(larguraRegiao)
+                    .as("a marcação deveria ter largura visível de retângulo, não só uma linha/ponto")
+                    .isGreaterThan(30);
+            assertThat(alturaRegiao)
+                    .as("a marcação deveria ter altura visível de retângulo, não só uma linha/ponto")
+                    .isGreaterThan(30);
+        }
+    }
+
+    /**
+     * Devolve o bounding box [minX, minY, maxX, maxY] de todos os pixels de
+     * {@code imagem} próximos de {@code alvo} (dentro de {@code tolerancia}
+     * por canal), ou {@code null} se a cor não aparecer em nenhum pixel.
+     */
+    private int[] regiaoDaCor(BufferedImage imagem, Color alvo, int tolerancia) {
+        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, maxX = -1, maxY = -1;
         for (int y = 0; y < imagem.getHeight(); y++) {
             for (int x = 0; x < imagem.getWidth(); x++) {
                 Color pixel = new Color(imagem.getRGB(x, y));
-                if (Math.abs(pixel.getRed() - alvo.getRed()) < 40
-                        && Math.abs(pixel.getGreen() - alvo.getGreen()) < 40
-                        && Math.abs(pixel.getBlue() - alvo.getBlue()) < 40) {
-                    return true;
+                if (Math.abs(pixel.getRed() - alvo.getRed()) < tolerancia
+                        && Math.abs(pixel.getGreen() - alvo.getGreen()) < tolerancia
+                        && Math.abs(pixel.getBlue() - alvo.getBlue()) < tolerancia) {
+                    minX = Math.min(minX, x);
+                    minY = Math.min(minY, y);
+                    maxX = Math.max(maxX, x);
+                    maxY = Math.max(maxY, y);
                 }
             }
         }
-        return false;
+        return maxX < 0 ? null : new int[] {minX, minY, maxX, maxY};
     }
 
     @Test
@@ -198,7 +257,8 @@ class RelatorioPdfServiceTest {
                       "severity": "ALTA",
                       "confidence": "ALTA",
                       "recommendation": "Solicitar avaliação presencial da origem da umidade.",
-                      "location": "parede ao lado da porta"
+                      "location": "parede ao lado da porta",
+                      "boundingBox": {"x": 0.5, "y": 0.4, "width": 0.2, "height": 0.2}
                     }]
                   }],
                   "environments": [{

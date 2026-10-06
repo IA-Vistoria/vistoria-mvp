@@ -15,6 +15,12 @@ import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import org.springframework.stereotype.Service;
 
 import javax.imageio.ImageIO;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -48,19 +54,29 @@ public class RelatorioPdfService {
 
     public byte[] gerar(Vistoria vistoria) {
         VistoriaResponseDto dto = responseMapper.toResponse(vistoria);
-        Map<Long, FotoPdf> fotos = carregarFotosBase64(vistoria);
+        Map<Long, FotoPdf> fotos = carregarFotos(vistoria);
         String html = construirHtml(dto, fotos);
         return renderizarPdf(html);
     }
 
     /**
-     * Foto já pronta pra embutir no PDF: a largura/altura finais (depois do
-     * ajuste em {@link #ajustarParaCaixa}) viram atributos HTML
-     * {@code width}/{@code height} explícitos no {@code <img>} — não CSS —
-     * porque é o jeito que funciona de verdade no openhtmltopdf (ver
-     * comentário em {@link #LARGURA_MAXIMA_FOTO_RELATORIO}).
+     * Foto já decodificada e redimensionada (ver {@link #ajustarParaCaixa}),
+     * pronta pra: (a) virar atributos HTML {@code width}/{@code height}
+     * explícitos no {@code <img>} — não CSS, porque é o jeito que funciona de
+     * verdade no openhtmltopdf (ver comentário em
+     * {@link #LARGURA_MAXIMA_FOTO_RELATORIO}) — e (b) ter a marcação "área
+     * apontada" desenhada direto nos pixels por {@link #marcarArea}, já que
+     * cada achado da mesma foto pode apontar uma área diferente (não dá pra
+     * pré-calcular um único data URI por imagem). {@code imagem} vem nulo
+     * quando o formato não pôde ser decodificado aqui (ex: WebP, que o
+     * ImageIO não lê sem plugin extra); nesse caso cai pro fallback bruto,
+     * sem marcação e sem width/height.
      */
-    private record FotoPdf(String dataUri, int largura, int altura) {
+    private record FotoPdf(BufferedImage imagem, byte[] fallbackBytes, String fallbackMediaType,
+                            int largura, int altura) {
+        boolean decodificavel() {
+            return imagem != null;
+        }
     }
 
     /**
@@ -78,18 +94,15 @@ public class RelatorioPdfService {
     private static final int LARGURA_MAXIMA_FOTO_RELATORIO = 680;
     private static final int ALTURA_MAXIMA_FOTO_RELATORIO = 520;
 
-    private Map<Long, FotoPdf> carregarFotosBase64(Vistoria vistoria) {
+    private Map<Long, FotoPdf> carregarFotos(Vistoria vistoria) {
         Map<Long, FotoPdf> fotos = new LinkedHashMap<>();
         for (ImagemVistoria imagem : vistoria.getImagens()) {
             try {
                 StoredFile arquivo = storageService.load(imagem.getUrl());
                 byte[] bytes = arquivo.resource().getInputStream().readAllBytes();
-                ImagemAjustada ajustada = ajustarParaCaixa(
-                        bytes, LARGURA_MAXIMA_FOTO_RELATORIO, ALTURA_MAXIMA_FOTO_RELATORIO);
-                String mediaType = ajustada.bytes() == bytes ? arquivo.mediaType().toString() : "image/jpeg";
-                String base64 = Base64.getEncoder().encodeToString(ajustada.bytes());
-                String dataUri = "data:" + mediaType + ";base64," + base64;
-                fotos.put(imagem.getId(), new FotoPdf(dataUri, ajustada.largura(), ajustada.altura()));
+                fotos.put(imagem.getId(), ajustarParaCaixa(
+                        bytes, arquivo.mediaType().toString(),
+                        LARGURA_MAXIMA_FOTO_RELATORIO, ALTURA_MAXIMA_FOTO_RELATORIO));
             } catch (RuntimeException | IOException ignored) {
                 // Foto pode não estar mais acessível no storage; o relatório
                 // segue sem ela nesse card em vez de falhar o PDF inteiro.
@@ -98,53 +111,53 @@ public class RelatorioPdfService {
         return fotos;
     }
 
-    private record ImagemAjustada(byte[] bytes, int largura, int altura) {
-    }
-
     /**
-     * Reduz a imagem (preservando a proporção inteira, sem recortar nada) até
-     * caber dentro de {@code maxLargura}x{@code maxAltura}; nunca amplia uma
-     * foto menor que a caixa. Devolve também a largura/altura finais, pra
-     * virar atributo HTML explícito no {@code <img>} em vez de depender de
-     * dimensionamento automático via CSS. Se o formato não puder ser
-     * decodificado aqui (ex: WebP, que o ImageIO não lê sem plugin extra),
-     * devolve os bytes originais com {@code largura}/{@code altura} nulos —
-     * nesse caso o HTML cai pra um {@code <img>} sem width/height explícitos.
+     * Decodifica e reduz a imagem (preservando a proporção inteira, sem
+     * recortar nada) até caber dentro de {@code maxLargura}x{@code
+     * maxAltura}; nunca amplia uma foto menor que a caixa. Sempre devolve a
+     * imagem já convertida pra RGB opaco (sem canal alfa), porque ela ainda
+     * vai ser reaproveitada depois em {@link #marcarArea} e reencodada como
+     * JPEG em {@link #blocoFoto} — JPEG não tem canal alfa. Se o formato não
+     * puder ser decodificado aqui (ex: WebP, que o ImageIO não lê sem plugin
+     * extra), devolve um {@link FotoPdf} só com os bytes originais; nesse
+     * caso não dá pra desenhar a marcação nem fixar width/height.
      */
-    private ImagemAjustada ajustarParaCaixa(byte[] original, int maxLargura, int maxAltura) {
-        BufferedImage imagem;
+    private FotoPdf ajustarParaCaixa(byte[] original, String mediaTypeOriginal, int maxLargura, int maxAltura) {
+        BufferedImage lida;
         try {
-            imagem = ImageIO.read(new java.io.ByteArrayInputStream(original));
+            lida = ImageIO.read(new java.io.ByteArrayInputStream(original));
         } catch (IOException exception) {
-            return new ImagemAjustada(original, 0, 0);
+            lida = null;
         }
-        if (imagem == null) {
-            return new ImagemAjustada(original, 0, 0);
+        if (lida == null) {
+            return new FotoPdf(null, original, mediaTypeOriginal, 0, 0);
         }
-        int largura = imagem.getWidth();
-        int altura = imagem.getHeight();
+        BufferedImage rgb = paraRgbOpaco(lida);
+        int largura = rgb.getWidth();
+        int altura = rgb.getHeight();
         double escala = Math.min(1.0, Math.min((double) maxLargura / largura, (double) maxAltura / altura));
         if (escala >= 1.0) {
-            return new ImagemAjustada(original, largura, altura);
+            return new FotoPdf(rgb, null, null, largura, altura);
         }
         int novaLargura = Math.max(1, (int) Math.round(largura * escala));
         int novaAltura = Math.max(1, (int) Math.round(altura * escala));
+        BufferedImage reduzida = new BufferedImage(novaLargura, novaAltura, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = reduzida.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.drawImage(rgb, 0, 0, novaLargura, novaAltura, null);
+        g.dispose();
+        return new FotoPdf(reduzida, null, null, novaLargura, novaAltura);
+    }
 
-        try {
-            BufferedImage reduzida = new BufferedImage(novaLargura, novaAltura, BufferedImage.TYPE_INT_RGB);
-            java.awt.Graphics2D g = reduzida.createGraphics();
-            g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,
-                    java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            g.drawImage(imagem, 0, 0, novaLargura, novaAltura, null);
-            g.dispose();
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            if (!ImageIO.write(reduzida, "jpg", out)) {
-                return new ImagemAjustada(original, largura, altura);
-            }
-            return new ImagemAjustada(out.toByteArray(), novaLargura, novaAltura);
-        } catch (IOException | RuntimeException exception) {
-            return new ImagemAjustada(original, largura, altura);
+    private BufferedImage paraRgbOpaco(BufferedImage origem) {
+        if (origem.getType() == BufferedImage.TYPE_INT_RGB) {
+            return origem;
         }
+        BufferedImage copia = new BufferedImage(origem.getWidth(), origem.getHeight(), BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = copia.createGraphics();
+        g.drawImage(origem, 0, 0, Color.WHITE, null);
+        g.dispose();
+        return copia;
     }
 
     private byte[] renderizarPdf(String html) {
@@ -279,36 +292,111 @@ public class RelatorioPdfService {
     }
 
     /**
-     * Monta a foto do achado sem recortar nada (a imagem inteira, só limitada
-     * em altura — ver {@code .achado-foto-wrap}/{@code .achado-foto} no CSS),
-     * desenhando por cima o mesmo retângulo tracejado já usado na tela de
-     * verificação guiada quando a IA teve confiança suficiente pra localizar
-     * o achado ({@link AnaliseVistoria.AreaMarcada}, normalizado 0-1). Sem
-     * área marcada, mostra só a foto, como antes.
+     * Monta a foto do achado sem recortar nada (a imagem inteira — ver
+     * {@code .achado-foto-wrap}/{@code .achado-foto} no CSS), com a marcação
+     * "área apontada" queimada direto nos pixels da foto via
+     * {@link #marcarArea}, não como uma camada HTML/CSS posicionada por cima.
+     *
+     * <p>É assim que o mercado resolve esse mesmo problema em relatório de
+     * vistoria/inspeção (ex: softwares como myInspections, SwiftReporter):
+     * a marcação vira parte da imagem, não um overlay separado — porque o
+     * documento final é estático (sem interatividade depois de gerado), e
+     * overlay via CSS é pensado pra visualização interativa. No nosso caso
+     * resolve de vez a classe de bug que tínhamos: o
+     * {@code openhtmltopdf} não resolve bem porcentagem de altura num
+     * elemento {@code position:absolute} (a caixa "área apontada" aparecia
+     * sem altura visível, só uma linha fina — confirmado com uma foto real
+     * do usuário). Desenhando em pixels, não existe mais esse resolver de
+     * CSS no caminho.</p>
+     *
+     * <p>Sem área marcada, mostra só a foto, como antes.</p>
      */
     private String blocoFoto(FotoPdf foto, AnaliseVistoria.AreaMarcada area) {
-        StringBuilder bloco = new StringBuilder("<div class=\"achado-foto-wrap\">");
-        bloco.append("<img class=\"achado-foto\" src=\"").append(foto.dataUri()).append("\"");
-        if (foto.largura() > 0 && foto.altura() > 0) {
-            bloco.append(" width=\"").append(foto.largura()).append("\"")
-                    .append(" height=\"").append(foto.altura()).append("\"");
+        if (!foto.decodificavel()) {
+            String dataUri = "data:" + foto.fallbackMediaType() + ";base64,"
+                    + Base64.getEncoder().encodeToString(foto.fallbackBytes());
+            return "<div class=\"achado-foto-wrap\"><img class=\"achado-foto\" src=\"" + dataUri + "\" /></div>";
         }
-        bloco.append(" />");
-        if (area != null) {
-            bloco.append("<div class=\"achado-marcacao\" style=\"left:")
-                    .append(percentual(area.x())).append(";top:")
-                    .append(percentual(area.y())).append(";width:")
-                    .append(percentual(area.largura())).append(";height:")
-                    .append(percentual(area.altura())).append(";\">");
-            bloco.append("<span class=\"achado-marcacao-rotulo\">área apontada</span>");
-            bloco.append("</div>");
-        }
-        bloco.append("</div>");
-        return bloco.toString();
+        BufferedImage paraExibir = area != null ? marcarArea(foto.imagem(), area) : foto.imagem();
+        String dataUri = "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(codificarJpeg(paraExibir));
+        return "<div class=\"achado-foto-wrap\"><img class=\"achado-foto\" src=\"" + dataUri + "\""
+                + " width=\"" + foto.largura() + "\" height=\"" + foto.altura() + "\" /></div>";
     }
 
-    private String percentual(double fracao) {
-        return String.format(java.util.Locale.ROOT, "%.2f%%", fracao * 100);
+    /**
+     * Desenha o retângulo tracejado + rótulo "área apontada" numa cópia da
+     * foto (nunca mexe no {@link BufferedImage} cacheado em {@link FotoPdf},
+     * porque outro achado na mesma foto pode apontar uma área diferente).
+     * {@code area} vem normalizada 0-1 (fração da largura/altura da imagem,
+     * já validada/clampada em {@code AnaliseVistoriaDocumentFactory}); aqui
+     * convertemos pra pixels absolutos na resolução final já definida em
+     * {@link #ajustarParaCaixa}.
+     */
+    private BufferedImage marcarArea(BufferedImage original, AnaliseVistoria.AreaMarcada area) {
+        int largura = original.getWidth();
+        int altura = original.getHeight();
+        BufferedImage copia = new BufferedImage(largura, altura, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = copia.createGraphics();
+        g.drawImage(original, 0, 0, null);
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+
+        int x = clamp((int) Math.round(area.x() * largura), 0, largura - 1);
+        int y = clamp((int) Math.round(area.y() * altura), 0, altura - 1);
+        int w = clamp((int) Math.round(area.largura() * largura), 2, largura - x);
+        int h = clamp((int) Math.round(area.altura() * altura), 2, altura - y);
+
+        g.setColor(COR_MARCACAO_PREENCHIMENTO);
+        g.fillRect(x, y, w, h);
+        g.setColor(COR_MARCACAO_BORDA);
+        g.setStroke(new BasicStroke(3f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f,
+                new float[] {8f, 5f}, 0f));
+        g.drawRect(x, y, w, h);
+
+        desenharRotulo(g, "área apontada", x, y, largura);
+
+        g.dispose();
+        return copia;
+    }
+
+    private static final Color COR_MARCACAO_BORDA = new Color(0xFA, 0xCC, 0x15);
+    private static final Color COR_MARCACAO_PREENCHIMENTO = new Color(0xFA, 0xCC, 0x15, 46);
+    private static final Color COR_ROTULO_FUNDO = new Color(0xFE, 0xF9, 0xC3);
+    private static final Color COR_ROTULO_TEXTO = new Color(0x92, 0x40, 0x0E);
+
+    private void desenharRotulo(Graphics2D g, String texto, int boxX, int boxY, int larguraImagem) {
+        g.setFont(new Font("SansSerif", Font.BOLD, 15));
+        FontMetrics metrics = g.getFontMetrics();
+        int padH = 10;
+        int alturaRotulo = metrics.getHeight() + 6;
+        int larguraRotulo = metrics.stringWidth(texto) + padH * 2;
+
+        int rotuloX = clamp(boxX, 0, Math.max(0, larguraImagem - larguraRotulo));
+        int rotuloY = boxY - alturaRotulo - 4;
+        if (rotuloY < 0) {
+            // Sem espaço acima da caixa (área marcada encosta no topo da
+            // foto): desenha o rótulo por dentro, encostado no topo dela.
+            rotuloY = boxY + 4;
+        }
+
+        g.setColor(COR_ROTULO_FUNDO);
+        g.fillRoundRect(rotuloX, rotuloY, larguraRotulo, alturaRotulo, alturaRotulo, alturaRotulo);
+        g.setColor(COR_ROTULO_TEXTO);
+        g.drawString(texto, rotuloX + padH, rotuloY + alturaRotulo - metrics.getDescent() - 3);
+    }
+
+    private int clamp(int valor, int min, int max) {
+        return Math.max(min, Math.min(valor, max));
+    }
+
+    private byte[] codificarJpeg(BufferedImage imagem) {
+        try {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            ImageIO.write(imagem, "jpg", out);
+            return out.toByteArray();
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
     }
 
     private String classeBadge(AnaliseVistoria.GravidadeAchado gravidade) {
@@ -378,10 +466,8 @@ public class RelatorioPdfService {
               .badge-ok { background: #D1FADF; color: #027A48; }
               .badge-warn { background: #FEF0C7; color: #B54708; }
               .badge-bad { background: #FEE4E2; color: #B42318; }
-              .achado-foto-wrap { position: relative; display: inline-block; margin: 8px 0; }
+              .achado-foto-wrap { margin: 8px 0; }
               .achado-foto { display: block; max-width: 100%; border-radius: 6px; }
-              .achado-marcacao { position: absolute; border: 2px dashed #FACC15; border-radius: 4px; background: rgba(250, 204, 21, 0.18); box-sizing: border-box; }
-              .achado-marcacao-rotulo { position: absolute; top: -16px; left: -2px; font-size: 8px; font-weight: bold; color: #92400E; background: #FEF9C3; padding: 1px 6px; border-radius: 999px; white-space: nowrap; }
               .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: #9AA1B4; font-weight: bold; margin-top: 8px; }
               .valor { font-size: 11.5px; line-height: 1.5; }
               .manifestacao { background: #F9FAFB; border-left: 3px solid #0F766E; padding: 6px 10px; margin-top: 8px; font-size: 11px; }
