@@ -48,32 +48,48 @@ public class RelatorioPdfService {
 
     public byte[] gerar(Vistoria vistoria) {
         VistoriaResponseDto dto = responseMapper.toResponse(vistoria);
-        Map<Long, String> fotos = carregarFotosBase64(vistoria);
+        Map<Long, FotoPdf> fotos = carregarFotosBase64(vistoria);
         String html = construirHtml(dto, fotos);
         return renderizarPdf(html);
     }
 
     /**
-     * Proporção (largura/altura) do quadro de foto no card do relatório
-     * ({@code .achado-foto}, hoje 100% da largura do card por 200px de
-     * altura). O openhtmltopdf não respeita {@code object-fit}/
-     * {@code background-size: cover} (testado e confirmado: ele estica a
-     * imagem pra preencher a caixa em vez de recortar) — por isso a foto
-     * precisa já chegar recortada nessa proporção, senão qualquer foto fora
-     * dessa proporção (ex: retrato de celular) sai visivelmente deformada.
+     * Foto já pronta pra embutir no PDF: a largura/altura finais (depois do
+     * ajuste em {@link #ajustarParaCaixa}) viram atributos HTML
+     * {@code width}/{@code height} explícitos no {@code <img>} — não CSS —
+     * porque é o jeito que funciona de verdade no openhtmltopdf (ver
+     * comentário em {@link #LARGURA_MAXIMA_FOTO_RELATORIO}).
      */
-    private static final double PROPORCAO_FOTO_ACHADO = 10.0 / 3.0;
+    private record FotoPdf(String dataUri, int largura, int altura) {
+    }
 
-    private Map<Long, String> carregarFotosBase64(Vistoria vistoria) {
-        Map<Long, String> fotos = new LinkedHashMap<>();
+    /**
+     * Caixa máxima (em pixels) pra foto do achado no PDF. Nunca recorta — só
+     * reduz a resolução até caber dentro dessa caixa, preservando a
+     * proporção original inteira (ver {@link #cardAchado}: o achado pode
+     * estar em qualquer parte da foto, inclusive perto de uma borda, e um
+     * recorte cego já cortou o próprio defeito apontado fora da imagem
+     * mostrada no relatório, confirmado pelo usuário com uma foto real de
+     * obra). O tamanho final já sai calculado aqui (em vez de contar com
+     * {@code width:auto}/{@code max-height} no CSS) porque o openhtmltopdf
+     * não resolve bem esse dimensionamento automático de imagem — testado e
+     * confirmado: a foto saía cortada bem antes do fim real dela.
+     */
+    private static final int LARGURA_MAXIMA_FOTO_RELATORIO = 680;
+    private static final int ALTURA_MAXIMA_FOTO_RELATORIO = 520;
+
+    private Map<Long, FotoPdf> carregarFotosBase64(Vistoria vistoria) {
+        Map<Long, FotoPdf> fotos = new LinkedHashMap<>();
         for (ImagemVistoria imagem : vistoria.getImagens()) {
             try {
                 StoredFile arquivo = storageService.load(imagem.getUrl());
                 byte[] bytes = arquivo.resource().getInputStream().readAllBytes();
-                byte[] recortado = recortarParaProporcao(bytes, PROPORCAO_FOTO_ACHADO);
-                String mediaType = recortado == bytes ? arquivo.mediaType().toString() : "image/jpeg";
-                String base64 = Base64.getEncoder().encodeToString(recortado);
-                fotos.put(imagem.getId(), "data:" + mediaType + ";base64," + base64);
+                ImagemAjustada ajustada = ajustarParaCaixa(
+                        bytes, LARGURA_MAXIMA_FOTO_RELATORIO, ALTURA_MAXIMA_FOTO_RELATORIO);
+                String mediaType = ajustada.bytes() == bytes ? arquivo.mediaType().toString() : "image/jpeg";
+                String base64 = Base64.getEncoder().encodeToString(ajustada.bytes());
+                String dataUri = "data:" + mediaType + ";base64," + base64;
+                fotos.put(imagem.getId(), new FotoPdf(dataUri, ajustada.largura(), ajustada.altura()));
             } catch (RuntimeException | IOException ignored) {
                 // Foto pode não estar mais acessível no storage; o relatório
                 // segue sem ela nesse card em vez de falhar o PDF inteiro.
@@ -82,48 +98,52 @@ public class RelatorioPdfService {
         return fotos;
     }
 
+    private record ImagemAjustada(byte[] bytes, int largura, int altura) {
+    }
+
     /**
-     * Recorta a imagem (centralizado) pra bater com a proporção do quadro no
-     * PDF antes de embutir. Se o formato não puder ser decodificado aqui
-     * (ex: WebP, que o ImageIO não lê sem plugin extra), devolve os bytes
-     * originais sem recorte — a foto pode sair esticada nesse caso raro, mas
-     * nunca falha a geração do relatório por causa disso.
+     * Reduz a imagem (preservando a proporção inteira, sem recortar nada) até
+     * caber dentro de {@code maxLargura}x{@code maxAltura}; nunca amplia uma
+     * foto menor que a caixa. Devolve também a largura/altura finais, pra
+     * virar atributo HTML explícito no {@code <img>} em vez de depender de
+     * dimensionamento automático via CSS. Se o formato não puder ser
+     * decodificado aqui (ex: WebP, que o ImageIO não lê sem plugin extra),
+     * devolve os bytes originais com {@code largura}/{@code altura} nulos —
+     * nesse caso o HTML cai pra um {@code <img>} sem width/height explícitos.
      */
-    private byte[] recortarParaProporcao(byte[] original, double proporcaoAlvo) {
+    private ImagemAjustada ajustarParaCaixa(byte[] original, int maxLargura, int maxAltura) {
         BufferedImage imagem;
         try {
             imagem = ImageIO.read(new java.io.ByteArrayInputStream(original));
         } catch (IOException exception) {
-            return original;
+            return new ImagemAjustada(original, 0, 0);
         }
         if (imagem == null) {
-            return original;
+            return new ImagemAjustada(original, 0, 0);
         }
         int largura = imagem.getWidth();
         int altura = imagem.getHeight();
-        double proporcaoAtual = (double) largura / altura;
-
-        int largCorte = largura;
-        int altCorte = altura;
-        if (proporcaoAtual > proporcaoAlvo) {
-            largCorte = (int) Math.round(altura * proporcaoAlvo);
-        } else {
-            altCorte = (int) Math.round(largura / proporcaoAlvo);
+        double escala = Math.min(1.0, Math.min((double) maxLargura / largura, (double) maxAltura / altura));
+        if (escala >= 1.0) {
+            return new ImagemAjustada(original, largura, altura);
         }
-        largCorte = Math.max(1, Math.min(largCorte, largura));
-        altCorte = Math.max(1, Math.min(altCorte, altura));
-        int x = (largura - largCorte) / 2;
-        int y = (altura - altCorte) / 2;
+        int novaLargura = Math.max(1, (int) Math.round(largura * escala));
+        int novaAltura = Math.max(1, (int) Math.round(altura * escala));
 
         try {
-            BufferedImage recortada = imagem.getSubimage(x, y, largCorte, altCorte);
+            BufferedImage reduzida = new BufferedImage(novaLargura, novaAltura, BufferedImage.TYPE_INT_RGB);
+            java.awt.Graphics2D g = reduzida.createGraphics();
+            g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,
+                    java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.drawImage(imagem, 0, 0, novaLargura, novaAltura, null);
+            g.dispose();
             ByteArrayOutputStream out = new ByteArrayOutputStream();
-            if (!ImageIO.write(recortada, "jpg", out)) {
-                return original;
+            if (!ImageIO.write(reduzida, "jpg", out)) {
+                return new ImagemAjustada(original, largura, altura);
             }
-            return out.toByteArray();
+            return new ImagemAjustada(out.toByteArray(), novaLargura, novaAltura);
         } catch (IOException | RuntimeException exception) {
-            return original;
+            return new ImagemAjustada(original, largura, altura);
         }
     }
 
@@ -141,7 +161,7 @@ public class RelatorioPdfService {
         }
     }
 
-    private String construirHtml(VistoriaResponseDto vistoria, Map<Long, String> fotos) {
+    private String construirHtml(VistoriaResponseDto vistoria, Map<Long, FotoPdf> fotos) {
         List<AnaliseVistoria.ImagemAnalise> imagensAnalise =
                 vistoria.analiseIa() == null ? List.of() : vistoria.analiseIa().imagens();
         int totalAchados = imagensAnalise.stream().mapToInt(img -> img.achados().size()).sum();
@@ -218,7 +238,7 @@ public class RelatorioPdfService {
             AmbienteVistoriaResponseDto ambiente,
             AnaliseVistoria.AchadoIa achado,
             Long imagemId,
-            Map<Long, String> fotos,
+            Map<Long, FotoPdf> fotos,
             List<RevisaoAchado> manifestacoes) {
         StringBuilder card = new StringBuilder("<div class=\"achado\">");
         card.append("<div class=\"achado-header\">");
@@ -229,9 +249,9 @@ public class RelatorioPdfService {
         card.append("<span class=\"achado-titulo\">").append(escape(titulo)).append("</span>");
         card.append("</div>");
 
-        String foto = fotos.get(imagemId);
+        FotoPdf foto = fotos.get(imagemId);
         if (foto != null) {
-            card.append("<img class=\"achado-foto\" src=\"").append(foto).append("\" />");
+            card.append(blocoFoto(foto, achado.areaMarcada()));
         }
 
         card.append("<p class=\"valor\">").append(escape(achado.descricao())).append("</p>");
@@ -256,6 +276,39 @@ public class RelatorioPdfService {
 
         card.append("</div>");
         return card.toString();
+    }
+
+    /**
+     * Monta a foto do achado sem recortar nada (a imagem inteira, só limitada
+     * em altura — ver {@code .achado-foto-wrap}/{@code .achado-foto} no CSS),
+     * desenhando por cima o mesmo retângulo tracejado já usado na tela de
+     * verificação guiada quando a IA teve confiança suficiente pra localizar
+     * o achado ({@link AnaliseVistoria.AreaMarcada}, normalizado 0-1). Sem
+     * área marcada, mostra só a foto, como antes.
+     */
+    private String blocoFoto(FotoPdf foto, AnaliseVistoria.AreaMarcada area) {
+        StringBuilder bloco = new StringBuilder("<div class=\"achado-foto-wrap\">");
+        bloco.append("<img class=\"achado-foto\" src=\"").append(foto.dataUri()).append("\"");
+        if (foto.largura() > 0 && foto.altura() > 0) {
+            bloco.append(" width=\"").append(foto.largura()).append("\"")
+                    .append(" height=\"").append(foto.altura()).append("\"");
+        }
+        bloco.append(" />");
+        if (area != null) {
+            bloco.append("<div class=\"achado-marcacao\" style=\"left:")
+                    .append(percentual(area.x())).append(";top:")
+                    .append(percentual(area.y())).append(";width:")
+                    .append(percentual(area.largura())).append(";height:")
+                    .append(percentual(area.altura())).append(";\">");
+            bloco.append("<span class=\"achado-marcacao-rotulo\">área apontada</span>");
+            bloco.append("</div>");
+        }
+        bloco.append("</div>");
+        return bloco.toString();
+    }
+
+    private String percentual(double fracao) {
+        return String.format(java.util.Locale.ROOT, "%.2f%%", fracao * 100);
     }
 
     private String classeBadge(AnaliseVistoria.GravidadeAchado gravidade) {
@@ -325,7 +378,10 @@ public class RelatorioPdfService {
               .badge-ok { background: #D1FADF; color: #027A48; }
               .badge-warn { background: #FEF0C7; color: #B54708; }
               .badge-bad { background: #FEE4E2; color: #B42318; }
-              .achado-foto { width: 100%; height: 200px; border-radius: 6px; margin: 8px 0; }
+              .achado-foto-wrap { position: relative; display: inline-block; margin: 8px 0; }
+              .achado-foto { display: block; max-width: 100%; border-radius: 6px; }
+              .achado-marcacao { position: absolute; border: 2px dashed #FACC15; border-radius: 4px; background: rgba(250, 204, 21, 0.18); box-sizing: border-box; }
+              .achado-marcacao-rotulo { position: absolute; top: -16px; left: -2px; font-size: 8px; font-weight: bold; color: #92400E; background: #FEF9C3; padding: 1px 6px; border-radius: 999px; white-space: nowrap; }
               .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: #9AA1B4; font-weight: bold; margin-top: 8px; }
               .valor { font-size: 11.5px; line-height: 1.5; }
               .manifestacao { background: #F9FAFB; border-left: 3px solid #0F766E; padding: 6px 10px; margin-top: 8px; font-size: 11px; }

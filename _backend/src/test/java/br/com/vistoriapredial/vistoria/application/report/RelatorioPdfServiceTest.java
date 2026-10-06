@@ -15,6 +15,9 @@ import br.com.vistoriapredial.vistoria.domain.Vistoria;
 import br.com.vistoriapredial.vistoria.domain.VistoriaStatus;
 import br.com.vistoriapredial.vistoria.web.VistoriaResponseMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.rendering.PDFRenderer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
@@ -23,6 +26,11 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import javax.imageio.ImageIO;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -58,6 +66,54 @@ class RelatorioPdfServiceTest {
 
         assertThat(pdf).isNotEmpty();
         assertThat(assinaturaPdf(pdf)).isEqualTo("%PDF");
+    }
+
+    @Test
+    void deveMostrarFotoRetratoInteiraSemCortarAtePontaFinal() throws Exception {
+        // Regressão: uma primeira versão do ajuste de tamanho (width:auto +
+        // height:auto + max-height no CSS) fazia o openhtmltopdf truncar a
+        // foto bem antes do fim real dela — confirmado rasterizando a página
+        // e vendo que uma marca colocada na borda inferior da foto nunca
+        // aparecia no PDF. A correção fixa a largura/altura finais em Java e
+        // as embute como atributos width/height do <img> (não CSS).
+        BufferedImage fotoRetrato = new BufferedImage(600, 1000, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = fotoRetrato.createGraphics();
+        g.setColor(new Color(210, 225, 235));
+        g.fillRect(0, 0, 600, 1000);
+        g.setColor(Color.BLUE);
+        g.fillRect(0, 980, 600, 20);
+        g.dispose();
+        ByteArrayOutputStream fotoBytes = new ByteArrayOutputStream();
+        ImageIO.write(fotoRetrato, "jpg", fotoBytes);
+        byte[] jpeg = fotoBytes.toByteArray();
+
+        Vistoria vistoria = vistoriaComAchado();
+        when(storageService.load("uploads/banheiro.webp")).thenReturn(
+                new StoredFile(new ByteArrayResource(jpeg), MediaType.IMAGE_JPEG, jpeg.length));
+
+        byte[] pdf = pdfService.gerar(vistoria);
+
+        try (PDDocument doc = Loader.loadPDF(pdf)) {
+            PDFRenderer renderer = new PDFRenderer(doc);
+            BufferedImage pagina = renderer.renderImageWithDPI(0, 100);
+            assertThat(contemCorAproximada(pagina, Color.BLUE))
+                    .as("a marca azul da borda inferior da foto retrato deve aparecer no PDF renderizado")
+                    .isTrue();
+        }
+    }
+
+    private boolean contemCorAproximada(BufferedImage imagem, Color alvo) {
+        for (int y = 0; y < imagem.getHeight(); y++) {
+            for (int x = 0; x < imagem.getWidth(); x++) {
+                Color pixel = new Color(imagem.getRGB(x, y));
+                if (Math.abs(pixel.getRed() - alvo.getRed()) < 40
+                        && Math.abs(pixel.getGreen() - alvo.getGreen()) < 40
+                        && Math.abs(pixel.getBlue() - alvo.getBlue()) < 40) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     @Test
