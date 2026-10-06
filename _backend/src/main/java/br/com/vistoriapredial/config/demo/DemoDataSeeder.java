@@ -47,7 +47,7 @@ import java.util.UUID;
  * durante o pitch. Idempotente: não duplica a cada restart.
  *
  * <p>Só roda com {@code app.demo.mode=true} (desligado por padrão). Ver
- * {@code docs/spec/joao/modo-demo.md}.</p>
+ * {@code docs/architecture/modo-demo.md}.</p>
  */
 @Component
 @ConditionalOnProperty(name = "app.demo.mode", havingValue = "true")

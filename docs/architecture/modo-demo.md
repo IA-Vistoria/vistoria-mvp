@@ -1,9 +1,7 @@
-# Spec: modo demo (pitch)
+# Modo demo (pitch) — como funciona
 
-> Quando esta spec estiver finalizada (todos os itens marcados), ela deve
-> virar um documento em `../../architecture/`, descrevendo como o modo demo
-> funciona — igual já aconteceu com `terraform.md`, `ambiente-dev.md` e
-> `deploy-na-vm.md`.
+Movido de `spec/joao/` pra cá em 2026-10-06: implementação completa e
+validada ao vivo (ver "Implementado" abaixo).
 
 ## Objetivo
 
@@ -55,7 +53,7 @@ idempotentemente a cada boot do backend (`DemoDataSeeder`), nunca duplica.
 Como o banco ainda é H2 em memória, qualquer progresso feito pela plateia
 já some no próximo restart do container de qualquer forma — não vale a
 pena um endpoint `/api/demo/reset` separado agora. Revisitar quando a
-Autonomous DB real entrar (`backend-mvp.md`).
+Autonomous DB real entrar (`../spec/joao/backend-mvp.md`).
 
 ## Implementado (2026-10-05)
 
@@ -102,7 +100,23 @@ Autonomous DB real entrar (`backend-mvp.md`).
       acesso de um usuário novo (consegue criar, fotografar, submeter,
       verificar e receber uma análise de IA real nela, exatamente como
       qualquer conta seria capaz). Foi testando com essa segunda vistoria
-      que os bugs do chat de verificação guiada (ver `frontend-mvp.md`)
+      que os bugs do chat de verificação guiada (ver `../spec/joao/frontend-mvp.md`)
       foram achados.
-- [ ] Mover este documento para `../../architecture/` depois do pitch
-      (ainda em uso ativo pra testes, não faz sentido mover antes).
+- [x] Movido pra `architecture/` em 2026-10-06.
+
+## Bug corrigido: fotos semente ficavam "analisando" pra sempre (2026-10-06)
+
+Na branch `feature/analise-incremental-por-ambiente` (ver
+`analise-incremental-por-ambiente.md`), cada imagem ganhou um status de
+análise próprio (`PENDENTE`/`PROCESSANDO`/`CONCLUIDA`/`FALHOU`), disparado
+por um evento publicado em `VistoriaService.uploadImagem`. As duas fotos
+semente da conta demo (`DemoDataSeeder.adicionarFotoDemo`) são inseridas
+**direto no banco**, sem passar por esse método — nenhum evento era
+publicado pra elas, então ficavam `PENDENTE` pra sempre, e a tela nova de
+progresso por ambiente mostrava "analisando" indefinidamente pra fotos
+que, do ponto de vista do usuário, "já estavam prontas" desde o início.
+
+Corrigido marcando essas fotos como `CONCLUIDA` (com uma observação sem
+achados) assim que são inseridas no seeder — elas são só decorativas, a
+análise de verdade acontece ao vivo no pitch, então nunca precisaram de
+uma chamada real à IA mesmo antes dessa mudança.

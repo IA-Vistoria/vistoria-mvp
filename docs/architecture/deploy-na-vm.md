@@ -187,6 +187,25 @@ ansible-playbook -i inventory/dev.ini playbooks/site.yml
 Só volte a usar `-e "nome_da_var=valor"` se precisar sobrescrever algum
 desses defaults pra um deploy pontual (outro fork, outra região, etc.).
 
+## Deploy de uma branch específica (não `main`)
+
+`app_git_branch` (default `main`, `roles/app/defaults/main.yml:13`) já é
+parametrizável — não precisa mudar nada no Ansible pra testar uma branch
+na própria VM antes de mergear:
+
+```bash
+ansible-playbook -i inventory/dev.ini playbooks/site.yml \
+  -e "app_git_branch=feature/nome-da-branch" -e "app_demo_mode=true"
+```
+
+Usado em 2026-10-05/06 pra validar `feature/analise-incremental-por-ambiente`
+direto na VM, contra o Gemini real, antes de decidir o merge — vários
+ciclos de "ajusta → `git push` → redeploy → testa no celular" (ver
+`analise-incremental-por-ambiente.md`). Scripts `_infra/ansible/deploy.sh`
+(main) e `deploy-branch.sh` (a branch em teste no momento) evitam
+reescrever o comando toda vez — ver nota sobre `wsl -- bash -lc '...'`
+corrompendo comando multi-linha, no fim deste documento.
+
 ## Ligar/desligar o modo demo pro pitch
 
 Desligado por padrão (`app_demo_mode: false`). No dia do pitch, ligar com:
@@ -202,7 +221,7 @@ expõe o botão "Entrar como demo" na tela de login. Depois do pitch, rodar
 de novo **sem** o `-e` (ou com `app_demo_mode=false` explícito) desliga o
 botão; a conta demo continua existindo no banco (H2 em memória, então some
 sozinha no próximo restart do container de qualquer forma). Ver
-`docs/spec/joao/modo-demo.md`.
+`modo-demo.md`.
 
 O `inventory/dev.ini` precisa existir com o IP da VM e o caminho da chave
 SSH dentro do WSL — ver conteúdo gerado em

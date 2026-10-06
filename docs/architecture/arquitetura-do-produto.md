@@ -159,7 +159,7 @@ flowchart TD
 Dev e VM chegam nos mesmos recursos (bucket, Generative AI, Autonomous DB)
 por dois caminhos de autenticação diferentes, mas com o mesmo escopo de
 permissão — nenhum dos dois decide sozinho qual autenticação usar (ver
-`OciAuthConfiguration` em `../spec/joao/backend.md`).
+`OciAuthConfiguration` em `../spec/joao/backend-mvp.md`).
 
 ## Por que essa separação (architecture/ vs. spec/)
 

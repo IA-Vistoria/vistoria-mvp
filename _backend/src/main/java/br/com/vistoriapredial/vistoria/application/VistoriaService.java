@@ -178,7 +178,7 @@ public class VistoriaService {
                     .orElse(null);
             // Dispara a análise desta foto assim que ela existe, aproveitando o
             // tempo que a pessoa gasta fotografando os outros ambientes — veja
-            // docs/spec/joao/analise-incremental-por-ambiente.md.
+            // docs/architecture/analise-incremental-por-ambiente.md.
             eventPublisher.publishEvent(new ImagemEnviadaEvent(novaImagemId));
             return saved;
         } catch (RuntimeException persistenceFailure) {

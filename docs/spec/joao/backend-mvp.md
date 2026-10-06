@@ -144,14 +144,49 @@ openhtmltopdf — corrigido com altura fixa em CSS). Testes novos:
 sem foto disponível no storage, PDF pra vistoria sem análise ainda),
 `VistoriaControllerTest.shouldDownloadPdfReport`.
 
+## Implementado: análise incremental por imagem (2026-10-05/06)
+
+Pedido do usuário depois de notar a tela "Montando checklist" demorando
+visivelmente até com poucas fotos: cada imagem agora é analisada assim
+que é enviada (durante a captura), não só no envio final — aproveitando o
+tempo que a pessoa gasta fotografando os outros ambientes. Status por
+imagem (`PENDENTE`/`PROCESSANDO`/`CONCLUIDA`/`FALHOU`), visibilidade real
+nas telas de ambientes e de geração do checklist. Vários bugs reais
+achados e corrigidos testando contra o Gemini de verdade (tempo de espera
+curto demais, enum com acento quebrando a desserialização, bug de
+`merge()` vs `persist()` no JPA, pool de threads insuficiente). Detalhes
+completos, validados de ponta a ponta na VM:
+[analise-incremental-por-ambiente.md](../../architecture/analise-incremental-por-ambiente.md).
+**Ainda não mergeado em `main`** — segue na branch
+`feature/analise-incremental-por-ambiente`.
+
+## Implementado: foto do achado no PDF sem recortar (2026-10-06)
+
+O relatório em PDF recortava a foto de cada achado numa caixa larga fixa,
+cortando o próprio defeito apontado quando ele ficava perto de uma borda
+(achado real do usuário, com uma foto de verdade). Corrigido: a foto
+agora é mostrada inteira (redimensionada em Java, nunca recorta), com um
+retângulo tracejado desenhado por cima indicando onde o achado está
+(mesma técnica da tela de verificação guiada). **A parte de não recortar
+está validada** (foto real do usuário confirmou); **a marcação visual
+ainda tem um bug aberto** (o retângulo não aparece com altura visível no
+PDF, só uma linha fina) — ver
+[pdf-marcacao-visual.md](pdf-marcacao-visual.md) pros detalhes e
+hipótese de causa raiz antes de continuar.
+
 ## O que falta
 
+- [ ] Corrigir a marcação visual do achado no PDF (retângulo sem altura
+      visível) — ver [pdf-marcacao-visual.md](pdf-marcacao-visual.md)
+- [ ] Decidir o momento de abrir PR pra `main` da branch
+      `feature/analise-incremental-por-ambiente` (funcionalmente pronta e
+      validada, ver `../../architecture/analise-incremental-por-ambiente.md`)
 - [ ] Implementar `OciObjectStorageService` (hoje só existe
       `LocalStorageService`, salva em disco)
 - [ ] Trocar o datasource de H2/PostgreSQL pelo driver Oracle
       (`ojdbc11`), apontando pra Autonomous Database real — ver
       `../../architecture/ambiente-dev.md` pros valores de conexão (wallet)
-- [ ] Revisar as migrations (`V1` a `V10`) pra garantir sintaxe compatível
+- [ ] Revisar as migrations (`V1` a `V11`) pra garantir sintaxe compatível
       com o dialeto Oracle (histórico: `AUTO_INCREMENT` não funciona lá,
       usar `GENERATED ALWAYS AS IDENTITY`)
 - [ ] Decidir e documentar o destino do papel de engenheiro

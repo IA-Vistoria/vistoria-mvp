@@ -34,6 +34,6 @@ app_jwt_secret: "{{ lookup('ansible.builtin.password', '/tmp/vistoria-mvp-jwt-se
 
 # Modo demo (pitch) — desligado por padrão. Ligar só no deploy do dia do
 # pitch com "-e app_demo_mode=true" e desligar depois com um novo deploy
-# sem essa flag (ver docs/spec/joao/modo-demo.md).
+# sem essa flag (ver docs/architecture/modo-demo.md).
 app_demo_mode: false
 app_demo_password: "VistoriaDemo#2026"
