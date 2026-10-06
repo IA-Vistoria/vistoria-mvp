@@ -116,11 +116,105 @@ relatório.
   aparece completa, com as 4 bordas visíveis, preenchimento translúcido e
   o rótulo "área apontada" legível e bem posicionado.
 
+## Problema 3: borda cortada quando a área encosta na borda da foto (RESOLVIDO)
+
+Depois do fix do problema 2, o usuário testou de verdade na VM (Gemini
+real) e compartilhou um PDF real (`vistoria-1 (6).pdf`) — a marcação
+aparecia, mas em **todos** os 5 achados com área marcada (parede, piso,
+peitoril, esquadria, janela), faltava algum lado do retângulo: ou as
+bordas esquerda/direita, ou a de cima, ou a de baixo.
+
+Causa: esses achados são features que legitimamente cobrem a
+largura/altura inteira da foto (ex: "piso" ocupa a foto toda,
+`x=0, width=1`). `drawRect()` desenhava o traço **centralizado exatamente
+em cima da borda real da imagem** nesses casos — metade da espessura do
+traço (3px) caía fora do `BufferedImage` e era cortada, sobrando só uma
+linha fina/translúcida demais pra ser percebida.
+
+### Correção aplicada
+
+`marcarArea()` nunca desenha mais perto da borda real da foto do que uma
+margem de segurança (`MARGEM_BORDA_PX = 4`), mesmo que a área original
+chegue até lá — perde alguns pixels de precisão bem na borda, mas garante
+o traço inteiro sempre visível nos 4 lados.
+
+### Teste de regressão
+
+`RelatorioPdfServiceTest.deveManterBordaVisivelQuandoAreaMarcadaEncostaNasBordasDaFoto`
+— chama `marcarArea()` direto (sem precisar gerar o PDF inteiro) com uma
+área cobrindo a largura total da foto, e confirma que a cor da borda
+aparece numa faixa de colunas perto de cada lado (não só "a cor aparece
+em algum lugar").
+
+## Melhoria: recorte ampliado ("zoom") do achado pequeno
+
+Depois dos 3 problemas acima resolvidos, pesquisamos como o mercado
+resolve a visualização de um detalhe pequeno dentro de uma foto grande —
+a técnica mais usada em laudos técnicos/vistoria é o **callout zoom**
+(dupla exibição: foto inteira pra contexto + um recorte ampliado só da
+área de interesse). Implementado como melhoria (não era bug): quando a
+área marcada é pequena (fio fino, rachadura, mancha pontual — difícil de
+enxergar mesmo com o retângulo apontando), o card do achado ganha um
+segundo bloco abaixo da foto principal com um recorte ampliado.
+
+### Como funciona
+
+`RelatorioPdfService`:
+- `valeAPenaAmpliar(area)`: só ativa o zoom quando a área marcada cobre
+  menos de 50% da largura **e** 50% da altura da foto. Achados que já
+  cobrem boa parte da foto (piso, parede inteira, janela — os mesmos
+  casos do problema 3) não ganham zoom: a própria foto inteira já é o
+  detalhe, ampliar não ajuda em nada.
+- `recortarZoom()`: recorta uma região centrada na área marcada, com uma
+  margem de contexto ao redor (`ZOOM_PADDING_FATOR = 0.6`, ou seja, 60%
+  de contexto extra), desenha o mesmo retângulo de `marcarArea()`
+  reposicionado pra esse recorte (reaproveitando a correção do problema
+  3), e amplia pra um tamanho de exibição fixo (até 320x240px). É um
+  "zoom digital" — recorta da própria foto já carregada pro relatório
+  (até 680x520px, ver problema 1), não busca o arquivo original de novo
+  em resolução máxima; suficiente pra destacar visualmente o achado, não
+  pensado pra análise forense pixel a pixel.
+- **Bug encontrado e corrigido durante a implementação**: achados muito
+  finos numa dimensão (ex: um fio horizontal fino) geram uma área marcada
+  bem alongada — sem um tamanho mínimo de recorte, o zoom saía curto
+  demais na dimensão fina pro rótulo "área apontada" caber dentro dele,
+  vazando pra fora da miniatura (confirmado visualmente, rasterizando um
+  PDF de teste). Corrigido com `ZOOM_CROP_MINIMO_PX = 160`: o recorte
+  nunca fica menor que isso em nenhuma dimensão, mesmo que a área marcada
+  original seja uma linha fina.
+- Layout: o bloco de zoom fica **empilhado abaixo** da foto principal
+  (não ao lado) — mais simples e sem risco de estourar a largura da
+  página, já que a foto principal já usa quase toda a largura disponível
+  do card.
+
+### Teste de regressão
+
+- `deveConsiderarAreaPequenaDignaDeAmpliacaoEAreaGrandeNao` — unitário
+  direto em `valeAPenaAmpliar()`.
+- `deveRecortarZoomCentradoNaAreaMarcadaComMargemDeContexto` — unitário
+  direto em `recortarZoom()`, com um marcador colorido maior que a área
+  marcada (pra sobrar uma borda de cor pura fora do tingimento da
+  marcação) confirmando que o recorte pega a região certa da foto.
+- `deveMostrarRotuloDeDetalheAmpliadoSoQuandoAreaMarcadaEPequena` /
+  `naoDeveMostrarRotuloDeDetalheAmpliadoQuandoAreaMarcadaCobreAFotoToda`
+  — ponta a ponta via `gerar()` + extração de texto do PDF (PDFBox
+  `PDFTextStripper`), confirmando que o rótulo "Detalhe ampliado" aparece
+  só quando esperado.
+- Validação visual manual: PDF de teste com dois achados na mesma foto
+  (um fio fino perto do topo, um "piso" cobrindo a base inteira) —
+  confirmado que o primeiro ganha zoom com o rótulo cabendo certinho, o
+  segundo não ganha zoom, e a borda da marcação aparece completa nos 4
+  lados em ambos (problema 3 continua resolvido com a nova feature).
+
 ## Fora de escopo por enquanto
 
 - Testar com fotos em paisagem (só retrato foi testado de ponta a ponta,
   real e sintético) — a lógica de pixels não depende de orientação, mas
   não foi confirmado com uma foto real em paisagem.
-- Validar com uma vistoria real de ponta a ponta na VM (IA de verdade) —
-  feito até aqui só com imagens sintéticas e inspeção visual manual. Fazer
-  isso antes de considerar essa frente 100% encerrada.
+- Validar com uma vistoria real de ponta a ponta na VM (IA de verdade)
+  **depois** da feature de zoom — os problemas 1-3 já foram validados
+  assim antes do zoom existir; o zoom em si só foi validado com imagens
+  sintéticas e inspeção visual manual até agora.
+- Zoom buscar a foto original em resolução máxima em vez de recortar da
+  já reduzida pro relatório (680x520) — daria mais nitidez, mas não foi
+  necessário até aqui.

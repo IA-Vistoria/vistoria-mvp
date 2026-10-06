@@ -319,8 +319,100 @@ public class RelatorioPdfService {
         }
         BufferedImage paraExibir = area != null ? marcarArea(foto.imagem(), area) : foto.imagem();
         String dataUri = "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(codificarJpeg(paraExibir));
-        return "<div class=\"achado-foto-wrap\"><img class=\"achado-foto\" src=\"" + dataUri + "\""
-                + " width=\"" + foto.largura() + "\" height=\"" + foto.altura() + "\" /></div>";
+        StringBuilder bloco = new StringBuilder();
+        bloco.append("<div class=\"achado-foto-wrap\"><img class=\"achado-foto\" src=\"").append(dataUri)
+                .append("\" width=\"").append(foto.largura()).append("\" height=\"").append(foto.altura())
+                .append("\" /></div>");
+        if (valeAPenaAmpliar(area)) {
+            bloco.append(blocoZoom(foto.imagem(), area));
+        }
+        return bloco.toString();
+    }
+
+    /**
+     * Um achado pequeno dentro de uma foto grande (ex: fio fino, rachadura,
+     * mancha pontual) pode ficar difícil de enxergar mesmo com o retângulo
+     * apontando — aí vale mostrar também um recorte ampliado só daquela
+     * região. Quando a área já cobre boa parte da foto (casos reais vistos
+     * num relatório de verdade: "piso", "parede inteira", "janela" — a
+     * própria foto inteira já é o detalhe), ampliar não acrescenta nada.
+     */
+    private static final double LIMIAR_AREA_PEQUENA_PARA_AMPLIAR = 0.5;
+
+    boolean valeAPenaAmpliar(AnaliseVistoria.AreaMarcada area) {
+        return area != null
+                && area.largura() < LIMIAR_AREA_PEQUENA_PARA_AMPLIAR
+                && area.altura() < LIMIAR_AREA_PEQUENA_PARA_AMPLIAR;
+    }
+
+    private String blocoZoom(BufferedImage fotoOriginal, AnaliseVistoria.AreaMarcada area) {
+        BufferedImage zoom = recortarZoom(fotoOriginal, area);
+        String dataUri = "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(codificarJpeg(zoom));
+        return "<div class=\"achado-zoom-wrap\">"
+                + "<p class=\"achado-zoom-label\">Detalhe ampliado da área apontada</p>"
+                + "<img class=\"achado-zoom-foto\" src=\"" + dataUri + "\""
+                + " width=\"" + zoom.getWidth() + "\" height=\"" + zoom.getHeight() + "\" />"
+                + "</div>";
+    }
+
+    private static final int ZOOM_LARGURA_MAXIMA_PX = 320;
+    private static final int ZOOM_ALTURA_MAXIMA_PX = 240;
+    private static final double ZOOM_PADDING_FATOR = 0.6;
+    // Achados muito finos numa dimensão (um fio, uma rachadura comprida)
+    // geram uma área marcada bem alongada — sem um mínimo aqui, o recorte
+    // saía curto demais na dimensão fina pro rótulo "área apontada" caber
+    // dentro dele, vazando pra fora da miniatura do zoom.
+    private static final int ZOOM_CROP_MINIMO_PX = 160;
+
+    /**
+     * Recorta uma região centrada na área marcada (com uma margem de
+     * contexto ao redor, {@link #ZOOM_PADDING_FATOR}), desenha o mesmo
+     * retângulo de {@link #marcarArea} reposicionado pra esse recorte, e
+     * amplia pra um tamanho de exibição fixo. É um "zoom digital" (recorta
+     * da própria foto já carregada pro relatório, não busca o arquivo
+     * original de novo) — mais simples e suficiente pra destacar visualmente
+     * o achado; não é pensado pra análise forense pixel a pixel.
+     *
+     * <p>Visibilidade do pacote só pra permitir teste direto.</p>
+     */
+    BufferedImage recortarZoom(BufferedImage original, AnaliseVistoria.AreaMarcada area) {
+        int largura = original.getWidth();
+        int altura = original.getHeight();
+
+        double centroX = (area.x() + area.largura() / 2) * largura;
+        double centroY = (area.y() + area.altura() / 2) * altura;
+        double areaLarguraPx = Math.max(area.largura() * largura, TAMANHO_MINIMO_MARCACAO_PX);
+        double areaAlturaPx = Math.max(area.altura() * altura, TAMANHO_MINIMO_MARCACAO_PX);
+        int cropLargura = clamp((int) Math.round(areaLarguraPx * (1 + ZOOM_PADDING_FATOR)),
+                Math.min(ZOOM_CROP_MINIMO_PX, largura), largura);
+        int cropAltura = clamp((int) Math.round(areaAlturaPx * (1 + ZOOM_PADDING_FATOR)),
+                Math.min(ZOOM_CROP_MINIMO_PX, altura), altura);
+
+        int cropX = clamp((int) Math.round(centroX - cropLargura / 2.0), 0, largura - cropLargura);
+        int cropY = clamp((int) Math.round(centroY - cropAltura / 2.0), 0, altura - cropAltura);
+
+        BufferedImage recorte = original.getSubimage(cropX, cropY, cropLargura, cropAltura);
+
+        // A mesma área, só que relativa ao recorte (não mais à foto
+        // inteira), pra desenhar o retângulo também no zoom.
+        AnaliseVistoria.AreaMarcada areaRelativaAoCrop = new AnaliseVistoria.AreaMarcada(
+                (area.x() * largura - cropX) / cropLargura,
+                (area.y() * altura - cropY) / cropAltura,
+                (area.largura() * largura) / cropLargura,
+                (area.altura() * altura) / cropAltura);
+        BufferedImage recorteMarcado = marcarArea(recorte, areaRelativaAoCrop);
+
+        double escala = Math.min(
+                (double) ZOOM_LARGURA_MAXIMA_PX / cropLargura,
+                (double) ZOOM_ALTURA_MAXIMA_PX / cropAltura);
+        int zoomLargura = Math.max(1, (int) Math.round(cropLargura * escala));
+        int zoomAltura = Math.max(1, (int) Math.round(cropAltura * escala));
+        BufferedImage zoom = new BufferedImage(zoomLargura, zoomAltura, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = zoom.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.drawImage(recorteMarcado, 0, 0, zoomLargura, zoomAltura, null);
+        g.dispose();
+        return zoom;
     }
 
     /**
@@ -499,6 +591,9 @@ public class RelatorioPdfService {
               .badge-bad { background: #FEE4E2; color: #B42318; }
               .achado-foto-wrap { margin: 8px 0; }
               .achado-foto { display: block; max-width: 100%; border-radius: 6px; }
+              .achado-zoom-wrap { margin: 6px 0 8px; }
+              .achado-zoom-label { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.4px; color: #92400E; font-weight: bold; margin: 0 0 4px; }
+              .achado-zoom-foto { display: block; border-radius: 6px; border: 1px solid #E8EAF0; }
               .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: #9AA1B4; font-weight: bold; margin-top: 8px; }
               .valor { font-size: 11.5px; line-height: 1.5; }
               .manifestacao { background: #F9FAFB; border-left: 3px solid #0F766E; padding: 6px 10px; margin-top: 8px; font-size: 11px; }

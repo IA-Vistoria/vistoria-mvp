@@ -19,6 +19,7 @@ import com.fasterxml.jackson.databind.json.JsonMapper;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.rendering.PDFRenderer;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
@@ -94,17 +95,9 @@ class RelatorioPdfServiceTest {
 
         byte[] pdf = pdfService.gerar(vistoria);
 
-        try (PDDocument doc = Loader.loadPDF(pdf)) {
-            PDFRenderer renderer = new PDFRenderer(doc);
-            BufferedImage pagina = renderer.renderImageWithDPI(0, 100);
-            assertThat(contemCorAproximada(pagina, Color.BLUE))
-                    .as("a marca azul da borda inferior da foto retrato deve aparecer no PDF renderizado")
-                    .isTrue();
-        }
-    }
-
-    private boolean contemCorAproximada(BufferedImage imagem, Color alvo) {
-        return regiaoDaCor(imagem, alvo, 40) != null;
+        assertThat(regiaoDaCorEmTodasAsPaginas(pdf, Color.BLUE, 40))
+                .as("a marca azul da borda inferior da foto retrato deve aparecer no PDF renderizado")
+                .isNotNull();
     }
 
     @Test
@@ -135,21 +128,38 @@ class RelatorioPdfServiceTest {
 
         byte[] pdf = pdfService.gerar(vistoria);
 
+        int[] regiao = regiaoDaCorEmTodasAsPaginas(pdf, new Color(0xFA, 0xCC, 0x15), 25);
+        assertThat(regiao)
+                .as("a cor da borda da marcação deveria aparecer no PDF renderizado")
+                .isNotNull();
+        int larguraRegiao = regiao[2] - regiao[0];
+        int alturaRegiao = regiao[3] - regiao[1];
+        assertThat(larguraRegiao)
+                .as("a marcação deveria ter largura visível de retângulo, não só uma linha/ponto")
+                .isGreaterThan(30);
+        assertThat(alturaRegiao)
+                .as("a marcação deveria ter altura visível de retângulo, não só uma linha/ponto")
+                .isGreaterThan(30);
+    }
+
+    /**
+     * Procura a cor em todas as páginas do PDF (não só a primeira) —
+     * cards com foto + zoom ficam mais altos e podem acabar quebrando pra
+     * página seguinte, igual qualquer relatório real com vários achados.
+     */
+    private int[] regiaoDaCorEmTodasAsPaginas(byte[] pdf, Color alvo, int tolerancia) {
         try (PDDocument doc = Loader.loadPDF(pdf)) {
             PDFRenderer renderer = new PDFRenderer(doc);
-            BufferedImage pagina = renderer.renderImageWithDPI(0, 100);
-            int[] regiao = regiaoDaCor(pagina, new Color(0xFA, 0xCC, 0x15), 25);
-            assertThat(regiao)
-                    .as("a cor da borda da marcação deveria aparecer no PDF renderizado")
-                    .isNotNull();
-            int larguraRegiao = regiao[2] - regiao[0];
-            int alturaRegiao = regiao[3] - regiao[1];
-            assertThat(larguraRegiao)
-                    .as("a marcação deveria ter largura visível de retângulo, não só uma linha/ponto")
-                    .isGreaterThan(30);
-            assertThat(alturaRegiao)
-                    .as("a marcação deveria ter altura visível de retângulo, não só uma linha/ponto")
-                    .isGreaterThan(30);
+            for (int i = 0; i < doc.getNumberOfPages(); i++) {
+                BufferedImage pagina = renderer.renderImageWithDPI(i, 100);
+                int[] regiao = regiaoDaCor(pagina, alvo, tolerancia);
+                if (regiao != null) {
+                    return regiao;
+                }
+            }
+            return null;
+        } catch (Exception exception) {
+            throw new RuntimeException(exception);
         }
     }
 
@@ -222,6 +232,99 @@ class RelatorioPdfServiceTest {
             }
         }
         return false;
+    }
+
+    @Test
+    void deveConsiderarAreaPequenaDignaDeAmpliacaoEAreaGrandeNao() {
+        // Pedido do usuário: só vale a pena mostrar o recorte ampliado
+        // quando o achado é pequeno dentro da foto (fio fino, rachadura,
+        // mancha pontual). Quando a área já cobre boa parte da foto (casos
+        // reais vistos num relatório de verdade: "piso", "parede inteira",
+        // "janela"), a própria foto inteira já é o detalhe — ampliar não
+        // ajuda em nada.
+        assertThat(pdfService.valeAPenaAmpliar(new AnaliseVistoria.AreaMarcada(0.4, 0.4, 0.15, 0.15))).isTrue();
+        assertThat(pdfService.valeAPenaAmpliar(new AnaliseVistoria.AreaMarcada(0.0, 0.3, 1.0, 0.2))).isFalse();
+        assertThat(pdfService.valeAPenaAmpliar(new AnaliseVistoria.AreaMarcada(0.0, 0.0, 1.0, 1.0))).isFalse();
+        assertThat(pdfService.valeAPenaAmpliar(null)).isFalse();
+    }
+
+    @Test
+    void deveRecortarZoomCentradoNaAreaMarcadaComMargemDeContexto() {
+        // A área marcada fica num quadrado verde bem pequeno (40x40) dentro
+        // de uma foto 680x520 de fundo cinza. O recorte ampliado precisa
+        // conter esse quadrado verde no meio. O quadrado verde (80x80) é
+        // maior que a própria área marcada (40x40, centrada nele) de
+        // propósito: marcarArea tinge de amarelo translúcido exatamente a
+        // área marcada, então só a borda externa do quadrado (fora da área
+        // marcada, mas dentro da margem de contexto do zoom) fica verde
+        // pura — é ela que o teste procura, provando que o recorte foi
+        // calculado na posição certa (não em qualquer lugar da foto).
+        BufferedImage foto = new BufferedImage(680, 520, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = foto.createGraphics();
+        g.setColor(new Color(90, 95, 105));
+        g.fillRect(0, 0, 680, 520);
+        Color verde = new Color(20, 180, 60);
+        g.setColor(verde);
+        g.fillRect(480, 80, 80, 80);
+        g.dispose();
+
+        AnaliseVistoria.AreaMarcada area = new AnaliseVistoria.AreaMarcada(
+                500.0 / 680, 100.0 / 520, 40.0 / 680, 40.0 / 520);
+
+        BufferedImage zoom = pdfService.recortarZoom(foto, area);
+
+        assertThat(regiaoDaCor(zoom, verde, 25))
+                .as("o recorte ampliado deveria conter parte do quadrado verde ao redor da área marcada")
+                .isNotNull();
+    }
+
+    @Test
+    void deveMostrarRotuloDeDetalheAmpliadoSoQuandoAreaMarcadaEPequena() throws Exception {
+        Vistoria vistoriaComAreaPequena = vistoriaComAchado(); // boundingBox 0.2x0.2, já é pequena
+        when(storageService.load("uploads/banheiro.webp")).thenReturn(
+                new StoredFile(new ByteArrayResource(fotoSintetica()), MediaType.IMAGE_JPEG, 1));
+
+        byte[] pdfComAreaPequena = pdfService.gerar(vistoriaComAreaPequena);
+
+        // openhtmltopdf aplica o text-transform:uppercase do CSS também na
+        // camada de texto extraível do PDF, não só visualmente — por isso a
+        // checagem é sem diferenciar maiúsculas/minúsculas.
+        assertThat(extrairTexto(pdfComAreaPequena))
+                .as("achado com área marcada pequena deveria mostrar o detalhe ampliado")
+                .containsIgnoringCase("detalhe ampliado");
+    }
+
+    @Test
+    void naoDeveMostrarRotuloDeDetalheAmpliadoQuandoAreaMarcadaCobreAFotoToda() throws Exception {
+        Vistoria vistoriaComAreaGrande = vistoriaComAchado();
+        vistoriaComAreaGrande.setPreLaudoIa(analiseV2Valida().replace(
+                "\"boundingBox\": {\"x\": 0.5, \"y\": 0.4, \"width\": 0.2, \"height\": 0.2}",
+                "\"boundingBox\": {\"x\": 0.0, \"y\": 0.0, \"width\": 1.0, \"height\": 1.0}"));
+        when(storageService.load("uploads/banheiro.webp")).thenReturn(
+                new StoredFile(new ByteArrayResource(fotoSintetica()), MediaType.IMAGE_JPEG, 1));
+
+        byte[] pdfComAreaGrande = pdfService.gerar(vistoriaComAreaGrande);
+
+        assertThat(extrairTexto(pdfComAreaGrande))
+                .as("achado com área marcada cobrindo a foto toda não deveria mostrar o detalhe ampliado")
+                .doesNotContainIgnoringCase("detalhe ampliado");
+    }
+
+    private byte[] fotoSintetica() throws Exception {
+        BufferedImage foto = new BufferedImage(680, 520, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = foto.createGraphics();
+        g.setColor(new Color(90, 95, 105));
+        g.fillRect(0, 0, 680, 520);
+        g.dispose();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(foto, "jpg", out);
+        return out.toByteArray();
+    }
+
+    private String extrairTexto(byte[] pdf) throws Exception {
+        try (PDDocument doc = Loader.loadPDF(pdf)) {
+            return new PDFTextStripper().getText(doc);
+        }
     }
 
     @Test
