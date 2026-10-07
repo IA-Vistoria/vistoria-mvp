@@ -1,2 +1,2 @@
 ALTER TABLE tb_vistoria
-    ADD COLUMN revisao_usuario TEXT;
+    ADD revisao_usuario CLOB;

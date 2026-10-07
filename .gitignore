@@ -14,3 +14,7 @@ skills-lock.json
 # IDE (IntelliJ) — configuração local da máquina.
 .idea/
 _backend/.attach_pid*
+
+# Wallet da Autonomous Database (credenciais/certificados reais) — nunca versionar.
+_backend/wallet/
+Wallet_*.zip

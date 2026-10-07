@@ -1,5 +1,5 @@
 ALTER TABLE tb_imagem_vistoria
-    ADD COLUMN status_analise VARCHAR(20) NOT NULL DEFAULT 'PENDENTE';
+    ADD status_analise VARCHAR(20) DEFAULT 'PENDENTE' NOT NULL;
 
 ALTER TABLE tb_imagem_vistoria
-    ADD COLUMN analise_json TEXT;
+    ADD analise_json CLOB;

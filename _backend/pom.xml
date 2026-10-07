@@ -59,16 +59,29 @@
 			<artifactId>spring-boot-starter-security</artifactId>
 		</dependency>
 
-		<!-- Flyway core -->
+		<!-- Flyway core — versão fixada em 10.8.1 (acima da 9.22.3 que o
+		     Spring Boot 3.2.3 gerencia por padrão): essa não reconhece o
+		     Oracle 23ai da Autonomous Database ("Unsupported Database:
+		     Oracle 23.0"). Precisa ficar alinhada com os módulos
+		     flyway-database-* abaixo, que desde a v10 são artefatos
+		     separados por banco. -->
 		<dependency>
 			<groupId>org.flywaydb</groupId>
 			<artifactId>flyway-core</artifactId>
+			<version>10.8.1</version>
 		</dependency>
 
 		<!-- Flyway PostgreSQL support -->
 		<dependency>
 			<groupId>org.flywaydb</groupId>
 			<artifactId>flyway-database-postgresql</artifactId>
+			<version>10.8.1</version>
+		</dependency>
+
+		<!-- Flyway Oracle support (banco-alvo real) -->
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-database-oracle</artifactId>
 			<version>10.8.1</version>
 		</dependency>
 
@@ -83,6 +96,35 @@
 		<dependency>
 			<groupId>com.h2database</groupId>
 			<artifactId>h2</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+
+		<!-- Oracle Autonomous Database (banco-alvo real, ver _infra/terraform/modules/database) -->
+		<dependency>
+			<groupId>com.oracle.database.jdbc</groupId>
+			<artifactId>ojdbc11</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+		<!-- Necessário pra ler o wallet da Autonomous Database (cwallet.sso,
+		     keystore tipo SSO) — sem isso o driver falha com "SSO not found". -->
+		<dependency>
+			<groupId>com.oracle.database.security</groupId>
+			<artifactId>oraclepki</artifactId>
+			<version>21.9.0.0</version>
+			<scope>runtime</scope>
+		</dependency>
+		<!-- PKCS12Bag e afins — oraclepki sozinho não traz a implementação,
+		     só registra o provider. -->
+		<dependency>
+			<groupId>com.oracle.database.security</groupId>
+			<artifactId>osdt_cert</artifactId>
+			<version>21.9.0.0</version>
+			<scope>runtime</scope>
+		</dependency>
+		<dependency>
+			<groupId>com.oracle.database.security</groupId>
+			<artifactId>osdt_core</artifactId>
+			<version>21.9.0.0</version>
 			<scope>runtime</scope>
 		</dependency>
 

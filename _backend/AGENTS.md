@@ -62,8 +62,13 @@ Revalide este resumo antes de decisões sensíveis; o `pom.xml` prevalece para v
 - Spring Boot 3.2.3 no estado atual (conferido em `pom.xml`).
 - Maven Wrapper como forma canônica de execução.
 - Spring MVC, Spring Data JPA, Bean Validation, Spring Security e Flyway.
-- H2 para execução local atual e PostgreSQL como banco-alvo.
-- JUnit 5, Mockito, testes Spring e Testcontainers PostgreSQL.
+- H2 (local/test, `MODE=Oracle`) e Oracle Autonomous Database como banco-alvo real
+  (decisão de 2026-10-07 — ver `_infra/terraform/modules/database` e
+  `docs/architecture/ambiente-dev.md`; o Postgres cogitado antes não é mais o alvo).
+- JUnit 5, Mockito, testes Spring. Migrations comuns ficam em `db/migration/` e são
+  portáveis entre H2 e Oracle; só o que realmente diverge (ex: `ALTER ... MODIFY`
+  do Oracle) vira arquivo vendor-specific em `db/migration-h2/`/`db/migration-oracle/`,
+  selecionado via `spring.flyway.locations`.
 - Package-base canônico: `br.com.vistoriapredial`.
 - Tratamento HTTP baseado em RFC 9457 com `ProblemDetail`.
 - Armazenamento local atrás da abstração `StorageService`, com futura substituição possível por armazenamento externo.
@@ -73,7 +78,7 @@ Revalide este resumo antes de decisões sensíveis; o `pom.xml` prevalece para v
 Este resumo foi revalidado em 2026-09-19 contra código, testes e migrations executados; itens sem lastro no repositório foram removidos. Ainda assim, revalide antes de decisões sensíveis — isto é um retrato, não uma garantia permanente:
 
 - `VistoriaPredialApplicationTests.contextLoads()` usa `@SpringBootTest` na classe, então o contexto Spring real sobe como parte do teste (a suíte falha se a inicialização quebrar); o método com corpo vazio não é ausência de verificação.
-- `V1__create_initial_schema.sql` usa `GENERATED ALWAYS AS IDENTITY` (SQL padrão), não `AUTO_INCREMENT`. `PostgreSqlMigrationIntegrationTest` aplica todas as migrations em PostgreSQL real via Testcontainers — essa suíte exige Docker disponível no ambiente de execução.
+- `V1__create_initial_schema.sql` usa `GENERATED ALWAYS AS IDENTITY` (SQL padrão), não `AUTO_INCREMENT`. `PostgreSqlMigrationIntegrationTest` está `@Disabled` desde 2026-10-07 — Postgres deixou de ser o banco-alvo e as migrations comuns usam `CLOB` (tipo Oracle, inexistente em Postgres). Ainda não existe suíte automatizada equivalente contra Oracle real (Testcontainers `oracle-free` seria o caminho natural); a validação real do dialeto Oracle depende do wallet da Autonomous Database.
 - `JwtService` já falha ao subir (`IllegalStateException`) se `JWT_SECRET` tiver menos de 32 bytes, e não há valor padrão versionado em `application.properties` para produção. Preserve esse comportamento em qualquer mudança de configuração de segurança.
 - Os módulos de `usuario` e `vistoria` descritos em `.specs/features/` já têm entidade, persistência, casos de uso, controller e testes implementados. Antes de tratar uma tarefa como "a implementar", confirme no código — a documentação em `.specs` pode estar atrasada em relação a ele.
 
@@ -247,7 +252,7 @@ Matriz esperada:
 
 - Flyway é a fonte versionada do schema. `ddl-auto` permanece em `validate`; Hibernate não cria ou corrige schema em produção.
 - Nunca edite migration já aplicada. Primeiro verifique se ela foi executada em algum ambiente; se foi, crie nova migration.
-- Cada nova migration deve ser validada no PostgreSQL, que é o dialeto-alvo. H2 verde não comprova compatibilidade.
+- Cada nova migration deve ser validada no Oracle, que é o dialeto-alvo real. H2 verde não comprova compatibilidade (ele só confirma o H2 local, mesmo em `MODE=Oracle`). Sintaxe que realmente diverge do H2 (ex: `MODIFY`) vai em `db/migration-oracle/`, nunca no `db/migration/` comum.
 - Use tipos, geração de IDs e sintaxe compatíveis com o banco-alvo; comentário de arquivo não é evidência de portabilidade.
 - Toda regra crítica de nulabilidade, unicidade, chave estrangeira e integridade deve aparecer no schema e ser testada.
 - Adicione índices a partir de consultas e padrões de acesso reais.
@@ -264,7 +269,7 @@ Testes fazem parte da implementação. Todo comportamento novo ou alterado deve 
 - **Domínio:** teste unitário puro para invariantes, transições e casos de borda, sem subir Spring.
 - **Application/Service:** teste unitário com Mockito quando o objetivo for a orquestração; não mocke a própria regra que deseja provar.
 - **Web:** `@WebMvcTest`/MockMvc para rota, serialização, validação, status, ProblemDetail e autorização.
-- **Persistência:** `@DataJpaTest` ou integração com Testcontainers PostgreSQL para mapping, queries e constraints.
+- **Persistência:** `@DataJpaTest` (H2, `MODE=Oracle`) para mapping e queries. Para constraints/sintaxe realmente dependentes do dialeto Oracle, o ideal é Testcontainers com imagem Oracle (ex: `gvenzl/oracle-free`) — ainda não implementado; hoje a única validação contra Oracle de verdade é manual, com o wallet real.
 - **Migration/contexto:** teste de integração real que execute Flyway e suba o contexto. Método vazio não é teste de contexto.
 - **Storage:** diretório temporário com `@TempDir`; nunca escreva em pasta real do usuário durante teste.
 - **Cliente externo:** servidor mock/fake para payload, autenticação, timeout e respostas inválidas.
