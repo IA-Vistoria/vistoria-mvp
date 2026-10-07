@@ -38,6 +38,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import br.com.vistoriapredial.vistoria.application.analysis.VistoriaSubmetidaEvent;
+import br.com.vistoriapredial.vistoria.application.analysis.ImagemAnaliseService;
 import br.com.vistoriapredial.vistoria.application.analysis.ImagemEnviadaEvent;
 import br.com.vistoriapredial.vistoria.application.analysis.PreLaudoParser;
 import br.com.vistoriapredial.vistoria.application.exception.InvalidReviewException;
@@ -61,6 +62,7 @@ public class VistoriaService {
     private final RevisaoAchadoStore reviewStore;
     private final Clock clock;
     private final RelatorioPdfService relatorioPdfService;
+    private final ImagemAnaliseService imagemAnaliseService;
 
     public VistoriaService(
             VistoriaRepository vistoriaRepository,
@@ -70,7 +72,8 @@ public class VistoriaService {
             PreLaudoParser preLaudoParser,
             RevisaoAchadoStore reviewStore,
             Clock clock,
-            RelatorioPdfService relatorioPdfService) {
+            RelatorioPdfService relatorioPdfService,
+            ImagemAnaliseService imagemAnaliseService) {
         this.vistoriaRepository = vistoriaRepository;
         this.storageService = storageService;
         this.evidenceFileValidator = evidenceFileValidator;
@@ -79,6 +82,7 @@ public class VistoriaService {
         this.reviewStore = reviewStore;
         this.clock = clock;
         this.relatorioPdfService = relatorioPdfService;
+        this.imagemAnaliseService = imagemAnaliseService;
     }
 
     // Fluxo Cliente
@@ -354,6 +358,28 @@ public class VistoriaService {
         autorizarLeitura(vistoria, usuario);
         StoredFile storedFile = storageService.load(imagem.getUrl());
         return new EvidenceContent(storedFile.resource(), storedFile.mediaType(), storedFile.length());
+    }
+
+    /**
+     * Leitura pura do resultado de análise de uma imagem isolada, sem
+     * disparar nem esperar nenhuma chamada à IA (ver
+     * {@link ImagemAnaliseService#consultar}). Usada pela captura guiada
+     * pra reagir ao que a IA já viu na visão geral antes da vistoria ser
+     * submetida — nunca bloqueia a tela de upload.
+     */
+    @Transactional(readOnly = true)
+    public ImagemAnaliseService.ResultadoImagemAnalise buscarAnaliseImagem(
+            Long vistoriaId, Long imagemId, Usuario usuario) {
+        Vistoria vistoria = vistoriaRepository.findById(vistoriaId)
+                .orElseThrow(EvidenceNotFoundException::new);
+
+        ImagemVistoria imagem = vistoria.getImagens().stream()
+                .filter(item -> item.getId().equals(imagemId))
+                .findFirst()
+                .orElseThrow(EvidenceNotFoundException::new);
+
+        autorizarLeitura(vistoria, usuario);
+        return imagemAnaliseService.consultar(imagem.getId());
     }
 
     private void autorizarLeitura(Vistoria vistoria, Usuario usuario) {

@@ -43,8 +43,12 @@ import static org.mockito.Mockito.*;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import br.com.vistoriapredial.vistoria.application.analysis.VistoriaSubmetidaEvent;
+import br.com.vistoriapredial.vistoria.application.analysis.ImagemAnaliseService;
 import br.com.vistoriapredial.vistoria.application.analysis.ImagemEnviadaEvent;
 import br.com.vistoriapredial.vistoria.application.analysis.PreLaudoParser;
+import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoriaDocumentFactory;
+import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
+import br.com.vistoriapredial.vistoria.domain.StatusAnaliseImagem;
 import br.com.vistoriapredial.vistoria.application.exception.FindingNotFoundException;
 import br.com.vistoriapredial.vistoria.application.exception.InvalidReviewException;
 import br.com.vistoriapredial.vistoria.application.review.DecisaoRevisao;
@@ -79,6 +83,9 @@ class VistoriaServiceTest {
     @Mock
     private br.com.vistoriapredial.vistoria.application.report.RelatorioPdfService relatorioPdfService;
 
+    @Mock
+    private ImagemAnaliseService imagemAnaliseService;
+
     private VistoriaService vistoriaService;
 
     private Usuario cliente;
@@ -103,7 +110,8 @@ class VistoriaServiceTest {
                 new PreLaudoParser(objectMapper),
                 new RevisaoAchadoStore(objectMapper),
                 Clock.fixed(Instant.parse("2026-09-30T12:00:00Z"), ZoneOffset.UTC),
-                relatorioPdfService);
+                relatorioPdfService,
+                imagemAnaliseService);
 
     }
 
@@ -783,6 +791,54 @@ class VistoriaServiceTest {
                 .isInstanceOf(StaleInspectionException.class);
 
         verifyNoInteractions(storageService);
+    }
+
+    @Test
+    void shouldReturnImageAnalysisResultWithoutTriggeringOrWaiting() {
+        when(vistoriaRepository.findById(10L))
+                .thenReturn(Optional.of(inspectionWithEvidence(VistoriaStatus.EM_RASCUNHO)));
+        var observacao = new AnaliseVistoriaDocumentFactory.ObservacaoImagem(
+                "uploads/a.jpg",
+                AnaliseVistoria.QualidadeEvidencia.SUFICIENTE,
+                "resumo",
+                List.of(),
+                null,
+                List.of());
+        var resultado = new ImagemAnaliseService.ResultadoImagemAnalise(
+                StatusAnaliseImagem.CONCLUIDA, observacao);
+        when(imagemAnaliseService.consultar(20L)).thenReturn(resultado);
+
+        ImagemAnaliseService.ResultadoImagemAnalise retorno =
+                vistoriaService.buscarAnaliseImagem(10L, 20L, cliente);
+
+        assertThat(retorno).isEqualTo(resultado);
+        verify(imagemAnaliseService).consultar(20L);
+        verify(imagemAnaliseService, never()).obterResultado(any());
+        verify(imagemAnaliseService, never()).processar(any());
+    }
+
+    @Test
+    void shouldDenyImageAnalysisToAnotherClientWithoutConsultingIt() {
+        Usuario outroCliente = new Usuario("Outro", "outro@test.com", "pass", PerfilEnum.ROLE_CLIENTE, null);
+        ReflectionTestUtils.setField(outroCliente, "id", 99L);
+        when(vistoriaRepository.findById(10L))
+                .thenReturn(Optional.of(inspectionWithEvidence(VistoriaStatus.EM_RASCUNHO)));
+
+        assertThatThrownBy(() -> vistoriaService.buscarAnaliseImagem(10L, 20L, outroCliente))
+                .isInstanceOf(EvidenceAccessDeniedException.class);
+
+        verifyNoInteractions(imagemAnaliseService);
+    }
+
+    @Test
+    void shouldReturn404WhenImageAnalysisDoesNotBelongToInspection() {
+        when(vistoriaRepository.findById(10L))
+                .thenReturn(Optional.of(inspectionWithEvidence(VistoriaStatus.EM_RASCUNHO)));
+
+        assertThatThrownBy(() -> vistoriaService.buscarAnaliseImagem(10L, 999L, cliente))
+                .isInstanceOf(EvidenceNotFoundException.class);
+
+        verifyNoInteractions(imagemAnaliseService);
     }
 
     private Vistoria editableInspection() {
