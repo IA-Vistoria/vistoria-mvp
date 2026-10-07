@@ -68,6 +68,27 @@ public class ImagemAnaliseService {
     }
 
     /**
+     * Leitura pura do estado atual de uma imagem, sem disparar nem esperar
+     * nenhuma análise — ao contrário de {@link #obterResultado}, que pode
+     * bloquear por até {@link #MAX_TENTATIVAS_ESPERA} segundos. Usada pela
+     * captura guiada, que faz polling curto e não pode travar a tela de
+     * upload esperando o resultado da IA.
+     */
+    public ResultadoImagemAnalise consultar(Long imagemId) {
+        ImagemVistoria imagem = buscar(imagemId);
+        if (imagem.getStatusAnalise() != StatusAnaliseImagem.CONCLUIDA) {
+            return new ResultadoImagemAnalise(imagem.getStatusAnalise(), null);
+        }
+        return new ResultadoImagemAnalise(
+                imagem.getStatusAnalise(), deserializar(imagem.getAnaliseJson()));
+    }
+
+    public record ResultadoImagemAnalise(
+            StatusAnaliseImagem status,
+            AnaliseVistoriaDocumentFactory.ObservacaoImagem observacao) {
+    }
+
+    /**
      * Usado na montagem final da vistoria (submissão): devolve o resultado já
      * calculado da imagem, esperando se a análise já estiver em andamento, ou
      * processando agora mesmo (rede de segurança) se ela ainda não tiver

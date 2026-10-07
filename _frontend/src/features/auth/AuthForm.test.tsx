@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api";
 import { getSession } from "@/lib/auth";
 import { AuthForm } from "./AuthForm";
-import { getPublicConfig, login, loginDemo, register } from "./auth-service";
+import { getPublicConfig, login, loginDemo, loginGoogle, register } from "./auth-service";
 
 const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
 
@@ -25,7 +25,19 @@ vi.mock("./auth-service", () => ({
   login: vi.fn(),
   register: vi.fn(),
   loginDemo: vi.fn(),
+  loginGoogle: vi.fn(),
   getPublicConfig: vi.fn(),
+}));
+
+// O botão real carrega o script do Google Identity Services (fora do
+// escopo de um teste unitário) — aqui um estímulo simples chama o
+// callback de credencial diretamente.
+vi.mock("./GoogleSignInButton", () => ({
+  GoogleSignInButton: ({ onCredential }: { onCredential: (idToken: string) => void }) => (
+    <button type="button" onClick={() => onCredential("id-token-google-fake")}>
+      Entrar com o Google
+    </button>
+  ),
 }));
 
 describe("AuthForm", () => {
@@ -35,6 +47,7 @@ describe("AuthForm", () => {
     vi.mocked(login).mockReset();
     vi.mocked(register).mockReset();
     vi.mocked(loginDemo).mockReset();
+    vi.mocked(loginGoogle).mockReset();
     vi.mocked(getPublicConfig).mockReset();
     vi.mocked(getPublicConfig).mockResolvedValue({ demoMode: false });
   });
@@ -137,6 +150,61 @@ describe("AuthForm", () => {
     render(<AuthForm mode="register" />);
 
     expect(screen.queryByRole("button", { name: "Entrar como demo" })).toBeNull();
+  });
+
+  it("não mostra o botão do Google quando o client-id não está configurado", async () => {
+    render(<AuthForm mode="login" />);
+
+    await waitFor(() => expect(getPublicConfig).toHaveBeenCalled());
+    expect(screen.queryByRole("button", { name: "Entrar com o Google" })).toBeNull();
+  });
+
+  it("entra com o Google e vai pra home quando a conta já existe", async () => {
+    vi.mocked(getPublicConfig).mockResolvedValue({ demoMode: false, googleClientId: "client-id.apps.googleusercontent.com" });
+    vi.mocked(loginGoogle).mockResolvedValue({ ...clientSession, criadoAgora: false });
+    const user = userEvent.setup();
+    render(<AuthForm mode="login" />);
+
+    const googleButton = await screen.findByRole("button", { name: "Entrar com o Google" });
+    await user.click(googleButton);
+
+    expect(loginGoogle).toHaveBeenCalledWith("id-token-google-fake");
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    expect(getSession()?.usuarioId).toBe(1);
+  });
+
+  it("entra com o Google e vai pro onboarding quando a conta acabou de ser criada", async () => {
+    vi.mocked(getPublicConfig).mockResolvedValue({ demoMode: false, googleClientId: "client-id.apps.googleusercontent.com" });
+    vi.mocked(loginGoogle).mockResolvedValue({ ...clientSession, criadoAgora: true });
+    const user = userEvent.setup();
+    render(<AuthForm mode="register" />);
+
+    const googleButton = await screen.findByRole("button", { name: "Entrar com o Google" });
+    await user.click(googleButton);
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/onboarding"));
+  });
+
+  it("mostra erro quando o login com Google falha", async () => {
+    vi.mocked(getPublicConfig).mockResolvedValue({ demoMode: false, googleClientId: "client-id.apps.googleusercontent.com" });
+    vi.mocked(loginGoogle).mockRejectedValue(
+      new ApiError({
+        type: "urn:vistoria:problem:auth",
+        title: "Não foi possível entrar",
+        status: 401,
+        detail: "Token do Google inválido ou expirado",
+      }),
+    );
+    const user = userEvent.setup();
+    render(<AuthForm mode="login" />);
+
+    const googleButton = await screen.findByRole("button", { name: "Entrar com o Google" });
+    await user.click(googleButton);
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Token do Google inválido ou expirado",
+    );
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it("segue o texto do protótipo na tela de login", () => {

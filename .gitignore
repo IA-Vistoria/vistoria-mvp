@@ -10,3 +10,7 @@ skills-lock.json
 # .env real do docker-compose.yml raiz (copiado de .env.example) — nunca versionar.
 .env
 !.env.example
+
+# IDE (IntelliJ) — configuração local da máquina.
+.idea/
+_backend/.attach_pid*

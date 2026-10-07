@@ -36,8 +36,23 @@ export function loginDemo(): Promise<AuthSession> {
   });
 }
 
+export interface GoogleLoginResponse extends AuthSession {
+  // true só na primeira vez que essa conta Google loga — o front usa isso
+  // pra seguir pro onboarding, igual um cadastro novo.
+  criadoAgora: boolean;
+}
+
+export function loginGoogle(idToken: string): Promise<GoogleLoginResponse> {
+  return apiFetch<GoogleLoginResponse>("/auth/google", {
+    method: "POST",
+    auth: false,
+    body: JSON.stringify({ idToken }),
+  });
+}
+
 export interface PublicConfig {
   demoMode: boolean;
+  googleClientId?: string;
 }
 
 export function getPublicConfig(): Promise<PublicConfig> {

@@ -3,6 +3,7 @@ import type {
   CategoriaEvidencia,
   CriarVistoriaRequest,
   DecisaoRevisao,
+  ImagemAnaliseResponse,
   PaginaResponse,
   VistoriaResponse,
   VistoriaStatus,
@@ -72,6 +73,10 @@ export function concluirRelatorio(vistoriaId: number): Promise<VistoriaResponse>
 
 export function reabrirParaNovasFotos(vistoriaId: number): Promise<VistoriaResponse> {
   return apiFetch<VistoriaResponse>(`/vistorias/${vistoriaId}/reabrir`, { method: "POST" });
+}
+
+export function buscarAnaliseImagem(vistoriaId: number, imagemId: number): Promise<ImagemAnaliseResponse> {
+  return apiFetch<ImagemAnaliseResponse>(`/vistorias/${vistoriaId}/imagens/${imagemId}/analise`);
 }
 
 export function buscarEvidenciaUrl(vistoriaId: number, imagemId: number): Promise<string> {

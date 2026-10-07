@@ -55,7 +55,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
     // uma aspa que nunca chegou.
     private static final int MAX_OUTPUT_TOKENS = 8192;
     private static final String PROVIDER = "oci";
-    private static final String PROMPT_VERSION = "oci-gemini-evidencia-v1";
+    private static final String PROMPT_VERSION = "oci-gemini-evidencia-v2";
     private static final Set<String> SUPPORTED_MEDIA_TYPES = Set.of(
             MediaType.IMAGE_JPEG_VALUE,
             MediaType.IMAGE_PNG_VALUE,
@@ -280,6 +280,24 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 o impacto possível e a recomendação prudente. Não invente causas ocultas,
                 medições, conformidade normativa ou validade jurídica. Se a imagem não for
                 suficiente, marque a qualidade como INSUFICIENTE e explique a nova captura.
+
+                Ao avaliar, considere ativamente as categorias que uma vistoria predial
+                observa visualmente: trinca ou fissura (e a diferença entre as duas),
+                infiltração ou mancha de umidade, mofo ou fungo, descolamento ou bolhas
+                no revestimento ou pintura, eflorescência (pó ou cristais claros em
+                alvenaria), corrosão ou armadura aparente exposta, desalinhamento de
+                esquadria (porta ou janela) e instalação elétrica aparente danificada
+                (fiação exposta, tomada quebrada). Nem toda foto terá algo dessas
+                categorias — devolver "findings" vazio é a resposta certa quando não
+                houver nada visualmente sustentado, e é melhor que inventar um achado.
+
+                Seja prudente na severidade e na confiança: use "ALTA" confiança só
+                quando a evidência visual for inequívoca (contraste, textura ou padrão
+                claros); havendo dúvida razoável, use "BAIXA" ou "MEDIA" em vez de omitir
+                o achado ou forçar "ALTA". Nunca aumente a severidade pra compensar baixa
+                confiança, nem o contrário — as duas escalas são independentes. Isto não
+                é um laudo técnico: você está apontando indícios visuais para revisão
+                humana, não medindo nem certificando nada.
 
                 Além dos campos técnicos do achado (que vão só pro relatório final), escreva
                 também um campo "guidance": uma mensagem curta (1 a 2 frases, no máximo

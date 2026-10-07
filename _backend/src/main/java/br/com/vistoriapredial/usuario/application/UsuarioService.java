@@ -7,6 +7,7 @@ import br.com.vistoriapredial.usuario.application.dto.LoginRequestDto;
 import br.com.vistoriapredial.usuario.application.dto.RegisterRequestDto;
 import br.com.vistoriapredial.usuario.application.exception.UsuarioConflictException;
 import br.com.vistoriapredial.usuario.application.exception.EngineerRegistrationDeniedException;
+import br.com.vistoriapredial.usuario.application.exception.InvalidGoogleTokenException;
 import br.com.vistoriapredial.usuario.domain.PerfilEnum;
 import br.com.vistoriapredial.usuario.domain.Usuario;
 import br.com.vistoriapredial.usuario.persistence.UsuarioRepository;
@@ -25,6 +26,7 @@ public class UsuarioService {
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final GoogleTokenVerifier googleTokenVerifier;
     private final String engineerRegistrationCode;
     private final boolean demoModeEnabled;
 
@@ -32,11 +34,13 @@ public class UsuarioService {
             UsuarioRepository usuarioRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
+            GoogleTokenVerifier googleTokenVerifier,
             @Value("${app.engineer-registration-code:}") String engineerRegistrationCode,
             @Value("${app.demo.mode:false}") boolean demoModeEnabled) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.googleTokenVerifier = googleTokenVerifier;
         this.engineerRegistrationCode = engineerRegistrationCode;
         this.demoModeEnabled = demoModeEnabled;
     }
@@ -86,6 +90,31 @@ public class UsuarioService {
         String token = jwtService.generateToken(usuario.getEmail(), usuario.getId(), usuario.getPerfil().name());
 
         return new AuthResponseDto(token, usuario.getId(), usuario.getNome(), usuario.getPerfil().name());
+    }
+
+    /**
+     * Login/registro via Google: o id_token já chega validado pela porta
+     * GoogleTokenVerifier. Cria a conta na primeira vez (perfil cliente,
+     * sem senha local) e reaproveita nas seguintes. O response sinaliza
+     * a criação pra o front levar a conta nova pro onboarding, igual um
+     * cadastro comum.
+     */
+    @Transactional
+    public AuthResponseDto loginComGoogle(String idToken) {
+        GoogleTokenVerifier.GoogleIdentity identidade = googleTokenVerifier.verificar(idToken);
+
+        if (!identidade.emailVerificado()) {
+            throw new InvalidGoogleTokenException("E-mail do Google não verificado");
+        }
+
+        var existente = usuarioRepository.findByEmail(identidade.email());
+        boolean criadoAgora = existente.isEmpty();
+        Usuario usuario = existente.orElseGet(() -> usuarioRepository.save(
+                Usuario.criarViaGoogle(identidade.nome(), identidade.email())));
+
+        String token = jwtService.generateToken(usuario.getEmail(), usuario.getId(), usuario.getPerfil().name());
+
+        return new AuthResponseDto(token, "Bearer", usuario.getId(), usuario.getNome(), usuario.getPerfil().name(), criadoAgora);
     }
 
     @Transactional(readOnly = true)

@@ -4,6 +4,7 @@ import br.com.vistoriapredial.usuario.domain.Usuario;
 import br.com.vistoriapredial.usuario.persistence.UsuarioRepository;
 import br.com.vistoriapredial.vistoria.application.VistoriaService;
 import br.com.vistoriapredial.vistoria.application.EvidenceContent;
+import br.com.vistoriapredial.vistoria.application.analysis.ImagemAnaliseService;
 import br.com.vistoriapredial.vistoria.application.command.RegistrarEvidenciaCommand;
 import br.com.vistoriapredial.vistoria.domain.Vistoria;
 import br.com.vistoriapredial.vistoria.domain.VistoriaStatus;
@@ -182,6 +183,18 @@ public class VistoriaController {
                 .contentLength(content.length())
                 .cacheControl(CacheControl.noStore().cachePrivate())
                 .body(content.resource());
+    }
+
+    @GetMapping("/{vistoriaId}/imagens/{imagemId}/analise")
+    @PreAuthorize("hasAnyRole('CLIENTE', 'ENGENHEIRO')")
+    public ResponseEntity<ImagemAnaliseResponseDto> buscarAnaliseImagem(
+            @PathVariable Long vistoriaId,
+            @PathVariable Long imagemId,
+            Authentication auth) {
+        Usuario usuario = getUsuario(auth);
+        ImagemAnaliseService.ResultadoImagemAnalise resultado =
+                vistoriaService.buscarAnaliseImagem(vistoriaId, imagemId, usuario);
+        return ResponseEntity.ok(ImagemAnaliseResponseDto.from(resultado));
     }
 
     // --- Fluxo do Engenheiro ---

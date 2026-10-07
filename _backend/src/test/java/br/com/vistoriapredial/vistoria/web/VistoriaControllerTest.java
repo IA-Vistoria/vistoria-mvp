@@ -19,6 +19,10 @@ import br.com.vistoriapredial.vistoria.domain.Vistoria;
 import br.com.vistoriapredial.vistoria.domain.VistoriaStatus;
 import br.com.vistoriapredial.vistoria.domain.AmbienteVistoria;
 import br.com.vistoriapredial.vistoria.domain.CategoriaEvidencia;
+import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
+import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoriaDocumentFactory;
+import br.com.vistoriapredial.vistoria.application.analysis.ImagemAnaliseService;
+import br.com.vistoriapredial.vistoria.domain.StatusAnaliseImagem;
 import br.com.vistoriapredial.vistoria.domain.RoteiroVistoriaConflitoException;
 import br.com.vistoriapredial.vistoria.domain.TipoAmbiente;
 import br.com.vistoriapredial.vistoria.domain.TipoImovel;
@@ -602,6 +606,72 @@ class VistoriaControllerTest {
                 .thenThrow(new EvidenceNotFoundException());
 
         mockMvc.perform(get("/api/vistorias/10/imagens/999/conteudo"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("urn:vistoria:problem:evidence-not-found"));
+    }
+
+    @Test
+    @WithMockUser(username = "client@test.com", roles = "CLIENTE")
+    void shouldReturnImageAnalysisWithFindingsWhenConcluded() throws Exception {
+        var observacao = new AnaliseVistoriaDocumentFactory.ObservacaoImagem(
+                "uploads/a.jpg",
+                AnaliseVistoria.QualidadeEvidencia.SUFICIENTE,
+                "Resumo da imagem.",
+                List.of(),
+                null,
+                List.of(new AnaliseVistoriaDocumentFactory.ObservacaoAchado(
+                        "criterio", "parede", "FISSURA_APARENTE", "descricao", "evidencia",
+                        "impacto", AnaliseVistoria.GravidadeAchado.MEDIA,
+                        AnaliseVistoria.ConfiancaAchado.ALTA, "recomendacao", "local",
+                        "Notei uma fissura, pode fotografar de perto?", null)));
+        when(vistoriaService.buscarAnaliseImagem(10L, 20L, cliente))
+                .thenReturn(new ImagemAnaliseService.ResultadoImagemAnalise(
+                        StatusAnaliseImagem.CONCLUIDA, observacao));
+
+        mockMvc.perform(get("/api/vistorias/10/imagens/20/analise"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.statusAnalise").value("CONCLUIDA"))
+                .andExpect(jsonPath("$.resumoGeral").value("Resumo da imagem."))
+                .andExpect(jsonPath("$.achados[0].indice").value(0))
+                .andExpect(jsonPath("$.achados[0].confianca").value("ALTA"))
+                .andExpect(jsonPath("$.achados[0].mensagemGuiada")
+                        .value("Notei uma fissura, pode fotografar de perto?"));
+    }
+
+    @Test
+    @WithMockUser(username = "client@test.com", roles = "CLIENTE")
+    void shouldReturnEmptyFindingsWhileImageAnalysisIsStillProcessing() throws Exception {
+        when(vistoriaService.buscarAnaliseImagem(10L, 20L, cliente))
+                .thenReturn(new ImagemAnaliseService.ResultadoImagemAnalise(
+                        StatusAnaliseImagem.PROCESSANDO, null));
+
+        mockMvc.perform(get("/api/vistorias/10/imagens/20/analise"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.statusAnalise").value("PROCESSANDO"))
+                .andExpect(jsonPath("$.resumoGeral").doesNotExist())
+                .andExpect(jsonPath("$.achados").isEmpty());
+    }
+
+    @Test
+    @WithMockUser(username = "client@test.com", roles = "CLIENTE")
+    void shouldReturnForbiddenProblemForImageAnalysisOfAnotherClient() throws Exception {
+        when(vistoriaService.buscarAnaliseImagem(10L, 20L, cliente))
+                .thenThrow(new EvidenceAccessDeniedException());
+
+        mockMvc.perform(get("/api/vistorias/10/imagens/20/analise"))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("urn:vistoria:problem:forbidden"));
+    }
+
+    @Test
+    @WithMockUser(username = "client@test.com", roles = "CLIENTE")
+    void shouldReturnNotFoundForMismatchedImageAnalysisPair() throws Exception {
+        when(vistoriaService.buscarAnaliseImagem(10L, 999L, cliente))
+                .thenThrow(new EvidenceNotFoundException());
+
+        mockMvc.perform(get("/api/vistorias/10/imagens/999/analise"))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.type").value("urn:vistoria:problem:evidence-not-found"));
