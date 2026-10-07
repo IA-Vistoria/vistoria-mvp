@@ -115,6 +115,13 @@
 			<artifactId>oci-java-sdk-common-httpclient-jersey3</artifactId>
 		</dependency>
 
+		<!-- Google OAuth: validação de id_token (Sign in with Google) -->
+		<dependency>
+			<groupId>com.google.api-client</groupId>
+			<artifactId>google-api-client</artifactId>
+			<version>2.7.0</version>
+		</dependency>
+
 		<!-- Geração do relatório em PDF: renderiza um template HTML/CSS -->
 		<dependency>
 			<groupId>io.github.openhtmltopdf</groupId>

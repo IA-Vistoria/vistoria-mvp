@@ -35,6 +35,7 @@ import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.security.authentication.BadCredentialsException;
+import br.com.vistoriapredial.usuario.application.exception.InvalidGoogleTokenException;
 import org.springframework.security.access.AccessDeniedException;
 
 import java.net.URI;
@@ -441,6 +442,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ProblemDetail> handleBadCredentials(
             BadCredentialsException exception,
+            HttpServletRequest request) {
+        return createResponse(
+                HttpStatus.UNAUTHORIZED,
+                ProblemTypes.UNAUTHORIZED,
+                "Não autenticado",
+                exception.getMessage(),
+                URI.create(request.getRequestURI())
+        );
+    }
+
+    @ExceptionHandler(InvalidGoogleTokenException.class)
+    public ResponseEntity<ProblemDetail> handleInvalidGoogleToken(
+            InvalidGoogleTokenException exception,
             HttpServletRequest request) {
         return createResponse(
                 HttpStatus.UNAUTHORIZED,

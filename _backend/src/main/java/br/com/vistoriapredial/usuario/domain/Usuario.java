@@ -20,7 +20,8 @@ public class Usuario {
     @Column(nullable = false, unique = true)
     private String email;
 
-    @Column(nullable = false)
+    // Nula para contas autenticadas via provedor externo (ver authProvider).
+    @Column
     private String senha;
 
     @Enumerated(EnumType.STRING)
@@ -29,6 +30,10 @@ public class Usuario {
 
     @Column(length = 30)
     private String crea;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "auth_provider", nullable = false, length = 20)
+    private AuthProviderEnum authProvider;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -46,17 +51,38 @@ public class Usuario {
         // required by JPA
     }
 
+    /**
+     * Conta local, autenticada por e-mail e senha.
+     */
     public Usuario(String nome, String email, String senha, PerfilEnum perfil, String crea) {
         if (nome == null || nome.isBlank()) throw new IllegalArgumentException("Nome não pode ser vazio");
         if (email == null || email.isBlank()) throw new IllegalArgumentException("Email não pode ser vazio");
         if (senha == null || senha.isBlank()) throw new IllegalArgumentException("Senha não pode ser vazia");
         if (perfil == null) throw new IllegalArgumentException("Perfil não pode ser nulo");
-        
+
         this.nome = nome;
         this.email = email;
         this.senha = senha;
         this.perfil = perfil;
         this.crea = crea;
+        this.authProvider = AuthProviderEnum.LOCAL;
+    }
+
+    /**
+     * Conta criada a partir de um login Google já verificado (id_token validado).
+     * Sem senha local: só autentica de novo via Google.
+     */
+    public static Usuario criarViaGoogle(String nome, String email) {
+        if (nome == null || nome.isBlank()) throw new IllegalArgumentException("Nome não pode ser vazio");
+        if (email == null || email.isBlank()) throw new IllegalArgumentException("Email não pode ser vazio");
+
+        Usuario usuario = new Usuario();
+        usuario.nome = nome;
+        usuario.email = email;
+        usuario.senha = null;
+        usuario.perfil = PerfilEnum.ROLE_CLIENTE;
+        usuario.authProvider = AuthProviderEnum.GOOGLE;
+        return usuario;
     }
 
     public Long getId() { return id; }
@@ -65,6 +91,7 @@ public class Usuario {
     public String getSenha() { return senha; }
     public PerfilEnum getPerfil() { return perfil; }
     public String getCrea() { return crea; }
+    public AuthProviderEnum getAuthProvider() { return authProvider; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public Long getVersion() { return version; }

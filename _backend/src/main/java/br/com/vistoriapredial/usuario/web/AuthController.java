@@ -2,6 +2,7 @@ package br.com.vistoriapredial.usuario.web;
 
 import br.com.vistoriapredial.usuario.application.UsuarioService;
 import br.com.vistoriapredial.usuario.application.dto.AuthResponseDto;
+import br.com.vistoriapredial.usuario.application.dto.GoogleLoginRequestDto;
 import br.com.vistoriapredial.usuario.application.dto.LoginRequestDto;
 import br.com.vistoriapredial.usuario.application.dto.RegisterRequestDto;
 import jakarta.validation.Valid;
@@ -28,6 +29,12 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<AuthResponseDto> login(@RequestBody @Valid LoginRequestDto request) {
         AuthResponseDto response = usuarioService.login(request);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/google")
+    public ResponseEntity<AuthResponseDto> loginGoogle(@RequestBody @Valid GoogleLoginRequestDto request) {
+        AuthResponseDto response = usuarioService.loginComGoogle(request.idToken());
         return ResponseEntity.ok(response);
     }
 
