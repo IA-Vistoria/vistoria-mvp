@@ -96,6 +96,23 @@ export interface AreaMarcada {
   altura: number;
 }
 
+export interface AchadoAnaliseImagem {
+  indice: number;
+  tipo: string;
+  descricao: string;
+  gravidade: string | null;
+  confianca: string | null;
+  localizacao: string | null;
+  mensagemGuiada: string | null;
+  areaMarcada: AreaMarcada | null;
+}
+
+export interface ImagemAnaliseResponse {
+  statusAnalise: StatusAnaliseImagem;
+  resumoGeral: string | null;
+  achados: AchadoAnaliseImagem[];
+}
+
 export interface QualidadeImagem {
   utilizavel: boolean | null;
   nivel: "SUFICIENTE" | "INSUFICIENTE" | null;

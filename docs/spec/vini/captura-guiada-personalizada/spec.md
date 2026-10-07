@@ -50,7 +50,7 @@ mostrou.
 | Tempo máximo de espera no cliente | ~20s de polling (mais curto que o teto de 90s do backend) | É um aprimoramento progressivo, não um requisito — não vale travar a pessoa fotografando | y |
 | Critério de desempate com múltiplos achados | Maior `gravidadeNormalizada`; empate resolvido pela ordem (`indice`) | Mais simples, prioriza o que mais importa pro usuário ver primeiro | y |
 | Várias fotos na mesma etapa de visão geral | Considerar todas as fotos enviadas nessa etapa; agregar achados de todas antes de escolher | Etapa 1 permite `multiple`; ignorar as demais perderia achados reais | y |
-| `MockIaIntegrationService` precisa gerar `mensagemGuiada`/confiança determinística | Sim — confirmar/ajustar no T1 | Sem isso a feature não é testável/demoável sem custo real de IA | pendente de confirmação no código |
+| `MockIaIntegrationService` precisa gerar `mensagemGuiada`/confiança determinística | Sim | Sem isso a feature não é testável/demoável sem custo real de IA | y — confirmado no T1, já gerava |
 
 **Open questions:** nenhuma bloqueante — o item de paridade do mock é uma
 verificação a fazer no início do T1, não uma decisão de produto pendente.
@@ -150,11 +150,14 @@ uma imagem de outro cliente.
 
 ## Success Criteria
 
-- [ ] Uma visão geral com achado relevante (confiança `MEDIA`/`ALTA`)
-      produz uma instrução de detalhe diferente da genérica, em ambiente
-      de teste com `MockIaIntegrationService`.
-- [ ] Nenhum caminho de captura trava esperando a IA além do tempo
-      máximo definido no cliente.
-- [ ] Nenhuma regressão nos 283+ testes de backend nem nos testes de
-      frontend existentes.
-- [ ] Nenhuma promessa de medição física é introduzida no texto exibido.
+- [x] Uma visão geral com achado relevante (confiança `MEDIA`/`ALTA`)
+      produz uma instrução de detalhe diferente da genérica — confirmado
+      em teste automatizado e em smoke test manual contra o backend real.
+- [x] Nenhum caminho de captura trava esperando a IA além do tempo
+      máximo definido no cliente (`POLL_TIMEOUT_MS`, com fallback em
+      falha ou timeout).
+- [x] Nenhuma regressão: 341 testes de backend (0 falhas) e suíte de
+      frontend (1 falha pré-existente e não relacionada, confirmada via
+      `git stash`).
+- [x] Nenhuma promessa de medição física é introduzida no texto exibido
+      — prompt reforça prudência, nunca mede ou certifica.
