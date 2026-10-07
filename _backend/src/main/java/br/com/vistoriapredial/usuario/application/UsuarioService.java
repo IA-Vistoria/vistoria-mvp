@@ -95,7 +95,9 @@ public class UsuarioService {
     /**
      * Login/registro via Google: o id_token já chega validado pela porta
      * GoogleTokenVerifier. Cria a conta na primeira vez (perfil cliente,
-     * sem senha local) e reaproveita nas seguintes.
+     * sem senha local) e reaproveita nas seguintes. O response sinaliza
+     * a criação pra o front levar a conta nova pro onboarding, igual um
+     * cadastro comum.
      */
     @Transactional
     public AuthResponseDto loginComGoogle(String idToken) {
@@ -105,13 +107,14 @@ public class UsuarioService {
             throw new InvalidGoogleTokenException("E-mail do Google não verificado");
         }
 
-        Usuario usuario = usuarioRepository.findByEmail(identidade.email())
-                .orElseGet(() -> usuarioRepository.save(
-                        Usuario.criarViaGoogle(identidade.nome(), identidade.email())));
+        var existente = usuarioRepository.findByEmail(identidade.email());
+        boolean criadoAgora = existente.isEmpty();
+        Usuario usuario = existente.orElseGet(() -> usuarioRepository.save(
+                Usuario.criarViaGoogle(identidade.nome(), identidade.email())));
 
         String token = jwtService.generateToken(usuario.getEmail(), usuario.getId(), usuario.getPerfil().name());
 
-        return new AuthResponseDto(token, usuario.getId(), usuario.getNome(), usuario.getPerfil().name());
+        return new AuthResponseDto(token, "Bearer", usuario.getId(), usuario.getNome(), usuario.getPerfil().name(), criadoAgora);
     }
 
     @Transactional(readOnly = true)

@@ -7,7 +7,8 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { ApiError } from "@/lib/api";
 import { setSession } from "@/lib/auth";
 import { BrandMark } from "@/components/brand/BrandMark";
-import { getPublicConfig, login, loginDemo, register } from "./auth-service";
+import { GoogleSignInButton } from "./GoogleSignInButton";
+import { getPublicConfig, login, loginDemo, loginGoogle, register } from "./auth-service";
 
 interface AuthFormProps {
   mode: "login" | "register";
@@ -24,23 +25,42 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [busy, setBusy] = useState(false);
   const [demoMode, setDemoMode] = useState(false);
   const [demoBusy, setDemoBusy] = useState(false);
+  const [googleClientId, setGoogleClientId] = useState("");
 
   const isLogin = mode === "login";
 
   useEffect(() => {
-    if (!isLogin) return;
     let active = true;
     getPublicConfig()
       .then((config) => {
-        if (active) setDemoMode(config.demoMode);
+        if (!active) return;
+        if (isLogin) setDemoMode(config.demoMode);
+        setGoogleClientId(config.googleClientId || "");
       })
       .catch(() => {
-        // Sem /config, só não mostra o botão de demo — login normal continua funcionando.
+        // Sem /config, só não mostra os botões de demo/Google — login normal continua funcionando.
       });
     return () => {
       active = false;
     };
   }, [isLogin]);
+
+  async function handleGoogleCredential(idToken: string) {
+    setError("");
+    try {
+      const { criadoAgora, ...session } = await loginGoogle(idToken);
+      setSession(session);
+      // Conta Google nova segue a mesma jornada de um cadastro (-> onboarding);
+      // conta já existente volta pro fluxo normal de login (-> home).
+      router.replace(criadoAgora ? "/onboarding" : "/");
+    } catch (reason: unknown) {
+      setError(
+        reason instanceof ApiError
+          ? reason.problem.detail
+          : "Não foi possível entrar com o Google.",
+      );
+    }
+  }
 
   async function handleDemoLogin() {
     if (demoBusy) return;
@@ -195,6 +215,14 @@ export function AuthForm({ mode }: AuthFormProps) {
         <Link className="button button--secondary" href={isRegister ? "/login" : "/register"} style={{ textDecoration: "none" }}>
           {isRegister ? "Já tenho conta" : "Criar conta"}
         </Link>
+        {googleClientId ? (
+          <GoogleSignInButton
+            clientId={googleClientId}
+            text={isRegister ? "signup_with" : "continue_with"}
+            onCredential={handleGoogleCredential}
+            onError={setError}
+          />
+        ) : null}
         {!isRegister && demoMode ? (
           <button
             type="button"

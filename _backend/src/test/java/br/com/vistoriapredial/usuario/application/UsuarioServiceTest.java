@@ -63,6 +63,7 @@ class UsuarioServiceTest {
         AuthResponseDto response = usuarioService.loginComGoogle("id-token-valido");
 
         assertEquals("token-google", response.token());
+        assertTrue(response.criadoAgora());
         verify(usuarioRepository).save(argThat(usuario ->
                 usuario.getEmail().equals("novo@gmail.com")
                         && usuario.getSenha() == null
@@ -78,8 +79,9 @@ class UsuarioServiceTest {
         when(usuarioRepository.findByEmail("existe@gmail.com")).thenReturn(Optional.of(existente));
         when(jwtService.generateToken(any(), any(), any())).thenReturn("token-google");
 
-        usuarioService.loginComGoogle("id-token-valido");
+        AuthResponseDto response = usuarioService.loginComGoogle("id-token-valido");
 
+        assertFalse(response.criadoAgora());
         verify(usuarioRepository, never()).save(any());
     }
 

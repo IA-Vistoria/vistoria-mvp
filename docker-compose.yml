@@ -9,6 +9,7 @@ services:
     environment:
       JWT_SECRET: ${JWT_SECRET}
       ENGINEER_REGISTRATION_CODE: ${ENGINEER_REGISTRATION_CODE}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
       APP_IA_PROVIDER: ${APP_IA_PROVIDER:-oci}
       OCI_AUTH_MODE: ${OCI_AUTH_MODE:-config_file}
       OCI_REGION: ${OCI_REGION:-sa-saopaulo-1}

@@ -5,9 +5,10 @@ public record AuthResponseDto(
         String tipo,
         Long usuarioId,
         String nome,
-        String perfil
+        String perfil,
+        boolean criadoAgora
 ) {
     public AuthResponseDto(String token, Long usuarioId, String nome, String perfil) {
-        this(token, "Bearer", usuarioId, nome, perfil);
+        this(token, "Bearer", usuarioId, nome, perfil, false);
     }
 }
