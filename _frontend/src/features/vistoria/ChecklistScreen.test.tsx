@@ -1,12 +1,15 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ChecklistScreen } from "./ChecklistScreen";
-import { buscarVistoria } from "./vistoria-service";
+import { buscarVistoria, concluirRelatorio } from "./vistoria-service";
 import type { VistoriaResponse } from "./types";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
-vi.mock("./vistoria-service", () => ({ buscarVistoria: vi.fn(), reabrirParaNovasFotos: vi.fn() }));
+const push = vi.fn();
+const router = { push, replace: vi.fn() };
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("./vistoria-service", () => ({ buscarVistoria: vi.fn(), reabrirParaNovasFotos: vi.fn(), concluirRelatorio: vi.fn() }));
 
 function vistoria(): VistoriaResponse {
   return {
@@ -22,13 +25,75 @@ function vistoria(): VistoriaResponse {
   };
 }
 
+function vistoriaParcial(): VistoriaResponse {
+  const result = vistoria();
+  result.analiseIa!.imagens[0].achados.push({
+    ...result.analiseIa!.imagens[0].achados[0], indice: 1, area: "Fissura", descricao: "Canto da sala",
+  });
+  result.manifestacoes = [{
+    imagemId: 8, indiceAchado: 0, decisao: "CONCORDO", contexto: null,
+    tipoCorrigido: null, revisadoEm: "2026-10-08T10:05:00",
+  }];
+  return result;
+}
+
 describe("ChecklistScreen", () => {
-  beforeEach(() => vi.mocked(buscarVistoria).mockResolvedValue(vistoria()));
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria());
+  });
 
   it("apresenta o checklist no painel visual v1", async () => {
     render(<ChecklistScreen vistoriaId={10} />);
     expect(await screen.findByRole("heading", { name: "Checklist da vistoria" })).toBeDefined();
     expect(screen.getByText("1 ponto para conferir")).toBeDefined();
     expect(screen.getByText("Mancha de umidade")).toBeDefined();
+  });
+
+  it("mostra progresso parcial por manifestação e mantém a verificação acessível", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaParcial());
+    const user = userEvent.setup();
+    render(<ChecklistScreen vistoriaId={10} />);
+    expect(await screen.findByText("1 de 2 conferidos")).toBeDefined();
+    expect(screen.getByText("Registrado")).toBeDefined();
+    expect(screen.getByText("Pendente")).toBeDefined();
+    await user.click(screen.getByRole("button", { name: "Continuar verificação guiada" }));
+    expect(push).toHaveBeenCalledWith("/imovel/10/verificacao");
+    expect(concluirRelatorio).not.toHaveBeenCalled();
+  });
+
+  it("mostra Tudo conferido e formaliza pelo contrato atual", async () => {
+    const result = vistoriaParcial();
+    result.manifestacoes.push({
+      imagemId: 8, indiceAchado: 1, decisao: "CONTESTO", contexto: "Não é fissura",
+      tipoCorrigido: null, revisadoEm: "2026-10-08T10:06:00",
+    });
+    vi.mocked(buscarVistoria).mockResolvedValue(result);
+    vi.mocked(concluirRelatorio).mockResolvedValue({ ...result, status: "RELATORIO_DISPONIVEL" });
+    const user = userEvent.setup();
+    render(<ChecklistScreen vistoriaId={10} />);
+    expect(await screen.findByText("Tudo conferido")).toBeDefined();
+    expect(screen.getByText("2 de 2 conferidos")).toBeDefined();
+    expect(screen.getByText("Contestado")).toBeDefined();
+    await user.click(screen.getByRole("button", { name: "Finalizar vistoria" }));
+    expect(concluirRelatorio).toHaveBeenCalledWith(10);
+    expect(push).toHaveBeenCalledWith("/imovel/10/relatorio");
+  });
+
+  it("mantém Tudo conferido e permite nova tentativa se a formalização falhar", async () => {
+    const result = vistoria();
+    result.manifestacoes = [{ imagemId: 8, indiceAchado: 0, decisao: "CONTEXTO_ADICIONAL",
+      contexto: "Histórico de pintura", tipoCorrigido: null, revisadoEm: "2026-10-08T10:05:00" }];
+    vi.mocked(buscarVistoria).mockResolvedValue(result);
+    vi.mocked(concluirRelatorio).mockRejectedValueOnce(new Error("indisponível")).mockResolvedValueOnce({ ...result, status: "RELATORIO_DISPONIVEL" });
+    const user = userEvent.setup();
+    render(<ChecklistScreen vistoriaId={10} />);
+    await screen.findByText("Tudo conferido");
+    expect(screen.getByText("Contexto adicional")).toBeDefined();
+    await user.click(screen.getByRole("button", { name: "Finalizar vistoria" }));
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", expect.stringContaining("formalizar"));
+    expect(push).not.toHaveBeenCalledWith("/imovel/10/relatorio");
+    await user.click(screen.getByRole("button", { name: "Finalizar vistoria" }));
+    expect(push).toHaveBeenCalledWith("/imovel/10/relatorio");
   });
 });

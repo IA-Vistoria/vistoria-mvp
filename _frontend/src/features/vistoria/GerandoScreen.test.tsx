@@ -42,6 +42,8 @@ describe("GerandoScreen retry", () => {
     await act(async () => { render(<GerandoScreen vistoriaId={10} />); });
     expect(screen.getByRole("main").classList.contains("screen--dark")).toBe(false);
     expect(screen.getByRole("heading", { name: "Não deu certo desta vez" })).toBeDefined();
+    expect(screen.getByText("0%")).toBeDefined();
+    expect(screen.getByText("falhou")).toBeDefined();
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" })); });
     expect(screen.getByRole("heading", { name: "Não deu certo desta vez" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Tentar novamente" })).toBeDefined();

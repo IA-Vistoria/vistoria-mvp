@@ -1,11 +1,14 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { VerificacaoScreen } from "./VerificacaoScreen";
-import { buscarVistoria } from "./vistoria-service";
+import { buscarEvidenciaUrl, buscarVistoria, revisarAchado } from "./vistoria-service";
 import type { VistoriaResponse } from "./types";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+const push = vi.fn();
+const router = { push, replace: vi.fn() };
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("./vistoria-service", () => ({ buscarVistoria: vi.fn(), buscarEvidenciaUrl: vi.fn(), revisarAchado: vi.fn(), concluirRelatorio: vi.fn() }));
 
 function vistoria(): VistoriaResponse {
@@ -16,12 +19,74 @@ function vistoria(): VistoriaResponse {
   };
 }
 
+function vistoriaComAchado(): VistoriaResponse {
+  const result = vistoria();
+  result.analiseIa!.imagens = [{
+    imagemId: 8, storagePath: null, identificadorAnalise: null,
+    ambiente: { id: 5, nome: "Sala", categoria: "VISAO_GERAL" }, resumoGeral: null,
+    limitacoes: [], orientacaoNovaCaptura: null, qualidade: null,
+    achados: [{ indice: 0, criterio: null, area: "Mancha", tipo: "UMIDADE", descricao: "Parede da janela",
+      evidencia: "visível", impacto: null, gravidade: "MEDIA", gravidadeNormalizada: "MEDIA",
+      confianca: "ALTA", confiancaNormalizada: "ALTA", recomendacao: "Conferir",
+      localizacao: "Parede da janela", mensagemGuiada: "Confira a mancha na parede.",
+      areaMarcada: { x: 0.1, y: 0.2, largura: 0.3, altura: 0.4 } }],
+  }];
+  return result;
+}
+
 describe("VerificacaoScreen", () => {
-  beforeEach(() => vi.mocked(buscarVistoria).mockResolvedValue(vistoria()));
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria());
+  });
 
   it("usa a superfície clara da verificação guiada", async () => {
     render(<VerificacaoScreen vistoriaId={10} />);
     expect(await screen.findByRole("heading", { name: "Verificação guiada" })).toBeDefined();
     expect(screen.getByRole("main").classList.contains("verification-screen")).toBe(true);
+  });
+
+  it("bloqueia decisões na falha da foto e recupera a mesma marcação e contexto no retry", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado());
+    vi.mocked(buscarEvidenciaUrl).mockRejectedValueOnce(new Error("sem foto")).mockResolvedValueOnce("blob:foto-8");
+    const user = userEvent.setup();
+    render(<VerificacaoScreen vistoriaId={10} />);
+
+    expect(await screen.findByText("Confira a mancha na parede.")).toBeDefined();
+    expect(screen.getByText("1/1")).toBeDefined();
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", expect.stringContaining("foto"));
+    for (const label of ["Registrar", "Contestar", "Mais contexto"]) {
+      expect(screen.getByRole("button", { name: label })).toHaveProperty("disabled", true);
+    }
+    expect(revisarAchado).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
+    expect(await screen.findByRole("img", { name: /foto do achado/i })).toHaveProperty("src", "blob:foto-8");
+    expect(screen.getByText("área aproximada")).toBeDefined();
+    expect(screen.getByText("Localização: Parede da janela")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Registrar" })).toHaveProperty("disabled", false);
+    expect(buscarEvidenciaUrl).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ["Registrar", "CONCORDO", undefined],
+    ["Contestar", "CONTESTO", "Não é umidade"],
+    ["Mais contexto", "CONTEXTO_ADICIONAL", "Parede foi pintada"],
+  ])("persiste %s e retorna ao checklist após a última decisão", async (label, decisao, contexto) => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado());
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+    vi.mocked(revisarAchado).mockResolvedValue(vistoria());
+    const user = userEvent.setup();
+    render(<VerificacaoScreen vistoriaId={10} />);
+    await screen.findByRole("img", { name: /foto do achado/i });
+    await user.click(screen.getByRole("button", { name: label }));
+    if (contexto) {
+      await user.type(screen.getByRole("textbox"), contexto);
+      await user.click(screen.getByRole("button", { name: "Enviar" }));
+    }
+    await waitFor(() => expect(revisarAchado).toHaveBeenCalledWith(10, {
+      imagemId: 8, indiceAchado: 0, decisao, contexto,
+    }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/imovel/10/checklist"), { timeout: 2000 });
   });
 });

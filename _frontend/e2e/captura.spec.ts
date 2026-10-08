@@ -52,7 +52,8 @@ test("imóvel, roteiro de três ambientes, upload real, bytes e reload", async (
     multipart: { file: { name: "visao-geral.png", mimeType: "image/png", buffer: bytes } },
   });
   expect(reenvio.status()).toBe(200);
-  expect((await reenvio.json()).imagens).toHaveLength(4);
+  const imagens = (await reenvio.json()).imagens as { id: number; ambienteId: number }[];
+  expect(imagens).toHaveLength(4);
 
   const invalido = await request.post(`/api/vistorias/${vistoria.id}/imagens?ambienteId=${vistoria.ambientes[1].id}&categoria=VISAO_GERAL`, {
     headers,
@@ -60,8 +61,40 @@ test("imóvel, roteiro de três ambientes, upload real, bytes e reload", async (
   });
   expect([400, 415, 422]).toContain(invalido.status());
 
+  let guias: { ambienteId: number; texto: string }[] = [];
+  await expect.poll(async () => {
+    const encontradas: { ambienteId: number; texto: string }[] = [];
+    for (const imagem of imagens) {
+      const resposta = await request.get(`/api/vistorias/${vistoria.id}/imagens/${imagem.id}/analise`, { headers });
+      if (resposta.status() !== 200) return false;
+      const analise = await resposta.json() as { statusAnalise: string; achados?: { mensagemGuiada?: string | null }[] };
+      if (analise.statusAnalise !== "CONCLUIDA") return false;
+      for (const achado of analise.achados ?? []) {
+        const texto = achado.mensagemGuiada?.trim();
+        if (texto) encontradas.push({ ambienteId: imagem.ambienteId, texto });
+      }
+    }
+    guias = encontradas;
+    return guias.length > 0;
+  }, { timeout: 10_000 }).toBe(true);
+  const ambienteComGuia = guias[0].ambienteId;
+  const textosDoAmbiente = guias.filter((guia) => guia.ambienteId === ambienteComGuia).map((guia) => guia.texto);
+
   await page.goto(`/login`);
   await page.evaluate((value) => localStorage.setItem("vistoria.session", JSON.stringify(value)), session);
+  await page.goto(`/imovel/${vistoria.id}/captura/${ambienteComGuia}`);
+  await expect.poll(async () => {
+    for (const texto of textosDoAmbiente) {
+      if (await page.getByText(texto, { exact: true }).isVisible()) return texto;
+    }
+    return "";
+  }).not.toBe("");
+  const textoExibido = (await Promise.all(textosDoAmbiente.map(async (texto) =>
+    (await page.getByText(texto, { exact: true }).isVisible()) ? texto : ""))).find(Boolean);
+  expect(textoExibido).toBeTruthy();
+  await expect(page.locator("textarea")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText(textoExibido!, { exact: true })).toBeVisible();
   await page.goto(`/imovel/${vistoria.id}/ambientes`);
   await expect(page).toHaveURL(new RegExp(`/imovel/${vistoria.id}/ambientes`));
   await page.reload();
@@ -76,13 +109,12 @@ test("interface cadastra imóvel e envia foto pelo controle de arquivo", async (
   await page.goto("/login");
   await page.evaluate((value) => localStorage.setItem("vistoria.session", JSON.stringify(value)), session);
   await page.goto("/imovel/novo");
-  await page.getByLabel("Endereço").fill("Rua da Interface, 45");
-  await page.getByRole("button", { name: "Continuar" }).click();
-  await page.getByRole("button", { name: "Montar plano de vistoria" }).click();
+  await page.getByRole("textbox", { name: "Imóvel" }).fill("Rua da Interface, 45");
+  await page.getByRole("button", { name: "Criar vistoria" }).click();
   await expect(page).toHaveURL(/\/imovel\/\d+\/plano$/);
   const id = Number(page.url().match(/\/imovel\/(\d+)\/plano$/)?.[1]);
   expect(id).toBeGreaterThan(0);
-  await page.getByRole("button", { name: "Começar a vistoria agora" }).click();
+  await page.getByRole("button", { name: /Começar vistoria com \d+ ambientes/ }).click();
   await expect(page).toHaveURL(new RegExp(`/imovel/${id}/ambientes$`));
   const headers = { Authorization: `Bearer ${session.token}` };
   const antes = await request.get(`/api/vistorias/${id}`, { headers });
@@ -92,7 +124,7 @@ test("interface cadastra imóvel e envia foto pelo controle de arquivo", async (
   await page.getByRole("button", { name: `Fotografar ${vistoria.ambientes[0].nome}` }).click();
   await page.getByRole("button", { name: "Permitir câmera" }).click();
   await expect(page).toHaveURL(new RegExp(`/imovel/${id}/captura/`));
-  await page.locator('input[type="file"]').setInputFiles(resolve(process.cwd(), "../docs/spec/vini/design/prototype/assets/evidencia-sala-visao-geral.png"));
+  await page.getByTestId("gallery-input").setInputFiles(resolve(process.cwd(), "../docs/spec/vini/design/prototype/assets/evidencia-sala-visao-geral.png"));
   await expect(page.getByText("1 foto enviada")).toBeVisible();
   const depois = await request.get(`/api/vistorias/${id}`, { headers });
   const atualizada = await depois.json();

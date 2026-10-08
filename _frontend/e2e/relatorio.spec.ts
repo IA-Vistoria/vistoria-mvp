@@ -163,9 +163,20 @@ test("formalização muda estado persistido e PDF tem assinatura e conteúdo", a
   await enviar(request, vistoria.id, vistoria.ambientes[0].id, headers);
   await request.post(`/api/vistorias/${vistoria.id}/submeter`, { headers });
   await aguardarEstado(request, vistoria.id, headers, "REVISAO_PENDENTE");
+  const antes = await buscar(request, vistoria.id, headers);
+  for (const imagem of antes.analiseIa?.imagens ?? []) {
+    for (const achado of imagem.achados) {
+      const revisao = await request.put(`/api/vistorias/${vistoria.id}/revisao`, {
+        headers,
+        data: { imagemId: imagem.imagemId, indiceAchado: achado.indice, decisao: "CONCORDO" },
+      });
+      expect(revisao.status()).toBe(200);
+    }
+  }
   await sessaoNoNavegador(page, session);
-  await page.goto(`/imovel/${vistoria.id}/relatorio`);
-  await page.getByRole("button", { name: "Formalizar relatório" }).click();
+  await page.goto(`/imovel/${vistoria.id}/checklist`);
+  await page.getByRole("button", { name: "Finalizar vistoria" }).click();
+  await expect(page).toHaveURL(new RegExp(`/imovel/${vistoria.id}/relatorio$`));
   await expect(page.getByRole("button", { name: /Relatório formalizado/ })).toBeDisabled();
   expect((await buscar(request, vistoria.id, headers)).status).toBe("RELATORIO_DISPONIVEL");
   const pdf = await request.get(`/api/vistorias/${vistoria.id}/relatorio/pdf`, { headers });
@@ -233,11 +244,12 @@ test("falha na formalização não abre tela de relatório como sucesso", async 
     await page.getByRole("button", { name: "Registrar" }).click();
     await expect.poll(async () => (await buscar(request, vistoria.id, headers)).manifestacoes.length).toBe(indice + 1);
   }
-  await expect(page.getByRole("button", { name: "Concluir vistoria" })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/imovel/${vistoria.id}/checklist$`));
+  await expect(page.getByRole("button", { name: "Finalizar vistoria" })).toBeVisible();
   const reaberta = await request.post(`/api/vistorias/${vistoria.id}/reabrir`, { headers });
   expect(reaberta.status()).toBe(200);
-  await page.getByRole("button", { name: "Concluir vistoria" }).click();
+  await page.getByRole("button", { name: "Finalizar vistoria" }).click();
   await expect(page.locator(".form-alert[role=alert]")).toBeVisible();
-  await expect(page).toHaveURL(new RegExp(`/imovel/${vistoria.id}/verificacao$`));
+  await expect(page).toHaveURL(new RegExp(`/imovel/${vistoria.id}/checklist$`));
   expect((await buscar(request, vistoria.id, headers)).status).toBe("EM_RASCUNHO");
 });

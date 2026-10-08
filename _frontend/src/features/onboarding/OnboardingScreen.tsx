@@ -90,7 +90,7 @@ function OnboardingArtwork({ step }: { step: number }) {
             <span className="onboarding__report-photo" />
             <span className="onboarding__report-line onboarding__report-line--medium" />
           </div>
-          <div className="onboarding__sent"><Check size={16} strokeWidth={3} /> Enviado à construtora</div>
+          <div className="onboarding__sent"><Check size={16} strokeWidth={3} /> Pronto para compartilhar</div>
         </>
       ) : null}
     </div>

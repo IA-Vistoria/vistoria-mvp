@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AmbientesScreen } from "./AmbientesScreen";
@@ -46,5 +47,37 @@ describe("AmbientesScreen", () => {
     expect(screen.getByText("Fotografar")).toBeDefined();
     expect(screen.getByRole("button", { name: "Fotografar Sala" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Fotografar Quarto 2" })).toBeDefined();
+  });
+
+  it("distingue próximo ambiente, análise pendente e concluído sem bloquear revisita", async () => {
+    const user = userEvent.setup();
+    vi.mocked(buscarVistoria).mockResolvedValue({
+      ...vistoria(),
+      ambientes: [
+        ...vistoria().ambientes,
+        { id: 7, tipo: "COZINHA", nome: "Cozinha", ordem: 2 },
+      ],
+      imagens: [{
+        id: 11, ambienteId: 5, ambienteNome: "Sala", categoria: "VISAO_GERAL", protocoloItem: null,
+        dataUpload: "2026-10-08T10:00:00", conteudoUrl: "/fotos/11", statusAnalise: "PROCESSANDO",
+      }],
+    });
+    const { container } = render(<AmbientesScreen vistoriaId={10} />);
+    const sala = await screen.findByRole("button", { name: "Revisitar Sala" });
+    expect(sala.className).toContain("is-processing");
+    const quarto = screen.getByRole("button", { name: "Fotografar Quarto 2" });
+    expect(quarto.className).toContain("is-next");
+    expect(screen.getByRole("button", { name: "Fotografar Cozinha" }).className).not.toContain("is-next");
+    expect(container.querySelector(".environment-hero__action")?.textContent).toContain("Quarto 2");
+    await user.click(sala);
+    expect(router.push).toHaveBeenCalledWith("/imovel/10/captura/5");
+  });
+
+  it("mantém endereço longo dentro do destaque sem depender de texto fictício", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue({
+      ...vistoria(), endereco: "Rua dos Ipês Amarelos, bloco de apartamentos da região central, 704",
+    });
+    render(<AmbientesScreen vistoriaId={10} />);
+    expect(await screen.findByRole("heading", { name: /Rua dos Ipês Amarelos/ })).toBeDefined();
   });
 });

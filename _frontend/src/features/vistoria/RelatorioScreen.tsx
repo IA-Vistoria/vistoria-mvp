@@ -52,10 +52,14 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
     );
   }
 
-  const achados = (vistoria.analiseIa?.imagens ?? []).flatMap((img) => img.achados);
+  const pronto = vistoria.status === "RELATORIO_DISPONIVEL";
+  const achados = (vistoria.analiseIa?.imagens ?? []).flatMap((img) => img.achados.map((achado) => ({ achado, imagemId: img.imagemId })));
+  const revisoes = new Map(vistoria.manifestacoes.map((revisao) => [`${revisao.imagemId}:${revisao.indiceAchado}`, revisao]));
+  const faltamRevisar = achados.filter(({ achado, imagemId }) => !revisoes.has(`${imagemId}:${achado.indice}`)).length;
+  const podeFormalizar = vistoria.status === "REVISAO_PENDENTE" && faltamRevisar === 0;
 
   async function baixarPdf() {
-    if (baixando) return;
+    if (baixando || !pronto) return;
     setBaixando(true);
     try {
       const blob = await baixarRelatorioPdf(vistoriaId);
@@ -74,7 +78,7 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
   }
 
   async function formalizarRelatorio() {
-    if (enviando || vistoria?.status === "RELATORIO_DISPONIVEL") return;
+    if (enviando || !podeFormalizar) return;
     setEnviando(true);
     try {
       const atualizado = await concluirRelatorio(vistoriaId);
@@ -95,7 +99,7 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
           <ArrowLeft size={20} aria-hidden="true" />
         </button>
         <span className="report-screen__stage">ETAPA 4 DE 4</span>
-        <button className="report-screen__download" type="button" onClick={baixarPdf} disabled={baixando} aria-label="Baixar PDF">
+        <button className="report-screen__download" type="button" onClick={baixarPdf} disabled={baixando || !pronto} aria-label="Baixar PDF">
           <FileText size={20} aria-hidden="true" />
         </button>
       </header>
@@ -107,7 +111,7 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
             <span>PDF</span>
           </div>
           <div>
-            <h1>Relatório pronto</h1>
+            <h1>{pronto ? "Relatório pronto" : "Relatório ainda não formalizado"}</h1>
             <p>{vistoria.endereco}</p>
             <span>{new Date(vistoria.dataCriacao).toLocaleDateString("pt-BR")}</span>
           </div>
@@ -121,21 +125,31 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
 
         <section className="report-findings">
           <h2>Apontamentos</h2>
-          <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 10 }}>
+          <div className="report-findings__list">
             {achados.length === 0 ? (
               <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>Nenhum apontamento registrado nesta vistoria.</p>
             ) : (
-              achados.map((achado, idx) => (
-                <div key={`${achado.indice}-${idx}`} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-                  <span style={{ flex: "0 0 auto", width: 18, height: 18, borderRadius: 6, background: "var(--danger-bg)", color: "var(--danger-text)", fontSize: 10, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", marginTop: 1 }}>
-                    {idx + 1}
-                  </span>
-                  <div>
-                    <div style={{ fontSize: 13.5, fontWeight: 600 }}>{achado.area || achado.tipo}</div>
-                    <div style={{ marginTop: 2, fontSize: 12, color: "var(--text-secondary)" }}>{achado.descricao}</div>
+              achados.map(({ achado, imagemId }) => {
+                const revisao = revisoes.get(`${imagemId}:${achado.indice}`);
+                const contestado = revisao?.decisao === "CONTESTO" || revisao?.decisao === "REJEITADO";
+                const status = contestado ? "Contestado" : revisao?.decisao === "CONTEXTO_ADICIONAL" ? "Contexto" : revisao ? "Registrado" : "Pendente";
+                const localizacao = [achado.area, achado.localizacao].filter((text, index, texts) => text && texts.indexOf(text) === index).join(" · ");
+                return (
+                  <div key={`${imagemId}-${achado.indice}`} className="report-finding">
+                    <div className="report-finding__content">
+                      <strong>{achado.descricao || achado.tipo}</strong>
+                      {localizacao ? <span>{localizacao}</span> : null}
+                      {revisao ? (
+                        <p>
+                          {contestado ? "Contestado por você" : revisao.decisao === "CONTEXTO_ADICIONAL" ? "Contexto acrescentado por você" : "Confirmado por você"}
+                          {revisao.contexto ? <small>{revisao.contexto}</small> : null}
+                        </p>
+                      ) : null}
+                    </div>
+                    <span className={`badge ${revisao ? "badge--ok" : "badge--warn"}`}>{status}</span>
                   </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </section>
@@ -146,25 +160,32 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 13.5, fontWeight: 700 }}>Relatório em PDF</div>
-            <div style={{ marginTop: 2, fontSize: 12, color: "var(--text-secondary)" }}>Gerado pelo servidor, com as fotos e os apontamentos.</div>
+            <div style={{ marginTop: 2, fontSize: 12, color: "var(--text-secondary)" }}>
+              {pronto ? "Gerado pelo servidor, com as fotos e os apontamentos." : "Disponível após conferir os apontamentos e formalizar."}
+            </div>
           </div>
-          <button className="button button--secondary" style={{ width: "auto", padding: "8px 14px" }} disabled={baixando} onClick={baixarPdf}>
+          <button className="button button--secondary" style={{ width: "auto", padding: "8px 14px" }} disabled={baixando || !pronto} onClick={baixarPdf}>
             {baixando ? "Gerando..." : "Baixar PDF"}
           </button>
         </div>
       </div>
 
       <div className="screen__footer">
-        {vistoria.status === "RELATORIO_DISPONIVEL" ? (
+        {pronto ? (
           <button className="button button--primary" disabled>
             <CheckCircle2 size={18} strokeWidth={2.3} aria-hidden="true" />
             Relatório formalizado
           </button>
         ) : (
-          <button className="button button--primary" disabled={enviando} onClick={formalizarRelatorio}>
+          <button className="button button--primary" disabled={enviando || !podeFormalizar} onClick={formalizarRelatorio}>
             {enviando ? "Formalizando..." : "Formalizar relatório"}
           </button>
         )}
+        {!pronto && faltamRevisar > 0 ? (
+          <button className="button button--secondary" onClick={() => router.push(`/imovel/${vistoriaId}/verificacao`)}>
+            Conferir {faltamRevisar} {faltamRevisar === 1 ? "apontamento" : "apontamentos"}
+          </button>
+        ) : null}
         <button className="button button--secondary" onClick={() => router.push("/")}>
           Voltar ao início
         </button>

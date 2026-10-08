@@ -71,3 +71,34 @@
 - **Limitations**: DNS local antigo paraWWW agora resolvido nesta máquina: sistema/1.1.1.1/8.8.8.8 apontamCloudflare; smoke normal semoverride/semrelaxarTLS em2026-10-08T19:53:13Z passou6checks porapex/WWW (página/config/CORS/DTO/401), semloginGoogle real. SMTP/OCI/câmera física separados. ObjectStorage adapter ausente, demo ativo, branding pendente. T56intermitência409 anterior inconclusiva. Segurança parcial117/552/cincoP2 históricos; sem revisão integral. CincoHIGH ferramentasdev, auditprodução0. Claude3d25153e preservado sem integração.
 - **Uncommitted files**: trabalho alheio AGENTS/CLAUDE/docs preservado fora dos commits.
 - **Branch**: codex/corrige-fontes-publicacao, baseorigin/maina7f685a1; implementação c358f97 byte idêntica ao commit autor ea5be2b do worktree corrige-fontes-locais. T73 executada em scratch independente preservando HEAD/porcelain principal.
+
+## Handoff posterior — paridade visual e conversa guiada V1
+
+- **Data**: 2026-10-08. O pedido atual exige seguir a pasta `prototipo/v1/`,
+  preservar o backend/fluxo existente e manter o bot personalizado porém
+  estruturado, nunca chat livre.
+- **Fonte**: `.specs/features/v1-paridade-visual-conversa/` e
+  `_frontend/design-qa-v1.md`. Esta seção descreve o trabalho novo e não
+  substitui as evidências históricas de deploy acima.
+- **Isolamento**: branch local `codex/v1-fidelidade-visual` no worktree
+  `/Users/teste/.codex/worktrees/v1-fidelidade/vistoria-mvp`, partindo de
+  `4d703cd`. O checkout original, com alterações preexistentes, foi preservado.
+- **Resultado local**: telas web 01–10 e 13–17 alinhadas à hierarquia V1,
+  usando os SVGs originais de marca/IA. Captura consulta análises por foto e
+  exibe `mensagemGuiada` confiável após upload/reload; a verificação mantém
+  escolhas persistidas, sem chat livre. Nenhum arquivo-fonte do backend ou
+  contrato HTTP foi alterado.
+- **Gates**: frontend lint, 108 unidades, build e TypeScript passaram;
+  backend 629 testes, 0 falhas/erros, 1 ignorado; 154 cenários Playwright
+  passaram em seus ambientes locais apropriados. A matriz visual refeita
+  após os SVGs passou 84/84. O E2E com backend demo/mock confirmou a
+  orientação personalizada após reload. Detalhes em `design-qa-v1.md`.
+- **Abertos**: telas 11–12/câmera física e parecer visual independente final.
+  Memorial, agendamento, envio à construtora e controle de flash/qualidade
+  dependem de capacidades não presentes no backend/browser atual e não são
+  anunciados como operacionais. O revisor paralelo final parou por limite de
+  uso. Não declarar paridade pixel a pixel ou funcionamento em produção.
+- **Publicação**: registrar apenas um commit local de checkpoint desta rodada,
+  sem push, PR, merge ou deploy. Uma eventual integração requer revisão visual
+  independente final, CI do SHA e smoke do ambiente publicado; este handoff
+  não presume que a produção mudou.

@@ -44,14 +44,15 @@ describe("PlanoScreen", () => {
     render(<PlanoScreen vistoriaId={10} />);
 
     expect(await screen.findByRole("heading", { name: "Plano da vistoria" })).toBeDefined();
-    expect(screen.getByText(/Revise os ambientes do imóvel/)).toBeDefined();
+    expect(screen.getByText(/montei uma lista com 2 ambientes/)).toBeDefined();
+    expect(screen.getByRole("button", { name: "Adicionar ambiente" })).toBeDefined();
     await user.click(screen.getByRole("button", { name: "Adicionar Varanda" }));
     await user.click(screen.getByRole("button", { name: "Remover Sala" }));
 
     expect(screen.queryByDisplayValue("Sala")).toBeNull();
     expect(screen.getByDisplayValue("Varanda")).toBeDefined();
 
-    await user.click(screen.getByRole("button", { name: "Começar a vistoria agora" }));
+    await user.click(screen.getByRole("button", { name: "Começar vistoria com 2 ambientes" }));
 
     expect(atualizarRoteiro).toHaveBeenCalledWith(10, {
       version: 3,
@@ -62,5 +63,30 @@ describe("PlanoScreen", () => {
       ],
     });
     expect(router.push).toHaveBeenCalledWith("/imovel/10/ambientes");
+  });
+
+  it("adiciona um ambiente manual e salva o nome pelo contrato atual", async () => {
+    const user = userEvent.setup();
+    render(<PlanoScreen vistoriaId={10} />);
+    await screen.findByRole("heading", { name: "Plano da vistoria" });
+    await user.click(screen.getByRole("button", { name: "Adicionar ambiente" }));
+    await user.clear(screen.getByRole("textbox", { name: "Nome do ambiente 3" }));
+    await user.type(screen.getByRole("textbox", { name: "Nome do ambiente 3" }), "Escritório");
+    await user.click(screen.getByRole("button", { name: "Começar vistoria com 3 ambientes" }));
+    expect(atualizarRoteiro).toHaveBeenCalledWith(10, expect.objectContaining({
+      ambientes: [
+        { id: 5, tipo: "SALA", nome: "Sala" },
+        { id: 6, tipo: "QUARTO", nome: "Quarto" },
+        { tipo: "OUTRO", nome: "Escritório" },
+      ],
+    }));
+  });
+
+  it("não promete agendamento e bloqueia remoção do único ambiente", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria(), ambientes: [vistoria().ambientes[0]] });
+    render(<PlanoScreen vistoriaId={10} />);
+    expect(await screen.findByRole("button", { name: "Remover Sala" })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: "Salvar e sair" })).toBeDefined();
+    expect(screen.queryByText("Salvar para o dia da chave")).toBeNull();
   });
 });

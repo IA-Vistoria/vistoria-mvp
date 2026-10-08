@@ -143,12 +143,9 @@ export function AuthForm({ mode }: AuthFormProps) {
           <>
             <h1 style={{ marginTop: 22, fontSize: 28, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.1 }}>
               Vistoria com
-              <br />
+              {" "}<br />
               olho técnico.
             </h1>
-            <p style={{ marginTop: 10, fontSize: 14, lineHeight: 1.55, color: "var(--text-secondary)" }}>
-              Entre para continuar a vistoria do seu imóvel ou criar a primeira.
-            </p>
           </>
         )}
 
@@ -215,9 +212,6 @@ export function AuthForm({ mode }: AuthFormProps) {
         <button className="button button--primary" type="submit" form="auth-form" disabled={busy}>
           {busy ? "Aguarde..." : isRegister ? "Criar conta" : "Entrar"}
         </button>
-        <Link className="button button--secondary" href={isRegister ? "/login" : "/register"} style={{ textDecoration: "none" }}>
-          {isRegister ? "Já tenho conta" : "Criar conta"}
-        </Link>
         {googleConfigLoaded ? (
           <>
             <div className="auth-divider" aria-hidden="true"><span>ou</span></div>
@@ -238,21 +232,16 @@ export function AuthForm({ mode }: AuthFormProps) {
             )}
           </>
         ) : null}
-        {!isRegister && demoMode ? (
-          <button
-            type="button"
-            className="button button--ghost"
-            disabled={demoBusy}
-            onClick={handleDemoLogin}
-          >
-            {demoBusy ? "Entrando..." : "Entrar como demo"}
-          </button>
-        ) : null}
-        {!isRegister ? (
-          <p style={{ textAlign: "center", fontSize: 12, color: "var(--text-muted)", marginTop: 4, lineHeight: 1.5 }}>
-            Primeira vez? Criar conta mostra o passo a passo do app.
-          </p>
-        ) : null}
+        <div className="auth-screen__other-actions">
+          <Link className="auth-screen__switch" href={isRegister ? "/login" : "/register"}>
+            {isRegister ? "Já tenho conta" : "Criar conta"}
+          </Link>
+          {!isRegister && demoMode ? (
+            <button type="button" className="auth-screen__demo" disabled={demoBusy} onClick={handleDemoLogin}>
+              {demoBusy ? "Entrando..." : "Entrar como demo"}
+            </button>
+          ) : null}
+        </div>
       </div>
     </main>
   );

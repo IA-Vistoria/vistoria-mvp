@@ -212,9 +212,16 @@ describe("AuthForm", () => {
     render(<AuthForm mode="login" />);
 
     expect(screen.getByRole("main").classList.contains("auth-screen")).toBe(true);
-    expect(
-      screen.getByText("Entre para continuar a vistoria do seu imóvel ou criar a primeira."),
-    ).toBeDefined();
+    expect(screen.getByRole("heading", { name: /Vistoria com olho técnico/ })).toBeDefined();
+    expect(screen.queryByText("Entre para continuar a vistoria do seu imóvel ou criar a primeira.")).toBeNull();
+  });
+
+  it("mostra Google antes do link secundário de criar conta", async () => {
+    render(<AuthForm mode="login" />);
+    const google = await screen.findByRole("button", { name: "Entrar com o Google" });
+    const create = screen.getByRole("link", { name: "Criar conta" });
+    expect(google.compareDocumentPosition(create) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(create.classList.contains("button")).toBe(false);
   });
 
   it.each([409, 422])("preserva campos não sensíveis após erro %s", async (status) => {

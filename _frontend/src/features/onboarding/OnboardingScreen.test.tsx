@@ -31,6 +31,8 @@ describe("OnboardingScreen", () => {
 
     await user.click(screen.getByRole("button", { name: "Continuar" }));
     expect(screen.getByRole("heading", { name: "Sua foto vira documento." })).toBeDefined();
+    expect(screen.getByText("Pronto para compartilhar")).toBeDefined();
+    expect(screen.queryByText("Enviado à construtora")).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Começar" }));
     expect(replace).toHaveBeenCalledWith("/");
