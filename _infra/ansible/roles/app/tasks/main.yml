@@ -25,6 +25,18 @@
     dest: "{{ app_deploy_dir }}/docker-compose.yml"
     mode: "0644"
 
+# Só roda quando app_oracle_wallet_local_dir é passado via "-e" (redeploys de
+# rotina não mexem no banco, então não tem por que reenviar a wallet toda
+# vez). O wallet nunca passa pelo git nem pelo .env — vai direto da máquina
+# que roda o Ansible pra VM, como arquivo.
+- name: Copia o wallet da Autonomous Database pra VM
+  ansible.builtin.copy:
+    src: "{{ app_oracle_wallet_local_dir }}/"
+    dest: "{{ app_deploy_dir }}/wallet/"
+    mode: "0600"
+    directory_mode: "0700"
+  when: app_oracle_wallet_local_dir | length > 0
+
 # Nenhuma chave de API da OCI é escrita aqui — a VM autentica via instance
 # principal (ver docs/spec-backend.md, seção de autenticação).
 - name: Gera o .env a partir do template

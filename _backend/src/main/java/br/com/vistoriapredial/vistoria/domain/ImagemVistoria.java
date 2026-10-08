@@ -37,7 +37,8 @@ public class ImagemVistoria {
     @Column(name = "status_analise", nullable = false, length = 20)
     private StatusAnaliseImagem statusAnalise = StatusAnaliseImagem.PENDENTE;
 
-    @Column(name = "analise_json", columnDefinition = "TEXT")
+    @Lob
+    @Column(name = "analise_json", columnDefinition = "CLOB")
     private String analiseJson;
 
     public ImagemVistoria() {

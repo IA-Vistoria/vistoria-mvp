@@ -1,0 +1,2 @@
+ALTER TABLE tb_vistoria
+    ADD version NUMBER(19) DEFAULT 0 NOT NULL;

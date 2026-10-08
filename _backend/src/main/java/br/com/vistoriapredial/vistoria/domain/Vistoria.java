@@ -39,13 +39,16 @@ public class Vistoria {
     @Column(nullable = false, length = 30)
     private VistoriaStatus status;
 
-    @Column(columnDefinition = "TEXT")
+    @Lob
+    @Column(columnDefinition = "CLOB")
     private String preLaudoIa;
 
-    @Column(columnDefinition = "TEXT")
+    @Lob
+    @Column(columnDefinition = "CLOB")
     private String parecerEngenheiro;
 
-    @Column(name = "revisao_usuario", columnDefinition = "TEXT")
+    @Lob
+    @Column(name = "revisao_usuario", columnDefinition = "CLOB")
     private String revisaoUsuario;
 
     @Column(length = 255)

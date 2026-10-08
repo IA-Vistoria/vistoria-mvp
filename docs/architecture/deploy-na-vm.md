@@ -206,6 +206,44 @@ ciclos de "ajusta → `git push` → redeploy → testa no celular" (ver
 reescrever o comando toda vez — ver nota sobre `wsl -- bash -lc '...'`
 corrompendo comando multi-linha, no fim deste documento.
 
+## Autonomous Database em produção
+
+Decisão de 2026-10-07: o backend passou a suportar o Oracle Autonomous
+Database real (`_backend/README`/AGENTS.md têm o detalhe técnico). O
+Ansible só sobe a VM com esse banco quando **todos** os `app_db_*` abaixo
+são passados via `-e` — sem eles, fica em H2 (comportamento atual da VM
+até esse deploy acontecer).
+
+```bash
+ansible-playbook -i inventory/dev.ini playbooks/site.yml \
+  -e "app_oracle_wallet_local_dir=/caminho/local/para/wallet-descompactado" \
+  -e "app_db_url=jdbc:oracle:thin:@vistoriadb_high?TNS_ADMIN=/opt/vistoria-app/wallet" \
+  -e "app_db_username=ADMIN" \
+  -e "app_db_password=SENHA_REAL_AQUI" \
+  -e "app_db_driver=oracle.jdbc.OracleDriver" \
+  -e "app_jpa_platform=org.hibernate.dialect.OracleDialect" \
+  -e "app_flyway_locations=classpath:db/migration,classpath:db/migration-oracle"
+```
+
+Pontos de atenção:
+
+- `TNS_ADMIN` na `app_db_url` é sempre `/opt/vistoria-app/wallet` (o
+  destino fixo pra onde o Ansible copia a wallet local) — não o caminho
+  local da sua máquina.
+- `app_oracle_wallet_local_dir` aponta pro diretório **já descompactado**
+  do wallet (não o `.zip`) na máquina que roda o `ansible-playbook`. Só
+  precisa ser passado quando a wallet muda (ex: primeira vez, ou rotação);
+  redeploys de rotina (só código novo) podem omitir essa linha.
+- `app_db_password` nunca deve ir num script versionado nem em
+  `deploy.sh`/`deploy-branch.sh` — passar só interativamente ou via
+  variável de ambiente do shell (`-e "app_db_password=$DB_PASSWORD"`).
+- `FLYWAY_LOCATIONS` tem que incluir `classpath:db/migration-oracle` (não
+  `-h2`) em produção — é isso que faz a migration V12 (única realmente
+  divergente entre os dois bancos) rodar com a sintaxe Oracle certa (ver
+  `_backend/src/main/resources/db/migration-oracle/`).
+- Validado manualmente contra o wallet real em 2026-10-07 (local, fora da
+  VM) — ainda não repetido na própria VM de produção.
+
 ## Ligar/desligar o modo demo pro pitch
 
 Desligado por padrão (`app_demo_mode: false`). No dia do pitch, ligar com:
@@ -236,3 +274,39 @@ embaralhada). Contornado escrevendo os comandos num arquivo `.sh` dentro do
 repo (acessível via `/mnt/c/...`) e chamando
 `wsl -- bash /mnt/c/.../redeploy.sh` como uma única linha, sem quebras de
 linha no argumento.
+
+## Deploy automático (CI/CD) via runner self-hosted
+
+Decisão de 2026-10-07: em vez de dar ao GitHub Actions acesso SSH à VM
+(exigiria gerenciar uma chave privada como secret e abrir a porta pra
+IPs do GitHub), a VM roda seu próprio runner do GitHub Actions. O runner
+só puxa trabalho do GitHub (conexão de saída); nada entra na VM de fora
+pra disparar o deploy. Workflow em `.github/workflows/deploy.yml`, dispara
+a cada push/merge na `main`.
+
+**Setup único na VM** (precisa de quem já tem acesso SSH — ver nota acima
+sobre o grupo `vistoria-mvp-devs` não ter permissão de IAM sobre Compute,
+então isso não dá pra fazer por quem só tem a chave de API, só por SSH
+direto):
+
+1. No GitHub: `Settings` do repo → `Actions` → `Runners` → **"New
+   self-hosted runner"** → escolher **Linux x64**. A página mostra os
+   comandos de download/config com um token de registro (expira em
+   minutos, não precisa guardar).
+2. Na VM, criar um usuário de serviço e instalar o runner seguindo
+   exatamente os comandos daquela página (`./config.sh --url ... --token
+   ...`), com um detalhe: rodar `sudo ./svc.sh install` e `sudo ./svc.sh
+   start` no final, em vez de deixar rodando num terminal — assim ele
+   sobrevive a reboot e a sessão SSH fechar, igual o `vistoria-app.service`
+   já existente.
+3. O runner, uma vez instalado, não precisa de nenhum segredo adicional:
+   ele já roda como o mesmo usuário que tem `/opt/vistoria-app` e acesso
+   ao Docker (garantir que esse usuário está no grupo `docker`, ou os
+   passos do workflow falham com permissão negada no socket do Docker).
+
+Depois disso, qualquer merge na `main` dispara o deploy sozinho — sem
+precisar de `ansible-playbook` manual pra atualizações de código. A
+primeira execução completa (`ansible-playbook` com os roles `docker` +
+`app`) continua necessária pra provisionar algo novo na VM (nova variável
+de ambiente, novo serviço, etc.) — o runner só substitui o "git pull +
+docker compose up --build" do dia a dia.

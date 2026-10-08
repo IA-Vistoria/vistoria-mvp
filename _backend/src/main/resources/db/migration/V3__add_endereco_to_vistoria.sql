@@ -1,1 +1,1 @@
-ALTER TABLE tb_vistoria ADD COLUMN endereco VARCHAR(255);
+ALTER TABLE tb_vistoria ADD endereco VARCHAR(255);

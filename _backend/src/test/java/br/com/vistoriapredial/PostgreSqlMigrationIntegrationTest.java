@@ -2,6 +2,7 @@ package br.com.vistoriapredial;
 
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.output.MigrateResult;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.PostgreSQLContainer;
 
@@ -10,6 +11,17 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * PostgreSQL deixou de ser o banco-alvo (decisão de 2026-10-07: o projeto
+ * segue com o Oracle Autonomous Database já provisionado via Terraform, ver
+ * _infra/terraform/modules/database e docs/architecture/ambiente-dev.md).
+ * As migrations comuns agora usam CLOB (tipo Oracle), que não existe no
+ * dialeto Postgres — por isso este teste passou a falhar e foi desativado
+ * em vez de reescrito, pra não gastar esforço validando um dialeto fora de
+ * uso. Mantido no repositório como referência histórica; remover quando
+ * alguém confirmar que não há mais necessidade de registro.
+ */
+@Disabled("PostgreSQL não é mais o banco-alvo — ver Oracle Autonomous Database em _infra/terraform/modules/database")
 class PostgreSqlMigrationIntegrationTest {
 
     @Test
