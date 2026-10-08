@@ -64,3 +64,22 @@ Prefixo `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RevisaoVisto
 Adequação A/B/C/D aprovada: resultado HTTP, documento e grafo persistidos têm assertions por campo; IA original comparada inteira. Todos os cenários mapeiam a T21/QA-12. Nenhum teste existente alterado, removido ou ignorado.
 
 Gate T21: `bash scripts/check-quality.sh`, exit 0. Backend 474 total/473 aprovados/1 skip histórico; frontend 56 por base; lint/typegen/tsc/build aprovados; infraestrutura 16 aprovados. Log `/tmp/vistoria-fase4-t21-gate.log`.
+
+## T22: formalização idempotente
+
+10 cenários HTTP novos; foco `./mvnw -Dtest=FormalizacaoRelatorioIntegrationTest,VistoriaServiceTest,VistoriaAnaliseTest test`: 76 aprovados, zero falhas/erros/skips. Nenhuma mudança de produção. A primeira medição temporal usava o fuso da máquina (São Paulo), enquanto `TimeConfig.java:13` define Clock UTC; expectativa nova corrigida para o Clock real injetado, com autorização do coordenador e mantendo `isBetween`. Não houve RED de bug da aplicação.
+
+Prefixo `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/FormalizacaoRelatorioIntegrationTest.java`.
+
+| Critério / cenário | Evidência, assertion e valor | Reverso |
+| --- | --- | --- |
+| Transição e data de conclusão | `:23` HTTP200 e RELATORIO_DISPONIVEL; `:25` estado exato e `getDataConclusao()).isBetween(start,end)` no Clock real; `:28` versão +1 | T22 / QA-13, manter |
+| Preservar documento/fotos/manifestações | `:26` JSON da IA/revisão iguais; `:27` IDs de fotos exatos | T22 formalização somente, manter |
+| Repetição idempotente | `:34` DTO/data iguais; `:35` versão/JSON iguais; `:36` uma foto/RELATORIO_DISPONIVEL | T22 repetição, manter |
+| Seis outros estados são conflito atômico | `:41` HTTP409/Problem.status409; `:42` estado/versão iguais; `:43` data/documento iguais | T22 estados, manter |
+| Dono/perfil/JWT/ausência | `:47` 403/403; `:48` 404; `:49` 401; `:50` REVISAO_PENDENTE/versão igual | EP14 segurança, manter |
+| Formalização concorrente | `:54` `containsExactlyInAnyOrder(200,409)`; `:55` versão +1; `:56` estado final/documento original; `:57` repetição retorna DTO final igual | T22 versão/idempotência, manter |
+
+Adequação A/B/C/D aprovada: assertions verificam transição, data pelo Clock do contrato e todo payload preservado. Todos os testes mapeiam a T22. Nenhum teste preexistente alterado, removido ou ignorado.
+
+Gate T22: `bash scripts/check-quality.sh`, exit 0. Backend 484 total/483 aprovados/1 skip histórico; frontend 56 por base; lint/typegen/tsc/build aprovados; infraestrutura 16 aprovados. Log `/tmp/vistoria-fase4-t22-gate-green.log`.

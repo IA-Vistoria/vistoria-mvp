@@ -136,7 +136,7 @@ uma política de produção nesta proposta.
 | QA-10 | Durabilidade | T5, T32 | T5 concluída localmente; T32 pendente |
 | QA-11 | Análise | T19, T20, T28, T29, T35 | T19 análise individual/schema/association/falha e T20 submissão real comprovados localmente; gate integrado e T28/T29/T35 pendentes |
 | QA-12 | Revisão/reabertura | T21, T23, T35 | T21 concluída localmente; T23/T35 pendentes |
-| QA-13 | Relatório | T22, T24, T35 | Pending |
+| QA-13 | Relatório | T22, T24, T35 | T22 concluída localmente; T24/T35 pendentes |
 | QA-14 | Oracle | T27 | Pending |
 | QA-15 | E2E | T32–T35 | Pending |
 | QA-16 | UI/promessas | T36 | Pending |
