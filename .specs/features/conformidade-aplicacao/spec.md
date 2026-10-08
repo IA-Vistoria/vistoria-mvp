@@ -133,7 +133,7 @@ uma política de produção nesta proposta.
 | QA-07 | Cliente HTTP | T4, T34 | T4 concluída; T34 pendente |
 | QA-08 | Upload | T17, T18, T34 | Pending |
 | QA-09 | Compensação | T17, T28 | Pending |
-| QA-10 | Durabilidade | T5, T32 | Pending |
+| QA-10 | Durabilidade | T5, T32 | T5 concluída localmente; T32 pendente |
 | QA-11 | Análise | T19, T20, T28, T29, T35 | Pending |
 | QA-12 | Revisão/reabertura | T21, T23, T35 | Pending |
 | QA-13 | Relatório | T22, T24, T35 | Pending |

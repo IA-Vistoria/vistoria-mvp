@@ -84,3 +84,34 @@ completa `/api`:51/51 aprovados, nove arquivos.
 Reverso: cada asserção nova deriva QA-07 e critérios T4; nenhuma testa
 internals ou comportamento da biblioteca. Adequação aprovada: resultados
 de URL/header/body/blob, docs locais Next Vitest/env e AGENTS frontend lidos.
+
+## T5: durabilidade local comprovada, gate full aprovado
+
+Arquivos: template Compose, workflow, role Ansible, prepare-uploads.py,
+fixture runtime e testes; seção de preservação em deploy-na-vm.md.
+Pressuposto: montar um diretório vazio ocultaria fotos do container antigo.
+UID/GID vêm da imagem futura sem mudar USER app, wallet ou banco. Chown do
+runner não alcança uploads/backups/wallet; .env/compose continuam editáveis.
+
+RED: template sem mount falhou; gerador de preservação ausente falhou.
+GREEN final: quatro stacks locais descartáveis aprovadas (71s primeira rodada;
+rodada final com fixture encerrando SIGTERM também aprovada). Backend352
+registrados/351 aprovados/1skip histórico; frontend51/51 em ambas as bases.
+
+| Critério QA-10 / T5 | file:line + asserção | Resultado esperado |
+| --- | --- | --- |
+| Mount efetivo | test_upload_durability.py:68 `assertTrue(...Destination == '/app/uploads'...Source == uploads)` | bind correto, sem ler env |
+| Bytes após recreate | :70 `assertNotEqual(before,container())`, :74 `assertEqual(...,'foto-original')` | Container novo, mesmos bytes |
+| Nova gravação não-root | :71 UID10001, :73 `assertEqual(...,b'nova-foto')` | Usuário da imagem consegue escrever |
+| Backup pré-mount | :80/83 `assertEqual(...,b'foto-original')` | Host e backup iguais à foto antiga |
+| Sem janela de escrita | :79 `assertEqual(State.Running,'false')` | Container antigo parado até troca |
+| Conflito sem sobrescrita | :95 exit!=0, :97 bytes diferentes intactos, :99 Running=true | Aborta e recupera serviço antigo |
+| Idempotência/primeiro deploy | :105 diretório existe, :106 lista vazia | Sem dados fabricados |
+
+Reverso: testes mapeiam durabilidade/preservação/idempotência de T5/QA-10.
+Adequação aprovada: bytes/mount/processo e escrita real, sem chamadas mock.
+O teste Running=false detecta retorno à versão que liberava novas escritas
+antigas após snapshot. Nenhum mount/dado da VM foi lido; nenhuma foto real
+foi copiada. Primeira implantação real continua pendente de autorização e
+backup verificado. Ansible configurado para ambas formas de imagem; deploy
+registry remoto não foi executado.

@@ -25,7 +25,7 @@
 # Sem isso: "error: cannot open .git/FETCH_HEAD: Permission denied".
 - name: Garante que o usuário do runner é dono do diretório de deploy
   ansible.builtin.file:
-    path: "{{ app_deploy_dir }}"
+    path: "{{ app_deploy_dir }}/src"
     owner: "{{ app_runner_user }}"
     group: "{{ app_runner_user }}"
     recurse: true
@@ -56,6 +56,32 @@
     src: .env.j2
     dest: "{{ app_deploy_dir }}/.env"
     mode: "0600"
+
+- name: Compila backend para conferir o UID do runtime
+  ansible.builtin.command:
+    cmd: docker compose build backend
+    chdir: "{{ app_deploy_dir }}"
+  changed_when: true
+  when: app_deploy_method == "git_pull"
+
+- name: Obtém a imagem backend quando o deploy usa registry
+  ansible.builtin.command:
+    cmd: docker compose pull backend
+    chdir: "{{ app_deploy_dir }}"
+  changed_when: true
+  when: app_deploy_method == "registry_image"
+
+- name: Instala o procedimento de preservação de uploads
+  ansible.builtin.copy:
+    src: "{{ role_path }}/../../../scripts/prepare-uploads.py"
+    dest: "{{ app_deploy_dir }}/prepare-uploads.py"
+    mode: "0700"
+
+# Cópia/validação antes de qualquer montagem nova; conflitos bloqueiam o deploy.
+- name: Preserva uploads do container antes da recriação
+  ansible.builtin.command:
+    cmd: "python3 {{ app_deploy_dir }}/prepare-uploads.py {{ app_deploy_dir }}"
+  changed_when: true
 
 # --build é essencial aqui: frontend e backend sobem via "build: context"
 # (não image pré-construída), e o "docker compose up -d" sozinho NUNCA

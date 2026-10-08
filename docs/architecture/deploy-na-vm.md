@@ -326,3 +326,32 @@ primeira execução completa (`ansible-playbook` com os roles `docker` +
 `app`) continua necessária pra provisionar algo novo na VM (nova variável
 de ambiente, novo serviço, etc.) — o runner só substitui o "git pull +
 docker compose up --build" do dia a dia.
+
+## Persistência de fotos e primeira implantação do bind (2026-10-08)
+
+A correção local monta `uploads:/app/uploads` no template Ansible e no
+GitHub Actions override usado pela VM. O caminho no host é
+`/opt/vistoria-app/uploads`, independente do filesystem do container.
+O usuário do backend é preservado. UID/GID são consultados na imagem que
+será implantada; apenas uploads recebe as permissões do runtime. O chown do runner fica restrito ao checkout `src/`.
+
+**Não recriar o backend antes de preservar as fotos existentes.** O script
+`_infra/scripts/prepare-uploads.py` é executado antes do override e do
+`docker compose up`: consulta somente `.Mounts`, para o backend graciosamente enquanto
+copia `/app/uploads` para `uploads-backups/`, preserva uma cópia recuperável,
+compara os bytes antes/depois e aborta em conflito sem sobrescrever fotos.
+Em erro, reinicia a instância antiga se ela estava rodando. Em sucesso,
+mantém a instância antiga parada até a recriação, para impedir novas fotos
+entre snapshot e troca. Em seguida prepara o bind para o UID do runtime. Os backups permanecem no host; não entram no repositório.
+
+A imagem backend é compilada antes da preparação, sem parar o container
+atual. A consulta usa `id`, sem montar wallet ou imprimir variáveis.
+
+As mudanças foram provadas apenas em stacks locais descartáveis, incluindo
+leitura da foto antiga e gravação de nova foto por usuário não-root após
+recreate. **Mounts e dados atuais da VM não foram inspecionados nesta etapa.**
+A primeira implantação real exige autorização, conferência do backup,
+registro dos mounts e validação dirigida. Não remover backups nem executar
+`down --volumes` no ambiente real. O role Ansible obtém a imagem de registry antes da mesma preparação, usando
+uma cópia local do script, sem depender de checkout no servidor. A operação
+real atual permanece git_pull; registry não foi implantado nesta etapa.

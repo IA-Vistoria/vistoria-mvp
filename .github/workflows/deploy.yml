@@ -23,7 +23,15 @@ jobs:
           # o diretorio como root de novo (ex: proximo ansible-playbook
           # completo). "sudo -n" falha rapido em vez de travar esperando
           # senha, caso o usuario do runner nao tenha NOPASSWD sudo.
-          sudo -n chown -R "$(whoami)":"$(whoami)" /opt/vistoria-app
+          sudo -n chown "$(whoami)":"$(whoami)" /opt/vistoria-app
+          sudo -n chown -R "$(whoami)":"$(whoami)" /opt/vistoria-app/src
+          # Arquivos gerados pelo Ansible precisam continuar editáveis pelo runner.
+          # Não alterar ownership de wallet, uploads ou backups.
+          for file in /opt/vistoria-app/.env /opt/vistoria-app/docker-compose*.yml; do
+            if [ -f "$file" ]; then
+              sudo -n chown "$(whoami)":"$(whoami)" "$file"
+            fi
+          done
 
       - name: Atualiza o codigo-fonte na VM
         env:
@@ -71,6 +79,17 @@ jobs:
           set -euo pipefail
           python3 /opt/vistoria-app/src/_infra/scripts/update-deploy-env.py /opt/vistoria-app/.env
 
+      - name: Compila a imagem backend para conferir seu UID sem mudar o usuario
+        run: |
+          set -euo pipefail
+          cd /opt/vistoria-app
+          docker compose build backend
+
+      - name: Preserva uploads antes da primeira montagem ou recriacao
+        run: |
+          set -euo pipefail
+          sudo -n python3 /opt/vistoria-app/src/_infra/scripts/prepare-uploads.py /opt/vistoria-app
+
       - name: Garante que o container ve a wallet (volume mount)
         run: |
           set -euo pipefail
@@ -84,6 +103,7 @@ jobs:
             backend:
               volumes:
                 - /opt/vistoria-app/wallet:/opt/vistoria-app/wallet:ro
+                - /opt/vistoria-app/uploads:/app/uploads
           EOF
 
       - name: Sobe os containers com a imagem nova

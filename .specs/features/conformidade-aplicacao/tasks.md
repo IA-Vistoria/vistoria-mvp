@@ -195,9 +195,9 @@ T42 -> T43 -> T44
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [ ] Ler mounts efetivos sem segredos quando autorizado; stack descartável preserva bytes após recreate; corrigir template/override se comprovado; proteger fotos existentes antes de qualquer deploy.
-- [ ] Provar pelo menos 3 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
-- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+- [x] Ler mounts efetivos sem segredos quando autorizado; stack descartável preserva bytes após recreate; corrigir template/override se comprovado; proteger fotos existentes antes de qualquer deploy.
+- [x] Provar pelo menos 3 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [x] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 
 **Tests:** integração de containers/configuração. Camada: configuração. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
 **Gate:** full

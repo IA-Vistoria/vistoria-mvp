@@ -34,8 +34,9 @@ services:
     restart: unless-stopped
     env_file:
       - .env
-{% if app_db_url %}
     volumes:
+      - "{{ app_deploy_dir }}/uploads:/app/uploads"
+{% if app_db_url %}
       - "{{ app_deploy_dir }}/wallet:{{ app_deploy_dir }}/wallet:ro"
 {% endif %}
     expose:
