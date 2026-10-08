@@ -238,4 +238,19 @@ describe("AuthForm", () => {
       "pessoa@exemplo.com",
     );
   });
+  it("mantém login por senha quando a configuração pública falha", async () => {
+    vi.mocked(getPublicConfig).mockRejectedValue(new Error("Configuração indisponível"));
+    vi.mocked(login).mockResolvedValue(clientSession);
+    const user = userEvent.setup();
+    render(<AuthForm mode="login" />);
+    await waitFor(() => expect(getPublicConfig).toHaveBeenCalled());
+    expect(screen.queryByRole("button", { name: "Entrar como demo" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Entrar com o Google" })).toBeNull();
+    await user.type(screen.getByLabelText("E-mail"), "cliente@exemplo.com");
+    await user.type(screen.getByLabelText("Senha"), "segredo123");
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    expect(getSession()).toEqual(clientSession);
+  });
+
 });

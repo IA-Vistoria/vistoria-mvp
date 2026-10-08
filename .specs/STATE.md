@@ -11,11 +11,11 @@
 
 ## Handoff
 
-- **Feature**: `.specs/features/conformidade-aplicacao/plano.md`.
-- **Phase / Task**: Execução aprovada; fase 1 T1–T6 concluídas localmente; T7 próxima.
-- **Completed**: Pesquisa de plugins; inventário de 20 endpoints/14 páginas; frontend padrão 43 testes aprovados, lint, tipos e build aprovados; suíte completa com base /api: 42 aprovados e 1 falha Invalid URL; spec e tasks validados pelo TLC (0 erros/avisos).
-- **In-progress** (file:line): `.specs/features/conformidade-aplicacao/plano.md:1`, proposta de 8 fases/44 tarefas, incluindo 5 condicionais de recuperação.
-- **Next step**: Iniciar fase 2 de autenticação com T7 após handoff da fase 1. CORS anterior foi incorporado em T3, sem apagar sua spec.
-- **Blockers**: Java21/Docker disponíveis; qualidade configurada em ubuntu-24.04, execução remota pendente. Smoke externo e operações remotas dependem de autorização própria.
-- **Uncommitted files**: Fase1 commitada por tarefa; alterações concorrentes em AGENTS/CLAUDE e docs de workflow preservadas fora desses commits. Nenhuma alteração em produção.
-- **Branch**: `codex/corrige-cors-producao`, criada de `origin/main` (`2e9229d`).
+- **Feature**: `.specs/features/conformidade-aplicacao/spec.md`.
+- **Phase / Task**: Fase 2 autenticação, T7 concluída; T8 próxima.
+- **Completed**: Fase 1 T1–T6, commits locais até dca6a42. Gate final fase 1: backend 352 total/351 aprovados/1 skip histórico PostgreSQL; frontend 51 aprovados nas duas bases; infra 14; lint/tipos/build aprovados. T7: backend 353 total/352 aprovados/1 skip e frontend 52 nas duas bases.
+- **In-progress** (file:line): `.specs/features/conformidade-aplicacao/tasks.md:250`, T8 cadastro com serviço/banco/JWT reais.
+- **Next step**: Executar T8–T12 sequencialmente com commits locais por tarefa. Usuário aprovou recuperação, dependências previstas e execução por agentes por fase (AD-001).
+- **Blockers**: Nenhum para fase 2. CI remoto, Oracle T27 e E2E T32+ pendentes. Smoke externo e ações remotas exigem autorização própria.
+- **Uncommitted files**: Alterações concorrentes AGENTS/CLAUDE e docs preservadas fora dos commits da feature. Sem alteração em produção.
+- **Branch**: `codex/corrige-cors-producao`, base inicial `2e9229d`.
