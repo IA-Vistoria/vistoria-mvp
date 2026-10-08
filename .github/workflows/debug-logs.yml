@@ -19,6 +19,6 @@ jobs:
         run: |
           cd /opt/vistoria-app
           echo "=== BACKEND ==="
-          docker compose logs backend --tail="${{ github.event.inputs.lines }}" --no-color
+          docker compose -f docker-compose.yml logs backend --tail="${{ github.event.inputs.lines }}" --no-color
           echo "=== NGINX ==="
-          docker compose logs nginx --tail="${{ github.event.inputs.lines }}" --no-color
+          docker compose -f docker-compose.yml logs nginx --tail="${{ github.event.inputs.lines }}" --no-color

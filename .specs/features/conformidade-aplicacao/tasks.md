@@ -115,7 +115,7 @@ T37 -> T38 -> T39 -> T40 -> T41
 ### Phase 8: Revisão e release
 
 ```
-T47 -> T48 -> T49 -> T50 -> T51 -> T52 -> T53 -> T54 -> T55 -> T42 -> T43 -> T56 -> T57 -> T58 -> T44 -> T59 -> T60
+T47 -> T48 -> T49 -> T50 -> T51 -> T52 -> T53 -> T54 -> T55 -> T42 -> T43 -> T56 -> T57 -> T58 -> T44 -> T59 -> T60 -> T61 -> T62
 ```
 
 ## Task Breakdown
@@ -1067,6 +1067,37 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tests:** gate integrado próprio e sensor isolado.
 **Gate:** build.
 
+#### T61: Ler logs sem depender do ambiente temporário do deploy
+
+**What:** Corrigir o diagnóstico manual após erro real de interpolação do override; a leitura seleciona a composição base e preserva os logs dos dois serviços e o limite solicitado.
+**Where:** `.github/workflows/` e integração em `_infra/tests/`.
+**Depends on:** T60
+**Requirement:** QA-03, QA-20
+**Tools:** TLC; TDD; Compose real com fixture local isolada.
+**Done when:**
+
+- [x] RED reproduz composição inválida sem DEPLOY_SHA, com override equivalente ao da VM; GREEN lê backend e nginx e preserva tail=1.
+- [x] Infra completa35 aprovada; comando é apenas leitura, sem recriar serviços, alterar labels existentes ou mudar o gate de deploy.
+- [ ] Execução real do workflow lê logs após publicação; Google real mantém aceite humano separado.
+
+**Tests:** integração de configuração/containers, saída dos dois logs e limite de linhas.
+**Gate:** build — `python3 -m unittest discover -s _infra/tests -v`; código backend/frontend byte idêntico ao commit9e27aed aprovado e implantado.
+
+#### T62: Revalidar independentemente o diagnóstico de logs
+
+**What:** Conferir o diff de infraestrutura após T61 e registrar sensor isolado proporcional ao leitor de logs.
+**Where:** `execucao-debug-logs.md`.
+**Depends on:** T61
+**Requirement:** QA-01, QA-03, QA-19, QA-20
+**Tools:** TLC; agente fresh; scratch próprio.
+**Done when:**
+
+- [ ] Verificador novo executa35infra e mata duas mutações: voltar ao override automático e remover leitura nginx; principal preservado.
+- [ ] Evidência separa release9e27aed já implantada, correção diagnóstica e aceite Google/SMTP/OCI não presumido.
+
+**Tests:** integração Docker própria e sensor isolado de infraestrutura.
+**Gate:** build — `python3 -m unittest discover -s _infra/tests -v`.
+
 ## Diagram-Definition Cross-Check
 
 A cadeia representa ordem de execução por fase. Dependências entre fases
@@ -1126,6 +1157,8 @@ adiar recuperação, mantendo QA-21/QA-22 como adiados.
 | T44 | T58 | T58 -> T44 | Match |
 | T59 | T44 | T44 -> T59 | Match |
 | T60 | T59 | T59 -> T60 | Match |
+| T61 | T60 | T60 -> T61 | Match |
+| T62 | T61 | T61 -> T62 | Match |
 
 ## Test Co-location Validation
 
@@ -1186,6 +1219,8 @@ adiar recuperação, mantendo QA-21/QA-22 como adiados.
 
 | T59 | seletores E2E | negativos e jornada real | negativos e jornada real | OK |
 | T60 | verificação | gate próprio e sensor | gate próprio e sensor | OK |
+| T61 | diagnóstico Compose | integração real de configuração/logs | integração real de configuração/logs | OK |
+| T62 | verificação infra | gate próprio e sensor | gate próprio e sensor | OK |
 
 ## Ferramentas e execução por agentes
 

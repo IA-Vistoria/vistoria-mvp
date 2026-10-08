@@ -64,10 +64,10 @@
 ## Handoff
 
 - **Feature**: `.specs/features/conformidade-aplicacao/spec.md`.
-- **Phase / Task**: todas tarefas locais concluídas;T25/T26 canceladas porAD006;T60fresh final apósT59bbcfe98.
-- **Completed**: gatefreshT60 exit0 backend625/624+1skip,frontend63cadaURL,lint/tipos/build16,infra33. OracleCI4:17ITPASS. BrowserT59:62/0flakyPASS. Verificador30QA+5mutantesmortos+387fontespreservadas;validate_state exit0. Segurança parcial117/552/cincoP2/plano.
-- **In-progress**: CI4 falhou seletoresambíguosNextalertas;T59test-onlycorrigiu3seletores preservando assertions e adicionando mensagem exata. Merge bloqueado aténovoCIHEAD integralmente verde.
-- **Next step**: commitT60documental,pushconjuntoT59/T60,CIHEAD;mergePR11 sem bypass;acompanhar qualidade/deploymain e smokeCORS/contrato no domínio conformeAD008.
+- **Phase / Task**: releasePR11 concluída; correção operacionalT61/T62 do diagnóstico de logs em execução. T25/T26 canceladas porAD006.
+- **Completed**: PR11merge9e27aed;CI37768230180/main37769744159verde625/624+1skip,17OracleIT,63frontcadaURL,33infra,62browser/0flaky. Deploy37771227570readinessSHAexato;cincoHTTPs aprovados comDNSCloudflare público/certificado válido. T60fresh30QA/5mutantes;segurança parcial117/552/cincoP2/plano.
+- **In-progress**: debug37771788856falhou porDEPLOY_SHA ausente no override;T61selecionaComposebase para leitura. RED2/GREEN2/infra35 do autor aprovados;T62fresh e execução real do ajuste pendentes. Google real aguarda nova tentativa humana;SMTP/OCI/câmera seguem aceite separado.
+- **Next step**: rever independentementeT61,sensorinfra proporcional,pushajuste autorizado;capturarlogs frescos sem expor dados,acompanharCI/gatedeploy;preservar limitaçõesDNSlocal,Google real eT56inconclusivo.
 - **Limitations**: T56revisão409 anterior inconclusivo após170repros,acompanhamento humano,sem alegaçãofix. Surefire avisa encerramento dofork30s. Google/SMTP/OCI/câmera física produtivos não atestados;SMTPreal/ObjectStorage/perfil/envioautomático foraescopoentreguelocal.
 - **Uncommitted files**: trabalho alheio AGENTS/CLAUDE/docs preservado fora dos commits.
 - **Branch**: `codex/corrige-cors-producao`.
