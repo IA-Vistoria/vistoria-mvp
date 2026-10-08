@@ -27,12 +27,13 @@ do planejamento completo, incluindo recuperação de senha.
 | Inferência paga e uso de conta Google real dentro do CI comum | Fluxos determinísticos usam somente dublês nas bordas externas; smoke real é separado e autorizado. |
 | DAST/carga destrutiva em produção | Ambiente isolado é o alvo para testes de falha, concorrência e segurança. |
 | Certificação ou garantia absoluta por cobertura percentual | Conclusão depende de cenários, evidências e limitações registradas. |
+| Fluxo de engenharia/homologação profissional do legado | A jornada vigente do MVP é cliente → captura → análise IA → verificação → relatório; endpoints legados permanecem apenas por compatibilidade e não são critério de aprovação do produto. |
 
 ## Assumptions & Open Questions
 
 | Assumption / decision | Chosen default | Rationale | Confirmed? |
 | --- | --- | --- | --- |
-| Escopo | Backend, frontend, contrato HTTP, banco, fotos, IA e deploy atuais; incluir endpoints legados | Pedido de conferir todas as funcionalidades e endpoints. | Sim, pedido atual |
+| Escopo | Backend, frontend, contrato HTTP, banco, fotos, IA e deploy da jornada cliente; endpoints legados são classificados e mantidos fora do aceite do MVP | A jornada vigente não possui papel de engenheiro; o código legado continua isolado por compatibilidade. | Confirmado pelo usuário em 2026-10-08 |
 | Estratégia de teste | Híbrida: unitários/slices rápidos, integração real em H2 e Oracle Free, E2E via nginx | Equilibra repetibilidade com comprovação de integração e dialeto. | Aprovado em 2026-10-08 |
 | Recuperação de senha | Implementar a trilha T37–T41; fechar contrato técnico antes do código | Não há fluxo implementado; o usuário citou explicitamente esse caso. | Sim, “pode prosseguir com tudo” |
 | Email à construtora e cartões de perfil | Auditar promessa/efeito, propor correção de mensagem ou feature separada | Código atual não fornece entrega externa nem ações nesses cartões. | Aprovado em 2026-10-08 |
@@ -54,7 +55,7 @@ o que funciona, o que falha e o que ainda não existe.
 
 **Acceptance Criteria:**
 
-1. WHEN o inventário é atualizado THEN a matriz SHALL incluir todas as combinações método/rota dos controllers, hoje 20, com autenticação, cenários, teste e resultado ou lacuna explícita. **QA-01**
+1. WHEN o inventário é atualizado THEN a matriz SHALL incluir as combinações método/rota da jornada MVP, com autenticação, cenários, teste e resultado ou lacuna explícita, e SHALL classificar endpoints legados fora do aceite. **QA-01**
 2. WHEN a suíte baseline é executada THEN o relatório SHALL registrar commit, ambiente, comandos, quantidade aprovada/falha/ignorada e impedimentos sem tratar teste não executado como sucesso. **QA-02**
 3. WHEN um bug é corrigido THEN a tarefa SHALL conter reprodução anterior, teste do resultado esperado e evidência de aprovação posterior sem enfraquecer/remover testes válidos. **QA-03**
 
@@ -124,7 +125,7 @@ uma política de produção nesta proposta.
 
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
-| QA-01 | Inventário | T2, T7–T31 | T2/T7–T12 concluídas localmente; T13–T19/T45/T46 concluídas localmente; T20–T31 pendentes |
+| QA-01 | Inventário | T2, T7–T31 | T2/T7–T12 concluídas localmente; T13–T19/T45/T46 e T20–T24 concluídas; T25/T26 classificados como legado fora do aceite do MVP; demais tarefas seguem por fase |
 | QA-02 | Baseline | T1, T2 | T1/T2 concluídas |
 | QA-03 | Correção com prova | Todas as correções | T3/T4/T5/T8/T12/T14/T15/T17/T19/T24/T45 com RED→GREEN; evidências nos registros de execução |
 | QA-04 | CORS | T3, T12 | T3/T12 concluídas localmente; implantação real pendente |

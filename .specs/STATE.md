@@ -30,13 +30,19 @@
 - Integração após T19, com revisão das sobreposições em VistoriaService e gate do conjunto pelo orchestrador.
 - Altera somente a sequência logística; contratos e limites locais AD-001/002/003 permanecem. Nenhuma publicação está autorizada.
 
+### AD-005: Retirar homologação de engenheiro do aceite do MVP
+
+- Data: 2026-10-08. O usuário esclareceu que o Vistoria MVP vigente não possui engenheiro.
+- Decisão: a jornada de aceite fica restrita a cliente, captura, análise IA, verificação, relatório e recuperação de acesso. `AGUARDANDO_ENGENHEIRO`, fila `/api/vistorias/pendentes` e parecer `/api/vistorias/{id}/analisar` são legado mantido por compatibilidade; T25/T26 ficam adiadas e não bloqueiam o aceite da jornada MVP.
+- A decisão não autoriza remoção destrutiva do legado nesta etapa; o código existente continua compilável e classificado no inventário.
+
 ## Handoff
 
 - **Feature**: `.specs/features/conformidade-aplicacao/spec.md`.
-- **Phase / Task**: Fases1–3 T1–T19 e correçãoT45 e conferência documentalT46 concluídas localmente.
+- **Phase / Task**: Fases1–3 T1–T19 e correçãoT45 e conferência documentalT46 concluídas localmente; T25/T26 explicitamente adiadas como legado fora do aceite do MVP.
 - **Completed**: Base T1–T12 f39a28c; fase3 adicionou103 casos backend. Gate final `bash scripts/check-quality.sh`:backend502 total/501aprovados/1skip históricoPostgreSQL, frontend56 por base absoluta e/api, infra14, lint/tipos/build. Evidências e commits em execucao-fase3.md.
 - **In-progress** (file:line): `.specs/features/conformidade-aplicacao/tasks.md`, T20+ restantes. Fase4 em checkout separado base8352042; fase5 conformeAD-002; fases6/7 conformeAD-003, integração pelo orchestrador.
-- **Next step**: Integrar fases predecessoras e as mudanças isoladas em ordem, revisar conflitos e revalidar conjunto; verificadorT44 somente ao completar feature.
+- **Next step**: Integrar fases predecessoras e as mudanças isoladas em ordem, revisar conflitos e revalidar a jornada cliente; executar T28–T44 aplicáveis e verificador T44 somente após a matriz MVP estar fechada.
 - **Blockers**: Nenhum da fase3. Oracle/E2E/smoke e CI remoto separados/pending. Sinal único de analiseJson null de T17 registrado, não reproduzido posteriormente; não declarada causa nem correção.
 - **Uncommitted files**: Trabalho concorrente AGENTS/CLAUDE/docs preservado fora dos commits.
 - **Branch**: `codex/corrige-cors-producao`.

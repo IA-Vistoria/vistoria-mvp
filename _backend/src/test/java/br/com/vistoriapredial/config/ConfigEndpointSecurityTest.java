@@ -1,11 +1,16 @@
 package br.com.vistoriapredial.config;
 
+import br.com.vistoriapredial.config.security.JwtService;
+import br.com.vistoriapredial.usuario.domain.PerfilEnum;
+import br.com.vistoriapredial.usuario.domain.Usuario;
+import br.com.vistoriapredial.usuario.persistence.UsuarioRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
-import br.com.vistoriapredial.config.security.JwtService;
+
+import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -26,6 +31,9 @@ class ConfigEndpointSecurityTest {
     @Autowired
     private JwtService jwtService;
 
+    @Autowired
+    private UsuarioRepository usuarioRepository;
+
     @Test
     void deveExporConfigSemAutenticacao() throws Exception {
         mockMvc.perform(get("/api/config"))
@@ -41,7 +49,9 @@ class ConfigEndpointSecurityTest {
 
     @Test
     void semBeanDeHealthNaoDeveCriarRotaMesmoComJwtValido() throws Exception {
-        String token = jwtService.generateToken("fixture@example.com", 41L, "ROLE_CLIENTE");
+        Usuario usuario = usuarioRepository.saveAndFlush(new Usuario(
+                "Health fixture", UUID.randomUUID() + "@example.test", "hash-fixture", PerfilEnum.ROLE_CLIENTE, null));
+        String token = jwtService.generateToken(usuario.getEmail(), usuario.getId(), usuario.getPerfil().name());
 
         mockMvc.perform(get("/api/health/ia")
                         .header("Authorization", "Bearer " + token))

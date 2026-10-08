@@ -546,6 +546,8 @@ T42 -> T43 -> T44
 
 #### T25: Validar fila de engenharia legada
 
+**Status de escopo:** Adiada para compatibilidade legada. O MVP vigente não possui papel, fila ou homologação de engenheiro; a classificação permanece registrada no inventário sem transformar estes endpoints em critério de aceite da jornada principal.
+
 **What:** Validar fila de engenharia legada. Um entregável, com testes necessários no mesmo commit.
 **Where:** `_backend/src/main/java/br/com/vistoriapredial/vistoria/web/VistoriaController.java`
 **Depends on:** T24
@@ -561,6 +563,8 @@ T42 -> T43 -> T44
 **Gate:** full
 
 #### T26: Validar parecer do engenheiro
+
+**Status de escopo:** Adiada para compatibilidade legada. O MVP vigente não possui parecer profissional; a classificação permanece registrada no inventário sem transformar este endpoint em critério de aceite da jornada principal.
 
 **What:** Validar parecer do engenheiro. Um entregável, com testes necessários no mesmo commit.
 **Where:** `_backend/src/main/java/br/com/vistoriapredial/vistoria/web/VistoriaController.java`
