@@ -65,3 +65,22 @@ Mapeamento reverso: todas as asserções acima correspondem a QA-04/critério
 de idempotência/preservação de T3; nenhuma prova fora do escopo. Adequação
 aprovada: resultados HTTP reais/bytes/env, não chamadas mock; convenções
 AGENTS backend seguidas. Nenhuma publicação/deploy foi executada.
+
+## T4: base relativa corrigida, gate quick aprovado
+
+Arquivos: api.ts e api.test.ts. Pressuposto: endpoint já prefixado deve
+continuar relativo quando BASE=/api; apenas base absoluta requer URL.origin.
+Oito novos cenários parametrizados preservam seis existentes. RED: 4 falhas
+Invalid URL/10 aprovados antes da correção. GREEN: 14/14 focados; suíte
+completa `/api`:51/51 aprovados, nove arquivos.
+
+| Critério QA-07 | file:line + asserção | Esperado |
+| --- | --- | --- |
+| Sem duplicar /api ou Invalid URL | api.test.ts:137 `toBe(`${prefix}/vistorias/1`)` | Caminho exato nas duas bases e prefixos |
+| Bearer preservado | api.test.ts:138 `toBe("Bearer jwt-cliente")` | Header exato |
+| FormData intacto | api.test.ts:155 `toBe(body)` e :156 `has("Content-Type")).toBe(false)` | Body original, boundary definido pelo navegador |
+| Blob tipo/tamanho | api.test.ts:173 `toBe("image/jpeg")`, :174 `toBe(3)` | Tipo e tamanho originais |
+
+Reverso: cada asserção nova deriva QA-07 e critérios T4; nenhuma testa
+internals ou comportamento da biblioteca. Adequação aprovada: resultados
+de URL/header/body/blob, docs locais Next Vitest/env e AGENTS frontend lidos.

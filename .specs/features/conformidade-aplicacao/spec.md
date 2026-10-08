@@ -130,7 +130,7 @@ uma política de produção nesta proposta.
 | QA-04 | CORS | T3, T12 | T3 concluída localmente; T12 pendente |
 | QA-05 | Acesso | T8–T11, T33 | Pending |
 | QA-06 | Isolamento | T12, T16, T18, T19, T24, T42 | Pending |
-| QA-07 | Cliente HTTP | T4, T34 | Pending |
+| QA-07 | Cliente HTTP | T4, T34 | T4 concluída; T34 pendente |
 | QA-08 | Upload | T17, T18, T34 | Pending |
 | QA-09 | Compensação | T17, T28 | Pending |
 | QA-10 | Durabilidade | T5, T32 | Pending |

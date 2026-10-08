@@ -12,7 +12,7 @@
 ## Handoff
 
 - **Feature**: `.specs/features/conformidade-aplicacao/plano.md`.
-- **Phase / Task**: Execução aprovada; fase 1 T1–T3 concluídas; T4 próxima.
+- **Phase / Task**: Execução aprovada; fase 1 T1–T4 concluídas; T5 próxima.
 - **Completed**: Pesquisa de plugins; inventário de 20 endpoints/14 páginas; frontend padrão 43 testes aprovados, lint, tipos e build aprovados; suíte completa com base /api: 42 aprovados e 1 falha Invalid URL; spec e tasks validados pelo TLC (0 erros/avisos).
 - **In-progress** (file:line): `.specs/features/conformidade-aplicacao/plano.md:1`, proposta de 8 fases/44 tarefas, incluindo 5 condicionais de recuperação.
 - **Next step**: Preparar ambiente e baseline; concluir fase 1 antes de iniciar autenticação. CORS anterior foi incorporado em T3, sem apagar sua spec.
