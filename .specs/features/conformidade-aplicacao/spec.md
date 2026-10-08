@@ -138,8 +138,8 @@ uma política de produção nesta proposta.
 | QA-12 | Revisão/reabertura | T21, T23, T35 | T21/T23 concluídas localmente; T35 pendente |
 | QA-13 | Relatório | T22, T24, T35 | T22 concluída localmente; T24/T35 pendentes |
 | QA-14 | Oracle | T27 | Pending |
-| QA-15 | E2E | T32–T35 | Pending |
-| QA-16 | UI/promessas | T36 | Pending |
+| QA-15 | E2E | T32–T35 | 54/54 execuções locais; UAT externa separada |
+| QA-16 | UI/promessas | T36 | 14 rotas × 2 projetos locais; UAT de foco/leitor de tela pendente |
 | QA-17 | CI/release | T6, T44 | T6 local concluída; bloqueio remoto/SHA pendente |
 | QA-18 | Isolamento dos testes | T27–T35, T38–T41 | Pending |
 | QA-19 | Verificação independente | T44 | Pending |

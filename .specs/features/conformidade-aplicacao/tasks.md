@@ -685,8 +685,8 @@ T42 -> T43 -> T44
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [x] Cadastro→onboarding→home; login existente; inválido; reload; expiração em rota protegida; Google controlado sem chamar provedor real; duas contas isoladas. Logout visual não foi encontrado na página de login e permanece ressalva no inventário.
-- [x] Provar 7 cenários em 14 execuções (Chromium/mobile), todos aprovados.
+- [x] Cadastro→onboarding→home; login existente; inválido; reload; expiração por JWT assinado em rota protegida; Google controlado sem chamar provedor real; duas contas isoladas; logout pela página de perfil.
+- [x] Provar 10 cenários em 20 execuções (Chromium/mobile), todos aprovados.
 - [x] Gate `full` concluído; adequação e evidência registradas em `execucao-fase6.md`.
 
 **Tests:** E2E navegador + componentes afetados. Camada: E2E. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
@@ -702,8 +702,8 @@ T42 -> T43 -> T44
 **Done when:**
 
 - [x] Criar imóvel/roteiro; 3 ambientes, imagem real de fixture, bytes recuperados, arquivo inválido, reload e viewport móvel; câmera física fica no UAT.
-- [x] Provar as checagens no teste real `captura.spec.ts`; Chromium passou 1/1 após stack limpa. A primeira execução encontrou 400 transitório de conteúdo e foi registrada como limitação.
-- [x] Gate `full` concluído para o escopo executado; adequação registrada em `execucao-fase6.md`.
+- [x] Provar as checagens no teste real `captura.spec.ts`; 2 cenários em 4 execuções (Chromium/mobile), todos aprovados.
+- [x] Gate `full` concluído; adequação registrada em `execucao-fase6.md`.
 
 **Tests:** E2E navegador + componentes afetados. Camada: E2E. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
 **Gate:** full
@@ -717,9 +717,9 @@ T42 -> T43 -> T44
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [ ] Sucesso e falha IA controlados; completo/parcial; revisão concordar/contestar/contexto; reabrir preserva foto; formalizar muda estado; download PDF válido; expiração não vira sucesso.
-- [ ] Provar pelo menos 8 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
-- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+- [x] Sucesso e falha IA controlados; completo/parcial; revisão concordar/contestar/contexto; reabrir preserva foto; formalizar muda estado; download PDF válido; sessão inválida não vira sucesso.
+- [x] Provar 11 cenários em 22 execuções (Chromium/mobile), sem excluir testes válidos; comandos e evidência em `execucao-fase6.md`.
+- [x] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 
 **Tests:** E2E navegador + componentes afetados. Camada: E2E. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
 **Gate:** full
@@ -733,9 +733,9 @@ T42 -> T43 -> T44
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [ ] Cada uma das 14 páginas e cada ação visível classificados; perfil estático, recuperação e envio construtora explicitados; decisão sobre promessas precede qualquer implementação extra; erros/loading/vazio/teclado verificados.
-- [ ] Provar pelo menos 14 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
-- [ ] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+- [x] Cada uma das 14 páginas e ações visíveis classificadas; perfil estático, recuperação e envio construtora explicitados; promessas falsas retiradas; erros/loading/vazio e controles de teclado examinados, com UAT física pendente.
+- [x] Provar 14 checagens de rota em 28 execuções (Chromium/mobile); comandos e evidência em `execucao-fase6.md`.
+- [x] Gate `build` e `full` concluídos; adequação e evidência por critério registradas antes do commit da implementação.
 
 **Tests:** exploração dirigida + E2E de navegação. Camada: UI e documental. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
 **Gate:** build

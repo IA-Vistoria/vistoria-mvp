@@ -45,7 +45,7 @@ export function ReportsScreen() {
         <div className="screen__body screen--canvas" style={{ padding: 16, gap: 10, alignItems: "center", justifyContent: "center", textAlign: "center" }}>
           <p style={{ fontSize: 14, fontWeight: 700 }}>Nenhum relatório ainda</p>
           <p style={{ fontSize: 13, lineHeight: 1.55, color: "var(--text-secondary)", maxWidth: 280 }}>
-            Quando você concluir uma vistoria e enviar o relatório à construtora, ele aparece aqui.
+            Quando você formalizar um relatório, ele aparece aqui para baixar e compartilhar.
           </p>
         </div>
       ) : (

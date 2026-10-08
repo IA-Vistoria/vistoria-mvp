@@ -1,33 +1,30 @@
 # Inventário de páginas e promessas — fase 6
 
-Classificação baseada nas rotas reais em `_frontend/src/app` e nos componentes renderizados. `Implementada` significa que a ação existe e foi conferida no código; não significa que o caminho E2E inteiro esteja aprovado.
+Critério: `implementada` exige rota e ação reais; `ausente` indica função que não existe; `decisão pendente` não autoriza criar serviço. As 14 rotas são exercitadas contra frontend compilado, nginx, backend e banco reais em `e2e/paginas.spec.ts`; fluxos profundos estão em `auth`, `captura` e `relatorio`.
 
-| Página | Estado | Ações visíveis e observações |
+| Página (14) | Ações visíveis e estado | Classificação / evidência |
 |---|---|---|
-| `/login` | Implementada | Entrar, criar conta, demo condicional, Google condicional, aviso de sessão expirada. Recuperação é texto sem ação: pendente de T37. |
-| `/register` | Implementada | Nome, email, senha, criar conta e voltar ao login. |
-| `/onboarding` | Implementada | Avançar/pular slides e iniciar cadastro de imóvel. |
-| `/` | Implementada | Home protegida, nova vistoria, relatórios, perfil e logout conforme estado da sessão. |
-| `/perfil` | Implementada | Exibe identidade da conta; não promete edição de perfil. |
-| `/relatorios` | Implementada | Lista relatórios e estado vazio; não implementa envio externo. |
-| `/imovel/novo` | Implementada | Endereço, tipo e roteiro; submissão cria vistoria real. |
-| `/imovel/[id]/plano` | Implementada | Confirma plano e navega para ambientes. |
-| `/imovel/[id]/ambientes` | Implementada | Lista ambientes, progresso, estados de análise e avanço para geração. |
-| `/imovel/[id]/captura/[ambienteId]` | Implementada | Upload de imagem, preview, reenvio e conclusão do ambiente; câmera física fica em UAT. |
-| `/imovel/[id]/gerando` | Implementada | Polling de análises e estados concluído/falhou; não fabrica sucesso. |
-| `/imovel/[id]/checklist` | Implementada | Achados por ambiente, pendências e reabertura para novas fotos. |
-| `/imovel/[id]/verificacao` | Implementada | Concordar, contestar e contexto por achado; estados inválidos dependem do backend. |
-| `/imovel/[id]/relatorio` | Implementada com ressalva | Download PDF e formalização chamam endpoints reais; “enviar à construtora” só persiste a formalização, sem entrega externa. |
+| `/login` | Email/senha, entrar, criar conta, Google condicional, demo condicional, aviso de expiração | Login e erro `401` implementados (`auth.spec.ts`); Google controlado só na borda externa (`auth-google.spec.ts`). Recuperação ausente nesta fase; decisão da fase 7. |
+| `/register` | Nome, email, senha, criar conta, voltar | Cadastro real implementado; onboarding e JWT em `auth.spec.ts`. |
+| `/onboarding` | Avançar, voltar/pular, iniciar cadastro | Navegação implementada; pular testado em `auth.spec.ts`. |
+| `/` | Nova vistoria, retomar, relatórios, perfil | Navegação implementada; isolamento de contas em `auth.spec.ts`. |
+| `/perfil` | Identidade da sessão e sair | Logout implementado/testado. Quatro cartões são texto estático, sem ação: imóveis aponta à home; lembretes, garantia e ajuda indisponíveis. Edição de perfil ausente. |
+| `/relatorios` | Lista, abrir relatório, estado vazio | Implementada; lista vazia verificada em `paginas.spec.ts`. Não há envio externo. |
+| `/imovel/novo` | Endereço, tipo, ambientes, montar plano; memorial/planta “Em construção” | Criação implementada (`captura.spec.ts`). Upload de memorial/planta ausente e sinalizado. |
+| `/imovel/[id]/plano` | Começar, salvar para depois, voltar | Implementada; vistoria já persistida. “Salvar” retorna à home sem prometer lembrete. |
+| `/imovel/[id]/ambientes` | Abrir ambiente, submeter análise completa/parcial, retomar pendências | Implementada; `captura.spec.ts` e `relatorio.spec.ts`. |
+| `/imovel/[id]/captura/[ambienteId]` | Seletor/câmera, enviar/repetir foto, concluir, voltar | Upload e bytes persistidos (`captura.spec.ts`); câmera física exige UAT. Arquivo inválido recusado. |
+| `/imovel/[id]/gerando` | Aguardar/polling, avançar, tentar novamente em erro | Implementada; sucesso e falha controlada em `relatorio.spec.ts` e `relatorio-falha.spec.ts`. |
+| `/imovel/[id]/checklist` | Achados, reabrir ambiente, prosseguir | Implementada; reabertura preserva foto, limpa dados derivados (`relatorio.spec.ts`). |
+| `/imovel/[id]/verificacao` | Concordar, contestar com texto, contexto, próximo ambiente, finalizar | Implementada; validações e falha de formalização em `relatorio.spec.ts`. |
+| `/imovel/[id]/relatorio` | Baixar PDF, formalizar, voltar | Formalização persiste `RELATORIO_DISPONIVEL`; PDF real. Envio à construtora **ausente**; interface não promete entrega. |
 
-## Promessas não implementadas como funcionalidades novas
+## Promessas e limites
 
-- Perfil: apenas leitura; não criar edição sem decisão de produto.
-- Recuperação: texto sem link funcional; contrato está na fase 7 e não foi implementado aqui.
-- Envio à construtora: ação não envia email/HTTP externo; mensagem deve ser entendida como formalização persistida. Não criar serviço novo nesta fase.
+- Perfil: cartões estáticos não foram promovidos a ações; sem edição, lembrete automático ou cálculo de garantia.
+- Recuperação: ausência explicitada; fase 7 tem contrato próprio. Nenhum link de reset “de fachada”.
+- Envio à construtora: backend apenas formaliza e fornece download; não há email, webhook ou confirmação de entrega.
+- “Salvar para o dia da chave”: a vistoria já existe no banco; o botão retorna à home. Foi retirada a promessa falsa de aviso automático.
+- Viewport móvel e overflow horizontal são cobertos pelo Playwright. Teclado/foco, câmera física e leitor de tela ainda exigem UAT complementar; controles examinados usam elementos nativos e nomes acessíveis, mas isso não equivale a auditoria integral.
 
-## Conferências de interface
-
-- Todos os campos de formulário usam `label`/`htmlFor` ou nome acessível nos componentes examinados.
-- Estados de carregamento, erro e vazio aparecem em `AsyncState`, telas de autenticação, ambientes, geração e relatórios.
-- Navegação por teclado usa elementos `button`, `a` e `input` nativos; foco físico e câmera real permanecem UAT.
-- Playwright real: stack via nginx, login inválido, cadastro/login/reload, Google controlado e viewport móvel foram executados; captura real possui run verde após limpeza da stack.
+Loading, erro e vazio foram inspecionados em autenticação, ambientes, geração, relatório e lista. O E2E cobre sessão expirada, credencial inválida, upload inválido, IA falha, formalização recusada e lista vazia; essas respostas não viram sucesso visual.

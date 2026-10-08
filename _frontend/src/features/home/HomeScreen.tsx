@@ -15,7 +15,7 @@ const HOWTO = [
   { n: "1", t: "Fotografar", d: "Eu digo o que fotografar em cada ambiente." },
   { n: "2", t: "Detectar", d: "A IA lê as fotos e separa o que merece atenção." },
   { n: "3", t: "Verificar", d: "Conferimos ponto a ponto ainda no imóvel." },
-  { n: "4", t: "Formalizar", d: "Relatório em PDF enviado à construtora." },
+  { n: "4", t: "Formalizar", d: "Relatório em PDF disponível para baixar e compartilhar." },
 ];
 
 const FASES = ["Fotos", "Análise", "Verificação", "Relatório"];
