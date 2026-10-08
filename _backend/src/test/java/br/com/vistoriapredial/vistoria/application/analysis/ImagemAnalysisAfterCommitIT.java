@@ -26,6 +26,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -58,6 +59,9 @@ class ImagemAnalysisAfterCommitIT {
     @Autowired
     private ImagemVistoriaRepository imagemRepository;
 
+    @Autowired
+    private AnalysisRecovery analysisRecovery;
+
     @PersistenceContext
     private EntityManager entityManager;
 
@@ -88,9 +92,11 @@ class ImagemAnalysisAfterCommitIT {
         })).isInstanceOf(IllegalStateException.class);
 
         verify(iaIntegrationService, after(1000).never()).analisarImagem(any(), any());
+        entityManager.clear();
         assertThat(imagemRepository.findById(imagem.getId())).get()
                 .extracting(ImagemVistoria::getStatusAnalise)
                 .isEqualTo(StatusAnaliseImagem.PENDENTE);
+        assertThat(imagemRepository.findById(imagem.getId()).orElseThrow().getAnaliseJson()).isNull();
     }
 
     @Test
@@ -109,6 +115,46 @@ class ImagemAnalysisAfterCommitIT {
                 eventPublisher.publishEvent(new ImagemEnviadaEvent(imagem.getId())));
         assertThat(aguardar(imagem.getId(), StatusAnaliseImagem.CONCLUIDA).getAnaliseJson())
                 .isEqualTo(resultadoJson());
+    }
+
+    @Test
+    void naoDuplicaChamadaQuandoOEventoEPublicadoDuasVezes() throws Exception {
+        CountDownLatch chamadaIniciada = new CountDownLatch(1);
+        CountDownLatch liberarProvedor = new CountDownLatch(1);
+        when(iaIntegrationService.analisarImagem(anyLong(), any())).thenAnswer(invocacao -> {
+            chamadaIniciada.countDown();
+            assertThat(liberarProvedor.await(5, TimeUnit.SECONDS)).isTrue();
+            return resultadoJson();
+        });
+        ImagemVistoria imagem = criarImagem("uploads/duplicado.jpg");
+
+        transactionTemplate.executeWithoutResult(status ->
+                eventPublisher.publishEvent(new ImagemEnviadaEvent(imagem.getId())));
+        transactionTemplate.executeWithoutResult(status ->
+                eventPublisher.publishEvent(new ImagemEnviadaEvent(imagem.getId())));
+
+        assertThat(chamadaIniciada.await(5, TimeUnit.SECONDS)).isTrue();
+        verify(iaIntegrationService, timeout(1000).times(1)).analisarImagem(anyLong(), any());
+        liberarProvedor.countDown();
+        assertThat(aguardar(imagem.getId(), StatusAnaliseImagem.CONCLUIDA).getAnaliseJson())
+                .isEqualTo(resultadoJson());
+    }
+
+    @Test
+    void recuperaImagemQueFicouProcessandoAntesDoReinicio() {
+        when(iaIntegrationService.analisarImagem(anyLong(), any())).thenReturn(resultadoJson());
+        ImagemVistoria imagem = criarImagem("uploads/reinicio.jpg");
+        transactionTemplate.executeWithoutResult(status -> {
+            ImagemVistoria atual = imagemRepository.findById(imagem.getId()).orElseThrow();
+            atual.marcarProcessando();
+            imagemRepository.saveAndFlush(atual);
+        });
+
+        analysisRecovery.recuperarAnalisesInterrompidas();
+
+        assertThat(aguardar(imagem.getId(), StatusAnaliseImagem.CONCLUIDA).getAnaliseJson())
+                .isEqualTo(resultadoJson());
+        verify(iaIntegrationService, timeout(5000).times(1)).analisarImagem(anyLong(), any());
     }
 
     private ImagemVistoria criarImagem(String path) {

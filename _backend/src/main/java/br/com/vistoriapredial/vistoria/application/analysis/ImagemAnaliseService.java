@@ -68,6 +68,21 @@ public class ImagemAnaliseService {
     }
 
     /**
+     * Recoloca uma análise interrompida em PENDENTE e dispara o mesmo fluxo
+     * protegido pela reivindicação atômica. Usado somente na recuperação de
+     * processo, quando não existe mais uma chamada antiga em execução.
+     */
+    void recuperarEProcessar(Long imagemId) {
+        transactionTemplate.executeWithoutResult(status -> imagemRepository.findById(imagemId)
+                .filter(imagem -> imagem.getStatusAnalise() == StatusAnaliseImagem.PROCESSANDO)
+                .ifPresent(imagem -> {
+                    imagem.recuperarAnaliseInterrompida();
+                    imagemRepository.saveAndFlush(imagem);
+                }));
+        processar(imagemId);
+    }
+
+    /**
      * Leitura pura do estado atual de uma imagem, sem disparar nem esperar
      * nenhuma análise — ao contrário de {@link #obterResultado}, que pode
      * bloquear por até {@link #MAX_TENTATIVAS_ESPERA} segundos. Usada pela
@@ -120,9 +135,8 @@ public class ImagemAnaliseService {
                 .filter(img -> img.getStatusAnalise() == StatusAnaliseImagem.PENDENTE
                         || img.getStatusAnalise() == StatusAnaliseImagem.FALHOU)
                 .map(img -> {
-                    img.marcarProcessando();
-                    imagemRepository.saveAndFlush(img);
-                    return new Pendente(img.getVistoria().getId(), criarEvidencia(img));
+                    Pendente dados = new Pendente(img.getVistoria().getId(), criarEvidencia(img));
+                    return imagemRepository.reivindicarParaProcessamento(imagemId) == 1 ? dados : null;
                 })
                 .orElse(null));
         if (pendente == null) {
