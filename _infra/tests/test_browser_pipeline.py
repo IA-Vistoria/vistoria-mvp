@@ -68,6 +68,43 @@ exit 0
         self.assertTrue((self.root / 'quality-results/stack-common.log').exists())
         self.assertTrue(lines[-1].startswith('stack|down|vistoria-ci-test|'))
 
+    def test_flaky_real_bloqueia_gate_e_controle_estavel_passa(self):
+        frontend = self.root / '_frontend'
+        (frontend / 'node_modules').symlink_to(ROOT / '_frontend/node_modules', target_is_directory=True)
+        cases = frontend / 'e2e'
+        cases.mkdir()
+        config = frontend / 'playwright.config.cjs'
+        config.write_text("module.exports = { testDir: './e2e', retries: 1, workers: 1 };\n")
+        stable = "import { test, expect } from '@playwright/test';\ntest('entrada estavel do gate', () => {});\n"
+        common = cases / 'jornada.spec.ts'
+        common.write_text("import { test, expect } from '@playwright/test';\ntest('falha antes do retry', () => expect(test.info().retry).toBe(1));\n")
+        for name in ('relatorio-falha.spec.ts', 'auth-google.spec.ts'):
+            (cases / name).write_text(stable)
+        self.env['PW_REAL_CLI'] = str(ROOT / '_frontend/node_modules/playwright/cli.js')
+        self.env['PW_GATE_CONFIG'] = str(config)
+        wrapper = self.root / 'bin/npx'
+        wrapper.write_text('''#!/bin/sh
+printf 'browser|%s\\n' "$*" >> "$BROWSER_MARKER"
+shift
+exec node "$PW_REAL_CLI" "$@" --config "$PW_GATE_CONFIG" --retries=1 --workers=1
+''')
+        wrapper.chmod(0o755)
+        result = self.execute()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn('1 flaky', result.stdout, result.stdout + result.stderr)
+        lines = self.marker.read_text().splitlines()
+        self.assertEqual(sum(line.startswith('browser|') for line in lines), 1)
+        self.assertEqual(sum(line.startswith('stack|logs|') for line in lines), 1)
+        self.assertTrue((self.root / 'quality-results/stack-common.log').exists())
+        self.assertTrue(lines[-1].startswith('stack|down|'))
+        common.write_text(stable)
+        self.marker.unlink()
+        control = self.execute()
+        self.assertEqual(control.returncode, 0, control.stdout + control.stderr)
+        lines = self.marker.read_text().splitlines()
+        self.assertEqual(sum(line.startswith('browser|') for line in lines), 3)
+        self.assertEqual(sum(line.startswith('stack|logs|') for line in lines), 0)
+
     def test_falha_oracle_nao_vira_sucesso_pelo_tee(self):
         backend = self.root / '_backend'
         backend.mkdir()

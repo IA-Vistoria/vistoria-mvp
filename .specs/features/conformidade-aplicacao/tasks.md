@@ -1202,8 +1202,8 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tools:** TLC; TDD; CLI Playwright real em fixture descartável.
 **Done when:**
 
-- [ ] Teste de consumidor real reproduz aprovação indevida de flaky; gate corrigido retorna falha, salva logs/cleanup e impede suítes seguintes.
-- [ ] Controle estável passa nas três configurações, sem remover retries/casos nem aumentar prazos; suíte infra completa aprovada.
+- [x] Teste de consumidor real reproduz aprovação indevida de flaky; gate corrigido retorna falha, salva logs/cleanup e impede suítes seguintes.
+- [x] Controle estável passa nas três configurações, sem remover retries/casos nem aumentar prazos; suíte infra completa aprovada.
 
 **Tests:** BrowserPipelineTest com CLI real: falha inicial/sucesso no retry deve bloquear; controle semfalha deve passar.
 **Gate:** full — teste focado de pipeline, infra completa e check-quality/check-browser integrados.
