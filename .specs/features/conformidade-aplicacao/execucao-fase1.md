@@ -115,3 +115,66 @@ antigas após snapshot. Nenhum mount/dado da VM foi lido; nenhuma foto real
 foi copiada. Primeira implantação real continua pendente de autorização e
 backup verificado. Ansible configurado para ambas formas de imagem; deploy
 registry remoto não foi executado.
+
+## T6: checks isolados implementados, gate build local aprovado
+
+Arquivos: quality.yml, check-quality.sh, requirements.txt e testes de
+pipeline. Pressuposto: qualidade não deve usar a VM de produção. Sucesso:
+comandos do checkout são executados em Ubuntu24.04, falha interrompe a
+sequência e relatórios são coletados mesmo em erro; zero secrets/wallet.
+
+RED: três novos cenários falharam antes do script/workflow. GREEN focado:
+3/3. Fixture com falha intencional de backend retorna exatamente exit23 e
+não chama frontend. Fixture verde percorre todos os gates e as duas bases.
+Gate real local `bash scripts/check-quality.sh`: exit0; backend352 registrados,
+351 aprovados/1skip pré-existente; frontend51/51 nas duas bases; lint, tipos
+e build Next16.3.8 aprovados; 14/14 infra (7env,4durabilidade,3pipeline).
+
+O workflow não foi enviado ao GitHub. A execução/artefatos reais em Actions
+permanecem pendentes de publicação autorizada; os resultados acima são
+locais e a fixture prova propagação de exit code, não um check remoto já
+publicado. O bloqueio do deploy por SHA exato pertence a T43/T44, ainda pendente.
+APIs das actions v4 foram conferidas nos READMEs oficiais dos projetos
+actions/checkout, setup-java, setup-node e upload-artifact, via raw GitHub.
+
+| Critério T6 | file:line + asserção | Resultado esperado |
+| --- | --- | --- |
+| Falha bloqueia sequência | test_quality_pipeline.py:40 `assertEqual(returncode,23)` e :41 `assertEqual(lines,['mvnw|verify|unset'])` | Exit vermelho e nenhuma etapa seguinte |
+| Gates completos | :47–53 `assertIn` comandos Maven/lint/types/test/build/infra | Todas as camadas presentes |
+| Bases padrão/proxy | :50/51 `assertIn('npm|test|...')` | Ambas executadas |
+| Executor isolado | :60 `assertEqual(runs-on,'ubuntu-24.04')`, :62 sem self-hosted | Runner fora da VM |
+| Sem secrets | :61 `assertNotIn('secrets.',content)`, :66 permissions contents-read | Menor privilégio |
+| Relatórios mesmo em erro | :65 `assertEqual(if,'always()')` | Evidência retida na futura execução |
+
+### Mapeamento reverso e adequação final da fase
+
+| Asserção localizada | Requisito/critério correspondente | Manter |
+| --- | --- | --- |
+| DeployCorsIntegrationTest.java:36–39 401/problem+json/allow-origin | QA-04 origem real com credencial inválida | Sim |
+| DeployCorsIntegrationTest.java:47–49 headers CORS | T3 preflight configurado | Sim |
+| DeployCorsIntegrationTest.java:56–57 forbidden/no allow-origin | T3 origem externa rejeitada | Sim |
+| DeployCorsIntegrationTest.java:64–65 unauthorized | QA-04 não desabilitar autenticação | Sim |
+| test_deploy_env.py:29–30 origem exata/sem wildcard | T3 geração env seguro | Sim |
+| test_deploy_env.py:37–39 bytes/idempotência/JWT/deduplicação | T3 preservação da configuração | Sim |
+| test_deploy_env.py:44–45 literal/mode600 | T3 preservação de valor sensível | Sim |
+| test_deploy_env.py:49 DB_PASSWORD anterior | T3 chaves ausentes não sobrescrevem segredo | Sim |
+| test_deploy_env.py:54 origem configurável | T3 geração env conforme configuração | Sim |
+| test_deploy_env.py:62 Ansible/render | T3 coerência das duas trilhas deploy | Sim |
+| test_deploy_env.py:72 senha exata no container | T3 env literal efetivo | Sim |
+| api.test.ts:136–138 resposta/caminho/Bearer | QA-07 base relativa/absoluta | Sim |
+| api.test.ts:154–156 caminho/body/Content-Type | T4 FormData preservado | Sim |
+| api.test.ts:172–175 caminho/blob/tipo/tamanho/Bearer | T4 blob autenticado | Sim |
+| test_upload_durability.py:61/68 bind template/efetivo | QA-10 montagem persistente | Sim |
+| test_upload_durability.py:70–74 containernovo/UID/escrita/bytes | QA-10 recriação e novas fotos | Sim |
+| test_upload_durability.py:79–89 parada/backup/bytes/idempotência | T5 preservar antes de montar | Sim |
+| test_upload_durability.py:96–100 conflito/bytes/recuperação | T5 nenhuma sobrescrita em conflito | Sim |
+| test_upload_durability.py:105–106 diretório vazio | T5 primeiro deploy idempotente | Sim |
+| test_quality_pipeline.py:40–41 exit23/sem próximo comando | QA-17 falha impede progressão | Sim |
+| test_quality_pipeline.py:45–53 exit0/comandos/bases | QA-02 gates completos | Sim |
+| test_quality_pipeline.py:59–66 gatilho/runner/permissão/artefatos | QA-18 isolamento de qualidade | Sim |
+
+Adequação aprovada nos critérios locais de T1–T6: provas de resultado/estado
+com bordas positivas e negativas, contagens não diminuíram e nenhum teste
+válido foi removido/enfraquecido/desabilitado. Testes de fixture simulam
+somente executores do pipeline; backend, CORS, bytes e mounts foram reais.
+Feature inteira e verificador final ainda não executados; demais fases pendentes.

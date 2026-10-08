@@ -140,7 +140,7 @@ uma política de produção nesta proposta.
 | QA-14 | Oracle | T27 | Pending |
 | QA-15 | E2E | T32–T35 | Pending |
 | QA-16 | UI/promessas | T36 | Pending |
-| QA-17 | CI/release | T6, T44 | Pending |
+| QA-17 | CI/release | T6, T44 | T6 local concluída; bloqueio remoto/SHA pendente |
 | QA-18 | Isolamento dos testes | T27–T35, T38–T41 | Pending |
 | QA-19 | Verificação independente | T44 | Pending |
 | QA-20 | Validação real separada | T43, T44 | Pending |

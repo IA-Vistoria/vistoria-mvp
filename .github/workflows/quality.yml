@@ -1,0 +1,56 @@
+name: Qualidade isolada
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: _backend/pom.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: _frontend/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instala dependencias de teste
+        run: |
+          npm ci --prefix _frontend
+          python3 -m pip install -r _infra/tests/requirements.txt
+      - name: Executa gates do checkout atual
+        run: |
+          set -euo pipefail
+          mkdir -p quality-results
+          bash scripts/check-quality.sh 2>&1 | tee quality-results/gate.log
+      - name: Publica evidencias mesmo em falha
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-${{ github.sha }}
+          path: |
+            quality-results/
+            _backend/target/surefire-reports/
+            _backend/target/failsafe-reports/
+          if-no-files-found: warn
+          retention-days: 7

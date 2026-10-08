@@ -116,3 +116,12 @@ conhecido no helper da base relativa registrado em B02/T4. Isso não aprova
 a release. A suíte atual não comprova Oracle, E2E ou integrações externas
 reais. Nenhum teste foi alterado, excluído ou desabilitado em T2. O único
 ignorado é o teste PostgreSQL já desabilitado antes desta execução.
+
+## Estado após fase 1 local
+
+T3 corrigiu a configuração CORS gerada, T4 corrigiu URL relativa e T5
+comprovou/corrigiu persistência de fotos no deploy versionado. As três
+correções **não foram implantadas na VM**. Backend atualizado:352
+registrados/351 aprovados/1skip histórico. Frontend:51/51 nas duas bases,
+lint/tipos/build aprovados. Infra:14/14. quality.yml está pronto localmente;
+execução Actions e artefatos remotos aguardam publicação autorizada.
