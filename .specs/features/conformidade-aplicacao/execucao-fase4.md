@@ -1,0 +1,33 @@
+# Execução da fase 4: checklist e relatório
+
+Base: `8352042`. Checkout exclusivo: `/Users/teste/.codex/worktrees/fase4-relatorio/vistoria-mvp`. Branch: `codex/fase4-relatorio`.
+Java 21, Node 24.21.0/npm 11.19.0. Spring Boot, filtros/JWT, serviços, Flyway/JPA/H2 e storage reais. IA é o único dublê nesta fase. Nenhuma chamada externa. Arquivos em diretório temporário exclusivo, H2 `relatorio-fase4`. H2 não comprova Oracle.
+
+A execução paralela foi autorizada em AD-004. A dependência T19 será revalidada no gate integrado pelo coordenador. A fase 4 não encerra a feature nem substitui T44.
+
+## T20: submissão completa e parcial
+
+13 cenários integrados novos; foco com Service/domínio existente: 79 aprovados, zero falhas/erros/skips. Comando: `./mvnw -Dtest=SubmissaoVistoriaIntegrationTest,VistoriaServiceTest,VistoriaAnaliseTest test`.
+
+Não houve mudança de produção. Primeira execução teve duas expectativas novas equivocadas (`409` para roteiro incompleto). O contrato existente em `VistoriaControllerTest.java:381` e `GlobalExceptionHandler.java:245` define `422`; correção autorizada pelo coordenador, mantendo dados e estado. Isso não é RED de bug da aplicação. A transação externa de concorrência passou a finalizar com rollback explícito após HTTP 409, sem mudar a expectativa 202/409.
+
+O primeiro gate completo parou no TypeScript por ausência dos tipos Next no checkout novo. `npx next typegen` gerou somente artefatos ignorados. Gate completo repetido sobre esse ambiente: `bash scripts/check-quality.sh`, exit 0. Backend 457 total/456 aprovados/1 skip histórico PostgreSQL; frontend 56 aprovados em cada base absoluta e `/api`; lint/tsc/build aprovados; infraestrutura 14 aprovados. Logs locais `/tmp/vistoria-fase4-t20-gate-green.log`. A correção do gate em checkout limpo será commit corretivo separado ligado a T6.
+
+### Adequação A e C
+
+Prefixo de evidência: `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/`.
+
+| Critério / cenário | Evidência, assertion e valor esperado | Rastreabilidade reversa |
+| --- | --- | --- |
+| Completa 202 e estado persistido depois do commit | `SubmissaoVistoriaIntegrationTest.java:19` `jsonPath("$.status").value("AGUARDANDO_IA")`; `:21` `getStatus()).isEqualTo(AGUARDANDO_IA)`; `:22` `observedStatus.get(id)).isEqualTo(AGUARDANDO_IA)` | T20 / QA-11, manter |
+| Análise real do grafo e IDs | `:25` `analysis.get("images")).hasSize(2)`; `:26` `containsExactlyInAnyOrder(first,second)`; `:27` `environments.hasSize(2)`; `:28` `calls(id)).isEqualTo(2)` e conclusão preenchida | T20 / QA-11, manter |
+| Parcial somente com opt-in; não remove ambiente | `:32` `isUnprocessableEntity()` e `ambientesAusentes[0]="Cozinha"`; `:33` `EM_RASCUNHO`, chamadas zero; `:35` ambientes 2/imagens 1; `:36` chamadas 1 | T20 protocolo, manter |
+| DETALHE não substitui VISAO_GERAL | `:40` `isUnprocessableEntity()` e `ambientesAusentes.length()=2`; `:41` estado rascunho/chamadas zero | T20 protocolo, manter |
+| Ausência de foto nunca vira sucesso | `:45` HTTP 422; `:46` `EM_RASCUNHO` e chamadas zero | T20 evidência obrigatória, manter |
+| Repetição não duplica processamento | `:51` HTTP202 e versão igual; `:53` chamadas 1, com estado final REVISAO_PENDENTE esperado em `:52` | T20 idempotência, manter |
+| Duas transações na mesma versão | `:57` `containsExactlyInAnyOrder(202,409)`; `:59` chamadas 2 para 2 imagens e documento com 2 imagens | T20 concorrência, manter |
+| Rollback não dispara evento nem transição | `:64` `getStatus()).isEqualTo(EM_RASCUNHO)` e `calls(id)).isZero()` | T20 AFTER_COMMIT, manter |
+| Cinco estados inelegíveis | `:69` HTTP409, `getStatus()).isEqualTo(state)` e chamadas zero | T20 conflito, manter |
+| Dono/perfil, ausência e JWT | `:73` HTTP403/403; `:74` HTTP404; `:75` HTTP401; `:76` estado EM_RASCUNHO | EP12 / QA-06, manter |
+
+B: assertions de estado/IDs/payload acompanham as chamadas da IA; contagem não substitui resultado persistido. D: `_backend/AGENTS.md`, `design.md` e matriz de testes seguidos. Todos os cenários mapeiam para T20, sem teste especulativo. Nenhum teste preexistente alterado, removido ou desabilitado.

@@ -23,6 +23,13 @@
 - Integração após fases predecessoras, com revalidação de dependências e gate do conjunto pelo orchestrador.
 - Altera somente logística; contratos, autorização local AD-001 e limite de publicação permanecem.
 
+### AD-004: Executar checklist e relatório em checkout isolado
+
+- Data: 2026-10-08. Usuário solicitou fases em paralelo e autorizou coordenação.
+- Decisão: fase 4 T20–T26 executada no checkout gerenciado `/Users/teste/.codex/worktrees/fase4-relatorio/vistoria-mvp`, a partir de `8352042`.
+- Integração após T19, com revisão das sobreposições em VistoriaService e gate do conjunto pelo orchestrador.
+- Altera somente a sequência logística; contratos e limites locais AD-001/002/003 permanecem. Nenhuma publicação está autorizada.
+
 ## Handoff
 
 - **Feature**: `.specs/features/conformidade-aplicacao/spec.md`.

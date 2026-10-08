@@ -134,7 +134,7 @@ uma política de produção nesta proposta.
 | QA-08 | Upload | T17, T18, T34 | T17/T18 HTTP/storage/JPA concluídas localmente; T34 pendente |
 | QA-09 | Compensação | T17, T28 | T17 flush/rollback real comprovados; T28 pendente |
 | QA-10 | Durabilidade | T5, T32 | T5 concluída localmente; T32 pendente |
-| QA-11 | Análise | T19, T20, T28, T29, T35 | T19 análise individual/schema/association/falha comprovados; fluxo completo T20/T28/T29/T35 pendente |
+| QA-11 | Análise | T19, T20, T28, T29, T35 | T19 análise individual/schema/association/falha e T20 submissão real comprovados localmente; gate integrado e T28/T29/T35 pendentes |
 | QA-12 | Revisão/reabertura | T21, T23, T35 | Pending |
 | QA-13 | Relatório | T22, T24, T35 | Pending |
 | QA-14 | Oracle | T27 | Pending |
