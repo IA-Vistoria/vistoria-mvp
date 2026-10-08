@@ -28,4 +28,10 @@ class ConfigEndpointSecurityTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.demoMode").value(false));
     }
+
+    @Test
+    void deveProtegerHealthDaIaSemAutenticacao() throws Exception {
+        mockMvc.perform(get("/api/health/ia"))
+                .andExpect(status().isUnauthorized());
+    }
 }
