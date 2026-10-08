@@ -264,3 +264,100 @@ Pré-implementação: somente GoogleLoginIntegrationTest, GoogleUnconfiguredInte
 | Asserções e linhas acima (resultados HTTP, payload e estado) | T10 config ausente, QA-01/QA-05/QA-18 | Sim |
 
 Adequação A–D: resultados específicos do contrato, estado/payload efetivos e bordas negativas; testes legados preservados. Convenções: AGENTS raiz/backend/frontend. Sem desvio da spec.
+
+## T11: Demo e flag de produção
+
+Pré-implementação: DemoIntegrationTest, DemoDisabledIntegrationTest, AuthForm.test e artefatos TLC. Hipótese: seeder já idempotente; provar com banco/JWT/storage reais em diretório temporário, sem mocks. Casos: flagtrue/contaROLE_CLIENTE/hash/payload/JWT/exemplo; repetição preserva mesmoID/contagens de usuários,vistorias,2fotos,2arquivos; demo true sem conta401 (UPDATE da fixture em transação com rollback, nenhum dado real alterado); flagfalse sem bean/sem conta/401; UI flagtrue/false existentes + indisponibilidade sem sessão/navegação e nova tentativa. Focado7 backend incluindo3legados e19componente aprovados. Gate full: ./mvnw test385 total/384aprovados/1skiphistórico; frontend55 em cada base. NEXT_PUBLIC_API_URL=/api npm run build aprovado; scan de todos bundles JS:zero senha demo padrão/de teste,JWTsecret e convite conhecidos. Sem correção de produção. Flags Google/demo em configuração real também cobertas por T10/T11.
+
+### Adequação: `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoIntegrationTest.java`
+
+| Critério / AC | Evidência `file:line` e asserção | Resultado |
+| --- | --- | --- |
+| T11 EP05, QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoIntegrationTest.java:55` `mvc.perform(get("/api/config")).andExpect(status().isOk()).andExpect(jsonPath("$.demoMode").value(true));` | Conforme resultado esperado |
+| T11 EP05, QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoIntegrationTest.java:57` `assertThat(demo.getPerfil()).isEqualTo(PerfilEnum.ROLE_CLIENTE);` | Conforme resultado esperado |
+| T11 EP05, QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoIntegrationTest.java:58` `assertThat(passwords.matches("senha-demo-apenas-teste", demo.getSenha())).isTrue();` | Conforme resultado esperado |
+| T11 EP05, QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoIntegrationTest.java:59` `var response = mvc.perform(post("/api/auth/demo-login")).andExpect(status().isOk())` | Conforme resultado esperado |
+| T11 EP05, QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoIntegrationTest.java:60` `.andExpect(jsonPath("$.usuarioId").value(demo.getId()))` | Conforme resultado esperado |
+| T11 EP05, QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoIntegrationTest.java:61` `.andExpect(jsonPath("$.nome").value("Conta demo"))` | Conforme resultado esperado |
+| T11 EP05, QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoIntegrationTest.java:62` `.andExpect(jsonPath("$.perfil").value("ROLE_CLIENTE"))` | Conforme resultado esperado |
+| T11 EP05, QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoIntegrationTest.java:63` `.andExpect(jsonPath("$.tipo").value("Bearer"))` | Conforme resultado esperado |
+| T11 EP05, QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoIntegrationTest.java:64` `.andExpect(jsonPath("$.senha").doesNotExist()).andReturn().getResponse();` | Conforme resultado esperado |
+| T11 EP05, QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoIntegrationTest.java:67` `.andExpect(status().isOk()).andExpect(jsonPath("$.content.length()").value(1))` | Conforme resultado esperado |
+| T11 EP05, QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoIntegrationTest.java:68` `.andExpect(jsonPath("$.content[0].endereco").value("Apto 704 · Ed. Alvorada"));` | Conforme resultado esperado |
+| T11 EP05, QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoIntegrationTest.java:81` `assertThat(users.findByEmail(DemoDataSeeder.DEMO_EMAIL).orElseThrow().getId()).isEqualTo(id);` | Conforme resultado esperado |
+| T11 EP05, QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoIntegrationTest.java:82` `assertThat(users.count()).isEqualTo(usersBefore);` | Conforme resultado esperado |
+| T11 EP05, QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoIntegrationTest.java:83` `assertThat(inspections.count()).isEqualTo(inspectionsBefore);` | Conforme resultado esperado |
+| T11 EP05, QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoIntegrationTest.java:84` `assertThat(jdbc.queryForObject("select count(*) from tb_imagem_vistoria", Long.class)).isEqualTo(photosBefore);` | Conforme resultado esperado |
+| T11 EP05, QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoIntegrationTest.java:85` `assertThat(photosBefore).isEqualTo(2);` | Conforme resultado esperado |
+| T11 EP05, QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoIntegrationTest.java:86` `try (var paths = Files.list(uploads)) { assertThat(paths.count()).isEqualTo(filesBefore); }` | Conforme resultado esperado |
+| T11 EP05, QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoIntegrationTest.java:87` `assertThat(filesBefore).isEqualTo(2);` | Conforme resultado esperado |
+| T11 EP05, QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoIntegrationTest.java:95` `mvc.perform(post("/api/auth/demo-login")).andExpect(status().isUnauthorized())` | Conforme resultado esperado |
+| T11 EP05, QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoIntegrationTest.java:96` `.andExpect(jsonPath("$.detail").value("Conta demo ainda não disponível."))` | Conforme resultado esperado |
+| T11 EP05, QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoIntegrationTest.java:97` `.andExpect(jsonPath("$.token").doesNotExist());` | Conforme resultado esperado |
+
+| Mapeamento reverso | Requisito | Manter |
+| --- | --- | --- |
+| Asserções e linhas acima (resultados HTTP, payload e estado) | T11 EP05, QA-05/QA-18 | Sim |
+### Adequação: `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoDisabledIntegrationTest.java`
+
+| Critério / AC | Evidência `file:line` e asserção | Resultado |
+| --- | --- | --- |
+| T11 demo desativada, QA-05 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoDisabledIntegrationTest.java:24` `assertThat(context.getBeansOfType(DemoDataSeeder.class)).isEmpty();` | Conforme resultado esperado |
+| T11 demo desativada, QA-05 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoDisabledIntegrationTest.java:25` `assertThat(users.findByEmail(DemoDataSeeder.DEMO_EMAIL)).isEmpty();` | Conforme resultado esperado |
+| T11 demo desativada, QA-05 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoDisabledIntegrationTest.java:26` `mvc.perform(get("/api/config")).andExpect(status().isOk()).andExpect(jsonPath("$.demoMode").value(false));` | Conforme resultado esperado |
+| T11 demo desativada, QA-05 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoDisabledIntegrationTest.java:27` `mvc.perform(post("/api/auth/demo-login")).andExpect(status().isUnauthorized())` | Conforme resultado esperado |
+| T11 demo desativada, QA-05 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoDisabledIntegrationTest.java:28` `.andExpect(jsonPath("$.detail").value("Modo demo desativado."))` | Conforme resultado esperado |
+| T11 demo desativada, QA-05 | `_backend/src/test/java/br/com/vistoriapredial/config/demo/DemoDisabledIntegrationTest.java:29` `.andExpect(jsonPath("$.token").doesNotExist());` | Conforme resultado esperado |
+
+| Mapeamento reverso | Requisito | Manter |
+| --- | --- | --- |
+| Asserções e linhas acima (resultados HTTP, payload e estado) | T11 demo desativada, QA-05 | Sim |
+### Adequação: `_frontend/src/features/auth/AuthForm.test.tsx`
+
+| Critério / AC | Evidência `file:line` e asserção | Resultado |
+| --- | --- | --- |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:64` `await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:65` `expect(getSession()?.usuarioId).toBe(1);` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:78` `await waitFor(() => expect(register).toHaveBeenCalledWith({` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:84` `await waitFor(() => expect(replace).toHaveBeenCalledWith("/onboarding"));` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:103` `expect(await screen.findByRole("alert")).toBeDefined();` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:104` `expect(senha.value).toBe("");` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:105` `expect((screen.getByLabelText("Nome completo") as HTMLInputElement).value).toBe("Ana Cliente");` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:106` `expect((screen.getByLabelText("E-mail") as HTMLInputElement).value).toBe("ana@exemplo.com");` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:114` `expect((await screen.findByRole("alert")).textContent).toContain(` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:122` `expect(screen.queryByLabelText("Perfil")).toBeNull();` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:123` `expect(screen.queryByLabelText("CREA")).toBeNull();` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:124` `expect(screen.queryByLabelText("Código de convite")).toBeNull();` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:125` `expect(screen.queryByText(/engenheir/i)).toBeNull();` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:132` `expect(screen.queryByRole("button", { name: "Entrar como demo" })).toBeNull();` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:144` `await waitFor(() => expect(replace).toHaveBeenCalledWith("/onboarding"));` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:145` `expect(getSession()?.usuarioId).toBe(1);` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:152` `expect(screen.queryByRole("button", { name: "Entrar como demo" })).toBeNull();` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:159` `expect(screen.queryByRole("button", { name: "Entrar com o Google" })).toBeNull();` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:171` `expect(loginGoogle).toHaveBeenCalledWith("id-token-google-fake");` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:172` `await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:173` `expect(getSession()?.usuarioId).toBe(1);` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:185` `await waitFor(() => expect(replace).toHaveBeenCalledWith("/onboarding"));` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:204` `expect((await screen.findByRole("alert")).textContent).toContain(` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:207` `expect(replace).not.toHaveBeenCalled();` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:213` `expect(` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:234` `expect((await screen.findByRole("alert")).textContent).toContain(` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:237` `expect((screen.getByLabelText("E-mail") as HTMLInputElement).value).toBe(` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:247` `expect(screen.queryByRole("button", { name: "Entrar como demo" })).toBeNull();` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:248` `expect(screen.queryByRole("button", { name: "Entrar com o Google" })).toBeNull();` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:252` `await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:253` `expect(getSession()).toEqual(clientSession);` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:266` `expect((await screen.findByRole("alert")).textContent).toBe("Não foi possível autenticar.");` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:267` `expect(getSession()).toBeNull();` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:268` `expect(replace).not.toHaveBeenCalled();` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:269` `expect((screen.getByLabelText("Senha") as HTMLInputElement).value).toBe("");` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:281` `expect((await screen.findByRole("alert")).textContent).toBe("Conta demo ainda não disponível.");` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:282` `expect(getSession()).toBeNull();` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:283` `expect(replace).not.toHaveBeenCalled();` | Conforme resultado esperado |
+| T11 botão demo e ausência de sessão fictícia, QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:284` `expect((screen.getByRole("button", { name: "Entrar como demo" }) as HTMLButtonElement).disabled).toBe(false);` | Conforme resultado esperado |
+
+| Mapeamento reverso | Requisito | Manter |
+| --- | --- | --- |
+| Asserções e linhas acima (resultados HTTP, payload e estado) | T11 botão demo e ausência de sessão fictícia, QA-05 | Sim |
+
+Adequação A–D: resultados específicos do contrato, estado/payload efetivos e bordas negativas; testes legados preservados. Convenções: AGENTS raiz/backend/frontend. Sem desvio da spec.

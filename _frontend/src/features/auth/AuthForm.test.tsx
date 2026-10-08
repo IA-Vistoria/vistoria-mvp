@@ -269,4 +269,19 @@ describe("AuthForm", () => {
     expect((screen.getByLabelText("Senha") as HTMLInputElement).value).toBe("");
   });
 
+  it("não cria sessão quando demo está indisponível e permite nova tentativa", async () => {
+    vi.mocked(getPublicConfig).mockResolvedValue({ demoMode: true });
+    vi.mocked(loginDemo).mockRejectedValue(new ApiError({
+      type: "urn:vistoria:problem:unauthorized", title: "Não autenticado", status: 401,
+      detail: "Conta demo ainda não disponível.",
+    }));
+    const user = userEvent.setup();
+    render(<AuthForm mode="login" />);
+    await user.click(await screen.findByRole("button", { name: "Entrar como demo" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Conta demo ainda não disponível.");
+    expect(getSession()).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+    expect((screen.getByRole("button", { name: "Entrar como demo" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
 });
