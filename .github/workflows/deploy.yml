@@ -1,0 +1,32 @@
+name: Deploy para producao
+
+# Dispara a cada push na main (inclusive merge de PR). Roda num runner
+# self-hosted instalado direto na VM de producao, pra nao precisar de
+# chave SSH nem de permissao de IAM sobre Compute no GitHub Actions — o
+# runner so puxa trabalho do GitHub (conexao de saida), nunca o contrario.
+# Setup do runner: ver docs/architecture/deploy-na-vm.md.
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    timeout-minutes: 15
+    steps:
+      - name: Atualiza o codigo-fonte na VM
+        run: |
+          set -euo pipefail
+          cd /opt/vistoria-app/src
+          git fetch origin main
+          git reset --hard origin/main
+
+      - name: Sobe os containers com a imagem nova
+        run: |
+          set -euo pipefail
+          cd /opt/vistoria-app
+          docker compose up -d --build
+
+      - name: Remove imagens antigas sem uso
+        run: docker image prune -f

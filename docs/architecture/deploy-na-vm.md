@@ -236,3 +236,39 @@ embaralhada). Contornado escrevendo os comandos num arquivo `.sh` dentro do
 repo (acessível via `/mnt/c/...`) e chamando
 `wsl -- bash /mnt/c/.../redeploy.sh` como uma única linha, sem quebras de
 linha no argumento.
+
+## Deploy automático (CI/CD) via runner self-hosted
+
+Decisão de 2026-10-07: em vez de dar ao GitHub Actions acesso SSH à VM
+(exigiria gerenciar uma chave privada como secret e abrir a porta pra
+IPs do GitHub), a VM roda seu próprio runner do GitHub Actions. O runner
+só puxa trabalho do GitHub (conexão de saída); nada entra na VM de fora
+pra disparar o deploy. Workflow em `.github/workflows/deploy.yml`, dispara
+a cada push/merge na `main`.
+
+**Setup único na VM** (precisa de quem já tem acesso SSH — ver nota acima
+sobre o grupo `vistoria-mvp-devs` não ter permissão de IAM sobre Compute,
+então isso não dá pra fazer por quem só tem a chave de API, só por SSH
+direto):
+
+1. No GitHub: `Settings` do repo → `Actions` → `Runners` → **"New
+   self-hosted runner"** → escolher **Linux x64**. A página mostra os
+   comandos de download/config com um token de registro (expira em
+   minutos, não precisa guardar).
+2. Na VM, criar um usuário de serviço e instalar o runner seguindo
+   exatamente os comandos daquela página (`./config.sh --url ... --token
+   ...`), com um detalhe: rodar `sudo ./svc.sh install` e `sudo ./svc.sh
+   start` no final, em vez de deixar rodando num terminal — assim ele
+   sobrevive a reboot e a sessão SSH fechar, igual o `vistoria-app.service`
+   já existente.
+3. O runner, uma vez instalado, não precisa de nenhum segredo adicional:
+   ele já roda como o mesmo usuário que tem `/opt/vistoria-app` e acesso
+   ao Docker (garantir que esse usuário está no grupo `docker`, ou os
+   passos do workflow falham com permissão negada no socket do Docker).
+
+Depois disso, qualquer merge na `main` dispara o deploy sozinho — sem
+precisar de `ansible-playbook` manual pra atualizações de código. A
+primeira execução completa (`ansible-playbook` com os roles `docker` +
+`app`) continua necessária pra provisionar algo novo na VM (nova variável
+de ambiente, novo serviço, etc.) — o runner só substitui o "git pull +
+docker compose up --build" do dia a dia.
