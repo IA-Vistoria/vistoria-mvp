@@ -59,6 +59,24 @@ class UploadVistoriaIntegrationTest extends FotosIntegrationSupport {
                 assertThat(images.findById(imageId).orElseThrow().getStatusAnalise()).isEqualTo(StatusAnaliseImagem.CONCLUIDA));
         assertThat(mapper.readTree(images.findById(imageId).orElseThrow().getAnaliseJson()).get("storagePath").asText()).isEqualTo(stored.getUrl());
     }
+    @ParameterizedTest @ValueSource(strings = {"pngPixels", "pngWidth", "jpegPixels", "webpPixels", "metadataMissing"})
+    void limiteDeDimensoesRetorna400SemStorageOuPersistencia(String scenario) throws Exception {
+        var owner = user(); var v = create(owner);
+        byte[] bytes; String mime;
+        switch (scenario) {
+            case "jpegPixels" -> { mime = "image/jpeg"; bytes = br.com.vistoriapredial.vistoria.application.ImageMetadataFixtures.jpegHeader(5001, 5000); }
+            case "webpPixels" -> { mime = "image/webp"; bytes = br.com.vistoriapredial.vistoria.application.ImageMetadataFixtures.webpHeader(5001, 5000); }
+            case "metadataMissing" -> { mime = "image/png"; bytes = new byte[]{(byte)137,80,78,71,13,10,26,10}; }
+            default -> { mime = "image/png"; bytes = br.com.vistoriapredial.vistoria.application.ImageMetadataFixtures.pngHeader(scenario.equals("pngWidth") ? 10001 : 5001, scenario.equals("pngWidth") ? 1 : 5000); }
+        }
+        var files = storedFiles(); long count = images.count();
+        var response = upload(owner, v.get("id").longValue(), v.get("ambientes").get(0).get("id").longValue(),
+                "VISAO_GERAL", "metadata-fixture", mime, bytes);
+        assertThat(response.statusCode()).isEqualTo(400);
+        var problem = mapper.readTree(response.body()); assertThat(problem.get("status").intValue()).isEqualTo(400);
+        if (!scenario.equals("metadataMissing")) assertThat(problem.get("detail").asText()).contains("25 megapixels");
+        assertThat(images.count()).isEqualTo(count); assertThat(storedFiles()).isEqualTo(files);
+    }
     @Test
     void aceitaExatamente7MiB() throws Exception {
         var owner = user(); var v = create(owner); byte[] bytes = Arrays.copyOf(picture("image/jpeg"), 7 * 1024 * 1024);

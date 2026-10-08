@@ -81,22 +81,59 @@ class EvidenceFileValidatorTest {
                 .hasMessageContaining("JPEG, PNG ou WebP");
     }
 
+    @ParameterizedTest @MethodSource("excessiveDimensions")
+    void rejectsDimensionsBeforeAnyDecode(String mime, byte[] header) {
+        var file = new MockMultipartFile("file", "fixture", mime, header);
+        assertThatThrownBy(() -> validator.validate(file))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("25 megapixels");
+    }
+    static Stream<Arguments> excessiveDimensions() {
+        return Stream.of(
+                Arguments.of("image/png", ImageMetadataFixtures.pngHeader(5001, 5000)),
+                Arguments.of("image/png", ImageMetadataFixtures.pngHeader(10001, 1)),
+                Arguments.of("image/png", ImageMetadataFixtures.pngHeader(1, 10001)),
+                Arguments.of("image/png", ImageMetadataFixtures.pngHeader(Integer.MAX_VALUE, Integer.MAX_VALUE)),
+                Arguments.of("image/jpeg", ImageMetadataFixtures.jpegHeader(5001, 5000)),
+                Arguments.of("image/jpeg", ImageMetadataFixtures.jpegHeader(10001, 1)),
+                Arguments.of("image/webp", ImageMetadataFixtures.webpHeader(5001, 5000)),
+                Arguments.of("image/webp", ImageMetadataFixtures.webpHeader(10001, 1)),
+                Arguments.of("image/webp", ImageMetadataFixtures.webpLosslessHeader(5001, 5000)),
+                Arguments.of("image/webp", ImageMetadataFixtures.webpLosslessHeader(10001, 1)));
+    }
+    @ParameterizedTest @MethodSource("boundaryDimensions")
+    void acceptsExactLimitsFromMetadataWithoutDecoding(String mime, byte[] header, String extension) {
+        var file = new MockMultipartFile("file", "boundary", mime, header);
+        assertThat(validator.validate(file).extension()).isEqualTo(extension);
+    }
+    static Stream<Arguments> boundaryDimensions() {
+        return Stream.of(
+                Arguments.of("image/png", ImageMetadataFixtures.pngHeader(5000, 5000), ".png"),
+                Arguments.of("image/png", ImageMetadataFixtures.pngHeader(10000, 1), ".png"),
+                Arguments.of("image/png", ImageMetadataFixtures.pngHeader(1, 10000), ".png"),
+                Arguments.of("image/jpeg", ImageMetadataFixtures.jpegHeader(5000, 5000), ".jpg"),
+                Arguments.of("image/webp", ImageMetadataFixtures.webpHeader(10000, 1), ".webp"),
+                Arguments.of("image/webp", ImageMetadataFixtures.webpLosslessHeader(5000, 5000), ".webp"));
+    }
+    @Test void rejectsSignatureWithoutDimensionMetadata() {
+        var file = new MockMultipartFile("file", "truncated.png", "image/png", new byte[]{(byte)137,80,78,71,13,10,26,10});
+        assertThatThrownBy(() -> validator.validate(file)).isInstanceOf(IllegalArgumentException.class);
+    }
+
     private static Stream<Arguments> validEvidenceFiles() {
         return Stream.of(
                 Arguments.of(MediaType.IMAGE_JPEG_VALUE,
-                        new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x00}, ".jpg"),
+                        ImageMetadataFixtures.tiny("jpg"), ".jpg"),
                 Arguments.of(MediaType.IMAGE_PNG_VALUE,
-                        new byte[] {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A}, ".png"),
+                        ImageMetadataFixtures.tiny("png"), ".png"),
                 Arguments.of("image/webp",
-                        new byte[] {'R', 'I', 'F', 'F', 0x00, 0x00, 0x00, 0x00, 'W', 'E', 'B', 'P'}, ".webp")
+                        ImageMetadataFixtures.tiny("webp"), ".webp")
         );
     }
 
     private byte[] jpegWithSize(int size) {
         byte[] content = new byte[size];
-        content[0] = (byte) 0xFF;
-        content[1] = (byte) 0xD8;
-        content[2] = (byte) 0xFF;
+        byte[] jpeg = ImageMetadataFixtures.tiny("jpg");
+        System.arraycopy(jpeg, 0, content, 0, jpeg.length);
         return content;
     }
 }

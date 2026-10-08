@@ -837,9 +837,9 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tools:** Maven, metadados ImageIO/WebP, TLC; fixtures pequenas sem alocação excessiva.
 **Done when:**
 
-- [ ] Upload rejeita mais de 25 milhões de pixels, eixo maior que 10.000 ou metadados inválidos; limite em bytes e tipos continuam ativos.
-- [ ] PDF antigo omite imagem acima do limite antes da decodificação, fecha o stream e permanece legível.
-- [ ] Testes de borda e HTTP/storage/PDF aprovados; fixtures positivas contêm imagens pequenas válidas; gate full e evidência em `execucao-imagens.md`.
+- [x] Upload rejeita mais de 25 milhões de pixels, eixo maior que 10.000 ou metadados inválidos; limite em bytes e tipos continuam ativos.
+- [x] PDF antigo omite imagem acima do limite antes da decodificação, fecha o stream e permanece legível.
+- [x] Testes de borda e HTTP/storage/PDF aprovados; fixtures positivas contêm imagens pequenas válidas; gate full e evidência em `execucao-imagens.md`.
 
 **Tests:** unitário de metadados/validador/PDF e integração upload sem gravação inválida.
 **Gate:** build

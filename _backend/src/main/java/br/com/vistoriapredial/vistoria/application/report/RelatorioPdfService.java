@@ -1,5 +1,6 @@
 package br.com.vistoriapredial.vistoria.application.report;
 
+import br.com.vistoriapredial.vistoria.application.ImageDimensionGuard;
 import br.com.vistoriapredial.storage.StorageService;
 import br.com.vistoriapredial.storage.StoredFile;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
@@ -99,7 +100,11 @@ public class RelatorioPdfService {
         for (ImagemVistoria imagem : vistoria.getImagens()) {
             try {
                 StoredFile arquivo = storageService.load(imagem.getUrl());
-                byte[] bytes = arquivo.resource().getInputStream().readAllBytes();
+                byte[] bytes;
+                try (var input = arquivo.resource().getInputStream()) {
+                    bytes = input.readAllBytes();
+                }
+                ImageDimensionGuard.validate(bytes);
                 fotos.put(imagem.getId(), ajustarParaCaixa(
                         bytes, arquivo.mediaType().toString(),
                         LARGURA_MAXIMA_FOTO_RELATORIO, ALTURA_MAXIMA_FOTO_RELATORIO));

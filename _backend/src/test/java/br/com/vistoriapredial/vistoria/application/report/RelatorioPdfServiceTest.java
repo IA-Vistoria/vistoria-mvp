@@ -1,5 +1,6 @@
 package br.com.vistoriapredial.vistoria.application.report;
 
+import br.com.vistoriapredial.vistoria.application.ImageMetadataFixtures;
 import br.com.vistoriapredial.storage.StorageService;
 import br.com.vistoriapredial.storage.StoredFile;
 import br.com.vistoriapredial.usuario.domain.PerfilEnum;
@@ -62,7 +63,7 @@ class RelatorioPdfServiceTest {
     @Test
     void deveGerarPdfValidoComAchadoEFotoEmbutida() {
         Vistoria vistoria = vistoriaComAchado();
-        byte[] fakeJpeg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x00, 0x01, 0x02};
+        byte[] fakeJpeg = ImageMetadataFixtures.tiny("jpg");
         when(storageService.load("uploads/banheiro.webp")).thenReturn(
                 new StoredFile(new ByteArrayResource(fakeJpeg), MediaType.IMAGE_JPEG, fakeJpeg.length));
 
@@ -329,6 +330,28 @@ class RelatorioPdfServiceTest {
             String text = new PDFTextStripper().getText(document);
             assertThat(text).contains("Achado legado sem recomendação", "1 apontamentos").doesNotContain("RECOMENDAÇÃO", "null", "Sem apontamentos nesta área");
         }
+    }
+
+    @Test void oversizedLegacyPhotoIsOmittedBeforeDecodeAndStreamIsClosed() throws Exception {
+        byte[] header = ImageMetadataFixtures.pngHeader(5001, 5000);
+        var closed = new java.util.concurrent.atomic.AtomicBoolean();
+        var resource = new ByteArrayResource(header) {
+            @Override public java.io.InputStream getInputStream() {
+                return new java.io.ByteArrayInputStream(header) {
+                    @Override public void close() throws java.io.IOException { closed.set(true); super.close(); }
+                };
+            }
+        };
+        when(storageService.load(any())).thenReturn(new StoredFile(resource, MediaType.IMAGE_PNG, header.length));
+        try (var guard = org.mockito.Mockito.mockStatic(ImageIO.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            guard.when(() -> ImageIO.read(any(java.io.InputStream.class)))
+                    .thenThrow(new AssertionError("Oversized metadata must be rejected BEFORE decoding"));
+            try (var pdf = Loader.loadPDF(pdfService.gerar(vistoriaComAchado()))) {
+                assertThat(new PDFTextStripper().getText(pdf)).contains("Solicitar avaliação presencial");
+                assertThat(pdf.getPages().iterator().next().getResources().getXObjectNames()).isEmpty();
+            }
+        }
+        assertThat(closed).isTrue();
     }
 
     private String assinaturaPdf(byte[] pdf) {
