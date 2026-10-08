@@ -115,7 +115,7 @@ T37 -> T38 -> T39 -> T40 -> T41
 ### Phase 8: Revisão e release
 
 ```
-T47 -> T48 -> T49 -> T50 -> T51 -> T52 -> T53 -> T54 -> T55 -> T42 -> T43 -> T56 -> T57 -> T58 -> T44 -> T59 -> T60 -> T61 -> T62 -> T63 -> T64 -> T65 -> T66 -> T67 -> T68 -> T69 -> T71 -> T70
+T47 -> T48 -> T49 -> T50 -> T51 -> T52 -> T53 -> T54 -> T55 -> T42 -> T43 -> T56 -> T57 -> T58 -> T44 -> T59 -> T60 -> T61 -> T62 -> T63 -> T64 -> T65 -> T66 -> T67 -> T68 -> T69 -> T71 -> T70 -> T72 -> T73
 ```
 
 ## Task Breakdown
@@ -1239,6 +1239,37 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tests:** outcomes E2E, consumidor CLI real e sensores isolados proporcionais à configuração de teste.
 **Gate:** build — check-quality, oracle-it e check-browser em scratch.
 
+#### T72: Entregar Inter local e compilar sem rede
+
+**What:** Remover o caminho de fontes Google da compilação preservando Inter e o desenho vigente.
+**Where:** `_frontend/src/app/layout.tsx`; fonte/licença/proveniência, CSS e compilação associados ao mesmo contrato.
+**Depends on:** T70
+**Requirement:** QA-03, QA-15, QA-17, QA-31
+**Tools:** TLC; TDD; Next guias locais; Docker e Playwright reais.
+**Done when:**
+
+- [x] RED do aplicativo compilado sem rede falha por download de fonte; GREEN compila frio com Inter local sem rede, sem alegar reprodução da query intermitente do CI.
+- [x] E2E desktop/móvel comprova fonte Inter efetivamente usada, pesos400–800, swap, pt-BR, eixoóptico14 e asset local WOFF2 válido; métricas/renderização revisadas sem redesenho.
+- [x] Lint/types/build, Vitest65 por base, infra53 e browser64/0flaky aprovados; fonte original/licença/proveniência versionadas, nenhum backend/workflow/SMTP alterado.
+
+**Tests:** `e2e/fontes.spec.ts` sobre fonte real do navegador e compilação Docker fria com rede negada apenas em RUN build; regressão das jornadas existentes.
+**Gate:** build — frontend lint/types/Vitest nas duas bases/build, infra completo e check-browser em stack própria; backend inalterado.
+
+#### T73: Verificar Inter local e compilação sem rede
+
+**What:** Revalidar QA-31 em scratch próprio e matar sensores de fonte incorreta/ausente, pesos/óptico e dependência de rede.
+**Where:** `execucao-fontes.md`, status/traceabilidade da conformidade.
+**Depends on:** T72
+**Requirement:** QA-19, QA-20, QA-31
+**Tools:** TLC; verificador diferente do autor; scratch isolado.
+**Done when:**
+
+- [x] Fonte/compilação e jornadas passam em gate próprio semflaky; assertions correspondem a QA-31 e licença/proveniência conferidas.
+- [x] Sensores comportamentais mortos por assertions/compilação, controles restaurados passam e checkout original permanece intacto.
+
+**Tests:** E2E/compilação fria e sensores reais em scratch, sem mock em produção ou relaxamento de assertions.
+**Gate:** build — frontend/infra/browser próprios e compilação fria sem rede.
+
 ## Diagram-Definition Cross-Check
 
 A cadeia representa ordem de execução por fase. Dependências entre fases
@@ -1303,6 +1334,9 @@ adiar recuperação, mantendo QA-21/QA-22 como adiados.
 | T63 | T62 | T62 -> T63 | Match |
 | T64 | T63 | T63 -> T64 | Match |
 | T65 | T64 | T64 -> T65 | Match |
+
+| T72 | T70 | T70 -> T72 | Match |
+| T73 | T72 | T72 -> T73 | Match |
 
 ## Test Co-location Validation
 
@@ -1370,6 +1404,9 @@ adiar recuperação, mantendo QA-21/QA-22 como adiados.
 | T65 | verificaçãoauth | gate próprio e5sensores | gate próprio e5sensores | OK |
 | T66 | fixtureconcorrente | estado/JSON e backend/Oracle | estado/JSON e backend/Oracle | OK |
 | T67 | verificaçãopersistência | gate próprio e2sensores | gate próprio e2sensores | OK |
+
+| T72 | fontes/build | compilação semrede e fonte real desktop/móvel | compilação semrede e fonte real desktop/móvel | OK |
+| T73 | verificaçãofontes | gate próprio e sensores | gate próprio e sensores | OK |
 
 ## Ferramentas e execução por agentes
 

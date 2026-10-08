@@ -65,6 +65,8 @@ body {
   background: var(--canvas);
   color: var(--ink);
   font-family: var(--font-sans);
+  /* Google fornecia Inter com opsz=14; manter o eixo padrão da fonte original. */
+  font-optical-sizing: none;
   -webkit-font-smoothing: antialiased;
 }
 
