@@ -16,13 +16,20 @@
 - A solicitação altera explicitamente a sequência logística do TLC. Integração após T26, com revalidação do conjunto e revisão de conflitos.
 - Não altera contrato funcional nem autoriza publicação.
 
+### AD-003: Executar jornadas e recuperação em chats isolados
+
+- Data: 2026-10-08. Usuário pediu explicitamente mais chats em paralelo.
+- Decisão: fase6 no chat `01a119bf-a5cd-72e0-9bc6-8ccc00a23f81` e fase7 no chat `01a119bf-5c5e-7823-914f-8481effc8d42`, cada um com checkout próprio a partir de `f05b797`.
+- Integração após fases predecessoras, com revalidação de dependências e gate do conjunto pelo orchestrador.
+- Altera somente logística; contratos, autorização local AD-001 e limite de publicação permanecem.
+
 ## Handoff
 
 - **Feature**: `.specs/features/conformidade-aplicacao/spec.md`.
-- **Phase / Task**: Fases 1–2 concluídas; fase3 T13–T15 concluídas localmente.
-- **Completed**: Base T1–T12 f39a28c; fase3 backend 431 total/430 aprovados/1 skip histórico PostgreSQL, evidências atuais em execucao-fase3.md.
-- **In-progress** (file:line): `.specs/features/conformidade-aplicacao/tasks.md`, T16 próxima. Fase5 em outro chat isolado conforme AD-002.
-- **Next step**: Executar T16–T19, integrar fase5 após T26, revalidar conjunto.
+- **Phase / Task**: Fases 1–2 concluídas; fase3 T13–T16 concluídas localmente.
+- **Completed**: Base T1–T12 f39a28c; fase3 backend 444 total/443 aprovados/1 skip histórico PostgreSQL, evidências atuais em execucao-fase3.md.
+- **In-progress** (file:line): `.specs/features/conformidade-aplicacao/tasks.md`, T17 próxima. Fase5 em outro chat isolado conforme AD-002.
+- **Next step**: Executar T17–T19, integrar fase5 após T26, revalidar conjunto.
 - **Blockers**: Nenhum local. Oracle, E2E, CI remoto e smoke externo permanecem separados/pending.
 - **Uncommitted files**: Trabalho concorrente AGENTS/CLAUDE/docs preservado fora do stage.
 - **Branch**: `codex/corrige-cors-producao`.

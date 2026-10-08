@@ -160,3 +160,50 @@ Gate: focado e `JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Conte
 Adequação A–D: cada cenário do contrato possui resultado específico; estado persistido e leitura posterior onde aplicável; assertions não se limitam a contagem de mocks. Testes necessários ao contrato, convenções AGENTS backend. Nenhum desvio da spec.
 
 Status: T15 concluída localmente; feature/verificador final continuam pendentes.
+
+## T16
+
+Hipótese: leitura existente limita engenheiro à fila AGUARDANDO_ENGENHEIRO (409
+fora da fila); owner sempre autorizado. Arquivos: ConsultaVistoriaIntegrationTest,
+registros TLC. Sucesso: grafo e campos de foto corretos após commit, URL pública
+sem path físico; 404/400/401/403 sem conteúdo; engenheiro 200 na fila e 409 nos
+outros sete estados. Defaults e roteiro integral já comprovados T13.
+
+Gate: focado e `JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH ./_backend/mvnw -f _backend/pom.xml test`: 444 total, 443 aprovados, 1 skip histórico PostgreSQL. Sem testes legados alterados/removidos/desabilitados.
+
+| Critério / requisito | Evidência `file:line` + assertion e valor esperado | Coberto |
+| --- | --- | --- |
+| T16 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConsultaVistoriaIntegrationTest.java:26` `var after = json(read(owner, id).andExpect(status().isOk())` | Sim: valor/estado explícito na assertion |
+| T16 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConsultaVistoriaIntegrationTest.java:27` `.andExpect(jsonPath("$.clienteId").value(owner.getId()))` | Sim: valor/estado explícito na assertion |
+| T16 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConsultaVistoriaIntegrationTest.java:28` `.andExpect(jsonPath("$.endereco").value("Rua da fixture, 123"))` | Sim: valor/estado explícito na assertion |
+| T16 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConsultaVistoriaIntegrationTest.java:29` `.andExpect(jsonPath("$.imagens.length()").value(1))` | Sim: valor/estado explícito na assertion |
+| T16 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConsultaVistoriaIntegrationTest.java:30` `.andExpect(jsonPath("$.imagens[0].ambienteId").value(v.get("ambientes").get(0).get("id").longValue()))` | Sim: valor/estado explícito na assertion |
+| T16 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConsultaVistoriaIntegrationTest.java:31` `.andExpect(jsonPath("$.imagens[0].ambienteNome").value("Sala"))` | Sim: valor/estado explícito na assertion |
+| T16 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConsultaVistoriaIntegrationTest.java:32` `.andExpect(jsonPath("$.imagens[0].categoria").value("DETALHE"))` | Sim: valor/estado explícito na assertion |
+| T16 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConsultaVistoriaIntegrationTest.java:33` `.andExpect(jsonPath("$.imagens[0].protocoloItem").value("SALA_DETALHE"))` | Sim: valor/estado explícito na assertion |
+| T16 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConsultaVistoriaIntegrationTest.java:34` `.andExpect(jsonPath("$.imagens[0].dataUpload").isNotEmpty())` | Sim: valor/estado explícito na assertion |
+| T16 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConsultaVistoriaIntegrationTest.java:35` `.andExpect(jsonPath("$.imagens[0].statusAnalise").value("PENDENTE"))` | Sim: valor/estado explícito na assertion |
+| T16 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConsultaVistoriaIntegrationTest.java:36` `.andExpect(jsonPath("$.imagens[0].url").doesNotExist()));` | Sim: valor/estado explícito na assertion |
+| T16 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConsultaVistoriaIntegrationTest.java:38` `assertThat(after.get("imagens").get(0).get("conteudoUrl").asText())` | Sim: valor/estado explícito na assertion |
+| T16 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConsultaVistoriaIntegrationTest.java:40` `assertThat(after.toString()).doesNotContain("diretorio-privado", "foto-fixture.jpg", "hash-fixture", "senha", "token");` | Sim: valor/estado explícito na assertion |
+| T16 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConsultaVistoriaIntegrationTest.java:44` `read(user(), Long.MAX_VALUE).andExpect(status().isNotFound()).andExpect(jsonPath("$.status").value(404))` | Sim: valor/estado explícito na assertion |
+| T16 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConsultaVistoriaIntegrationTest.java:45` `.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));` | Sim: valor/estado explícito na assertion |
+| T16 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConsultaVistoriaIntegrationTest.java:50` `.andExpect(status().isBadRequest()).andExpect(jsonPath("$.status").value(400));` | Sim: valor/estado explícito na assertion |
+| T16 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConsultaVistoriaIntegrationTest.java:55` `mvc.perform(get("/api/vistorias/" + v.get("id").longValue())).andExpect(status().isUnauthorized())` | Sim: valor/estado explícito na assertion |
+| T16 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConsultaVistoriaIntegrationTest.java:56` `.andExpect(jsonPath("$.status").value(401)).andExpect(jsonPath("$.endereco").doesNotExist());` | Sim: valor/estado explícito na assertion |
+| T16 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConsultaVistoriaIntegrationTest.java:61` `var denied = read(user(), v.get("id").longValue()).andExpect(status().isForbidden())` | Sim: valor/estado explícito na assertion |
+| T16 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConsultaVistoriaIntegrationTest.java:62` `.andExpect(jsonPath("$.status").value(403)).andExpect(jsonPath("$.ambientes").doesNotExist())` | Sim: valor/estado explícito na assertion |
+| T16 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConsultaVistoriaIntegrationTest.java:64` `assertThat(denied.getContentAsString()).doesNotContain("Rua da fixture", "Sala", "Cozinha", "clienteId");` | Sim: valor/estado explícito na assertion |
+| T16 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConsultaVistoriaIntegrationTest.java:70` `read(user(PerfilEnum.ROLE_ENGENHEIRO), id).andExpect(status().isOk())` | Sim: valor/estado explícito na assertion |
+| T16 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConsultaVistoriaIntegrationTest.java:71` `.andExpect(jsonPath("$.id").value(id)).andExpect(jsonPath("$.status").value("AGUARDANDO_ENGENHEIRO"));` | Sim: valor/estado explícito na assertion |
+| T16 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConsultaVistoriaIntegrationTest.java:78` `read(user(PerfilEnum.ROLE_ENGENHEIRO), id).andExpect(status().isConflict())` | Sim: valor/estado explícito na assertion |
+| T16 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConsultaVistoriaIntegrationTest.java:79` `.andExpect(jsonPath("$.status").value(409)).andExpect(jsonPath("$.ambientes").doesNotExist());` | Sim: valor/estado explícito na assertion |
+| T16 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConsultaVistoriaIntegrationTest.java:80` `assertThat(inspections.findById(id).orElseThrow().getStatus()).isEqualTo(state);` | Sim: valor/estado explícito na assertion |
+
+| Mapeamento reverso | Requisito | Manter |
+| --- | --- | --- |
+| Asserções `file:line` da tabela T16, incluindo payload, erros e estado persistido | T16, requisitos da tarefa | Sim |
+
+Adequação A–D: cada cenário do contrato possui resultado específico; estado persistido e leitura posterior onde aplicável; assertions não se limitam a contagem de mocks. Testes necessários ao contrato, convenções AGENTS backend. Nenhum desvio da spec.
+
+Status: T16 concluída localmente; feature/verificador final continuam pendentes.
