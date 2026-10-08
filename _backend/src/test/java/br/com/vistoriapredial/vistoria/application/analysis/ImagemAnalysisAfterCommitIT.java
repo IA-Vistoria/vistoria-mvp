@@ -42,7 +42,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:imagem-after-commit;MODE=Oracle;DB_CLOSE_DELAY=-1")
+// O polling concorrente deve observar commits, sem reutilizar resultados antigos do H2.
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:imagem-after-commit;MODE=Oracle;DB_CLOSE_DELAY=-1;OPTIMIZE_REUSE_RESULTS=FALSE")
 @TestPropertySource(properties = "app.ia.provider=mock")
 class ImagemAnalysisAfterCommitIT {
 
@@ -283,6 +284,9 @@ class ImagemAnalysisAfterCommitIT {
             if (atual.getStatusAnalise() == esperado) return atual;
             Thread.yield();
         } while (System.nanoTime() < limite);
+        assertThat(atual.getStatusAnalise())
+                .as("estado persistido da imagem %s após aguardar %s", id, esperado)
+                .isEqualTo(esperado);
         return atual;
     }
 

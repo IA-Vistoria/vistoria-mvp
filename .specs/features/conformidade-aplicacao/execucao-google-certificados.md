@@ -142,3 +142,42 @@ Pendências externas, por ordem de release:
 3. SMTP/OCI/wallet produtiva/câmera física e persistência/recreate de fotos reais.
 
 Fluxo conferido: `_frontend/src/features/auth/GoogleSignInButton.tsx:35`–`:37` recebe GIS JS credential callback; `auth-service.ts:42`–`:46` envia idToken para auth/google. O fluxo não usa redirect OAuth2/authorization_code/backend client secret. Aprovação local não resolve Google humano/SMTP/OCI/fotosstorage, não modifica os limites da segurança parcial T42 e não conclui a intermitência T56.
+
+## T66: falha do gate da main após o merge
+
+PR12 foi mergeada em46262001 após CI37804999960 verde no HEAD4a8168e:629backend/628PASS+1skip,17IT,63front por base,35infra e62browser/0flaky. O merge tem a mesma árvore do HEAD. Entretanto, [qualidade da main37807072605](https://github.com/IA-Vistoria/vistoria-mvp/actions/runs/37807072605) falhou no caso permiteRetryPersistidoDepoisDeFalhaDoProvedor: esperava JSON exato, recebeu nulo. Failsafe17casos,16PASS/1FAIL/0erros/skips. Esse caso usa H2, embora rode no perfil oracle-it. Não comprova defeito do Oracle produtivo. [Deploy37808272839](https://github.com/IA-Vistoria/vistoria-mvp/actions/runs/37808272839) foi skipped, como exige QA-17. Produção permanece2e72260; os fixes Google/WWW ainda não foram implantados.
+
+### Premissas, escopo e critério antes da correção
+
+O requisito permanece observar a falha persistida e, após retry, estado CONCLUIDA com JSON exato. Suposição investigada: o polling concorrente H2 observa dados antigos após commit. Arquivos de implementação limitados à URL H2 e assertion de timeout em ImagemAnalysisAfterCommitIT; evidência, tasks e handoff acompanham a mudança. Nenhuma configuração produtiva, dependência, migration ou prazo é alterado. Sucesso exige mesmos oito casos, backend completo, perfil Oracle e verificador independente com sensores de persistência.
+
+### Diagnóstico isolado e RED/GREEN
+
+Agente diagnostico_retry_ia_ci criou scratch gitarchive de4626200. Classe original inicialmente8/8, mas o mesmo retry com30repetições e pathsUUID falhou19vezes em167,7s; worker ocioso e duas chamadas do provedor. Instrumentação temporária confirmou UPDATE/commit CONCLUIDA e JSON exato no JDBC, enquanto findById do polling retornava PROCESSANDO. O scheduler de30s não participou da falha original da CI, cujo contexto/tentativa terminaram antes disso. A instrumentação não entra no produto.
+
+Única diferença no mesmo ensaio: URL H2 com OPTIMIZE_REUSE_RESULTS=FALSE,30/30PASS em2,710s. Alternativa QUERY_CACHE_SIZE=0 também5/5, mas desativa mais cache do que necessário. A classe original inteira, restaurada sem repeated/instrumentação e apenas com a opção específica,8/8PASS em3,723s.
+
+A [issue primária H2#3894](https://github.com/h2database/h2database/issues/3894) descreve resultado antigo após commit com consultas concorrentes/pool e a mesma opção de contorno. H2 local2.2.224 confirmado pelo jar gerenciado no build. O mecanismo interno de invalidação continua inferido, pois um ensaio mínimo com latches não reproduziu20rodadas; o efeito da opção específica foi comprovado. Não se atribui todo retry intermitente a essa causa.
+
+Provas locais não versionadas: /tmp/vistoria-retry-harness-repeat.log, reusefalse.log, sql-evidence.log e fullclass-green.log. Principal preservado durante diagnóstico.
+
+Correção publicada desativa reutilização somente no H2 dessa classe. Helper aguardar passa a exigir o estado esperado ao vencer os mesmos5s, em vez de retornar silenciosamente o estado divergente e produzir mensagem enganosa de JSONnulo. Casos e assertions de JSON/rollback/concorrência não foram retirados nem enfraquecidos.
+
+### Adequação
+
+| Critério | Assertion e outcome | Cobertura |
+| --- | --- | --- |
+| Falha persistida sem JSON | ImagemAnalysisAfterCommitIT.java:116–117, aguardar(FALHOU) e assertThat(falhou.getAnaliseJson()).isNull() | QA-09/T66 |
+| Retry conclui e preserva JSON exato | :121–122, aguardar(CONCLUIDA) e isEqualTo(resultadoJson("uploads/retry.jpg")); JSON inclui path, qualidade, resumo, limitações, orientação e achados | QA-09/T66 |
+| Timeout não declara conclusão | :287–289, assertThat(atual.getStatusAnalise()).isEqualTo(esperado), prazo5s mantido | T66 |
+| Rollback não processa nem salva resultado | :100–103, statusPENDENTE e analiseJsonnull | QA-09 |
+
+Mapeamento reverso: todas as assertions acima são necessárias a T66/QA-09; oito casos existentes permanecem, sem teste textual de configuração ou duplicação da biblioteca. Resultado/estado real é observado, não apenas chamada mock. Orientações backend/TDD atendidas. Gate e verificador ainda pendentes neste registro inicial.
+
+### Gate do autor T66
+
+- ./mvnw -Dtest=ImagemAnalysisAfterCommitIT test:8/8PASS,0falhas/erros/skips,exit0; /tmp/vistoria-t66-focused.log.
+- ./mvnw test:629total/628PASS,0falhas/erros,1skipPostgreSQL legado,exit0; /tmp/vistoria-t66-backend.log.
+- ./mvnw -Poracle-it verify: backend629/628PASS+1skip e Failsafe17/17PASS,0falhas/erros/skips,exit0; /tmp/vistoria-t66-oracle.log. Há oito casos H2 e nove outros casos de integração nesse perfil; não tratar17como17testes Oracle de banco.
+- Os gates registram aviso Surefire de encerramento forçado após30s, já observado no baseline. BUILD SUCCESS comprova tests, não shutdown limpo. Caso Oracle de unicidade produz ORA-00001 esperado e assertion passa.
+- gitdiff--check e validators spec/tasks strict:exit0. Adequação acima PASS, contagem preservada. T66 concluída localmente; T67 independente e publicação continuam pendentes.

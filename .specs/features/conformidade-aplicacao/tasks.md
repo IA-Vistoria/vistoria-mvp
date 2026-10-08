@@ -115,7 +115,7 @@ T37 -> T38 -> T39 -> T40 -> T41
 ### Phase 8: Revisão e release
 
 ```
-T47 -> T48 -> T49 -> T50 -> T51 -> T52 -> T53 -> T54 -> T55 -> T42 -> T43 -> T56 -> T57 -> T58 -> T44 -> T59 -> T60 -> T61 -> T62 -> T63 -> T64 -> T65
+T47 -> T48 -> T49 -> T50 -> T51 -> T52 -> T53 -> T54 -> T55 -> T42 -> T43 -> T56 -> T57 -> T58 -> T44 -> T59 -> T60 -> T61 -> T62 -> T63 -> T64 -> T65 -> T66 -> T67
 ```
 
 ## Task Breakdown
@@ -1146,6 +1146,37 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tests:** outcomesprecisos e sensorisolado auth/CORS, sem serviços externos reais.
 **Gate:** build — `bash scripts/check-quality.sh`.
 
+#### T66: Observar o estado persistido no teste concorrente de análise
+
+**What:** Desativar somente no H2 deste teste a reutilização de resultados que devolveu estado anterior após commit; exigir estado esperado também no timeout, preservando JSON exato, oito cenários e prazos.
+**Where:** `_backend/src/test/java/br/com/vistoriapredial/vistoria/application/analysis/ImagemAnalysisAfterCommitIT.java`.
+**Depends on:** T65
+**Requirement:** QA-09, QA-17, QA-18, QA-20
+**Tools:** TLC; diagnóstico isolado; TDD; H2 local e Oracle Free Testcontainers.
+**Done when:**
+
+- [x] Falha main37807072605 e deploy37808272839 bloqueado registrados; comparação isolada mantém o mesmo retry e comprova estado/JSON no banco frente à leitura antiga.
+- [x] Retry persiste FALHOU/JSONnulo e depois CONCLUIDA/JSONexato; URL H2 específica corrige observação sem mudar produção, desativar casos ou aumentar prazo.
+- [x] Oito cenários focados e gate backend/Oracle passam; revisão liga assertions aos outcomes, preserva alterações alheias e registra limitações.
+
+**Tests:** oito cenários existentes AFTER_COMMIT, caracterização concorrente isolada de30 retries e suíte backend/perfil Oracle completo.
+**Gate:** full — `./mvnw -Dtest=ImagemAnalysisAfterCommitIT test`, `./mvnw test`, `./mvnw -Poracle-it verify` em `_backend`.
+
+#### T67: Verificar independentemente a observação do teste de análise
+
+**What:** Revalidar a correção mínima após o último commit e confirmar que os testes continuam detectando perda de estado ou resultado persistido.
+**Where:** `execucao-google-certificados.md`.
+**Depends on:** T66
+**Requirement:** QA-09, QA-19, QA-20
+**Tools:** TLC; verificador fresh; scratch próprio sem stash.
+**Done when:**
+
+- [ ] Gate próprio backend/Oracle passa e assertions exigem FALHOU/JSONnulo e CONCLUIDA/JSONexato, sem alteração de prazo nem configuração produtiva.
+- [ ] Duas mutações comportamentais de estado/JSON são detectadas por assertions, controles passam e principal permanece preservado; publicação continua condicionada ao CI/main/deploy SHA exato.
+
+**Tests:** oito casos AFTER_COMMIT e dois sensores de persistência em cópia isolada.
+**Gate:** build — `bash scripts/check-quality.sh` e `./mvnw -Poracle-it verify` em scratch.
+
 ## Diagram-Definition Cross-Check
 
 A cadeia representa ordem de execução por fase. Dependências entre fases
@@ -1275,6 +1306,8 @@ adiar recuperação, mantendo QA-21/QA-22 como adiados.
 | T63 | adapterGoogle | assinatura/configdefault e integraçãoHTTP | assinatura/configdefault e integraçãoHTTP | OK |
 | T64 | configuraçãoCORS | .env/Ansible e HTTPMockMvc | .env/Ansible e HTTPMockMvc | OK |
 | T65 | verificaçãoauth | gate próprio e5sensores | gate próprio e5sensores | OK |
+| T66 | fixtureconcorrente | estado/JSON e backend/Oracle | estado/JSON e backend/Oracle | OK |
+| T67 | verificaçãopersistência | gate próprio e2sensores | gate próprio e2sensores | OK |
 
 ## Ferramentas e execução por agentes
 
