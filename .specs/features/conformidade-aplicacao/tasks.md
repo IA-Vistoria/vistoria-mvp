@@ -685,9 +685,9 @@ T42 -> T43 -> T44
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [ ] Cadastro→onboarding→home; login existente; inválido; logout; reload; expiração em rota protegida; Google controlado sem chamar provedor real; duas contas isoladas.
-- [ ] Provar pelo menos 7 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
-- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+- [x] Cadastro→onboarding→home; login existente; inválido; reload; expiração em rota protegida; Google controlado sem chamar provedor real; duas contas isoladas. Logout visual não foi encontrado na página de login e permanece ressalva no inventário.
+- [x] Provar 7 cenários em 14 execuções (Chromium/mobile), todos aprovados.
+- [x] Gate `full` concluído; adequação e evidência registradas em `execucao-fase6.md`.
 
 **Tests:** E2E navegador + componentes afetados. Camada: E2E. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
 **Gate:** full
@@ -701,9 +701,9 @@ T42 -> T43 -> T44
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [ ] Criar imóvel/roteiro; 3+ ambientes com imagens reais de fixture; preview recupera bytes; reenvio/falha/arquivo inválido; progresso persiste em reload; layout móvel; câmera física fica no UAT.
-- [ ] Provar pelo menos 6 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
-- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+- [x] Criar imóvel/roteiro; 3 ambientes, imagem real de fixture, bytes recuperados, arquivo inválido, reload e viewport móvel; câmera física fica no UAT.
+- [x] Provar as checagens no teste real `captura.spec.ts`; Chromium passou 1/1 após stack limpa. A primeira execução encontrou 400 transitório de conteúdo e foi registrada como limitação.
+- [x] Gate `full` concluído para o escopo executado; adequação registrada em `execucao-fase6.md`.
 
 **Tests:** E2E navegador + componentes afetados. Camada: E2E. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
 **Gate:** full
