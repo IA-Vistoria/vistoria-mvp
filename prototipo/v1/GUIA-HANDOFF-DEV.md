@@ -1,9 +1,20 @@
 # Guia de handoff — protótipo v1 → frontend real
 
+**Princípio: o protótipo v1 é a referência — não uma sugestão.** A partir
+de agora, `prototipo/v1/` é a cara oficial do app. Qualquer diferença
+entre uma tela do frontend real e a tela correspondente do v1 é um defeito
+a corrigir, não uma decisão de gosto — a única exceção é a seção "Tokens
+de cor" abaixo, que exige uma decisão explícita do time antes de começar
+(não decidir sozinho, tela por tela). Isso vale tanto pra um dev humano
+quanto pra uma IA executando este guia: o critério de "pronto" não é
+"ficou parecido", é "bate", e só é possível confirmar isso medindo de
+verdade (ver "Protocolo de verificação" abaixo), não só olhando.
+
 Este guia existe pra transformar as 17 telas do protótipo navegável
 (`Vistoria-prototipo-navegavel-v1.html`, pasta `telas/`) no frontend real
-(`_frontend/`, Next.js), tela por tela, com um jeito de confirmar que cada
-uma ficou correta antes de marcar como pronta.
+(`_frontend/`, Next.js), tela por tela, com um jeito de **confirmar de
+forma verificável** que cada uma ficou correta antes de marcar como
+pronta — não um "parece que bateu".
 
 ## Como abrir o protótipo
 
@@ -45,22 +56,54 @@ diretamente), o `skills.sh` também funciona com Cursor, GitHub Copilot e
 Gemini — o comando de instalação é o mesmo, só muda como cada ferramenta
 carrega o conteúdo depois.
 
-## Processo, por tela (repetir pra cada uma)
+## Protocolo de verificação (como a IA confirma que bateu — não "parece igual")
 
-1. Abra a tela no protótipo (ou o PNG correspondente em `telas/`).
-2. Rode o frontend real local (`npm run dev` em `_frontend/`) e navegue até
-   a tela equivalente (ver mapeamento abaixo).
-3. Compare lado a lado: copy/texto, espaçamento, estados (vazio, erro,
-   carregando), e o que acontece ao interagir (clique, swipe, etc.) —
-   o protótipo é clicável, não só uma imagem, então dá pra testar o fluxo
-   de verdade, não só o visual parado.
-4. Implemente as diferenças no arquivo `.tsx` indicado.
-5. Rode os testes já existentes daquele arquivo, se houver
-   (`ComponentName.test.tsx` ao lado do componente) — vários já existem
-   (`AuthForm.test.tsx`, `CapturaScreen.test.tsx`, `globals.test.ts`).
-6. Print da tela implementada, compare com o PNG da pasta `telas/` — só
-   marca como pronta quando bater (ou quando a diferença for intencional e
-   combinada com o time, não um esquecimento).
+Este projeto já tem um precedente provado disso funcionando:
+`_backend/design-qa.md` (de uma rodada de QA visual anterior, escopo
+diferente) mostra o formato que funcionou — gates de teste/lint/build,
+medição real no navegador em 3 larguras (não só desktop), achados
+registrados por severidade (P1/P2/P3) com a correção e a evidência de cada
+um, e um "resultado final" que só fecha quando não sobra P0/P1/P2 aberto.
+Use o mesmo formato aqui, não invente um novo.
+
+Pra cada tela (repetir o ciclo completo):
+
+1. **Abra a referência**: a tela correspondente dentro do protótipo
+   navegável (`Vistoria-prototipo-navegavel-v1.html`, clicável de
+   verdade) e o PNG em `telas/` como fallback estático.
+2. **Suba o frontend real** (skill `run` se disponível, ou `npm run dev`
+   em `_frontend/` manualmente) e navegue até a tela equivalente (ver
+   mapeamento abaixo).
+3. **Implemente** as diferenças de copy, layout, estado (vazio, erro,
+   carregando) e interação no arquivo `.tsx` indicado. Se tiver a skill
+   `impeccable` instalada (`npx skills add pbakaus/impeccable` — não
+   estava em `skills-lock.json`, então precisa instalar à parte; ela lê
+   `PRODUCT.md`/`DESIGN.md` na raiz do repo, que **ainda não existem**
+   neste projeto — registrar isso como pendência se for notado de novo,
+   não tentar adivinhar o conteúdo desses dois arquivos sozinho), rode as
+   checagens dela antes de seguir pro próximo passo.
+4. **Meça, não estime** — abra a tela implementada no navegador (ou via
+   ferramenta de screenshot/browser disponível) nas 3 larguras já usadas
+   no QA anterior deste projeto: **390px, 768px e 1440px**. Pra cada uma,
+   confirme:
+   - Sem overflow horizontal (`scrollWidth` igual a `clientWidth`).
+   - Sem colisão/sobreposição de elementos.
+   - Cores computadas batendo com o token esperado (não "parece a cor
+     certa" — inspecionar o valor computado, como `design-qa.md` fez:
+     `rgb(255, 254, 250)`, não "branco").
+5. **Rode os testes já existentes** do componente, se houver
+   (`ComponentName.test.tsx` ao lado do arquivo — vários já existem:
+   `AuthForm.test.tsx`, `CapturaScreen.test.tsx`, `globals.test.ts`).
+6. **Registre o resultado** em `_frontend/design-qa-v1.md` (criar na
+   primeira tela, ir acrescentando): uma linha por achado real encontrado
+   (severidade P1/P2/P3, o que estava diferente do v1, a correção, a
+   evidência — print ou valor medido), igual ao formato de
+   `_backend/design-qa.md`. Uma tela só conta como pronta quando não
+   sobra achado P1/P2 em aberto nela.
+7. **Verificação independente antes de marcar como pronta**: quem (ou
+   qual sessão/agente de IA) confirma que bateu não deve ser a mesma
+   execução que implementou — reabrir numa sessão nova, comparar de novo
+   contra o v1 do zero, sem reaproveitar a conclusão de quem implementou.
 
 ## Mapeamento tela → arquivo
 
