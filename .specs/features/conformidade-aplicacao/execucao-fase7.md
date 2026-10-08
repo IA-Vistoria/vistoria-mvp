@@ -2,7 +2,7 @@
 
 ## Resultado
 
-T37–T41 implementados no worktree isolado. A subespecificação foi validada
+T37–T41 parcialmente implementados no worktree isolado. A subespecificação foi validada
 antes do código. O adapter padrão grava uma caixa local descartável; SMTP de
 produção continua desativado.
 
@@ -24,6 +24,6 @@ produção continua desativado.
 
 ## Limitações
 
-Não executei Oracle isolado nem E2E real com navegador + caixa SMTP porque o
-harness definitivo da fase 6 ainda está em outro checkout; portanto T41 não é
-declarada como evidência E2E completa.
+Não executei Oracle isolado, testes específicos de aceitação, concorrência,
+SMTP configurado nem E2E real com navegador + caixa SMTP porque os harnesses
+estão em outros checkouts; T38–T41 permanecem abertas.

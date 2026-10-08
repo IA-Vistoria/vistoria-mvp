@@ -767,7 +767,7 @@ T42 -> T43 -> T44
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [x] Sub-spec aprovada; token só hash no banco; expiração via Clock; consumo único; schema novo em Oracle; migration aplicada não alterada.
+- [ ] Sub-spec aprovada; token só hash no banco; expiração via Clock; consumo único; schema novo em Oracle; migration aplicada não alterada. H2 local validado; Oracle e concorrência ainda pendentes.
 - [ ] Provar pelo menos 5 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
 - [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 
@@ -783,7 +783,7 @@ T42 -> T43 -> T44
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [x] Endpoint de solicitação conforme sub-spec; resposta pública indistinguível; adapter local e contas Google sem senha.
+- [ ] Endpoint de solicitação conforme sub-spec; adapter local restrito a teste e URL pública por configuração. Rate limit implementado; SMTP/enumeração/falha ainda precisam de teste de aceitação.
 - [ ] Provar pelo menos 6 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
 - [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 
@@ -799,7 +799,7 @@ T42 -> T43 -> T44
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [x] Endpoint de reset valida token/nova senha; expiração/reuso negados; BCrypt e revogação por `auth_version` implementados.
+- [ ] Endpoint de reset valida token/nova senha; expiração/reuso negados; BCrypt e revogação por `auth_version` implementados. Cenários HTTP/JPA concorrentes ainda pendentes.
 - [ ] Provar pelo menos 6 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
 - [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 
@@ -815,7 +815,7 @@ T42 -> T43 -> T44
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [x] Ação acessível e páginas de solicitação/reset implementadas; build compilado com rotas reais. E2E navegador/email local permanece pendente do harness da fase 6.
+- [ ] Ação acessível e páginas de solicitação/reset implementadas; build compilado com rotas reais. E2E navegador/email local permanece pendente do harness da fase 6.
 - [ ] Provar pelo menos 5 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
 - [ ] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 

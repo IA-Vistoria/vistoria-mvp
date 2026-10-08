@@ -45,7 +45,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 
                 Long userId = jwtService.extractClaim(jwt, claims -> claims.get("userId", Long.class));
                 Long authVersion = jwtService.extractClaim(jwt, claims -> claims.get("authVersion", Long.class));
-                if (jwtService.isTokenValid(jwt, userEmail) && usuarios.findById(userId).map(u -> u.getAuthVersion().equals(authVersion)).orElse(false)) {
+                if (authVersion == null) authVersion = 0L;
+                final Long tokenAuthVersion = authVersion;
+                if (jwtService.isTokenValid(jwt, userEmail) && usuarios.findById(userId)
+                        .map(u -> u.getEmail().equals(userEmail)
+                                && u.getAuthVersion().equals(tokenAuthVersion)).orElse(false)) {
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                             userEmail,
                             null,
