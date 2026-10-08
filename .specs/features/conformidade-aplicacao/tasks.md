@@ -1078,7 +1078,7 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 
 - [x] RED reproduz composição inválida sem DEPLOY_SHA, com override equivalente ao da VM; GREEN lê backend e nginx e preserva tail=1.
 - [x] Infra completa35 aprovada; comando é apenas leitura, sem recriar serviços, alterar labels existentes ou mudar o gate de deploy.
-- [ ] Execução real do workflow lê logs após publicação; Google real mantém aceite humano separado.
+- [x] Execução real do workflow lê logs após publicação; Google real mantém aceite humano separado.
 
 **Tests:** integração de configuração/containers, saída dos dois logs e limite de linhas.
 **Gate:** build — `python3 -m unittest discover -s _infra/tests -v`; código backend/frontend byte idêntico ao commit9e27aed aprovado e implantado.
@@ -1092,8 +1092,8 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tools:** TLC; agente fresh; scratch próprio.
 **Done when:**
 
-- [ ] Verificador novo executa35infra e mata duas mutações: voltar ao override automático e remover leitura nginx; principal preservado.
-- [ ] Evidência separa release9e27aed já implantada, correção diagnóstica e aceite Google/SMTP/OCI não presumido.
+- [x] Verificador novo executa35infra e mata duas mutações: voltar ao override automático e remover leitura nginx; principal preservado.
+- [x] Evidência separa release9e27aed já implantada, correção diagnóstica e aceite Google/SMTP/OCI não presumido.
 
 **Tests:** integração Docker própria e sensor isolado de infraestrutura.
 **Gate:** build — `python3 -m unittest discover -s _infra/tests -v`.
