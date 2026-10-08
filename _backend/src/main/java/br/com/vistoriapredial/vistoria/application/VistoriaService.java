@@ -311,7 +311,9 @@ public class VistoriaService {
         if (vistoria.getStatus() != VistoriaStatus.REVISAO_PENDENTE) {
             throw new StaleInspectionException();
         }
-        vistoria.disponibilizarRelatorio(LocalDateTime.now(clock));
+        // TIMESTAMP usa microssegundos nos schemas H2/Oracle; a primeira
+        // resposta deve ter o mesmo instante que a leitura após o commit.
+        vistoria.disponibilizarRelatorio(LocalDateTime.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MICROS));
         return salvarComControleConcorrencia(vistoria);
     }
 

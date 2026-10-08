@@ -64,10 +64,10 @@
 ## Handoff
 
 - **Feature**: `.specs/features/conformidade-aplicacao/spec.md`.
-- **Phase / Task**: fases1–7 integradas e gates backend/Oracle/frontend verdes; T25/T26 canceladas por AD006. T47–T55 e T42 concluídas localmente, T43 barreira local validada.
-- **Completed**: quality3 exit0: backend624/623pass/1skip histórico PostgreSQL, frontend63 por base absoluta e/api, infra33, lint/tipos/build. Oracle2 exit0:624Surefire+16IT. Segurança parcial117arquivos,5P2com plano emseguranca.md; snapshotmutável não certificado integralmente.
-- **In-progress**: browser4 falhou53/54 no segundo envio de contexto de revisão. Diagnóstico isolado pelo agente fase2; nenhuma falha mascarada. VerificadorT44 deve ocorrer após último commit de implementação.
-- **Next step**: corrigir conflito de revisão, browser completo, verificadorTLC/strict, push/PR/CI e mergemain; acompanhar deploy conformeAD008.
-- **Blockers**: conflito browser impede release. Sem smoke produtivo novoGoogle/SMTP/OCI/câmera física. Surefire passa mas avisa encerramento do fork após30s; não é shutdown limpo.
+- **Phase / Task**: fases1–7 integradas;T25/T26 canceladas porAD006. T47–T55/T42/T43/T56 registradas;T57 precisão da formalização validada localmente e em Oracle.
+- **Completed**: quality4 exit0:backend625/624aprovados/1skip histórico PostgreSQL;frontend63 por base absoluta e/api;infra33;lint/tipos/build. Browser5 exit0:62aprovados (54comum+2falhaIA+6Google). Segurança parcial117arquivos/cincoP2/plano.
+- **In-progress**: Oracle3 passou625Surefire/624+1skip e17IT;T44 após último commit de implementação. CI1 daPR11 falhou por precisão da data e bloqueou os passos seguintes;correção nanoClock com RED→GREEN25focados.
+- **Next step**: concluirOracle3,commitT57,push e CIHEAD;verificadorTLC/strict;mergePR11 e observar qualidade/deploymain conformeAD008.
+- **Limitations**: T56ocorrência409 anterior inconclusiva após170casos verdes, em acompanhamento humano; não se declara corrigida. Surefire passa mas avisa encerramento do fork após30s. Google/SMTP/OCI/câmera física produtivos não atestados.
 - **Uncommitted files**: trabalho alheio AGENTS/CLAUDE/docs preservado fora dos commits.
 - **Branch**: `codex/corrige-cors-producao`.

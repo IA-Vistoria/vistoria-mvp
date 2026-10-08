@@ -6,6 +6,18 @@ Data: 2026-10-08. Matriz vigente conferida no checkout principal: **20 rotas**
 As seções HISTÓRICAS ao final conservam os resultados das versões anteriores;
 não descrevem o comportamento vigente nem substituem os gates atuais.
 
+## Última validação local após a correção de precisão
+
+Em 2026-10-08, quality4 passou: backend625 (624 aprovados,1skip histórico),
+frontend63 por base absoluta e /api, infra33, lint/tipos/build. Browser5 passou
+62/62:54 jornada comum,2 falha IA e6 Google controlado, desktop/mobile.
+A ocorrência anterior browser4 é preservada abaixo e em
+execucao-revisao-intermitente.md; causa inconclusiva, sem alegação de correção.
+ClocknanoT57 reproduziu a divergência da primeira data do relatório versus
+banco;25 testes focados passaram depois da normalização de microssegundos.
+Oracle3 passou:625Surefire/624aprovados/1skip e17IT; inclui contrato HTTP/JPA/Clock de formalização em Oracle real.
+CI do novo HEAD e verificador independente ainda são gates pendentes.
+
 ## Gates atuais comprovados e último browser com falha
 
 | Recorte | Evidência real | Resultado e limite |

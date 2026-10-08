@@ -997,9 +997,9 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tools:** TLC; Clock controlado, HTTP/JPA reais e CI.
 **Done when:**
 
-- [ ] CIRED624/1falha de igualdade com timestamp9dígitos vs6; novo teste usa Clocknano e reproduz a mesma divergência local.
-- [ ] Primeira resposta, data salva e repetição são idênticas, versão incrementa só na primeira formalização; nenhuma assertion de documento/data/concorrência é enfraquecida.
-- [ ] Teste focado, gatebackend/build e CIHEAD passam; Oracle e navegador permanecem gates reais separados.
+- [x] CIRED624/1falha de igualdade com timestamp9dígitos vs6; novo teste usa Clocknano e reproduz a mesma divergência local.
+- [x] Primeira resposta, data salva e repetição são idênticas, versão incrementa só na primeira formalização; nenhuma assertion de documento/data/concorrência é enfraquecida.
+- [x] Teste focado, gatebackend/build, Oracle e navegador locais aprovados; CI do HEAD corrigido permanece obrigatório antes do merge, registrado separadamente em execucao-precisao-relatorio.md.
 
 **Tests:** integração real Clock/HTTP/JPA, mais formalização e concorrência existentes.
 **Gate:** build

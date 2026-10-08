@@ -148,36 +148,36 @@ uma política de produção nesta proposta.
 
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
-| QA-01 | Inventário | T2, T7–T31 | T2/T7–T12 concluídas localmente; T13–T19/T45/T46 e T20–T24 concluídas; T25/T26 cancelados pelo usuário; remoção implementada em T47; demais tarefas seguem por fase |
-| QA-02 | Baseline | T1, T2 | T1/T2 concluídas |
-| QA-03 | Correção com prova | Todas as correções | T3/T4/T5/T8/T12/T14/T15/T17/T19/T24/T45 com RED→GREEN; evidências nos registros de execução |
-| QA-04 | CORS | T3, T12 | T3/T12 concluídas localmente; implantação real pendente |
-| QA-05 | Acesso | T8–T11, T33 | T8–T11 concluídas localmente com app/banco/JWT reais; T33 pendente |
-| QA-06 | Isolamento | T12, T16, T18, T19, T24, T42 | T12/T16/T18/T19/T24 perfil/owner e recursos específicos comprovados localmente; T42 pendente |
-| QA-07 | Cliente HTTP | T4, T34 | T4 concluída; T34 pendente |
-| QA-08 | Upload | T17, T18, T34 | T17/T18 HTTP/storage/JPA concluídas localmente; T34 pendente |
-| QA-09 | Compensação | T17, T28 | T17 flush/rollback real comprovados; T28 pendente |
-| QA-10 | Durabilidade | T5, T32 | T5 concluída localmente; T32 pendente |
-| QA-11 | Análise | T19, T20, T28, T29, T35 | T19 análise individual/schema/association/falha e T20 submissão real comprovados localmente; gate integrado e T28/T29/T35 pendentes |
-| QA-12 | Revisão/reabertura | T21, T23, T35 | T21/T23 concluídas localmente; T35 pendente |
-| QA-13 | Relatório | T22, T24, T35 | T22/T24 concluídas localmente; T35 pendente |
-| QA-14 | Oracle | T27 | Pending |
-| QA-15 | E2E | T32–T35 | 54/54 execuções locais; UAT externa separada |
-| QA-16 | UI/promessas | T36 | 14 rotas × 2 projetos locais; UAT de foco/leitor de tela pendente |
-| QA-17 | CI/release | T6, T44 | T6 local concluída; bloqueio remoto/SHA pendente |
-| QA-18 | Isolamento dos testes | T27–T35, T38–T41 | Pending |
-| QA-19 | Verificação independente | T44 | Pending |
-| QA-20 | Validação real separada | T43, T44 | Pending |
-| QA-21 | Contrato de recuperação | T37 | Pending |
-| QA-22 | Recuperação completa | T38–T41 | Pending |
-| QA-23 | Cadastro cliente único | T47 | Em validação |
-| QA-24 | Modelo vigente sem engenharia | T47 | Em validação |
-| QA-25 | Upgrade legado sem perda | T47 | Em validação |
-| QA-26 | Dimensões e decodificação | T49 | Em validação |
-| QA-27 | Recuperação assíncrona e SMTP | T50 | Em validação |
-| QA-28 | Providers sem associação silenciosa | T51 | Em validação |
-| QA-29 | Demo desligada com base persistente | T52 | Em validação |
-| QA-30 | Revogação de links anteriores | T55 | Em validação |
+| QA-01 | Inventário | T2, T7–T31 | Inventário atual20rotas/16páginas com assertions e lacunas explícitas; legado removido. inventario.md |
+| QA-02 | Baseline | T1, T2 | Baseline e gates históricos preservados; execução atualquality4/backend625/624+1skip. |
+| QA-03 | Correção com prova | Todas as correções | RED→GREEN nas correções, incluindoT55links/T57Clocknano. T56diagnóstico inconclusivo preservado, sem atribuir correção. |
+| QA-04 | CORS | T3, T12 | CORS/updater e filtros comprovados localmente; smoke apósdeploypendente. |
+| QA-05 | Acesso | T8–T11, T33 | App/banco/JWT reais e browser5; Google externo controlado, conta realprod não atestada. |
+| QA-06 | Isolamento | T12, T16, T18, T19, T24, T42 | Owner/recursos negados porHTTP; revisãosegurança parcialT42concluída com cincoP2/plano. |
+| QA-07 | Cliente HTTP | T4, T34 | Bases absoluta e/api63testescada; browser5 compilado/proxy real. |
+| QA-08 | Upload | T17, T18, T34 | HTTP/storage/JPA e browser5:bytes/associações/negativos. |
+| QA-09 | Compensação | T17, T28 | Rollback/flush/compensação e AFTER_COMMIT8verificados. |
+| QA-10 | Durabilidade | T5, T32 | Recreate/mount uploads emDockerisolado, infra33. |
+| QA-11 | Análise | T19, T20, T28, T29, T35 | H2/aftercommit/OCItransportcontrolado; browser5sucesso+falhaIA. |
+| QA-12 | Revisão/reabertura | T21, T23, T35 | Revisão/reabertura e browser5verdes; T56ocorrência409anterior causa inconclusiva em acompanhamento. |
+| QA-13 | Relatório | T22, T24, T35 | Formalização/PDF/concorrência eClocknanoT57 RED→GREEN local; CIHEADnovo pendente. |
+| QA-14 | Oracle | T27 | Oracle3:17 ITs aprovados, V14/V15 e novo contrato de timestamp HTTP/JPA real. |
+| QA-15 | E2E | T32–T35 | Browser5últimogate62/62:54comum+2falhaIA+6Google, sem substituir UAT externa. |
+| QA-16 | UI/promessas | T36 | 16páginas classificadas; cartões/recursos ausentes sinalizados. Foco/leitor/câmera físicos não atestados. |
+| QA-17 | CI/release | T6, T44 | BarreiraSHA/checkout/readiness com33infra; CI1falhouTimestamp e bloqueou; CIHEADcorrigido pendente. |
+| QA-18 | Isolamento dos testes | T27–T35, T38–T41 | H2/Oracle/dados/volumes descartáveis; dublês somente nas bordas externas; nenhuminferênciapaga. |
+| QA-19 | Verificação independente | T44 | Verificador independenteT44pendente após último commit de implementação. |
+| QA-20 | Validação real separada | T43, T44 | RunbookT43 e evidências separamlocal/CI/prod; smokes externospodem permanecer pendentes. |
+| QA-21 | Contrato de recuperação | T37 | Subspec aprovada, endpoints/TTL/hash/proxy/SMTP/limites definidos antes da implementação. |
+| QA-22 | Recuperação completa | T38–T41 | HTTP/JPA/JWT/caixalocal e browser5recuperação; SMTPprod desativado atéconfigurar. |
+| QA-23 | Cadastro cliente único | T47 | T47cadastro clienteúnico, payloadlegado não concede papel. |
+| QA-24 | Modelo vigente sem engenharia | T47 | T47modeloativo cincoestados/semengenharia; análiseCONCLUIDApreservada. |
+| QA-25 | Upgrade legado sem perda | T47 | T47V14arquivae converte preservandoconta/dono/fotos/IA; H2/Oracleverdes. |
+| QA-26 | Dimensões e decodificação | T49 | T49metadados antesdecode/store ePDFomissãohistorical; gatequality4. |
+| QA-27 | Recuperação assíncrona e SMTP | T50 | T50mesmafila anteslookup/SMTPforaTX/resposta/timeouts/TLS, gatequality4. |
+| QA-28 | Providers sem associação silenciosa | T51 | T51LOCAL×Google409semJWT/mutação; browser5Googleincluiconflito. |
+| QA-29 | Demo desligada com base persistente | T52 | T52demopersistido401quandooff/dadospreservados/clientefunciona; quality4. |
+| QA-30 | Revogação de links anteriores | T55 | T55linksirmãos/corrida/novolink/outrocliente/V15preservação, H2/Oracle2verdes. |
 
 ## Success Criteria
 
