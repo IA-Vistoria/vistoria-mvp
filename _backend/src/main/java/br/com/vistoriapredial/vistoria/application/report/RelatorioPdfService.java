@@ -208,7 +208,11 @@ public class RelatorioPdfService {
             boolean fotografado = vistoria.imagens().stream()
                     .anyMatch(img -> ambiente.id().equals(img.ambienteId()));
             List<AnaliseVistoria.ImagemAnalise> imagensDoAmbiente = imagensAnalise.stream()
-                    .filter(img -> img.ambiente() != null && ambiente.id().equals(img.ambiente().id()))
+                    .filter(img -> img.ambiente() != null
+                            ? ambiente.id().equals(img.ambiente().id())
+                            : vistoria.imagens().stream().anyMatch(evidencia ->
+                                    img.imagemId().equals(evidencia.id())
+                                            && ambiente.id().equals(evidencia.ambienteId())))
                     .toList();
             boolean temAchado = imagensDoAmbiente.stream().anyMatch(img -> !img.achados().isEmpty());
 
@@ -285,6 +289,11 @@ public class RelatorioPdfService {
         card.append("</div>");
 
         card.append("<p class=\"valor\">").append(escape(achado.descricao())).append("</p>");
+
+        if (achado.recomendacao() != null && !achado.recomendacao().isBlank()) {
+            card.append("<p class=\"label\">Recomendação</p>");
+            card.append("<p class=\"valor\">").append(escape(achado.recomendacao())).append("</p>");
+        }
 
         if (achado.localizacao() != null && !achado.localizacao().isBlank()) {
             card.append("<p class=\"label\">Localização</p>");

@@ -103,3 +103,35 @@ Prefixo `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ReaberturaVi
 Adequação A/B/C/D aprovada: estado e bytes persistidos por HTTP e storage reais, limpeza comprovada com pré-condições não vazias. Todos os cenários mapeiam a T23. Nenhum teste preexistente alterado, removido ou ignorado.
 
 Gate T23: `bash scripts/check-quality.sh`, exit 0. Backend 495 total/494 aprovados/1 skip histórico; frontend 56 por base; lint/typegen/tsc/build aprovados; infraestrutura 16 aprovados. Log `/tmp/vistoria-fase4-t23-gate.log`.
+
+## T24: PDF parsável, fotos, marcações e recomendação
+
+15 cenários HTTP novos e 3 novos cenários de renderização; foco `./mvnw -Dtest=DownloadRelatorioIntegrationTest,RelatorioPdfServiceTest test`: 26 aprovados, zero falhas/erros/skips.
+
+RED confirmado (`/tmp/vistoria-fase4-t24-red-confirmado.log`): 24 cenários, 6 falhas. Quatro comprovaram recomendação ausente no documento; duas comprovaram que achado legado era contado como "1 apontamentos", mas o corpo dizia "Sem apontamentos". As primeiras expectativas novas de apresentação foram alinhadas ao CSS existente (ambientes em maiúsculas e gravidade MEDIA como "Checar"), sem mudar campos/resultados. A recomendação continua comparada ao texto exato persistido.
+
+Causa: `RelatorioPdfService` não renderizava `recomendacao`; a seleção por ambiente exigia `ImagemAnalise.ambiente`, ausente no contrato legado v1. Mudança mínima: renderizar recomendação não vazia com `escape`, seguindo os campos existentes; usar o ambiente da foto já presente no DTO como fallback legado. Não buscar fotos/IDs externos. Primeiro fix eliminou as quatro falhas de recomendação; segundo eliminou as duas de legado. Requisitos QA-13 e promessa existente do README ligada a QA-16.
+
+Prefixo HTTP `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/DownloadRelatorioIntegrationTest.java`.
+
+| Critério / cenário | Evidência, assertion e valor | Reverso |
+| --- | --- | --- |
+| HTTP200/MIME/Content-Disposition/documento válido | `:52` PDF200/application/pdf; `:53` filename vistoria-ID.pdf; `:55` Loader.loadPDF; `:56` páginas >0 | EP10 / QA-13, manter |
+| Endereço/ambientes/achado/gravidade/localização/manifestações/recomendação | `:57–58` contains valores exatos da fixture/CONTESTO/RELATORIO_DISPONIVEL; unitário `RelatorioPdfServiceTest.java:317` contém RECOMENDAÇÃO e recomendação exata da análise | T24 / QA-13/QA-16, manter |
+| Foto real, recorte preserva apontamento, marcação nos pixels | `:59` uma figura; `:60` largura=altura; `:61` >30 pixels laranja; `:62` >15 pixels da borda amarela; `:63` sem caminho físico/storagePath/provedor | T24 / QA-13/QA-06, manter |
+| Recomendação longa/escape HTML/render | `:75` texto completo igual à recomendação com `<teto>` e `&`, páginas1–3; `:78` render120dpi/largura>800; `:79` salva PNG; `:81` uma foto | T24 layout/escape, manter |
+| Foto ausente não inventa figura nem perde achado | `:88` descrição/ambiente/recomendação presentes, figuras vazias; `:90` análise persistida igual | T24 fallback, manter |
+| Oito estados atualmente permitidos ao cliente | `:95–96` PDF200 parsável, status/ambientes exatos, sem figura fabricada | T24 estágios, manter |
+| Legado null/ausente preserva achado e contagem | `:109–110` descrição/1apontamento/SALA presentes, sem falso "Sem apontamentos"/recomendação/null; `:111` uma figura real; unitário `RelatorioPdfServiceTest.java:330` mesma prova de texto/contagem | T24 contrato legado, manter |
+| Dono/JWT/ausência | `:116–117` 403/RFC9457 e sem endereço; `:118` 404; `:119–120` 401 sem JWT/inválido | T24 / QA-06, manter |
+| Engenheiro somente na fila legada | `:124` fora da fila409; `:125–126` PDF200, estado/achado exatos/uma figura | T24 acesso por estado, manter |
+
+Amostra local: `_backend/target/fase4-pdf/relatorio-longo.pdf` e `relatorio-longo-1.png`, uma página. Inspecionada com `view_image` após o foco GREEN: recomendação longa inteira, marcação/foto, localização e footer legíveis, sem overflow ou sobreposição. Artefatos ignorados, fora do commit. Render PDFBox existente, sem instalar dependências.
+
+Revisão Revisor Spring SQL: alteração permanece na camada de relatório, sem acesso novo a repository, sem modificar estado, rotas ou migrations; origem dos dados é DTO já autorizado. Guard null/blank mantém fallback legado; HTML escapado e testes reais de parser/render seguem os padrões locais. O pipeline backend foi consultado; seus agentes backend-design não estão disponíveis e a delegação adicional foi vedada. Revisão local específica executada, sem afirmar revisão de plugin inexistente.
+
+Adequação A/B/C/D aprovada: arquivo é carregado, texto extraído, figuras/pixels e bytes do contrato HTTP conferidos; a inspeção visual complementa, não substitui, essas assertions. Todos os cenários mapeiam a T24. Nenhum teste preexistente enfraquecido, removido ou ignorado.
+
+Limitação observada na amostra, fora desta correção de PDF: dataCriacao usa fuso local e dataConclusao usa Clock UTC, expondo diferença de três horas no Mac. Evidência: amostra antes da integração, Vistoria.onCreate versus TimeConfig. Coordenador avisado para consolidação; não se alterou a criação em T24.
+
+Gate T24: `bash scripts/check-quality.sh`, exit 0. Backend 513 total/512 aprovados/1 skip histórico; frontend 56 por base; lint/typegen/tsc/build aprovados; infraestrutura 16 aprovados. Log `/tmp/vistoria-fase4-t24-gate.log`.

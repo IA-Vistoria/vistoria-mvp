@@ -19,6 +19,9 @@ import com.fasterxml.jackson.databind.json.JsonMapper;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.rendering.PDFRenderer;
+import org.apache.pdfbox.text.PDFTextStripper;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
@@ -305,6 +308,27 @@ class RelatorioPdfServiceTest {
 
         assertThat(pdf).isNotEmpty();
         assertThat(assinaturaPdf(pdf)).isEqualTo("%PDF");
+    }
+
+    @Test
+    void deveIncluirRecomendacaoDaAnaliseNoTextoDoPdf() throws Exception {
+        try (PDDocument document = Loader.loadPDF(pdfService.gerar(vistoriaComAchado()))) {
+            String text = new PDFTextStripper().getText(document).replaceAll("\\s+", " ");
+            assertThat(text).contains("RECOMENDAÇÃO", "Solicitar avaliação presencial da origem da umidade.");
+        }
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"ausente", "nula"})
+    void recomendacaoLegadaAusenteNaoInventaTexto(String scenario) throws Exception {
+        Vistoria vistoria = vistoriaComAchado();
+        String optional = scenario.equals("nula") ? "\"recommendation\":null," : "";
+        vistoria.setPreLaudoIa("{\"version\":1,\"images\":[{\"storagePath\":\"uploads/banheiro.webp\","
+                + "\"imageQuality\":{\"usable\":true,\"issues\":[]},\"limitations\":[],\"areas\":[{"
+                + optional + "\"description\":\"Achado legado sem recomendação\",\"area\":\"parede\"}]}]}");
+        try (PDDocument document = Loader.loadPDF(pdfService.gerar(vistoria))) {
+            String text = new PDFTextStripper().getText(document);
+            assertThat(text).contains("Achado legado sem recomendação", "1 apontamentos").doesNotContain("RECOMENDAÇÃO", "null", "Sem apontamentos nesta área");
+        }
     }
 
     private String assinaturaPdf(byte[] pdf) {
