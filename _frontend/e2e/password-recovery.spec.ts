@@ -3,9 +3,10 @@ import { readdir, readFile, unlink } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const mailbox = resolve(process.cwd(), "../e2e-mailbox");
+const isRecoveryMessage = (file: string) => file.startsWith("recovery-") && file.endsWith(".eml");
 
 test.beforeEach(async () => {
-  for (const file of await readdir(mailbox)) {
+  for (const file of (await readdir(mailbox)).filter(isRecoveryMessage)) {
     await unlink(resolve(mailbox, file));
   }
 });
@@ -76,10 +77,10 @@ async function requestRecovery(
   const response = await request.post("/api/auth/password-recovery-requests", { data: { email } });
   expect(response.status()).toBe(202);
   await expect.poll(async () => {
-    const files = await readdir(mailbox);
+    const files = (await readdir(mailbox)).filter(isRecoveryMessage);
     return files.length ? readFile(resolve(mailbox, files[0]), "utf8") : "";
   }, { timeout: 10_000 }).not.toBe("");
-  const files = await readdir(mailbox);
+  const files = (await readdir(mailbox)).filter(isRecoveryMessage);
   const message = await readFile(resolve(mailbox, files[0]), "utf8");
   const link = message.match(/https?:\/\/[^\s]+/)?.[0];
   expect(link).toBeTruthy();

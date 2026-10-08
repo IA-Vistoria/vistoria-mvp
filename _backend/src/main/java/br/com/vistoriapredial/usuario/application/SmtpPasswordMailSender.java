@@ -5,8 +5,10 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
+import org.springframework.context.annotation.Profile;
 
 @Component
+@Profile("!test")
 @ConditionalOnProperty(name = "app.password-recovery.smtp.enabled", havingValue = "true")
 public class SmtpPasswordMailSender implements PasswordMailSender {
     private final JavaMailSender sender;

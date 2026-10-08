@@ -901,9 +901,9 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tools:** Maven, Spring context e E2E Docker.
 **Done when:**
 
-- [ ] Sem perfil test e SMTP false/default, aplicação inicia com adapter indisponível e solicitação responde503 para todas as contas.
-- [ ] Perfil test tem caixa local; SMTPtrue sem perfiltest seleciona somente senderSMTP; modo Google E2E semtest inicia sem enviar email.
-- [ ] RED de startup sem PasswordMailSender viraGREEN; aceite SMTP/perfis e suítebrowser aprovados em `execucao-perfis-email.md`.
+- [x] Sem perfil test e SMTP false/default, aplicação inicia com adapter indisponível e solicitação responde503 para todas as contas.
+- [x] Perfil test tem caixa local; SMTPtrue sem perfiltest seleciona somente senderSMTP; modo Google E2E semtest inicia sem enviar email.
+- [x] RED de startup sem PasswordMailSender viraGREEN; aceite SMTP/perfis e suítebrowser aprovados em `execucao-perfis-email.md`.
 
 **Tests:** contexto Spring real semtest, seleção dos três adapters e E2E Google.
 **Gate:** build
