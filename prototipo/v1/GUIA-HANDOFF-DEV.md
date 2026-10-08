@@ -14,6 +14,37 @@ protótipo). Os PNGs em `telas/01-login.png` ... `17-relatorio.png` são a
 referência visual estática de cada tela, caso seja mais rápido comparar
 lado a lado sem navegar.
 
+## Antes de começar: instalar as mesmas skills de IA usadas no projeto
+
+Esse protótipo (e a conversão de telas do v0 pro frontend real, lá no
+início do projeto) foi feito com a ajuda de skills instaladas via
+[skills.sh](https://skills.sh) — funciona tipo um `npm`, mas pra "skills"
+de agente de IA (Claude Code, Cursor, GitHub Copilot, Gemini). O que foi
+instalado está travado em `skills-lock.json` (raiz do repo, committado de
+propósito — é um lockfile, não segredo nem path de máquina).
+
+**Primeiro passo, antes de abrir qualquer tela**: rodar, na raiz do repo,
+
+```bash
+npx skills experimental_install
+```
+
+Isso restaura as mesmas skills já usadas no projeto (lista completa em
+`skills-lock.json`), inclusive a mais relevante pra esse trabalho:
+**`design-mobile-apps`** (fonte: `designed-by-ai/skills`) — feita
+justamente pra pegar uma tela de design/protótipo e converter pra código
+(HTML, React Native, SwiftUI). Se o colega estiver usando Claude Code, ao
+trabalhar numa tela ele pode invocar essa skill diretamente (`/design-mobile-apps`
+ou pedindo pro agente "use a skill design-mobile-apps") em vez de pedir pra
+IA adivinhar a conversão do zero. `frontend-design` (do catálogo oficial
+`anthropics/skills`) também ajuda na hora de efetivamente escrever o
+componente, com orientação de design visual.
+
+Se a IA do colega não for Claude Code (não lê `.agents/skills/`
+diretamente), o `skills.sh` também funciona com Cursor, GitHub Copilot e
+Gemini — o comando de instalação é o mesmo, só muda como cada ferramenta
+carrega o conteúdo depois.
+
 ## Processo, por tela (repetir pra cada uma)
 
 1. Abra a tela no protótipo (ou o PNG correspondente em `telas/`).
