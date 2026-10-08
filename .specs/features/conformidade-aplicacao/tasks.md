@@ -1140,8 +1140,8 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tools:** TLC; verificador fresh; scratch próprio.
 **Done when:**
 
-- [ ] Gate próprio completo passa após último commit;5mutações de regressãoGoogleendpoint/audience/issuer/expiração/CORSWWW são detectadas sem alterar principal.
-- [ ] Diff inclui somente fixes e evidências autorizadas; infra/protótipo da main preservados, branchClaude não integrada;UATGoogle/SMTP/OCI separados de mocks/CI.
+- [x] Gate próprio completo passa após último commit;5mutações de regressãoGoogleendpoint/audience/issuer/expiração/CORSWWW são detectadas sem alterar principal.
+- [x] Diff inclui somente fixes e evidências autorizadas; infra/protótipo da main preservados, branchClaude não integrada;UATGoogle/SMTP/OCI separados de mocks/CI.
 
 **Tests:** outcomesprecisos e sensorisolado auth/CORS, sem serviços externos reais.
 **Gate:** build — `bash scripts/check-quality.sh`.

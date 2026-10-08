@@ -56,3 +56,89 @@ Evidência `/tmp/vistoria-google-www-quality.log`; exit0. Nenhum teste removido.
 T64 está aprovada localmente. Verificador T65, CI Oracle/browser, merge,
 deploy da nova versão e smoke WWW permanecem pendentes. O teste Google real
 exige uma nova tentativa humana após o deploy; não é inferido destes gates.
+
+
+## T65: verificação independente fresh após 66d25b6
+
+**Verdict: PASS local no escopo T63–T65.** Autor e verificador são agentes diferentes. A aprovação deriva das assertions e de execuções próprias, sem usar o gate do autor como prova. Data: 2026-10-08.
+
+- HEAD verificado: `66d25b6898f32fc1b6dd4da8fe3cf32cdcc0b3f3`.
+- Diff: `2e7226052b2cec9b1356949454be1c3c065f87dc..66d25b6898f32fc1b6dd4da8fe3cf32cdcc0b3f3`, 15 arquivos, +393/−34 linhas. `origin/main` apontava para o primeiro SHA.
+- Evidências próprias: `/tmp/vistoria-t65-verifier-l44n_lyn/`.
+- Skill dona: `/tmp/vistoria-tlc-spec-driven/SKILL.md`; `references/validate.md`, `sub-agents.md` e `coding-principles.md` lidos integralmente. Diretrizes AGENTS da raiz/backend/frontend conferidas.
+
+### Outcomes rederivados
+
+São seis requisitos rechecados no escopo da correção. QA-30 foi conferido como regressão geral pelo gate, pois sua implementação está fora deste diff. A aprovação não recertifica toda a feature histórica.
+
+| Critério | Resultado exigido, arquivo:linha e assertion | Resultado |
+| --- | --- | --- |
+| QA-03 | RED→GREEN sem enfraquecer testes. `_backend/src/test/java/br/com/vistoriapredial/integration/google/GoogleIdTokenVerifierAdapterTest.java:157` exige `assertThatCode(() -> adapter.verificar(token)).doesNotThrowAnyException()`; `:158` exige identidade exata. M1 reproduziu uma assertion FAIL, e controle restaurado passou. `_backend/src/test/java/br/com/vistoriapredial/config/security/DeployCorsIntegrationTest.java:50`, `:38`, `:68` exigem 200/401/401; M5 reproduziu três WWW403, e controle passou. Nenhum teste removido ou assertion enfraquecida. | PASS local |
+| QA-04 | Apex e WWW aceitam CORS gerado pelo deploy; credencial inválida continua `401 application/problem+json`. `DeployCorsIntegrationTest.java:33` parametriza as duas origens. `:38`–`:41` exigem `status().isUnauthorized()`, `contentTypeCompatibleWith(APPLICATION_PROBLEM_JSON)`, `$.status=401` e ACAO=origem. `:50`–`:52` exigem preflight 200, ACAO=origem e headers Authorization/Content-Type; `:59`–`:60` exigem terceiro 403 sem ACAO; `:68`–`:69` exigem recurso protegido anônimo 401. `_infra/tests/test_deploy_env.py:29` exige lista literal apex+WWW, `:30` proíbe wildcard, `:54`–`:55` preserva allowlist explícita e `:64` exige o mesmo valor no Ansible renderizado. | PASS:7 HTTP e 7 defaults |
+| QA-05 | Identidade verificada gera JWT utilizável e corresponde à conta persistida. `GoogleIdTokenVerifierAdapterTest.java:158` exige `GoogleIdentity("fixture@example.com", "Fixture User", true)`; `:160` confirma email na repetição. `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:77` compara usuarioId ao banco; `:78`–`:82` exigem nome/email/providerGOOGLE/perfilCLIENTE/senha ausente; `:90`, `:93`, `:94` exigem criação 201, leitura 200 e dono correto usando JWT retornado. `:101`–`:104` exigem repetição 200/mesmoID/uma conta; `:111`–`:120` mantêm LOCAL×Google409 sem JWT e sem mutação. A porta externa é mockada (`:45`), por isso essa integração não prova Google real. | PASS local |
+| QA-19 | Relatório próprio com evidência e sensor isolado. As cinco regressões T65 foram mortas pelas assertions `GoogleIdTokenVerifierAdapterTest.java:157`, `:76`, `:90`, `:83` e `DeployCorsIntegrationTest.java:50`, `:38`, `:68`.602 arquivos principais e596 arquivos archivedHEAD ficaram sem diferenças; porcelain antes/depois idêntico. O T60 histórico de ownership/persistência/transição permanece íntegro; esses sensores históricos não foram reexecutados nem substituídos por T65. | PASS no escopo T65 |
+| QA-20 | Aprovação local distinta de CI/release/UAT e serviços reais. `docs/architecture/deploy-na-vm.md:438`, `:449`–`:453` mantêm critérios e pendências Google/OCI/SMTP/persistência. Os logs próprios abaixo provam ambiente local descartável. O verificador não fez chamadas reais Google/OCI/SMTP, operações remotas ou mudanças de produção. | PASS documental |
+| QA-30 | Revogação de links de recuperação, não expiração de token Google. `_backend/src/test/java/br/com/vistoriapredial/usuario/web/PasswordRecoveryAcceptanceTest.java:328`–`:329` exigem primeiro reset204/link anterior400; `:341`–`:342` provam independência de outro cliente; `:348`–`:351` provam novo link204/authVersion2/login e antigo400; `:368` exige concorrência exatamente204/400. `_backend/src/test/java/br/com/vistoriapredial/support/PasswordTokenMigrationContract.java:43`–`:57` preservam IDs/dono/hash/conta e invalidam legados; `:52` exige usedAt não-nulo; `:55`–`:57` preservam versão/senha/nome. Casos passaram no gate próprio com H2. A etiqueta QA-30 em T63 não redefine o requisito. Oracle não foi reexecutado neste T65. | PASS como regressão geral; fora do diff |
+
+### Critérios T63, T64 e T65
+
+T63: o construtor testado usa o endpoint default sem sobrescrever a URL (`GoogleIdTokenVerifierAdapterTest.java:155`). O transporte local responde PEM em v1 e JWKS em v3 (`:170`–`:173`) com a mesma chave RSA. A identidade exata é aceita em verificações repetidas (`:158`–`:160`). Audience/expiração/issuer/assinatura/kid desconhecido continuam rejeitados (`:76`, `:83`, `:90`, `:104`, `:122`). Falta de config (`:139`) e falha de transporte (`:149`) permanecem explícitas. O diff não adiciona logs de JWT/email/claims, não muda API ou persistência.
+
+A caracterização independente temporária do cache, com default regredido a JWKS, confirmou primeira `InvalidGoogleTokenException` com causa imediata `CertificateException` e raiz `IOException: Empty input`; a segunda verificação do mesmo token foi rejeitada com mensagem exata `Token do Google inválido ou expirado`. Chave/token sintéticos, transporte controlado e Cache-Control max-age3600. Comando: `./mvnw -Dtest=GoogleIdTokenVerifierAdapterTest#caracterizaCacheVazioAposJwksNoEndpointIncompativelT65 test`;1 PASS/0 falhas/0 erros/0 skips. A caracterização não pertence aos testes permanentes e foi descartada após restaurar bytes. Prova: `M1-cache-characterization.log`, `.xml` e `sensor.py`. Não atribui o caminho da tentativa humana real.
+
+T64: defaults helper/Ansible explicitam apex+WWW sem wildcard; configuração do operador permanece literal. Os7 casos HTTP e7 defaults conferem configuração gerada e contrato, incluindo terceiro 403. A publicação de `tasks.md:1129` permanece pendente nesta verificação: novo CI/main/readinessSHA e smokeHTTPSWWW200/422/401.
+
+T65: gate próprio completo após último commit, cinco sensores, restauração e controles verdes comprovados. O diff contém fixes Google/CORS, diagnóstico autorizado e evidências. Não altera frontend/protótipo, dependências ou migrations. Infraestrutura da main permanece no HEAD com somente as alterações explícitas de CORS/diagnóstico. `3d25153e6ed82e296227d6734f0ad31f01b68480` continua no ref `origin/claude/wonderful-tesla-b3fmme`; `git merge-base --is-ancestor 3d25153e HEAD` retornou1, portanto não foi integrado. Nenhum reset/rebase/stash foi utilizado.
+
+### Gate próprio completo
+
+Scratch criado com `git archive HEAD`, dependências e backend/target isolados. Ambiente: macOS, Java21.0.12.1, Node24.21.0, npm11.19.0 e Docker local.
+
+Comando: `bash scripts/check-quality.sh <scratch-66d25b6>`; `gate.exit=0`.
+
+| Gate | Resultado próprio | Evidência |
+| --- | --- | --- |
+| `./mvnw verify` |629 total,628 PASS,0 falhas,0 erros,1 skip | `gate.log:3309`, BUILD SUCCESS `:3318`; `gate-counts.json`, `gate-surefire/` |
+| Lint/typegen/tsc | Todos aprovados na sequência obrigatória | `gate.log` e sequência exit0 |
+| Vitest base absoluta |63/63 em11 arquivos | `gate.log:3337`–`:3338` |
+| Vitest base `/api` |63/63 em11 arquivos, mesmos casos | `gate.log:3350`–`:3351` |
+| Build `/api` | Aprovado:16 páginas de produto mais not-found | `gate.log`, tabela após compilação |
+| Infra/Docker |35/35,0 falhas/erros/skips | `gate.log:3399` eOK; `gate.exit=0` |
+| Controle após restauração |Google19+CORS7=26 PASS/0 falhas/0 erros/0 skips;infra35PASS | `control-backend.log:205`, BUILD SUCCESS `:208`; `control-infra.log`, `control-counts.json` |
+| Estrutura TLC | `validate_state`, `validate_spec --strict`, `validate_tasks --strict`: todos exit0/0 erros, spec/tasks sem avisos | `validate-state.log`/`.exit`, `validate-spec.log`/`.exit`, `validate-tasks.log`/`.exit` |
+
+Skip único: `PostgreSqlMigrationIntegrationTest#shouldApplyAllMigrationsOnEmptyPostgreSqlDatabase`, desativado porque PostgreSQL não é alvo (`_backend/src/test/java/br/com/vistoriapredial/PostgreSqlMigrationIntegrationTest.java:24`). Não conta como aprovação Oracle. O gate também registrou o aviso conhecido Surefire de encerramento forçado após 30s de System.exit(0) (`gate.log:3305`); BUILD SUCCESS e zero falhas de teste não provam shutdown limpo.
+
+Integridade: nenhum teste removido ou assertion enfraquecida. Delta rederivado das fontes contra 2e722605: +1 caso Google default, +3 casos WWW parametrizados, +2 casos infra diagnóstico; frontend inalterado.629 backend e35 infra reconciliam-se com 625/33 anteriores, sem tratar contagem documental anterior como execução própria do baseline. `test-integrity.json` registra a distinção. `git diff --check` no range passou.
+
+Primeira tentativa do gate: exit1 porque Turbopack rejeitou node_modules symlink fora de sua raiz. Os testes backend/frontend passaram, mas a execução não contou como gate aprovado. Dependências foram copiadas via APFS para o scratch e o gate completo repetido com exit0. Logs da falha: `gate-attempt1-symlink.log`/`.exit`.
+
+A primeira caracterização scratch-only usou incorretamente assertion da causa raiz CertificateException; falhou 1 assertion/0 errors, pois a raiz era IOException. A assertion temporária foi corrigida para verificar causa imediata CertificateException e raiz IOException. Nenhum teste permanente foi alterado e esse ensaio não conta como sensor morto. `M1-cache-characterization.log.attempt1` e `sensor-runner.log.attempt1` preservados.
+
+### Sensor: cinco mutações compiláveis
+
+Arquivos restaurados byte a byte entre mutações. Suíte inteira do adapter10 em M1–M4 e suíte CORS7 em M5. Cada mutant morto exigiu assertionFailure; erro de compilação/configuração/JUnit não conta. Resultado:5 mortos/0 sobreviventes.
+
+| Mutação | Fault no scratch e assertion discriminante | Execução própria |
+| --- | --- | --- |
+| M1 | `GoogleIdTokenVerifierAdapter.java:30`: PEMdefault→`https://www.googleapis.com/oauth2/v3/certs`. Teste`:157` falha porque verify lança exceção; identidade não é aceita. |10 tests,9 PASS/1 FAIL/0 errors/0 skips,exit1; `M1-endpoint.log`/`.xml` |
+| M2 | Adapter`:46`: `.setAudience(null)`. Teste`:76` exige `InvalidGoogleTokenException` para outro client-id; mutant aceita. |10 tests,9 PASS/1 FAIL/0 errors/0 skips,exit1; `M2-audience.log`/`.xml` |
+| M3 | Builder insere `.setIssuers(null)`. Teste`:90` exige `InvalidGoogleTokenException` para issuer externo; mutant aceita. |10 tests,9 PASS/1 FAIL/0 errors/0 skips,exit1; `M3-issuer.log`/`.xml` |
+| M4 | Builder insere `.setAcceptableTimeSkewSeconds(3600)`. Teste`:82` cria expiração−600s;`:83` exige `InvalidGoogleTokenException`; mutant aceita. |10 tests,9 PASS/1 FAIL/0 errors/0 skips,exit1; `M4-expiration.log`/`.xml` |
+| M5 | `_infra/scripts/update-deploy-env.py` default retira WWW. HTTP`:50` esperava 200,`:38`/`:68` esperavam 401, todos recebem 403; `_infra/tests/test_deploy_env.py:29` também falha na lista exata. |7 HTTP,4 PASS/3 FAIL/0 errors/0 skips,exit1;defaults7,6 PASS/1 FAIL/0 errors,exit1; `M5-www.log`/`.xml`, `M5-www-defaults.log` |
+
+`sensor-results.json` e `sensor.exit=0` comprovam encerramento do sensor; `control-results.json` comprova ambos os controles exit0. Não há mutant sobrevivente ou falha nova de produto para gerar fix-task/lesson. A caracterização inicialmente incorreta e a falha symlink são preparação do verificador, não defeitos de produto.
+
+### Isolamento, histórico e limites
+
+Antes e após todos os ensaios,602 arquivos tracked+untracked do principal, incluindo dirt alheio AGENTS/CLAUDE/docs, ficaram byte-idênticos; porcelain idêntico.596 arquivos tracked do scratch restaurado corresponderam exatamente aos git blobs de HEAD, sem caracterização temporária residual. `baseline-bytes.pkl`, `baseline-hashes.json`, `baseline-porcelain.txt`, `post-sensor-porcelain.txt`, `isolation-before-report.json` e `scratch-cleanup.json` preservam a prova. Scratch descartado; logs/XML/metadados permanecem em/tmp. Escrita principal limitada ao append desta seção e ponteiro T65 em validation.md; prefixos anteriores, incluindo T60, preservados.
+
+**Ranked gaps locais bloqueantes:** nenhum no escopo T63–T65.
+
+Pendências externas, por ordem de release:
+
+1. CI do SHA publicado com Oracle/browser, readinessSHA e smokeHTTPSapex/WWW.
+2. Nova tentativa humana Google após deploy, conta autorizada e branding. Fonte do Console: relato do usuário de duas JS origins HTTPS autorizadas, app Testing e homepage/privacy/terms ausentes. Nada no T65 verifica ou altera o Console.
+3. SMTP/OCI/wallet produtiva/câmera física e persistência/recreate de fotos reais.
+
+Fluxo conferido: `_frontend/src/features/auth/GoogleSignInButton.tsx:35`–`:37` recebe GIS JS credential callback; `auth-service.ts:42`–`:46` envia idToken para auth/google. O fluxo não usa redirect OAuth2/authorization_code/backend client secret. Aprovação local não resolve Google humano/SMTP/OCI/fotosstorage, não modifica os limites da segurança parcial T42 e não conclui a intermitência T56.
