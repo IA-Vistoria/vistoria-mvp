@@ -64,6 +64,8 @@ exit 0
         lines = self.marker.read_text().splitlines()
         self.assertEqual(sum(line.startswith('browser|') for line in lines), 1)
         self.assertEqual(sum(line.startswith('stack|up|') for line in lines), 1)
+        self.assertEqual(sum(line.startswith('stack|logs|') for line in lines), 1)
+        self.assertTrue((self.root / 'quality-results/stack-common.log').exists())
         self.assertTrue(lines[-1].startswith('stack|down|vistoria-ci-test|'))
 
     def test_falha_oracle_nao_vira_sucesso_pelo_tee(self):

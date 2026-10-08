@@ -115,7 +115,7 @@ T37 -> T38 -> T39 -> T40 -> T41
 ### Phase 8: Revisão e release
 
 ```
-T47 -> T48 -> T49 -> T50 -> T51 -> T52 -> T53 -> T54 -> T55 -> T42 -> T43 -> T44
+T47 -> T48 -> T49 -> T50 -> T51 -> T52 -> T53 -> T54 -> T55 -> T42 -> T43 -> T56 -> T57 -> T44
 ```
 
 ## Task Breakdown
@@ -972,11 +972,43 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tests:** integração de pipeline + revisão operacional. Camada: CI e release. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
 **Gate:** build
 
+#### T56: Reter diagnóstico do conflito intermitente da revisão
+
+**What:** Registrar a falha observada e as tentativas de reprodução, preservar logs da stack antes do cleanup e não declarar correção sem causa comprovada.
+**Where:** `scripts/check-browser.sh`
+**Depends on:** T43
+**Requirement:** QA-03, QA-12, QA-15, QA-20
+**Tools:** TLC; trace e HTTP/JPA reais; stack instrumentada isolada.
+**Done when:**
+
+- [x] REDbrowser4 e 170 casos repetidos registrados; causa permanece inconclusiva, sem atribuir versão UI não enviada no DTO nem trocar assertions/retries/timeouts para verde.
+- [x] Harness coleta logs somente da stack descartável antes do cleanup em falha, preserva exit original e bloqueia suites seguintes; teste operacional aprovado.
+- [x] Novo E2E completo aprovado; ocorrência anterior permanece observação de acompanhamento pelo mantenedor, sem alegação de bug corrigido ou projeto sem falhas.
+
+**Tests:** quatro contratos de harness; integração revisão existente e E2E compilado sem mocks da API própria.
+**Gate:** build
+
+#### T57: Preservar o timestamp da formalização após persistir
+
+**What:** Normalizar a data de conclusão para a precisão persistida antes de devolver a primeira resposta, preservando idempotência.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/vistoria/application/VistoriaService.java`
+**Depends on:** T56
+**Requirement:** QA-03, QA-13, QA-17
+**Tools:** TLC; Clock controlado, HTTP/JPA reais e CI.
+**Done when:**
+
+- [ ] CIRED624/1falha de igualdade com timestamp9dígitos vs6; novo teste usa Clocknano e reproduz a mesma divergência local.
+- [ ] Primeira resposta, data salva e repetição são idênticas, versão incrementa só na primeira formalização; nenhuma assertion de documento/data/concorrência é enfraquecida.
+- [ ] Teste focado, gatebackend/build e CIHEAD passam; Oracle e navegador permanecem gates reais separados.
+
+**Tests:** integração real Clock/HTTP/JPA, mais formalização e concorrência existentes.
+**Gate:** build
+
 #### T44: Executar verificador independente
 
 **What:** Executar verificador independente. Um entregável, com testes necessários no mesmo commit.
 **Where:** `validation.md`
-**Depends on:** T43
+**Depends on:** T57
 **Requirement:** QA-01, QA-03, QA-19, QA-20
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
@@ -1041,7 +1073,9 @@ adiar recuperação, mantendo QA-21/QA-22 como adiados.
 | T50 | T49 | T49 -> T50 | Match |
 | T42 | T50 | T50 -> T51 -> T52 -> T53 -> T54 -> T55 -> T42 | Match |
 | T43 | T42 | T42 -> T43 | Match |
-| T44 | T43 | T43 -> T44 | Match |
+| T56 | T43 | T43 -> T56 | Match |
+| T57 | T56 | T56 -> T57 | Match |
+| T44 | T57 | T57 -> T44 | Match |
 
 ## Test Co-location Validation
 
@@ -1096,6 +1130,7 @@ adiar recuperação, mantendo QA-21/QA-22 como adiados.
 | T54 | healthfixture | integração HTTP/JWT/Failsafe | integração HTTP/JWT/Failsafe | OK |
 | T42 | auditoria | auditoria read-only + reprodução isolada | auditoria read-only + reprodução isolada, no entregável | OK |
 | T43 | CI e release | integração de pipeline + revisão operacional | integração de pipeline + revisão operacional, no entregável | OK |
+| T56 | aplicação/HTTP/browser | integração real + E2E | integração real + E2E | Match |
 | T44 | verificação | verificação independente + discrimination sensor | verificação independente + discrimination sensor, no entregável | OK |
 
 ## Ferramentas e execução por agentes

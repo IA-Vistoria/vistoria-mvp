@@ -10,11 +10,20 @@ export E2E_FAILURE_BASE_URL="$E2E_BASE_URL"
 export E2E_GOOGLE_BASE_URL="$E2E_BASE_URL"
 export E2E_GOOGLE_STUB=true
 mkdir -p quality-results
-trap 'result=$?; bash scripts/e2e-stack.sh down || true; exit "$result"' EXIT
+cleanup() {
+  local result=$?
+  if [ "$result" -ne 0 ]; then
+    bash scripts/e2e-stack.sh logs > "quality-results/stack-${CURRENT_SUITE:-startup}.log" 2>&1 || true
+  fi
+  bash scripts/e2e-stack.sh down || true
+  exit "$result"
+}
+trap cleanup EXIT
 
 run_suite() {
   local suite="$1"
   local filter="$2"
+  CURRENT_SUITE="$suite"
   bash scripts/e2e-stack.sh up
   (
     cd _frontend
