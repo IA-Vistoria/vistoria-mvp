@@ -1029,9 +1029,9 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [ ] Após último commit de implementação, agente novo verifica ACs com arquivo:linha e roda mutações CORS/owner/persistência/estado em scratch; árvore real preservada; verdict PASS ou gaps; validate_state aprovado só no PASS.
-- [ ] Provar pelo menos 4 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
-- [ ] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+- [x] Após último commit de implementação, agente novo verifica ACs com arquivo:linha e roda mutações CORS/owner/persistência/estado em scratch; árvore real preservada; verdict PASS ou gaps; validate_state aprovado só no PASS.
+- [x] Provar pelo menos 4 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [x] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 
 **Tests:** verificação independente + discrimination sensor. Camada: verificação. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
 **Gate:** build

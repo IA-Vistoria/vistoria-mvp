@@ -164,9 +164,9 @@ uma política de produção nesta proposta.
 | QA-14 | Oracle | T27 | Oracle3:17 ITs aprovados, V14/V15 e novo contrato de timestamp HTTP/JPA real. |
 | QA-15 | E2E | T32–T35 | Browser5últimogate62/62:54comum+2falhaIA+6Google, sem substituir UAT externa. |
 | QA-16 | UI/promessas | T36 | 16páginas classificadas; cartões/recursos ausentes sinalizados. Foco/leitor/câmera físicos não atestados. |
-| QA-17 | CI/release | T6, T44 | BarreiraSHA/checkout/readiness com33infra; CI1falhouTimestamp/CI2fixtureUID e bloquearam; T58infra33 local passou; CIHEADcorrigido pendente. |
+| QA-17 | CI/release | T6, T44 | BarreiraSHA/checkout/readiness com33infra; CI1falhouTimestamp/CI2fixtureUID e bloquearam; T58infra33 local eUbuntuCI3 passaram; CI completo do HEAD final pendente. |
 | QA-18 | Isolamento dos testes | T27–T35, T38–T41 | H2/Oracle/dados/volumes descartáveis; dublês somente nas bordas externas; nenhuminferênciapaga. |
-| QA-19 | Verificação independente | T44 | Verificador independenteT44pendente após último commit de implementação. |
+| QA-19 | Verificação independente | T44 | Verificador fresh ce046c1 PASS local:30QA, gatepróprio625/63cada/33,5mutantesmortos,árvorepreservada; validate_state exit0. |
 | QA-20 | Validação real separada | T43, T44 | RunbookT43 e evidências separamlocal/CI/prod; smokes externospodem permanecer pendentes. |
 | QA-21 | Contrato de recuperação | T37 | Subspec aprovada, endpoints/TTL/hash/proxy/SMTP/limites definidos antes da implementação. |
 | QA-22 | Recuperação completa | T38–T41 | HTTP/JPA/JWT/caixalocal e browser5recuperação; SMTPprod desativado atéconfigurar. |

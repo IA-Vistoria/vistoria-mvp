@@ -16,7 +16,7 @@ execucao-revisao-intermitente.md; causa inconclusiva, sem alegação de correç�
 ClocknanoT57 reproduziu a divergência da primeira data do relatório versus
 banco;25 testes focados passaram depois da normalização de microssegundos.
 Oracle3 passou:625Surefire/624aprovados/1skip e17IT; inclui contrato HTTP/JPA/Clock de formalização em Oracle real.
-CI do novo HEAD e verificador independente ainda são gates pendentes.
+Verificador fresh após ce046c1: PASS local,30QA/5mutantesmortos/gatepróprio. CI3 passou gatecheckoutUbuntu, incluindo33infra; CI completo do HEAD final e deploy permanecem pendentes.
 
 ## Gates de suporte e falha histórica do browser
 

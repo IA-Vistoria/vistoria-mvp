@@ -52,8 +52,7 @@ lint/tipos/build, infra33; `./mvnw -Poracle-it verify` exit0, mesmos624
 e16IT verdes. Logsquality3/oracle2 descritos em execucao-integracao-final.md.
 `PasswordRecoveryAcceptanceTest.java:329` exige400 no link irmão e
 `:334` exige401 para JWT anterior; `:369` exige204/400 na corrida.
-O último navegador browser4 falhou no envio de contexto de revisão, sem
-relação demonstrada com os controles acima; exige correção e novo gate.
+Browser4 histórico falhou no envio de contexto de revisão, sem relação demonstrada com os controles acima. Browser5 posterior passou62/62;T56 permanece inconclusivo em acompanhamento, sem alegação de correção. Quality4/Oracle3 posteriores passaram625/624+1skip e17IT. Verificador fresh ce046c1 PASS local com5mutantesmortos; CI/deploy finais são gates separados.
 
 ## Achados residuais e plano
 
