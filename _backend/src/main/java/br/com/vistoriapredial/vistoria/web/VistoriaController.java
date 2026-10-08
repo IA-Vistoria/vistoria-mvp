@@ -29,6 +29,8 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/api/vistorias")
 public class VistoriaController {
 
+    private static final int TAMANHO_MAXIMO_PAGINA = 2000;
+
     private static final Sort ORDENACAO_VISTORIAS = Sort.by(
             Sort.Order.desc("dataCriacao"),
             Sort.Order.desc("id"));
@@ -85,7 +87,7 @@ public class VistoriaController {
             throw new IllegalArgumentException("Página deve ser não negativa e tamanho deve ser positivo.");
         }
         Usuario cliente = getUsuario(auth);
-        Pageable paginacao = PageRequest.of(page, size, ORDENACAO_VISTORIAS);
+        Pageable paginacao = PageRequest.of(page, Math.min(size, TAMANHO_MAXIMO_PAGINA), ORDENACAO_VISTORIAS);
         Page<Vistoria> minhas = status == null
                 ? vistoriaService.listarVistoriasCliente(cliente, paginacao)
                 : vistoriaService.listarVistoriasClientePorStatus(cliente, status, paginacao);

@@ -61,7 +61,7 @@ Para toda rota protegida: acrescentar 401 sem JWT, 401 JWT inválido/expirado e
 | EP05 | POST `/api/auth/demo-login` | Público | 200 | Flag ligada/desligada; conta não disponível; 401; nenhum segredo no frontend | AuthControllerTest/DemoDataSeederTest; T11; I/E |
 | EP06 | POST `/api/vistorias` | Cliente | 201 | Endereço/tipo/roteiro válidos; 422; dono correto; defaults persistidos | VistoriaControllerTest/CriacaoVistoriaIntegrationTest; T13 I aprovada; E pendente |
 | EP07 | PUT `/api/vistorias/{id}/roteiro` | Cliente dono | 200 | Reordenar; duplicação; remover ambiente com foto; transição indevida/conflito | VistoriaControllerTest/RoteiroVistoriaServiceTest/RoteiroVistoriaIntegrationTest; T14 I aprovada; E pendente |
-| EP08 | GET `/api/vistorias/minhas` | Cliente | 200 | Paginação/ordem estáveis; filtro status; nenhuma vistoria de outro cliente | VistoriaControllerTest/VistoriaRepositoryTest/ListagemVistoriaIntegrationTest; T15 I aprovada; E pendente |
+| EP08 | GET `/api/vistorias/minhas` | Cliente | 200 | Paginação/ordem estáveis; filtro status; inválidos400 e clamp2000; nenhuma vistoria de outro cliente | VistoriaControllerTest/VistoriaRepositoryTest/ListagemVistoriaIntegrationTest/PaginacaoLimiteIntegrationTest; T15/T45 I aprovadas; E pendente |
 | EP09 | GET `/api/vistorias/{id}` | Cliente/engenheiro autorizado | 200 | Grafo/DTO; 404; ownership; nenhum caminho físico/segredo | VistoriaControllerTest/ConsultaVistoriaIntegrationTest; T16 I aprovada; E pendente |
 | EP10 | GET `/api/vistorias/{id}/relatorio/pdf` | Cliente/engenheiro autorizado | 200 PDF | Bytes PDF válidos; Content-Disposition; foto/área; achado/manifestações; foto indisponível; estágios permitidos | RelatorioPdfServiceTest/VistoriaControllerTest; T24; I/E |
 | EP11 | POST `/api/vistorias/{id}/imagens` | Cliente dono | 200 | Multipart real; JPEG/PNG/WebP; MIME/signature; 7 MiB/limite+1; ambiente/categoria; rollback; análise somente após commit | EvidenceFileValidatorTest/VistoriaServiceTest/UploadVistoriaIntegrationTest; T17 I aprovada; E pendente |
@@ -166,3 +166,5 @@ T17: integração real aprovada localmente, 467 total backend/1 skip histórico.
 T18: integração real aprovada localmente, 480 total backend/1 skip histórico. Evidência, cenários e assertions em `execucao-fase3.md`, T18; Oracle e E2E não inferidos deste gate.
 
 T19: integração real aprovada localmente, 499 total backend/1 skip histórico. Evidência, cenários e assertions em `execucao-fase3.md`, T19; Oracle e E2E não inferidos deste gate.
+
+T45: teto2000 preservado com clamp, inclusive inteiro máximo. Focado12 e build final502/501aprovados/1skip; frontend56 em cada base; infra14, lint/tipos/build aprovados. Evidência em execucao-fase3.md.

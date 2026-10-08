@@ -431,3 +431,67 @@ Focado T19: `./_backend/mvnw -f _backend/pom.xml -Dtest=AnaliseFotoIntegrationTe
 Gate build T19: `bash scripts/check-quality.sh`, exit0: backend verify499/498 aprovados/1 skip histórico, frontend56 nas bases absoluta e /api,
 lint, tsc e build aprovados; infra14 aprovados. validate_spec/tasks sem erros.
 Logs de falhas esperadas de I/O/IA/corrupção fazem parte das fixtures, não falhas do gate.
+
+## T45
+
+Hipótese confirmada por revisão: ints explícitos T15 removeram o teto padrão de
+2000 do PageableHandlerMethodArgumentResolver. Arquivos: controller,
+PaginacaoLimiteIntegrationTest e registros TLC. Sucesso: preservar clamp em2000
+(comportamento anterior), inclusive size2147483647; casos inválidos400 e ordem
+fixa de T15 permanecem. Gate focado (3 novos +9 existentes) e build completo.
+
+RED T45: 3 casos, 2 falhas: tamanho2001 e2147483647 retornados, esperado2000.
+Correção mínima: constante2000 e Math.min no PageRequest, preservando clamp
+anterior e a validação400 de T15. Nenhuma alteração em teste já existente.
+
+Gate T45 focado: Java21 + `./_backend/mvnw -f _backend/pom.xml -Dtest=PaginacaoLimiteIntegrationTest,ListagemVistoriaIntegrationTest test`:12 aprovados.
+Gate build final: Java21 + `bash scripts/check-quality.sh`:exit0, backend verify502 total/501 aprovados/1 skip históricoPostgreSQL;
+frontend56 em base absoluta e56 em/api, lint/tsc/build aprovados; infra14 aprovados.
+
+| Critério / AC | Evidência `file:line` e assertion | Valor esperado | Coberto |
+| --- | --- | --- | --- |
+| T45/QA-03 preservar clamp2000 em2000/2001/2147483647 | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/PaginacaoLimiteIntegrationTest.java:20` `.andExpect(jsonPath("$.tamanho").value(2000))` | 2000 em todos os três casos | Sim |
+| T45 preservar sucesso/envelope | `PaginacaoLimiteIntegrationTest.java:19` `.andExpect(status().isOk())`; linhas21–23, pagina0/total0/content vazio | 200, pagina0, total0, [] | Sim |
+| T45 conservar inválidos de T15 | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ListagemVistoriaIntegrationTest.java:76` `.andExpect(status().isBadRequest())` e `jsonPath("$.status").value(400)` | 400 em status/page/size inconversíveis, page negativo e size zero | Sim |
+| T45 conservar ordem/isolamento de T15 | `ListagemVistoriaIntegrationTest.java:44` `.isEqualTo(ownIds.get(2))`; linha45 `.isEqualTo(ownIds.get(1))`; linha51 `.isEqualTo(owner.getId())` | Data empatada→id DESC; somente owner | Sim |
+
+| Mapeamento reverso | Requisito | Manter |
+| --- | --- | --- |
+| Assertions de PaginacaoLimiteIntegrationTest:19–23 e regressões T15 citadas acima | T45/QA-03/QA-06 preservar teto e contrato | Sim |
+
+Adequação A–D: três cenários de teto com resultado específico, regressão de
+validação/ordem/owner executada; nenhum teste existente alterado. Convenções AGENTS
+backend, sem desvio de spec. Status: T45 concluída localmente.
+
+## Fechamento da fase 3
+
+T13–T19 e correção adicionalT45 concluídas, 103 casos backend acrescentados,
+zero testes legados removidos/enfraquecidos/desabilitados. Sem dependências,
+migrations ou chamadas externas reais. Testes de fotos usam porta HTTP real,
+JPA/H2 de cada classe e TempDir real; IA substituída somente em sua porta.
+O spy do repository T17 delega normalmente e injeta apenas a falha pontual de
+flush; compensation também comprovada com rollback real e sem spy da regra.
+Async é drenado com deadline antes da limpeza do storage temporário.
+
+| Tarefa | Commit local | Novos casos | Gate backend total |
+| --- | --- | --- | --- |
+| T13 | 88e1319 | 8 | 407/406 aprovados/1 skip |
+| T14 | f05b797 | 15 | 422/421 aprovados/1 skip |
+| T15 | 330c2ca | 9 | 431/430 aprovados/1 skip |
+| T16 | 8352042 | 13 | 444/443 aprovados/1 skip |
+| T17 | e0bf8ca | 23 | 467/466 aprovados/1 skip |
+| T18 | 93143c5 | 13 | 480/479 aprovados/1 skip |
+| T19 | 37518c5 | 19 | 499/498 aprovados/1 skip |
+| T45 | Commit desta seção | 3 | 502/501 aprovados/1 skip |
+
+Falhas corrigidas com RED→GREEN: elemento null no roteiro500→422; paginação
+inválida200→400; arquivo órfão após rollback; I/O400→500 seguro; análise inválida
+CONCLUIDA→FALHOU; teto2000 perdido e restaurado. Contratos que já passavam não
+receberam alterações de produção para fabricar RED.
+
+Limites reais: H2 não comprova Oracle, E2E/proxy e serviços Google/OCI não foram
+executados nesta fase, assim como deploy/push/wallet. Verificador da feature
+permanece emT44, pois T20+ ainda restam. O sinal único de analiseJson null emT17
+permanece registrado: não repetiu nos focados e gates posteriores nem no
+interleaving controlado; nenhuma causa ou correção especulativa declarada.
+Mudanças concorrentes AGENTS/CLAUDE/docs continuam fora do stage.

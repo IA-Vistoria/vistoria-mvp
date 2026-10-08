@@ -85,7 +85,7 @@ T7 -> T8 -> T9 -> T10 -> T11 -> T12
 ### Phase 3: Imóvel e fotos
 
 ```
-T13 -> T14 -> T15 -> T16 -> T17 -> T18 -> T19
+T13 -> T14 -> T15 -> T16 -> T17 -> T18 -> T19 -> T45
 ```
 
 ### Phase 4: Checklist e relatório
@@ -428,6 +428,22 @@ T42 -> T43 -> T44
 - [x] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 
 **Tests:** unitário + integração HTTP/persistência. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** build
+
+#### T45: Preservar o teto de paginação após validar parâmetros
+
+**What:** Corrigir regressão encontrada na revisão de T15, preservando o teto do resolver anterior.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/vistoria/web/VistoriaController.java`
+**Depends on:** T19
+**Requirement:** QA-01, QA-03, QA-06
+**Tools:** TLC e ferramentas locais. Correção atômica autorizada no escopo da conformidade.
+**Done when:**
+
+- [x] EP08 preserva clamp do size em 2000, inclusive inteiro máximo; valores inválidos seguem 400 de T15 e a ordenação/isolamento permanecem.
+- [x] Casos size=2000, 2001 e 2147483647 comprovam o tamanho efetivo do envelope, sem teste enfraquecido.
+- [x] Gate `build` aprovado, adequação e evidência registradas antes do commit.
+
+**Tests:** integração HTTP/JPA real, PaginacaoLimiteIntegrationTest + ListagemVistoriaIntegrationTest.
 **Gate:** build
 
 ### Phase 4: Checklist e relatório
