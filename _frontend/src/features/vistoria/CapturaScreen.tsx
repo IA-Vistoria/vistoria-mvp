@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, Camera } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
@@ -208,16 +209,17 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const pct = vistoria.ambientes.length
     ? Math.round((vistoria.ambientes.filter((a) => vistoria.imagens.some((img) => img.ambienteId === a.id && img.categoria === "VISAO_GERAL")).length / vistoria.ambientes.length) * 100)
     : 0;
+  const fotosAmbiente = vistoria.imagens.filter((img) => img.ambienteId === ambienteId).length;
 
   return (
-    <main className="screen">
-      <header className="screen__header">
+    <main className="screen capture-screen">
+      <header className="screen__header capture-screen__header">
         <button className="back-button" onClick={() => router.push(`/imovel/${vistoriaId}/ambientes`)} aria-label="Voltar">
-          ‹
+          <ArrowLeft size={20} aria-hidden="true" />
         </button>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 14, fontWeight: 700 }}>{ambiente.nome}</div>
-          <div style={{ fontSize: 11.5, color: "var(--text-secondary)" }}>Etapa 1 de 4 · Fotografar</div>
+        <div className="capture-screen__title">
+          <strong>{ambiente.nome}</strong>
+          <span>Fotografar · {fotosAmbiente} fotos enviadas</span>
         </div>
         <span className="badge badge--info">{pct}%</span>
       </header>
@@ -246,21 +248,23 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         })}
       </div>
 
-      <div className="screen__footer">
+      <div className="screen__footer capture-screen__footer">
         {error ? <div className="form-alert" role="alert">{error}</div> : null}
         {busy ? (
-          <p style={{ textAlign: "center", fontSize: 12.5, color: "var(--text-secondary)", padding: 12 }}>enviando fotos…</p>
+          <p className="capture-screen__busy">enviando fotos…</p>
         ) : stepDone ? (
           <>
             <button className="button button--primary" onClick={() => router.push(`/imovel/${vistoriaId}/ambientes`)}>
               Concluir {ambiente.nome}
             </button>
             <button className="button button--secondary" onClick={triggerShoot}>
+              <Camera size={18} aria-hidden="true" />
               Tirar mais fotos
             </button>
           </>
         ) : (
           <button className="button button--primary" onClick={triggerShoot}>
+            <Camera size={20} aria-hidden="true" />
             {step === 1 ? "Tirar fotos da visão geral" : "Tirar fotos de detalhe"}
           </button>
         )}

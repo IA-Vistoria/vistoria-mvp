@@ -2,11 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { ArrowLeft, Check, Plus, X } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
-import { buscarVistoria } from "./vistoria-service";
-import type { VistoriaResponse } from "./types";
+import { atualizarRoteiro, buscarVistoria } from "./vistoria-service";
+import type { AmbienteRoteiro, TipoAmbiente, VistoriaResponse } from "./types";
 
 const PREP = [
   { t: "Celular carregado e com espaço", d: "São cerca de 50 fotos. Deixe pelo menos 2 GB livres." },
@@ -15,40 +16,95 @@ const PREP = [
   { t: "Alguém para acompanhar", d: "Uma segunda pessoa abre torneiras e portas enquanto você fotografa." },
 ];
 
+const QUICK_ROOMS: Array<{ tipo: TipoAmbiente; nome: string }> = [
+  { tipo: "VARANDA", nome: "Varanda" },
+  { tipo: "BANHEIRO", nome: "Lavabo" },
+  { tipo: "QUARTO", nome: "Closet" },
+  { tipo: "GARAGEM", nome: "Garagem" },
+];
+
 interface PlanoScreenProps {
   vistoriaId: number;
+}
+
+function toRoomPlan(vistoria: VistoriaResponse): AmbienteRoteiro[] {
+  return vistoria.ambientes.map(({ id, tipo, nome }) => ({ id, tipo, nome }));
 }
 
 export function PlanoScreen({ vistoriaId }: PlanoScreenProps) {
   const router = useRouter();
   const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
+  const [ambientes, setAmbientes] = useState<AmbienteRoteiro[]>([]);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let active = true;
     buscarVistoria(vistoriaId)
       .then((result) => {
-        if (active) setVistoria(result);
+        if (!active) return;
+        setVistoria(result);
+        setAmbientes(toRoomPlan(result));
       })
       .catch((reason: unknown) => {
         if (!active) return;
-        setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível carregar o plano.");
+        setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível carregar os ambientes.");
       });
     return () => {
       active = false;
     };
   }, [vistoriaId]);
 
-  function saveForLater() {
-    setToast("Vistoria salva. Você pode retomá-la pela página inicial.");
-    setTimeout(() => router.push("/"), 1200);
+  function atualizarNome(index: number, nome: string) {
+    setAmbientes((current) => current.map((ambiente, currentIndex) => currentIndex === index ? { ...ambiente, nome } : ambiente));
   }
 
-  if (error) {
+  function adicionarAmbiente(room: AmbienteRoteiro) {
+    const alreadyExists = ambientes.some((ambiente) => ambiente.nome.trim().toLocaleLowerCase() === room.nome.toLocaleLowerCase());
+    if (alreadyExists || ambientes.length >= 30) return;
+    setAmbientes((current) => [...current, room]);
+  }
+
+  function removerAmbiente(index: number) {
+    if (ambientes.length <= 1) return;
+    setAmbientes((current) => current.filter((_, currentIndex) => currentIndex !== index));
+  }
+
+  async function persistirRoteiro(goToCapture: boolean) {
+    if (!vistoria || saving) return;
+    const roteiro = ambientes.map(({ id, tipo, nome }) => ({ id, tipo, nome: nome.trim() }));
+    if (roteiro.some((ambiente) => ambiente.nome.length < 2)) {
+      setError("Dê um nome com pelo menos 2 caracteres para cada ambiente.");
+      return;
+    }
+
+    setSaving(true);
+    setError("");
+    try {
+      const updated = await atualizarRoteiro(vistoria.id, {
+        version: vistoria.version,
+        tipoImovel: vistoria.tipoImovel,
+        ambientes: roteiro,
+      });
+      setVistoria(updated);
+      setAmbientes(toRoomPlan(updated));
+      if (goToCapture) {
+        router.push(`/imovel/${updated.id}/ambientes`);
+      } else {
+        setToast("Roteiro salvo. Você pode retomá-lo pela página inicial.");
+        setTimeout(() => router.push("/"), 1200);
+      }
+    } catch (reason: unknown) {
+      setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível salvar os ambientes. Tente novamente.");
+      setSaving(false);
+    }
+  }
+
+  if (error && !vistoria) {
     return (
       <main className="screen">
-        <AsyncState role="alert" title="Não foi possível carregar o plano" description={error} />
+        <AsyncState role="alert" title="Não foi possível carregar os ambientes" description={error} />
       </main>
     );
   }
@@ -56,70 +112,98 @@ export function PlanoScreen({ vistoriaId }: PlanoScreenProps) {
   if (!vistoria) {
     return (
       <main className="screen">
-        <AsyncState title="Carregando" description="Montando o plano da sua vistoria…" />
+        <AsyncState title="Carregando" description="Montando o roteiro da sua vistoria…" />
       </main>
     );
   }
 
   return (
-    <main className="screen">
+    <main className="screen plan-screen">
       <header className="screen__header">
         <button className="back-button" onClick={() => router.back()} aria-label="Voltar">
-          ‹
+          <ArrowLeft size={20} aria-hidden="true" />
         </button>
-        <span style={{ fontSize: 14, fontWeight: 700 }}>Plano da vistoria</span>
+        <span className="plan-screen__step">PASSO 2 DE 2</span>
       </header>
 
-      <div className="screen__body screen--canvas" style={{ padding: 16, gap: 14 }}>
-        <div className="card">
-          <h1 style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.025em", lineHeight: 1.2 }}>
-            {vistoria.ambientes.length} ambientes, cerca de 40 minutos
-          </h1>
-          <p style={{ marginTop: 8, fontSize: 13.5, lineHeight: 1.55, color: "var(--text-secondary)" }}>
-            Este é o roteiro do dia da chave. Você fotografa, eu analiso, conferimos juntos no local e o relatório sai
-            pronto.
-          </p>
-          <div style={{ marginTop: 14, display: "flex", flexWrap: "wrap", gap: 6 }}>
-            {vistoria.ambientes.map((ambiente) => (
-              <span
-                key={ambiente.id}
-                style={{ border: "1px solid var(--border)", background: "var(--surface)", borderRadius: 8, padding: "7px 11px", fontSize: 12.5, fontWeight: 600 }}
-              >
-                {ambiente.nome}
-              </span>
+      <div className="screen__body screen--canvas plan-screen__body">
+        <div className="plan-screen__intro">
+          <span className="eyebrow">AMBIENTES</span>
+          <h1>Plano da vistoria</h1>
+          <p>Revise os ambientes do imóvel antes de começar. Você poderá fotografar cada ambiente e adicionar detalhes durante a vistoria.</p>
+        </div>
+
+        <section className="room-editor" aria-labelledby="room-editor-title">
+          <div className="room-editor__header">
+            <div>
+              <h2 id="room-editor-title">Seu roteiro</h2>
+              <span>{ambientes.length} {ambientes.length === 1 ? "ambiente" : "ambientes"}</span>
+            </div>
+            <Check size={20} aria-hidden="true" />
+          </div>
+          <div className="room-editor__list">
+            {ambientes.map((ambiente, index) => (
+              <div className="room-editor__row" key={ambiente.id ?? `${ambiente.tipo}-${index}`}>
+                <input
+                  aria-label={`Nome do ambiente ${index + 1}`}
+                  value={ambiente.nome}
+                  onChange={(event) => atualizarNome(index, event.target.value)}
+                />
+                <button
+                  className="icon-button"
+                  type="button"
+                  aria-label={`Remover ${ambiente.nome}`}
+                  onClick={() => removerAmbiente(index)}
+                  disabled={ambientes.length <= 1}
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
+              </div>
             ))}
           </div>
-        </div>
-
-        <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--text-secondary)" }}>
-          Leve com você
-        </p>
-        {PREP.map((item) => (
-          <div key={item.t} className="card" style={{ display: "flex", gap: 11, alignItems: "flex-start" }}>
-            <span style={{ flex: "0 0 auto", width: 6, height: 6, borderRadius: "50%", background: "var(--primary)", marginTop: 7 }} />
-            <div>
-              <div style={{ fontSize: 13.5, fontWeight: 700 }}>{item.t}</div>
-              <div style={{ marginTop: 2, fontSize: 12.5, lineHeight: 1.5, color: "var(--text-secondary)" }}>{item.d}</div>
-            </div>
+          <div className="room-editor__quick-add" aria-label="Adicionar ambiente">
+            {QUICK_ROOMS.map((room) => (
+              <button
+                className="chip chip--outline"
+                key={room.nome}
+                type="button"
+                aria-label={`Adicionar ${room.nome}`}
+                onClick={() => adicionarAmbiente(room)}
+                disabled={ambientes.some((ambiente) => ambiente.nome.toLocaleLowerCase() === room.nome.toLocaleLowerCase()) || ambientes.length >= 30}
+              >
+                <Plus size={15} aria-hidden="true" />
+                {room.nome}
+              </button>
+            ))}
           </div>
-        ))}
+        </section>
 
-        <div style={{ background: "var(--warning-bg)", border: "1px solid var(--warning-border)", borderRadius: "var(--radius-lg)", padding: 14 }}>
-          <p style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--warning-text)" }}>
-            Importante
-          </p>
-          <p style={{ marginTop: 6, fontSize: 13, lineHeight: 1.55, color: "#7a4a06" }}>
-            Não assine o termo de recebimento antes de terminar a vistoria. Depois da assinatura, o defeito vira
-            despesa sua.
-          </p>
+        <p className="plan-screen__hint">O roteiro pode ter de 1 a 30 ambientes. Nomes diferentes ajudam a organizar o relatório.</p>
+
+        <details className="plan-screen__prep">
+          <summary>Leve com você</summary>
+          <div className="plan-screen__prep-list">
+            {PREP.map((item) => (
+              <div key={item.t}>
+                <strong>{item.t}</strong>
+                <span>{item.d}</span>
+              </div>
+            ))}
+          </div>
+        </details>
+
+        <div className="plan-screen__warning">
+          <strong>Importante</strong>
+          <p>Não assine o termo de recebimento antes de terminar a vistoria.</p>
         </div>
+        {error ? <p className="form-error" role="alert">{error}</p> : null}
       </div>
 
       <div className="screen__footer">
-        <button className="button button--primary" onClick={() => router.push(`/imovel/${vistoria.id}/ambientes`)}>
-          Começar a vistoria agora
+        <button className="button button--primary" onClick={() => persistirRoteiro(true)} disabled={saving}>
+          {saving ? "Salvando roteiro…" : "Começar a vistoria agora"}
         </button>
-        <button className="button button--secondary" onClick={saveForLater}>
+        <button className="button button--secondary" onClick={() => persistirRoteiro(false)} disabled={saving}>
           Salvar para o dia da chave
         </button>
       </div>

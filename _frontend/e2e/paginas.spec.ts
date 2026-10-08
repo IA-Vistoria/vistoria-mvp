@@ -63,7 +63,7 @@ test("as 14 páginas atuais têm estado navegável e promessas honestas", async 
   await test.step("relatório", async () => {
     await page.goto(`/imovel/${vistoria.id}/relatorio`);
     await expect(page.getByRole("button", { name: "Formalizar relatório" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Baixar PDF" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Baixar PDF", exact: true }).last()).toBeVisible();
     await expect(page.getByText("Vistoria concluída")).toHaveCount(0);
   });
 });

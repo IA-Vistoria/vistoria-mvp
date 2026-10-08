@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Check } from "lucide-react";
 
 import { ONBOARDING_SLIDES } from "./slides";
 
@@ -24,84 +25,74 @@ export function OnboardingScreen() {
   }
 
   return (
-    <main className="screen screen--dark">
-      <div
-        className="screen__glow"
-        style={{ width: 280, height: 280, background: "radial-gradient(circle, #2dd4bf, transparent 68%)", opacity: 0.55, top: -60, right: -70 }}
-      />
-      <div
-        className="screen__glow"
-        style={{ width: 300, height: 300, background: "radial-gradient(circle, #0f766e, transparent 68%)", opacity: 0.75, bottom: 60, left: -90, animationDuration: "11s" }}
-      />
+    <main className="screen onboarding">
+      <header className="onboarding__top">
+        <span className="sr-only">Passo {step + 1} de {ONBOARDING_SLIDES.length}</span>
+        <span aria-hidden="true">{slide.eyebrow}</span>
+        <button className="onboarding__skip" onClick={skip}>Pular</button>
+      </header>
 
-      <div style={{ position: "relative", flex: "0 0 auto", padding: "16px 24px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--primary-glow)" }}>
-          {slide.eyebrow}
-        </span>
-        <button
-          onClick={skip}
-          style={{ fontSize: 13, fontWeight: 600, color: "var(--dark-text-tertiary)", background: "none", border: "none" }}
-        >
-          Pular
-        </button>
-      </div>
-
-      <div style={{ position: "relative", flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", justifyContent: "center", padding: "12px 24px" }}>
-        <div
-          style={{
-            fontSize: 15,
-            fontWeight: 700,
-            color: "var(--ink)",
-            background: "var(--primary-glow)",
-            width: 38,
-            height: 38,
-            borderRadius: 12,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            marginBottom: 22,
-          }}
-        >
-          {step + 1}
+      <section className="onboarding__content" aria-live="polite">
+        <OnboardingArtwork step={step} />
+        <div className="onboarding__copy">
+          <h1>{slide.title}</h1>
+          <p>{slide.body}</p>
+          {slide.foot ? <p className="onboarding__foot">{slide.foot}</p> : null}
         </div>
-        <h1 style={{ fontSize: 32, fontWeight: 800, letterSpacing: "-0.035em", lineHeight: 1.08, color: "#fff" }}>
-          {slide.title}
-        </h1>
-        <p style={{ marginTop: 16, fontSize: 15, lineHeight: 1.6, color: "var(--dark-text-secondary)" }}>
-          {slide.body}
-        </p>
-        <p
-          style={{
-            marginTop: 26,
-            borderTop: "1px solid rgba(255,255,255,.12)",
-            paddingTop: 18,
-            fontSize: 13,
-            lineHeight: 1.6,
-            color: "var(--dark-text-tertiary)",
-          }}
-        >
-          {slide.foot}
-        </p>
-      </div>
+      </section>
 
-      <div style={{ position: "relative", flex: "0 0 auto", padding: "18px 24px 26px", display: "flex", flexDirection: "column", gap: 16 }}>
-        <div style={{ display: "flex", gap: 6 }}>
+      <footer className="onboarding__footer">
+        <div className="onboarding__progress" aria-label={`Passo ${step + 1} de ${ONBOARDING_SLIDES.length}`}>
           {ONBOARDING_SLIDES.map((item, index) => (
-            <div
-              key={item.title}
-              style={{
-                height: 4,
-                width: 26,
-                borderRadius: 99,
-                background: index === step ? "var(--primary-glow)" : "rgba(255,255,255,.2)",
-              }}
-            />
+            <span key={item.title} className={index === step ? "onboarding__dot onboarding__dot--active" : "onboarding__dot"} />
           ))}
         </div>
-        <button className="button button--on-dark" onClick={next}>
-          {slide.cta}
-        </button>
-      </div>
+        <button className="button button--primary" onClick={next}>{slide.cta}</button>
+      </footer>
     </main>
+  );
+}
+
+function OnboardingArtwork({ step }: { step: number }) {
+  return (
+    <div className={`onboarding__art onboarding__art--${step}`} aria-hidden="true">
+      <div className="onboarding__art-orb" />
+      {step === 0 ? (
+        <>
+          <div className="onboarding__photo-card">
+            <span className="onboarding__spot" />
+            <span className="onboarding__photo-line" />
+            <strong>Achei uma mancha!</strong>
+          </div>
+          <div className="onboarding__lens"><span /></div>
+        </>
+      ) : null}
+      {step === 1 ? (
+        <>
+          <div className="onboarding__room-list">
+            {["Sala", "Cozinha", "Quarto 1", "Banheiro"].map((room, index) => (
+              <div key={room} className="onboarding__room-row">
+                {index < 2 ? <Check size={16} strokeWidth={3} /> : <span className={index === 2 ? "onboarding__room-current" : "onboarding__room-empty"} />}
+                <strong>{room}</strong>
+              </div>
+            ))}
+          </div>
+          <div className="onboarding__lens"><span /></div>
+          <div className="onboarding__speech">Agora o Quarto 1</div>
+        </>
+      ) : null}
+      {step === 2 ? (
+        <>
+          <div className="onboarding__report-card">
+            <span className="onboarding__report-mark">V</span>
+            <span className="onboarding__report-line onboarding__report-line--long" />
+            <span className="onboarding__report-line onboarding__report-line--short" />
+            <span className="onboarding__report-photo" />
+            <span className="onboarding__report-line onboarding__report-line--medium" />
+          </div>
+          <div className="onboarding__sent"><Check size={16} strokeWidth={3} /> Enviado à construtora</div>
+        </>
+      ) : null}
+    </div>
   );
 }

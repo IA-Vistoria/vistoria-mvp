@@ -20,6 +20,7 @@ describe("RecuperarSenhaPage", () => {
     const user = userEvent.setup();
     render(<RecuperarSenhaPage />);
 
+    expect(screen.getByRole("main").className).toContain("password-recovery-screen");
     const email = screen.getByLabelText("E-mail");
     await user.type(email, "cliente@example.test");
     await user.keyboard("{Enter}");

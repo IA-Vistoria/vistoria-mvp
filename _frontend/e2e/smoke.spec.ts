@@ -16,7 +16,7 @@ test.describe("stack E2E real", () => {
     await page.goto("/login");
     await page.getByLabel("E-mail").fill(`inexistente-${Date.now()}@e2e.test`);
     await page.getByLabel("Senha").fill("senha-invalida-123");
-    await page.getByRole("button", { name: "Entrar" }).click();
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(page.locator(".form-alert[role=alert]")).toBeVisible();
     await expect(page.locator(".form-alert[role=alert]")).toHaveText("Credenciais inválidas");
   });

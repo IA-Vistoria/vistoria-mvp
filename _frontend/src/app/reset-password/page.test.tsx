@@ -34,6 +34,7 @@ describe("ResetPasswordPage", () => {
     const user = userEvent.setup();
     render(<ResetPasswordPage />);
 
+    expect(screen.getByRole("main").className).toContain("password-recovery-screen");
     await user.type(screen.getByLabelText("Nova senha"), "Senha-nova-123");
     await user.click(screen.getByRole("button", { name: "Salvar senha" }));
     expect((screen.getByRole("button", { name: "Salvando..." }) as HTMLButtonElement).disabled).toBe(true);

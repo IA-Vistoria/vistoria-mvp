@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
+import { AlertTriangle, ArrowLeft, Check, Circle, LoaderCircle } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
@@ -80,10 +81,8 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
 
   const fotosVisaoGeral = (ambienteId: number) =>
     vistoria.imagens.filter((img) => img.ambienteId === ambienteId && img.categoria === "VISAO_GERAL").length;
-  const totalFotos = (ambienteId: number) => vistoria.imagens.filter((img) => img.ambienteId === ambienteId).length;
-
   // Pior status entre as fotos do ambiente: mostra se ainda está sendo
-  // analisado (ou falhou) em vez de um ✓ fixo que não reflete a realidade.
+  // analisado (ou falhou) em vez de uma marca fixa que não reflete a realidade.
   const statusAmbiente = (ambienteId: number): "PROCESSANDO" | "FALHOU" | "CONCLUIDA" => {
     const imagens = vistoria.imagens.filter((img) => img.ambienteId === ambienteId);
     if (imagens.some((img) => img.statusAnalise === "PROCESSANDO" || img.statusAnalise === "PENDENTE")) return "PROCESSANDO";
@@ -118,116 +117,88 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
   }
 
   return (
-    <main className="screen">
-      <header className="screen__header">
+    <main className="screen environments-screen">
+      <header className="screen__header environments-screen__header">
         <button className="back-button" onClick={() => router.push("/")} aria-label="Voltar">
-          ‹
+          <ArrowLeft size={20} aria-hidden="true" />
         </button>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 14, fontWeight: 700 }}>{vistoria.endereco}</div>
-          <div style={{ fontSize: 11.5, color: "var(--text-secondary)" }}>Etapa 1 de 4 · Fotografar</div>
-        </div>
+        <span className="environments-screen__stage">Etapa 1 de 4</span>
         <span className="badge badge--info">{pct}%</span>
       </header>
 
-      <div className="screen__body screen--canvas" style={{ padding: 16, gap: 10 }}>
-        <div className="progress-bar">
-          <div className="progress-bar__fill" style={{ width: `${pct}%` }} />
+      <div className="screen__body screen--canvas environments-screen__body">
+        <section className="environment-hero" aria-label="Progresso da vistoria">
+          <p>{vistoria.endereco}</p>
+          <div className="environment-hero__headline">
+            <div>
+              <h1>{allDone ? "Pronto para analisar" : "Vamos fotografar"}</h1>
+              <strong>{pct}% concluído</strong>
+            </div>
+            <div className="environment-hero__ring" style={{ "--progress": `${pct}%` } as CSSProperties}>
+              <span>{pct}%</span>
+            </div>
+          </div>
+          <div className="environment-hero__tabs" aria-label="Etapas da vistoria">
+            <span className="is-active">Fotografar</span>
+            <span>Analisar</span>
+            <span>Verificar</span>
+          </div>
+          <button
+            className="environment-hero__action"
+            onClick={() => allDone ? gerarChecklist(false) : openRoom(pending[0])}
+            disabled={busy}
+          >
+            {busy ? "Enviando…" : allDone ? "Gerar meu checklist" : `Continuar no ${pending[0].nome}`}
+          </button>
+        </section>
+
+        <div className="environments-screen__title">
+          <h2>Ambientes</h2>
+          <strong>{done.length} de {vistoria.ambientes.length}</strong>
         </div>
-        <p style={{ fontSize: 12.5, color: "var(--text-secondary)", marginBottom: 4 }}>
-          {done.length} de {vistoria.ambientes.length} ambientes fotografados
-        </p>
 
-        {vistoria.ambientes.map((ambiente) => {
-          const fotos = fotosVisaoGeral(ambiente.id);
-          if (fotos > 0) {
-            const status = statusAmbiente(ambiente.id);
-            const icone = status === "PROCESSANDO" ? "⏳" : status === "FALHOU" ? "⚠" : "✓";
-            const corFundo = status === "PROCESSANDO" ? "#FEF3C7" : status === "FALHOU" ? "#FEE2E2" : "var(--success-bg)";
-            const corTexto = status === "PROCESSANDO" ? "#92400E" : status === "FALHOU" ? "#991B1B" : "var(--success-text)";
-            const legenda = status === "FALHOU"
-              ? "não deu certo — nova tentativa ao gerar o checklist"
-              : `${totalFotos(ambiente.id)} fotos enviadas`;
+        <div className="environment-grid">
+          {vistoria.ambientes.map((ambiente) => {
+            const fotos = fotosVisaoGeral(ambiente.id);
+            const status = fotos > 0 ? statusAmbiente(ambiente.id) : "PENDENTE";
+            const IconeStatus = status === "PROCESSANDO" ? LoaderCircle : status === "FALHOU" ? AlertTriangle : status === "CONCLUIDA" ? Check : Circle;
+            const cardClass = status === "CONCLUIDA" ? "is-complete" : status === "PROCESSANDO" ? "is-processing" : status === "FALHOU" ? "is-failed" : "is-pending";
             return (
-              <div key={ambiente.id} className="card" style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <span
-                  style={{ flex: "0 0 auto", width: 30, height: 30, borderRadius: 9, background: corFundo, color: corTexto, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 800 }}
-                >
-                  {icone}
-                </span>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13.5, fontWeight: 700 }}>{ambiente.nome}</div>
-                  {status === "PROCESSANDO" ? (
-                    <div style={{ marginTop: 6 }}>
-                      <div className="progress-bar progress-bar--indeterminate" style={{ height: 5 }}>
-                        <div className="progress-bar__fill" />
-                      </div>
-                      <div style={{ marginTop: 4, fontSize: 11.5, color: "#92400E", fontWeight: 600 }}>
-                        Analisando as fotos deste ambiente…
-                      </div>
-                    </div>
-                  ) : (
-                    <div style={{ marginTop: 2, fontSize: 12, color: "var(--text-secondary)" }}>
-                      {legenda}
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          }
-          return (
-            <button
-              key={ambiente.id}
-              type="button"
-              onClick={() => openRoom(ambiente)}
-              className="card"
-              style={{ display: "flex", alignItems: "center", gap: 12, textAlign: "left", width: "100%" }}
-            >
-              <span
-                style={{ flex: "0 0 auto", width: 30, height: 30, borderRadius: 9, background: "var(--canvas)", color: "var(--text-tertiary)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 800 }}
+              <button
+                key={ambiente.id}
+                type="button"
+                onClick={() => status === "PENDENTE" || status === "FALHOU" ? openRoom(ambiente) : undefined}
+                className={`environment-card ${cardClass}`}
+                aria-label={`${status === "CONCLUIDA" ? "Ambiente concluído" : "Fotografar"} ${ambiente.nome}`}
               >
-                ○
-              </span>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13.5, fontWeight: 700, color: "var(--ink)" }}>{ambiente.nome}</div>
-                <div style={{ marginTop: 2, fontSize: 12, color: "var(--text-secondary)" }}>toque para fotografar</div>
-              </div>
-              <span style={{ color: "var(--border-dashed)" }}>›</span>
-            </button>
-          );
-        })}
+                <span className="environment-card__status">
+                  <IconeStatus size={20} strokeWidth={2.5} aria-hidden="true" />
+                </span>
+                <strong>{ambiente.nome}</strong>
+                {status === "PROCESSANDO" ? <small>Analisando…</small> : null}
+                {status === "FALHOU" ? <small>tentar de novo</small> : null}
+              </button>
+            );
+          })}
+        </div>
 
+        {emAndamento ? (
+          <div className="environment-analysis-note">
+            <div className="progress-bar progress-bar--indeterminate" style={{ height: 6 }}>
+              <div className="progress-bar__fill" />
+            </div>
+            <p>Terminando de analisar {imagensEmAndamento} {imagensEmAndamento === 1 ? "foto" : "fotos"}.</p>
+          </div>
+        ) : null}
         {error ? <div className="form-alert" role="alert">{error}</div> : null}
       </div>
 
       <div className="screen__footer">
-        {emAndamento ? (
-          <div style={{ marginBottom: 10 }}>
-            <div className="progress-bar progress-bar--indeterminate" style={{ height: 6 }}>
-              <div className="progress-bar__fill" />
-            </div>
-            <p style={{ marginTop: 6, fontSize: 12.5, color: "var(--text-secondary)", textAlign: "center" }}>
-              Terminando de analisar {imagensEmAndamento} {imagensEmAndamento === 1 ? "foto" : "fotos"} — pode esperar
-              pra deixar o checklist mais rápido.
-            </p>
-          </div>
-        ) : null}
-        {allDone ? (
-          <button className="button button--primary" disabled={busy} onClick={() => gerarChecklist(false)}>
-            {busy ? "Enviando..." : "Gerar meu checklist"}
+        {!allDone && done.length > 0 ? (
+          <button className="button button--secondary" disabled={busy} onClick={() => gerarChecklist(true)}>
+            {busy ? "Enviando…" : "Gerar checklist com o que já tenho"}
           </button>
-        ) : (
-          <>
-            <button className="button button--primary" onClick={() => openRoom(pending[0])}>
-              Fotografar {pending[0].nome}
-            </button>
-            {done.length > 0 ? (
-              <button className="button button--secondary" disabled={busy} onClick={() => gerarChecklist(true)}>
-                {busy ? "Enviando..." : "Gerar checklist com o que já tenho"}
-              </button>
-            ) : null}
-          </>
-        )}
+        ) : null}
       </div>
 
       {pendingRoom ? (

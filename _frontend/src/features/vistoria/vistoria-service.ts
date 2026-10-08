@@ -5,6 +5,7 @@ import type {
   DecisaoRevisao,
   ImagemAnaliseResponse,
   PaginaResponse,
+  AtualizarRoteiroRequest,
   VistoriaResponse,
   VistoriaStatus,
 } from "./types";
@@ -18,6 +19,16 @@ export function criarVistoria(request: CriarVistoriaRequest): Promise<VistoriaRe
 
 export function buscarVistoria(id: number): Promise<VistoriaResponse> {
   return apiFetch<VistoriaResponse>(`/vistorias/${id}`);
+}
+
+export function atualizarRoteiro(
+  vistoriaId: number,
+  request: AtualizarRoteiroRequest,
+): Promise<VistoriaResponse> {
+  return apiFetch<VistoriaResponse>(`/vistorias/${vistoriaId}/roteiro`, {
+    method: "PUT",
+    body: JSON.stringify(request),
+  });
 }
 
 export function listarMinhasVistorias(options: {

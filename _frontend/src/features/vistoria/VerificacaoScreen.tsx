@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, CheckCircle2 } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
@@ -177,18 +178,18 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
   }
 
   return (
-    <main className="screen">
-      <header className="screen__header">
+    <main className="screen verification-screen">
+      <header className="screen__header verification-screen__header">
         <button className="back-button" onClick={() => router.push(`/imovel/${vistoriaId}/checklist`)} aria-label="Voltar">
-          ‹
+          <ArrowLeft size={20} aria-hidden="true" />
         </button>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 14, fontWeight: 700 }}>
+        <div className="verification-screen__title">
+          <h1>
             Verificação guiada{atual ? ` · ${atual.ambienteNome}` : ""}
-          </div>
-          <div style={{ fontSize: 11.5, color: "var(--text-secondary)" }}>
+          </h1>
+          <span>
             {concluido ? "Concluída" : `Item ${index + 1} de ${pendentes.length}`}
-          </div>
+          </span>
         </div>
       </header>
 
@@ -200,7 +201,7 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
           <div
             style={{ width: 64, height: 64, borderRadius: "50%", background: "var(--success-text)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30, fontWeight: 800 }}
           >
-            ✓
+            <CheckCircle2 size={32} strokeWidth={2.2} aria-hidden="true" />
           </div>
           <p style={{ fontSize: 18, fontWeight: 800, color: "var(--success-text)" }}>
             Verificação da {transicaoAmbiente.concluido} concluída!
@@ -217,7 +218,7 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
           </p>
         </div>
       ) : (
-        <div ref={chatRef} className="chat">
+        <div ref={chatRef} className="chat verification-chat">
           {messages.map((message, idx) => {
             if (message.k === "typing") {
               return (

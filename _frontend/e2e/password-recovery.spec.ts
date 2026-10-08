@@ -25,12 +25,12 @@ test("recuperação real recebe email local, redefine senha e rejeita a antiga",
 
   await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha").fill(oldPassword);
-  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.locator(".form-alert")).toHaveText("Credenciais inválidas");
-  await expect(page.getByRole("button", { name: "Entrar" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Entrar", exact: true })).toBeEnabled();
 
   await page.getByLabel("Senha").fill(newPassword);
-  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
 });
 

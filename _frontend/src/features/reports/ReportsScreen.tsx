@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ChevronRight, FileText } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { TabBar } from "@/components/nav/TabBar";
@@ -30,9 +31,9 @@ export function ReportsScreen() {
   }, []);
 
   return (
-    <main className="screen">
-      <header className="screen__header" style={{ borderBottom: "1px solid var(--border)" }}>
-        <h1 style={{ fontSize: 16, fontWeight: 800, letterSpacing: "-0.02em" }}>Relatórios</h1>
+    <main className="screen reports-screen">
+      <header className="screen__header reports-screen__header">
+        <h1>Relatórios</h1>
       </header>
 
       {erro ? (
@@ -40,33 +41,34 @@ export function ReportsScreen() {
       ) : !vistorias ? (
         <AsyncState title="Carregando" description="Buscando seus relatórios…" />
       ) : vistorias.length === 0 ? (
-        <div className="screen__body screen--canvas" style={{ padding: 16, gap: 10, alignItems: "center", justifyContent: "center", textAlign: "center" }}>
-          <p style={{ fontSize: 14, fontWeight: 700 }}>Nenhum relatório ainda</p>
-          <p style={{ fontSize: 13, lineHeight: 1.55, color: "var(--text-secondary)", maxWidth: 280 }}>
+        <div className="screen__body screen--canvas reports-empty">
+          <FileText size={32} aria-hidden="true" />
+          <p>Nenhum relatório ainda</p>
+          <p>
             Quando você formalizar um relatório, ele aparece aqui para baixar e compartilhar.
           </p>
         </div>
       ) : (
-        <div className="screen__body screen--canvas" style={{ padding: 16, gap: 10 }}>
+        <div className="screen__body screen--canvas report-list">
           {vistorias.map((vistoria) => (
             <button
               key={vistoria.id}
               type="button"
-              className="card"
-              style={{ display: "flex", alignItems: "center", gap: 12, textAlign: "left", width: "100%" }}
+              className="card report-list__item"
               onClick={() => router.push(`/imovel/${vistoria.id}/relatorio`)}
             >
-              <span style={{ flex: "0 0 auto", width: 34, height: 34, borderRadius: 10, background: "var(--primary-light)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 800, color: "var(--primary)" }}>
-                PDF
+              <span className="report-list__icon" aria-hidden="true">
+                <FileText size={18} />
               </span>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13.5, fontWeight: 700 }}>{vistoria.endereco}</div>
-                <div style={{ marginTop: 2, fontSize: 12, color: "var(--text-secondary)" }}>
+              <div className="report-list__copy">
+                <strong>{vistoria.endereco}</strong>
+                <span>
                   {vistoria.dataConclusao
                     ? `Formalizado em ${new Date(vistoria.dataConclusao).toLocaleDateString("pt-BR")}`
                     : "Relatório formalizado"}
-                </div>
+                </span>
               </div>
+              <ChevronRight size={18} aria-hidden="true" />
             </button>
           ))}
         </div>

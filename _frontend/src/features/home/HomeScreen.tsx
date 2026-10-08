@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ChevronRight, FileText, Plus } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { BrandMark } from "@/components/brand/BrandMark";
@@ -80,14 +81,15 @@ export function HomeScreen() {
   }, []);
 
   const header = (
-    <header className="screen__header" style={{ gap: 12 }}>
+    <header className="home-header">
       <BrandMark size="sm" withName={false} />
-      <div>
-        <div style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.01em" }}>
-          Olá, {session?.nome ?? ""}
-        </div>
-        <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>Vistoria</div>
+      <div className="home-header__greeting">
+        <div>Olá, {session?.nome ?? ""}</div>
+        <span>Vamos começar sua vistoria?</span>
       </div>
+      <span className="home-header__avatar" aria-label={`Perfil de ${session?.nome ?? "usuário"}`}>
+        {(session?.nome ?? "V").trim().charAt(0).toUpperCase()}
+      </span>
     </header>
   );
 
@@ -122,25 +124,17 @@ export function HomeScreen() {
       <main className="screen">
         {header}
         <div className="screen__body screen--canvas" style={{ padding: "18px 16px", gap: 14 }}>
-          <div className="card--dark">
-            <div style={{ position: "relative" }}>
-              <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--primary-glow)" }}>
-                Comece por aqui
-              </p>
-              <h1 style={{ marginTop: 10, fontSize: 21, fontWeight: 800, letterSpacing: "-0.025em", lineHeight: 1.2 }}>
-                Cadastre o imóvel que você vai receber
-              </h1>
-              <p style={{ marginTop: 8, fontSize: 13.5, lineHeight: 1.55, color: "var(--dark-text-secondary)" }}>
-                Responda três perguntas sobre os ambientes e eu monto o plano de vistoria.
-              </p>
-              <button
-                className="button button--on-dark"
-                style={{ marginTop: 16, width: "auto", padding: "13px 18px", fontSize: 14 }}
-                onClick={() => router.push("/imovel/novo")}
-              >
-                Cadastrar imóvel
-              </button>
-            </div>
+          <div className="home-empty-card">
+            <div className="home-empty-card__orb" aria-hidden="true"><span /></div>
+            <h1>Nenhuma vistoria ainda</h1>
+            <p>Cadastre o imóvel e eu monto o roteiro de fotos de cada ambiente.</p>
+            <button className="button button--primary" onClick={() => router.push("/imovel/novo")}>
+              <Plus size={20} strokeWidth={2.8} aria-hidden="true" />
+              Nova vistoria
+            </button>
+            <button className="button button--ghost" onClick={() => router.push("/relatorios")}>
+              Ver uma vistoria de exemplo
+            </button>
           </div>
 
           <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--text-secondary)", marginTop: 4 }}>
@@ -189,6 +183,10 @@ export function HomeScreen() {
       {header}
 
       <div className="screen__body screen--canvas" style={{ padding: "18px 16px", gap: 14 }}>
+        <button className="button button--primary home-new-button" onClick={() => router.push("/imovel/novo")}>
+          <Plus size={20} strokeWidth={2.8} aria-hidden="true" />
+          Nova vistoria
+        </button>
         {emAndamento && progresso ? (
           <div className="card">
             <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
@@ -251,7 +249,7 @@ export function HomeScreen() {
                     <div style={{ fontSize: 13.5, fontWeight: 700 }}>{vistoria.endereco}</div>
                     <div style={{ marginTop: 2, fontSize: 12, color: "var(--text-secondary)" }}>{progressoDe(vistoria).linha}</div>
                   </div>
-                  <span style={{ color: "var(--border-dashed)" }}>›</span>
+                  <ChevronRight size={18} color="var(--border-dashed)" aria-hidden="true" />
                 </button>
               );
             })}
@@ -279,7 +277,7 @@ export function HomeScreen() {
             onClick={() => router.push(`/imovel/${ultimoRelatorio.id}/relatorio`)}
           >
             <span style={{ flex: "0 0 auto", width: 34, height: 34, borderRadius: 10, background: "var(--primary-light)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 800, color: "var(--primary)" }}>
-              PDF
+              <FileText size={17} strokeWidth={2.2} aria-hidden="true" />
             </span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 13.5, fontWeight: 700 }}>{ultimoRelatorio.endereco}</div>

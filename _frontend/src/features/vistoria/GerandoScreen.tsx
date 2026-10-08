@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { AlertTriangle, Check, LoaderCircle } from "lucide-react";
 
 import { ApiError } from "@/lib/api";
 import { buscarVistoria, submeterVistoria } from "./vistoria-service";
@@ -112,50 +113,52 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
   }).filter((item) => item.status !== "SEM_FOTO");
 
   return (
-    <main className="screen screen--dark">
-      <div className="screen__glow" style={{ width: 320, height: 320, top: 120, left: -80, background: "radial-gradient(circle, #0F766E, transparent 68%)", opacity: 0.85 }} />
-      <div style={{ position: "relative", flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 28px" }}>
-        <div className="brand-mark__symbol" aria-hidden="true">
-          V
-        </div>
-        <h1 style={{ marginTop: 22, fontSize: 26, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.15 }}>
-          {error ? "Não deu certo desta vez" : aguardandoFotos ? "Aguardando suas fotos" : "Montando seu checklist"}
-        </h1>
-        <div style={{ marginTop: 20, height: 6, borderRadius: 999, background: "rgba(255,255,255,.14)", overflow: "hidden" }}>
-          <div
-            style={{
-              height: "100%",
-              borderRadius: 999,
-              background: "linear-gradient(90deg, #5EEAD4, #fff)",
-              transition: "width .8s cubic-bezier(.4,0,.2,1)",
-              width: `${pct}%`,
-            }}
-          />
-        </div>
-        <p style={{ marginTop: 14, fontSize: 14, color: "var(--dark-text-secondary)" }}>
-          {error ? error : total === 0 ? "Preparando a análise…" : `${concluidas} de ${total} fotos analisadas`}
-        </p>
+    <main className="screen analysis-screen">
+      <header className="screen__header analysis-screen__header">
+        <span className="analysis-screen__stage">ETAPA 2 DE 4</span>
+        <span className="badge badge--info">{pct}%</span>
+      </header>
 
-        {!error && porAmbiente.length > 0 ? (
-          <div style={{ marginTop: 18, display: "flex", flexDirection: "column", gap: 8 }}>
-            {porAmbiente.map(({ ambiente, status }) => (
-              <div key={ambiente.id} style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <span style={{ fontSize: 13 }} aria-hidden="true">
-                  {status === "PROCESSANDO" ? "⏳" : status === "FALHOU" ? "⚠" : "✓"}
-                </span>
-                <span style={{ fontSize: 13, color: "var(--dark-text-secondary)" }}>
-                  {ambiente.nome} — {status === "PROCESSANDO" ? "analisando" : status === "FALHOU" ? "vai tentar de novo" : "pronto"}
-                </span>
-              </div>
-            ))}
+      <div className="screen__body screen--canvas analysis-screen__body">
+        <section className="analysis-hero" aria-label="Progresso da análise">
+          <p>Análise inteligente</p>
+          <h1>{error ? "Não deu certo desta vez" : aguardandoFotos ? "Analisando" : "Montando seu checklist"}</h1>
+          <strong>{error ? error : total === 0 ? "Preparando a análise…" : `${concluidas} de ${total} fotos analisadas`}</strong>
+          <div className="analysis-hero__bar" aria-hidden="true">
+            <span style={{ width: `${pct}%` }} />
           </div>
-        ) : null}
+          <div className="analysis-hero__tabs" aria-label="Etapas da vistoria">
+            <span>Fotografar</span>
+            <span className="is-active">Analisar</span>
+            <span>Verificar</span>
+          </div>
+          {error ? (
+            <button className="analysis-hero__action" disabled={retrying} onClick={tentarNovamente}>
+              {retrying ? "Reenviando…" : "Tentar novamente"}
+            </button>
+          ) : (
+            <div className="analysis-hero__action analysis-hero__action--static">
+              {aguardandoFotos ? "A IA está revisando suas fotos" : "Checklist quase pronto"}
+            </div>
+          )}
+        </section>
 
-        {error ? (
-          <button className="button button--on-dark" style={{ marginTop: 20 }} disabled={retrying} onClick={tentarNovamente}>
-            {retrying ? "Reenviando..." : "Tentar novamente"}
-          </button>
-        ) : null}
+        <div className="analysis-screen__title">
+          <h2>Ambientes</h2>
+          <strong>{porAmbiente.filter(({ status }) => status === "CONCLUIDA").length} prontos</strong>
+        </div>
+
+        <div className="analysis-grid">
+          {porAmbiente.map(({ ambiente, status }) => (
+            <div key={ambiente.id} className={`analysis-card analysis-card--${status.toLowerCase()}`}>
+              <span className="analysis-card__status" aria-hidden="true">
+                {status === "PROCESSANDO" ? <LoaderCircle size={18} strokeWidth={2.4} /> : status === "FALHOU" ? <AlertTriangle size={18} strokeWidth={2.4} /> : <Check size={18} strokeWidth={2.4} />}
+              </span>
+              <strong>{ambiente.nome}</strong>
+              <small>{status === "PROCESSANDO" ? "analisando" : status === "FALHOU" ? "tentará de novo" : "pronto"}</small>
+            </div>
+          ))}
+        </div>
       </div>
     </main>
   );

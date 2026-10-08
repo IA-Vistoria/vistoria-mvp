@@ -151,11 +151,13 @@ describe("AuthForm", () => {
     expect(screen.queryByRole("button", { name: "Entrar como demo" })).toBeNull();
   });
 
-  it("não mostra o botão do Google quando o client-id não está configurado", async () => {
+  it("mantém o acesso do Google visível, mas desabilitado sem client-id", async () => {
     render(<AuthForm mode="login" />);
 
     await waitFor(() => expect(getPublicConfig).toHaveBeenCalled());
-    expect(screen.queryByRole("button", { name: "Entrar com o Google" })).toBeNull();
+    const googleButton = screen.getByRole("button", { name: "Entrar com o Google" }) as HTMLButtonElement;
+    expect(googleButton.disabled).toBe(true);
+    expect(screen.getByText("Disponível quando o login Google estiver configurado.")).toBeDefined();
   });
 
   it("entra com o Google e vai pra home quando a conta já existe", async () => {
@@ -209,6 +211,7 @@ describe("AuthForm", () => {
   it("segue o texto do protótipo na tela de login", () => {
     render(<AuthForm mode="login" />);
 
+    expect(screen.getByRole("main").classList.contains("auth-screen")).toBe(true);
     expect(
       screen.getByText("Entre para continuar a vistoria do seu imóvel ou criar a primeira."),
     ).toBeDefined();
@@ -244,7 +247,8 @@ describe("AuthForm", () => {
     render(<AuthForm mode="login" />);
     await waitFor(() => expect(getPublicConfig).toHaveBeenCalled());
     expect(screen.queryByRole("button", { name: "Entrar como demo" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Entrar com o Google" })).toBeNull();
+    const googleButton = screen.getByRole("button", { name: "Entrar com o Google" }) as HTMLButtonElement;
+    expect(googleButton.disabled).toBe(true);
     await user.type(screen.getByLabelText("E-mail"), "cliente@exemplo.com");
     await user.type(screen.getByLabelText("Senha"), "segredo123");
     await user.click(screen.getByRole("button", { name: "Entrar" }));

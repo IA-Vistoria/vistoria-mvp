@@ -2,13 +2,15 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 describe("fundações visuais", () => {
-  it("define a paleta extraída do protótipo (claro, sem Lente Operacional)", () => {
+  it("define a paleta oficial do protótipo v1", () => {
     const css = readFileSync("src/app/globals.css", "utf8");
     const tokens = css.match(/:root\s*\{[\s\S]*?\n\}/)?.[0] ?? "";
 
-    expect(tokens).toContain("--ink: #121316");
-    expect(tokens).toContain("--canvas: #f6f7f9");
-    expect(tokens).toContain("--primary: #0f766e");
+    expect(tokens).toContain("--ink: #14211F");
+    expect(tokens).toContain("--canvas: #F5F5F2");
+    expect(tokens).toContain("--border: #E8E8E3");
+    expect(tokens).toContain("--primary: #0F766E");
+    expect(tokens).toContain("--lav: #ECE9FB");
     // Paleta anterior ("Lente Operacional"), não deve voltar.
     expect(tokens).not.toContain("#f3f1e9");
     expect(tokens).not.toContain("#102a2e");
@@ -17,5 +19,15 @@ describe("fundações visuais", () => {
   it("não usa vidro decorativo (backdrop-filter)", () => {
     const css = readFileSync("src/app/globals.css", "utf8");
     expect(css).not.toMatch(/backdrop-filter:\s*blur/i);
+  });
+
+  it("protege movimento reduzido e alvos de toque mínimos", () => {
+    const css = readFileSync("src/app/globals.css", "utf8");
+
+    expect(css).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)/i);
+    expect(css).toMatch(/\.back-button[\s\S]*?min-width:\s*44px/);
+    expect(css).toMatch(/\.back-button[\s\S]*?min-height:\s*44px/);
+    expect(css).toMatch(/\.tab-bar__item[\s\S]*?min-height:\s*44px/);
+    expect(css).toMatch(/\.chip[\s\S]*?min-height:\s*44px/);
   });
 });
