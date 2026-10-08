@@ -19,6 +19,18 @@
     force: true
   when: app_deploy_method == "git_pull"
 
+# Ansible roda como root (become: true); o runner self-hosted do GitHub
+# Actions (deploy automático) roda como {{ app_runner_user }}, e precisa
+# escrever em .git/ (FETCH_HEAD etc.) pra fazer "git fetch" sozinho depois.
+# Sem isso: "error: cannot open .git/FETCH_HEAD: Permission denied".
+- name: Garante que o usuário do runner é dono do diretório de deploy
+  ansible.builtin.file:
+    path: "{{ app_deploy_dir }}"
+    owner: "{{ app_runner_user }}"
+    group: "{{ app_runner_user }}"
+    recurse: true
+  when: app_deploy_method == "git_pull"
+
 - name: Gera o docker-compose.yml a partir do template
   ansible.builtin.template:
     src: docker-compose.yml.j2

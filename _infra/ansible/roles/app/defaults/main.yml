@@ -1,6 +1,11 @@
 ---
 app_deploy_dir: /opt/vistoria-app
 
+# Dono do diretório de deploy depois do clone — precisa ser o mesmo usuário
+# que roda o runner self-hosted do GitHub Actions (deploy automático),
+# senão ele não consegue "git fetch" sozinho (dono root, sem permissão).
+app_runner_user: ubuntu
+
 # git_pull | registry_image — ainda "a decidir com o time" (ver docs/spec-ansible.md).
 app_deploy_method: git_pull
 
