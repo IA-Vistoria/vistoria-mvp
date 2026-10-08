@@ -51,3 +51,8 @@ app_jwt_secret: "{{ lookup('ansible.builtin.password', '/tmp/vistoria-mvp-jwt-se
 # sem essa flag (ver docs/architecture/modo-demo.md).
 app_demo_mode: false
 app_demo_password: "VistoriaDemo#2026"
+
+# Client-id OAuth do Google Cloud Console (não é segredo — é público por
+# natureza, vai até no HTML do frontend). Vazio = backend sobe normalmente,
+# botão "Continuar com o Google" some sozinho (ver _backend/.../ConfigController).
+app_google_client_id: ""

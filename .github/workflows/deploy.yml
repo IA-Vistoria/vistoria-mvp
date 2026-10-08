@@ -18,6 +18,11 @@ jobs:
       - name: Atualiza o codigo-fonte na VM
         run: |
           set -euo pipefail
+          # /opt/vistoria-app/src foi criado pelo Ansible (become: true, dono
+          # root); o runner self-hosted roda como outro usuario, e o git
+          # recusa operar num repo de dono diferente por padrao (protecao
+          # CVE-2022-24765). Idempotente - repetir --add nao duplica.
+          git config --global --add safe.directory /opt/vistoria-app/src
           cd /opt/vistoria-app/src
           git fetch origin main
           git reset --hard origin/main
