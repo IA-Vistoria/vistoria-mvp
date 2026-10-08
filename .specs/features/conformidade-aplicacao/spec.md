@@ -130,6 +130,12 @@ Como cliente, quero completar a vistoria preservando fotos e resultados.
 2. WHEN `APP_DEMO_MODE=false` em base com conta demo persistida THEN login por senha/demo e JWT anterior da conta demo SHALL receber `401`; cliente comum SHALL continuar funcionando e dados SHALL ser preservados. O endereço reservado de demo SHALL não criar uma conta local via cadastro público. **QA-29**
 3. WHEN um reset de senha conclui THEN todos os links de recuperação emitidos antes desse reset para a mesma conta SHALL perder a capacidade de alterar a senha, mesmo dentro do TTL; links de outra conta SHALL permanecer independentes e uma solicitação posterior SHALL funcionar. Tokens legados sem versão de emissão SHALL ser invalidados durante o upgrade, preservando registros e conta. **QA-30**
 
+### P1: Compilar e entregar a tipografia sem dependência externa
+
+**Acceptance Criteria:**
+
+1. WHEN a compilação de produção executa após instalar dependências THEN ela SHALL concluir com rede desativada, mantendo Next 16.3.8/Turbopack, Inter original com licença OFL, variável `--font-inter`, pesos 400/500/600/700/800 e `display: swap`; WHEN páginas são abertas no desktop ou móvel THEN elas SHALL usar a fonte Inter carregada do mesmo domínio em WOFF2 válido, preservar `lang=pt-BR` e o eixo óptico original 14, sem substituição por fonte do sistema ou redesenho. **QA-31**
+
 ## Edge Cases
 
 - Autenticação: JSON inválido, DTO inválido, senha incorreta, JWT expirado, perfil inválido, Google sem config/email não verificado, conta repetida.
@@ -178,6 +184,7 @@ uma política de produção nesta proposta.
 | QA-28 | Providers sem associação silenciosa | T51 | T51LOCAL×Google409semJWT/mutação; browser5Googleincluiconflito. |
 | QA-29 | Demo desligada com base persistente | T52 | T52demopersistido401quandooff/dadospreservados/clientefunciona; quality4. |
 | QA-30 | Revogação de links anteriores | T55 | T55linksirmãos/corrida/novolink/outrocliente/V15preservação, H2/Oracle2verdes. |
+| QA-31 | Tipografia e compilação sem rede | T72, T73 | T72 local: Docker frio com RUN sem rede, fonte real no navegador, 15 amostras DOM sem diferença e 64browser/0flaky. T73 independente pendente; execucao-fontes.md. |
 
 ## Success Criteria
 
