@@ -603,9 +603,9 @@ T42 -> T43 -> T44
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [ ] Listener executa após commit real e não após rollback; transições/eventos persistem; concorrência não duplica; falha/retry/restart pendente são classificados e corrigidos quando reproduzidos.
-- [ ] Provar pelo menos 6 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
-- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+- [x] Listener executa após commit real e não após rollback; transições/eventos persistem; concorrência não duplica; falha/retry/restart pendente são classificados e corrigidos quando reproduzidos.
+- [x] Provar pelo menos 6 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [x] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 
 **Tests:** integração de aplicação/eventos/banco. Camada: integração. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
 **Gate:** full

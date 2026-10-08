@@ -1,0 +1,147 @@
+package br.com.vistoriapredial.vistoria.application.analysis;
+
+import br.com.vistoriapredial.usuario.domain.PerfilEnum;
+import br.com.vistoriapredial.usuario.domain.Usuario;
+import br.com.vistoriapredial.usuario.persistence.UsuarioRepository;
+import br.com.vistoriapredial.vistoria.domain.AmbienteVistoria;
+import br.com.vistoriapredial.vistoria.domain.CategoriaEvidencia;
+import br.com.vistoriapredial.vistoria.domain.ImagemVistoria;
+import br.com.vistoriapredial.vistoria.domain.TipoAmbiente;
+import br.com.vistoriapredial.vistoria.domain.TipoImovel;
+import br.com.vistoriapredial.vistoria.domain.Vistoria;
+import br.com.vistoriapredial.vistoria.domain.VistoriaStatus;
+import br.com.vistoriapredial.vistoria.domain.StatusAnaliseImagem;
+import br.com.vistoriapredial.vistoria.persistence.ImagemVistoriaRepository;
+import br.com.vistoriapredial.vistoria.persistence.VistoriaRepository;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.ApplicationEventPublisher;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.after;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.when;
+
+@SpringBootTest
+@TestPropertySource(properties = "app.ia.provider=mock")
+class ImagemAnalysisAfterCommitIT {
+
+    @Autowired
+    private TransactionTemplate transactionTemplate;
+
+    @Autowired
+    private ApplicationEventPublisher eventPublisher;
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private VistoriaRepository vistoriaRepository;
+
+    @Autowired
+    private ImagemVistoriaRepository imagemRepository;
+
+    @PersistenceContext
+    private EntityManager entityManager;
+
+    @MockBean
+    private br.com.vistoriapredial.vistoria.application.IaIntegrationService iaIntegrationService;
+
+    @Test
+    void processaSomenteDepoisDoCommitEGravaResultado() {
+        when(iaIntegrationService.analisarImagem(anyLong(), any())).thenReturn(resultadoJson());
+        ImagemVistoria imagem = criarImagem("uploads/after-commit.jpg");
+
+        transactionTemplate.executeWithoutResult(status ->
+                eventPublisher.publishEvent(new ImagemEnviadaEvent(imagem.getId())));
+
+        ImagemVistoria resultado = aguardar(imagem.getId(), StatusAnaliseImagem.CONCLUIDA);
+        assertThat(resultado.getAnaliseJson()).isEqualTo(resultadoJson());
+        verify(iaIntegrationService, timeout(5000)).analisarImagem(anyLong(), any());
+    }
+
+    @Test
+    void naoProcessaEventoQuandoTransacaoFazRollback() {
+        ImagemVistoria imagem = criarImagem("uploads/rollback.jpg");
+
+        assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(status -> {
+            eventPublisher.publishEvent(new ImagemEnviadaEvent(imagem.getId()));
+            status.setRollbackOnly();
+            throw new IllegalStateException("rollback de teste");
+        })).isInstanceOf(IllegalStateException.class);
+
+        verify(iaIntegrationService, after(1000).never()).analisarImagem(any(), any());
+        assertThat(imagemRepository.findById(imagem.getId())).get()
+                .extracting(ImagemVistoria::getStatusAnalise)
+                .isEqualTo(StatusAnaliseImagem.PENDENTE);
+    }
+
+    @Test
+    void permiteRetryPersistidoDepoisDeFalhaDoProvedor() {
+        when(iaIntegrationService.analisarImagem(anyLong(), any()))
+                .thenThrow(new IllegalStateException("falha transitória"))
+                .thenReturn(resultadoJson());
+        ImagemVistoria imagem = criarImagem("uploads/retry.jpg");
+
+        transactionTemplate.executeWithoutResult(status ->
+                eventPublisher.publishEvent(new ImagemEnviadaEvent(imagem.getId())));
+        ImagemVistoria falhou = aguardar(imagem.getId(), StatusAnaliseImagem.FALHOU);
+        assertThat(falhou.getAnaliseJson()).isNull();
+
+        transactionTemplate.executeWithoutResult(status ->
+                eventPublisher.publishEvent(new ImagemEnviadaEvent(imagem.getId())));
+        assertThat(aguardar(imagem.getId(), StatusAnaliseImagem.CONCLUIDA).getAnaliseJson())
+                .isEqualTo(resultadoJson());
+    }
+
+    private ImagemVistoria criarImagem(String path) {
+        return transactionTemplate.execute(status -> {
+            Usuario usuario = usuarioRepository.saveAndFlush(
+                    new Usuario("Cliente IT " + path, path + "@example.com", "hash", PerfilEnum.ROLE_CLIENTE, null));
+            Vistoria vistoria = new Vistoria();
+            vistoria.setCliente(usuario);
+            vistoria.setStatus(VistoriaStatus.EM_RASCUNHO);
+            AmbienteVistoria ambiente = AmbienteVistoria.criar(TipoAmbiente.SALA, "Sala", 0);
+            vistoria.configurarRoteiro(TipoImovel.APARTAMENTO, List.of(ambiente));
+            vistoriaRepository.saveAndFlush(vistoria);
+            ImagemVistoria imagem = new ImagemVistoria(
+                    vistoria, ambiente, CategoriaEvidencia.VISAO_GERAL, path, LocalDateTime.now());
+            vistoria.getImagens().add(imagem);
+            return imagemRepository.saveAndFlush(imagem);
+        });
+    }
+
+    private ImagemVistoria aguardar(Long id, StatusAnaliseImagem esperado) {
+        long limite = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        ImagemVistoria atual;
+        do {
+            entityManager.clear();
+            atual = imagemRepository.findById(id).orElseThrow();
+            if (atual.getStatusAnalise() == esperado) return atual;
+            Thread.yield();
+        } while (System.nanoTime() < limite);
+        return atual;
+    }
+
+    private String resultadoJson() {
+        return "{\"storagePath\":\"uploads/after-commit.jpg\",\"imageQuality\":\"SUFICIENTE\","
+                + "\"summary\":\"ok\",\"limitations\":[],\"captureGuidance\":null,\"findings\":[]}";
+    }
+}
