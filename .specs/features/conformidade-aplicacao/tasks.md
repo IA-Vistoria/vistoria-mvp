@@ -933,9 +933,9 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tools:** TLC; revisão de segurança; testes locais e Oracle isolado.
 **Done when:**
 
-- [ ] Dois links da mesma conta não permitem recuperar acesso depois de um reset; JWT/senha anteriores negados; outro cliente e novo link após reset funcionam.
-- [ ] V15 preserva registros/contas e invalida tokens antigos sem versão de emissão; upgrade e idempotência comprovados em H2/Oracle, sem alterar migration aplicada.
-- [ ] RED→GREEN, teste focado, Oracle e gate `build` aprovados, com contagem real e referências de assertions.
+- [x] Dois links da mesma conta não permitem recuperar acesso depois de um reset; JWT/senha anteriores negados; outro cliente e novo link após reset funcionam.
+- [x] V15 preserva registros/contas e invalida tokens antigos sem versão de emissão; upgrade e idempotência comprovados em H2/Oracle, sem alterar migration aplicada.
+- [x] RED→GREEN, teste focado, Oracle e gate `build` aprovados, com contagem real e referências de assertions.
 
 **Tests:** integração HTTP/JPA/JWT e migration real H2/Oracle; nenhuma entrega externa real.
 **Gate:** build

@@ -65,3 +65,7 @@ Como cliente, quero solicitar uma recuperação e definir nova senha com seguran
   entrega e revogação estão definidos antes do código.
 - QA-22: solicitação, email de teste, reset, reuso, expiração, senha anterior e
   login com senha nova são cobertos por testes; nenhum email real é usado.
+
+## Revogação após reset (T55)
+
+O token registra a `authVersion` da conta no momento da emissão. O reset compara essa versão atomicamente e a incrementa na mesma transação do consumo. Portanto, todos os links emitidos antes de um reset bem-sucedido ficam inválidos, inclusive links irmãos ainda não usados. Nova solicitação após o reset usa a nova versão. Contas diferentes não se afetam. V15 invalida registros legados sem versão conhecida, preservando-os para histórico; esses usuários precisam solicitar novo link.

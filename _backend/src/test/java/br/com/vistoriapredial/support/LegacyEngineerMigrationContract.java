@@ -32,7 +32,7 @@ public final class LegacyEngineerMigrationContract {
         jdbc.update("insert into tb_imagem_vistoria (vistoria_id,url,protocolo_item,data_upload) values (?,?,?,CURRENT_TIMESTAMP)",
                 inspectionId, "foto-preservada.jpg", "PAREDE");
 
-        Flyway flyway = Flyway.configure().dataSource(dataSource).locations(locations).load();
+        Flyway flyway = Flyway.configure().dataSource(dataSource).locations(locations).target("14").load();
         assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1);
         assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("14");
         assertThat(flyway.validateWithResult().validationSuccessful).isTrue();

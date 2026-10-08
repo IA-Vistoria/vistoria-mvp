@@ -107,7 +107,7 @@ public class PasswordRecoveryService {
         if (users.resetarSenhaAtomicamente(
                 resetToken.getUsuario().getId(),
                 encoder.encode(senha),
-                resetToken.getUsuario().getAuthVersion()) != 1) {
+                resetToken.getIssuedAuthVersion()) != 1) {
             throw new IllegalArgumentException("Token inválido");
         }
     }

@@ -307,6 +307,79 @@ class PasswordRecoveryAcceptanceTest {
         assertThat(tokenCommitted).hasValue(true);
     }
 
+    @Test
+    void primeiroResetRevogaLinksAnterioresDaMesmaContaMasNaoDeOutroCliente() throws Exception {
+        String previousJwt = login("SenhaAntiga123!");
+        solicitar();
+        String linkA = deliveredLink.get().split("token=")[1];
+        solicitar();
+        String linkB = deliveredLink.get().split("token=")[1];
+        assertThat(resetTokens.findAll().stream().filter(t -> t.getUsuario().getId().equals(local.getId()))
+                .map(t -> t.getIssuedAuthVersion())).containsOnly(0L);
+        Usuario other = users.saveAndFlush(new Usuario("Outro cliente", UUID.randomUUID() + "@example.test",
+                passwords.encode("OutraSenha123!"), PerfilEnum.ROLE_CLIENTE));
+        deliveredLink.set(null);
+        solicitarSemExporResultado(other.getEmail(), "other-links-" + UUID.randomUUID())
+                .andExpect(status().isAccepted());
+        aguardarEntrega();
+        aguardarFilaDrenar();
+        String otherLink = deliveredLink.get().split("token=")[1];
+
+        reset(linkB, "SenhaTitular123!").andExpect(status().isNoContent());
+        reset(linkA, "SenhaAtacante123!").andExpect(status().isBadRequest());
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsBytes(Map.of("email", local.getEmail(), "senha", "SenhaAntiga123!"))))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/vistorias/minhas")
+                        .header("Authorization", "Bearer " + previousJwt)).andExpect(status().isUnauthorized());
+        // Reset recusado deve reverter também o consumo do token, sem alterar a senha vigente.
+        assertThat(resetTokens.findAll().stream().filter(t -> t.getUsuario().getId().equals(local.getId()))
+                .filter(t -> t.getUsedAt() != null).count()).isEqualTo(1);
+        String currentJwt = login("SenhaTitular123!");
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/vistorias/minhas")
+                        .header("Authorization", "Bearer " + currentJwt)).andExpect(status().isOk());
+        reset(otherLink, "SenhaOutroNova123!").andExpect(status().isNoContent());
+        assertThat(passwords.matches("SenhaOutroNova123!", users.findById(other.getId()).orElseThrow().getSenha())).isTrue();
+
+        solicitar();
+        String newLink = deliveredLink.get().split("token=")[1];
+        assertThat(resetTokens.findAll().stream().filter(t -> t.getUsuario().getId().equals(local.getId()))
+                .map(t -> t.getIssuedAuthVersion())).containsExactlyInAnyOrder(0L, 0L, 1L);
+        reset(newLink, "SenhaSeguinte123!").andExpect(status().isNoContent());
+        assertThat(users.findById(local.getId()).orElseThrow().getAuthVersion()).isEqualTo(2L);
+        login("SenhaSeguinte123!");
+        reset(linkA, "SenhaAtacante123!").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void doisLinksDistintosConcorrentesPermitemSomenteUmResetDaMesmaVersao() throws Exception {
+        solicitar();
+        String firstToken = deliveredLink.get().split("token=")[1];
+        solicitar();
+        String secondToken = deliveredLink.get().split("token=")[1];
+        var ready = new CountDownLatch(2);
+        var start = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            Future<Integer> first = executor.submit(() -> resetConcurrently(firstToken, ready, start));
+            Future<Integer> second = executor.submit(() -> resetConcurrently(secondToken, ready, start));
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+            assertThat(java.util.List.of(first.get(5, TimeUnit.SECONDS), second.get(5, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(204, 400);
+        }
+        assertThat(users.findById(local.getId()).orElseThrow().getAuthVersion()).isEqualTo(1L);
+        assertThat(resetTokens.findAll().stream().filter(t -> t.getUsuario().getId().equals(local.getId()))
+                .filter(t -> t.getUsedAt() != null).count()).isEqualTo(1);
+        login("Concorrente123!");
+        reset(firstToken, "NovaTentativa123!").andExpect(status().isBadRequest());
+        reset(secondToken, "NovaTentativa123!").andExpect(status().isBadRequest());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions reset(String token, String senha) throws Exception {
+        return mvc.perform(post("/api/auth/password-resets").contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsBytes(Map.of("token", token, "senha", senha))));
+    }
+
     private int resetConcurrently(String token, CountDownLatch ready, CountDownLatch start) throws Exception {
         ready.countDown();
         start.await();
