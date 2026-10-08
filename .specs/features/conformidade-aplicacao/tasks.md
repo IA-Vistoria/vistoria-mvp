@@ -885,9 +885,9 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tools:** Maven, JWT/banco reais, TLC.
 **Done when:**
 
-- [ ] Flagfalse nega401 no login local/demo e no recurso protegido com JWT anterior demo, sem apagar usuário/vistoria/foto; cliente comum continua200.
-- [ ] Cadastro do endereço reservado nega409 semcriarconta/JWT; modo demo ligado conserva o fluxo público intencional.
-- [ ] RED→GREEN, integração em base persistida, suítes atuais e evidência em `execucao-demo-desativado.md`.
+- [x] Flagfalse nega401 no login local/demo e no recurso protegido com JWT anterior demo, sem apagar usuário/vistoria/foto; cliente comum continua200.
+- [x] Cadastro do endereço reservado nega409 semcriarconta/JWT; modo demo ligado conserva o fluxo público intencional.
+- [x] RED→GREEN, integração em base persistida, suítes atuais e evidência em `execucao-demo-desativado.md`.
 
 **Tests:** filtro/serviço e integração HTTP com banco persistido, flagtrue/false e JWT real.
 **Gate:** build

@@ -1,5 +1,7 @@
 package br.com.vistoriapredial.config.security;
 
+import br.com.vistoriapredial.config.demo.DemoDataSeeder;
+import org.springframework.beans.factory.annotation.Value;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,9 +23,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final ObjectProvider<UsuarioRepository> usuarios;
+    private final boolean demoModeEnabled;
 
-    public JwtAuthFilter(JwtService jwtService, ObjectProvider<UsuarioRepository> usuarios) {
+    public JwtAuthFilter(JwtService jwtService, ObjectProvider<UsuarioRepository> usuarios,
+                         @Value("${app.demo.mode:false}") boolean demoModeEnabled) {
         this.jwtService = jwtService; this.usuarios = usuarios;
+        this.demoModeEnabled = demoModeEnabled;
     }
 
     @Override
@@ -41,7 +46,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         try {
             userEmail = jwtService.extractUsername(jwt);
 
-            if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+            if (userEmail != null
+                    && (demoModeEnabled || !DemoDataSeeder.DEMO_EMAIL.equalsIgnoreCase(userEmail.trim()))
+                    && SecurityContextHolder.getContext().getAuthentication() == null) {
                 String role = jwtService.extractClaim(jwt, claims -> claims.get("role", String.class));
                 
                 Long userId = jwtService.extractClaim(jwt, claims -> claims.get("userId", Long.class));

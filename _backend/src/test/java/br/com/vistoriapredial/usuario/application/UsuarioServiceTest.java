@@ -12,6 +12,8 @@ import br.com.vistoriapredial.usuario.persistence.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -197,5 +199,25 @@ class UsuarioServiceTest {
         assertThrows(
                 org.springframework.security.authentication.BadCredentialsException.class,
                 comDemoAtivo::loginDemo);
+    }
+    @ParameterizedTest
+    @ValueSource(strings = {"demo@vistoria.app", "DEMO@VISTORIA.APP", " demo@vistoria.app "})
+    void cadastroNaoCriaContaNemJwtParaEnderecoReservado(String email) {
+        lenient().when(passwordEncoder.encode(any())).thenReturn("hash-fixture");
+        lenient().when(usuarioRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+        assertThrows(UsuarioConflictException.class,
+                () -> usuarioService.register(new RegisterRequestDto("Conta", email, "SenhaTeste123!")));
+        verifyNoInteractions(passwordEncoder, jwtService);
+        verify(usuarioRepository, never()).save(any());
+    }
+    @Test
+    void modoAtivoTambemReservaEnderecoDoCadastroPublico() {
+        var service = new UsuarioService(usuarioRepository, passwordEncoder, jwtService, googleTokenVerifier, true);
+        lenient().when(passwordEncoder.encode(any())).thenReturn("hash-fixture");
+        lenient().when(usuarioRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+        assertThrows(UsuarioConflictException.class,
+                () -> service.register(new RegisterRequestDto("Conta", "DEMO@VISTORIA.APP", "SenhaTeste123!")));
+        verifyNoInteractions(passwordEncoder, jwtService);
+        verify(usuarioRepository, never()).save(any());
     }
 }

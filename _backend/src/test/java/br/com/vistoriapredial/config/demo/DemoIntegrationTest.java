@@ -69,6 +69,16 @@ class DemoIntegrationTest {
     }
 
     @Test
+    void demoAtivaTambemPermiteLoginLocalEJwt() throws Exception {
+        var response = mvc.perform(post("/api/auth/login").contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsBytes(java.util.Map.of("email", DemoDataSeeder.DEMO_EMAIL, "senha", "senha-demo-apenas-teste"))))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        String token = mapper.readTree(response.getContentAsByteArray()).get("token").asText();
+        mvc.perform(get("/api/vistorias/minhas").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content.length()").value(1));
+    }
+
+    @Test
     void seederRepetidoNaoDuplicaContaVistoriaNemFotos() throws Exception {
         var id = users.findByEmail(DemoDataSeeder.DEMO_EMAIL).orElseThrow().getId();
         long usersBefore = users.count();

@@ -41,6 +41,9 @@ public class UsuarioService {
 
     @Transactional
     public AuthResponseDto register(RegisterRequestDto request) {
+        if (request.email() != null && DemoDataSeeder.DEMO_EMAIL.equalsIgnoreCase(request.email().trim())) {
+            throw new UsuarioConflictException("Endereço reservado para a conta demo.");
+        }
         if (usuarioRepository.findByEmail(request.email()).isPresent()) {
             throw new UsuarioConflictException("Email já cadastrado");
         }
@@ -61,6 +64,10 @@ public class UsuarioService {
 
     @Transactional(readOnly = true)
     public AuthResponseDto login(LoginRequestDto request) {
+        if (!demoModeEnabled && request.email() != null
+                && DemoDataSeeder.DEMO_EMAIL.equalsIgnoreCase(request.email().trim())) {
+            throw new BadCredentialsException("Credenciais inválidas");
+        }
         Usuario usuario = usuarioRepository.findByEmail(request.email())
                 .orElseThrow(() -> new BadCredentialsException("Credenciais inválidas"));
 
