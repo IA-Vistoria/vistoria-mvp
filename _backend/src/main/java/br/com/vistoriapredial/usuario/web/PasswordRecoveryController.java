@@ -1,5 +1,36 @@
 package br.com.vistoriapredial.usuario.web;
-import br.com.vistoriapredial.usuario.application.PasswordRecoveryService; import br.com.vistoriapredial.usuario.application.dto.*; import jakarta.validation.Valid; import org.springframework.http.*; import org.springframework.web.bind.annotation.*;
-@RestController @RequestMapping("/api/auth") public class PasswordRecoveryController { private final PasswordRecoveryService service; public PasswordRecoveryController(PasswordRecoveryService s){service=s;}
- @PostMapping("/password-recovery-requests") public ResponseEntity<Void> request(@Valid @RequestBody PasswordRecoveryRequestDto r, jakarta.servlet.http.HttpServletRequest request){service.request(r.email(),request.getRemoteAddr());return ResponseEntity.accepted().build();}
- @PostMapping("/password-resets") public ResponseEntity<Void> reset(@Valid @RequestBody PasswordResetRequestDto r){service.reset(r.token(),r.senha());return ResponseEntity.noContent().build();}}
+
+import br.com.vistoriapredial.usuario.application.PasswordRecoveryService;
+import br.com.vistoriapredial.usuario.application.dto.PasswordRecoveryRequestDto;
+import br.com.vistoriapredial.usuario.application.dto.PasswordResetRequestDto;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/auth")
+public class PasswordRecoveryController {
+    private final PasswordRecoveryService service;
+
+    public PasswordRecoveryController(PasswordRecoveryService service) {
+        this.service = service;
+    }
+
+    @PostMapping("/password-recovery-requests")
+    public ResponseEntity<Void> request(
+            @Valid @RequestBody PasswordRecoveryRequestDto recovery,
+            HttpServletRequest request) {
+        service.request(recovery.email(), request.getRemoteAddr());
+        return ResponseEntity.accepted().build();
+    }
+
+    @PostMapping("/password-resets")
+    public ResponseEntity<Void> reset(@Valid @RequestBody PasswordResetRequestDto recovery) {
+        service.reset(recovery.token(), recovery.senha());
+        return ResponseEntity.noContent().build();
+    }
+}

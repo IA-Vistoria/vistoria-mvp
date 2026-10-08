@@ -29,6 +29,7 @@ import java.util.concurrent.Future;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -61,7 +62,7 @@ class PasswordRecoveryAcceptanceTest {
         when(clock.instant()).thenReturn(BASE_TIME);
         when(clock.getZone()).thenReturn(ZoneOffset.UTC);
         deliveredLink.set(null);
-        testIp = "10.0.0." + (1 + Math.abs(UUID.randomUUID().hashCode() % 200));
+        testIp = "test-ip-" + UUID.randomUUID();
         doAnswer(invocation -> { deliveredLink.set(invocation.getArgument(1)); return null; })
                 .when(mail).send(anyString(), anyString());
         local = users.saveAndFlush(new Usuario("Recuperação", UUID.randomUUID() + "@example.test",
@@ -139,6 +140,30 @@ class PasswordRecoveryAcceptanceTest {
     }
 
     @Test
+    void falhaDeEntregaMantemRespostaNeutraEInvalidaTokenMesmoParaContaElegivel() throws Exception {
+        Usuario google = users.saveAndFlush(Usuario.criarViaGoogle(
+                "Google", UUID.randomUUID() + "@example.test"));
+        doThrow(new IllegalStateException("SMTP recusou a entrega"))
+                .when(mail).send(anyString(), anyString());
+
+        var localResponse = solicitarSemExporResultado(local.getEmail(), "delivery-local").andReturn();
+        var missingResponse = solicitarSemExporResultado("missing-delivery@example.test", "delivery-missing").andReturn();
+        var googleResponse = solicitarSemExporResultado(google.getEmail(), "delivery-google").andReturn();
+
+        assertThat(localResponse.getResponse().getStatus()).isEqualTo(202);
+        assertThat(localResponse.getResponse().getContentAsString()).isEmpty();
+        assertThat(missingResponse.getResponse().getStatus()).isEqualTo(202);
+        assertThat(missingResponse.getResponse().getContentAsString()).isEmpty();
+        assertThat(googleResponse.getResponse().getStatus()).isEqualTo(202);
+        assertThat(googleResponse.getResponse().getContentAsString()).isEmpty();
+        var token = resetTokens.findAll().stream()
+                .filter(candidate -> candidate.getUsuario().getId().equals(local.getId()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(token.getUsedAt()).isNotNull();
+    }
+
+    @Test
     void limiteCombinaEmailEIp() throws Exception {
         for (int i = 0; i < 5; i++) solicitar();
         mvc.perform(post("/api/auth/password-recovery-requests").contentType(MediaType.APPLICATION_JSON)
@@ -166,6 +191,31 @@ class PasswordRecoveryAcceptanceTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsBytes(Map.of("email", "other-six@example.test"))))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void burstConcorrenteRespeitaCotaCombinadaDeEmailEIp() throws Exception {
+        var ready = new CountDownLatch(8);
+        var start = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(8);
+        var futures = new java.util.ArrayList<Future<Integer>>();
+        for (int i = 0; i < 8; i++) {
+            futures.add(executor.submit(() -> {
+                ready.countDown();
+                start.await();
+                return solicitarSemExporResultado(local.getEmail(), "burst-ip").andReturn()
+                        .getResponse().getStatus();
+            }));
+        }
+        ready.await();
+        start.countDown();
+        var statuses = new java.util.ArrayList<Integer>();
+        for (Future<Integer> future : futures) {
+            statuses.add(future.get());
+        }
+        executor.shutdown();
+
+        assertThat(statuses).containsExactlyInAnyOrder(202, 202, 202, 202, 202, 400, 400, 400);
     }
 
     @Test
@@ -203,10 +253,14 @@ class PasswordRecoveryAcceptanceTest {
     }
 
     private void solicitar() throws Exception {
-        mvc.perform(post("/api/auth/password-recovery-requests")
-                        .with(request -> { request.setRemoteAddr(testIp); return request; })
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(mapper.writeValueAsBytes(Map.of("email", local.getEmail()))))
-                .andExpect(status().isAccepted());
+        solicitarSemExporResultado(local.getEmail(), testIp).andExpect(status().isAccepted());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions solicitarSemExporResultado(
+            String email, String ip) throws Exception {
+        return mvc.perform(post("/api/auth/password-recovery-requests")
+                .with(request -> { request.setRemoteAddr(ip); return request; })
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsBytes(Map.of("email", email))));
     }
 }

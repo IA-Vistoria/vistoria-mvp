@@ -10,6 +10,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -25,6 +27,9 @@ import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class PasswordRecoveryService {
+    private static final Logger log = LoggerFactory.getLogger(PasswordRecoveryService.class);
+    private static final int MAX_RATE_KEYS = 10_000;
+
     private final UsuarioRepository users;
     private final PasswordResetTokenRepository tokens;
     private final PasswordEncoder encoder;
@@ -79,7 +84,12 @@ public class PasswordRecoveryService {
         LocalDateTime now = LocalDateTime.now(clock);
         tokens.save(new PasswordResetToken(user, hash, now.plusMinutes(30), now));
         String link = publicUrl.replaceAll("/$", "") + "/reset-password#token=" + token;
-        mail.send(user.getEmail(), link);
+        try {
+            mail.send(user.getEmail(), link);
+        } catch (RuntimeException exception) {
+            tokens.consumirAtomicamente(hash, now);
+            log.warn("Falha na entrega do e-mail de recuperação; token invalidado");
+        }
     }
 
     @Transactional
@@ -95,8 +105,9 @@ public class PasswordRecoveryService {
             throw new IllegalArgumentException("Token inválido");
         }
 
-        resetToken.consumir(now);
-        tokens.save(resetToken);
+        if (tokens.consumirAtomicamente(resetToken.getTokenHash(), now) != 1) {
+            throw new IllegalArgumentException("Token inválido");
+        }
         if (users.resetarSenhaAtomicamente(
                 resetToken.getUsuario().getId(),
                 encoder.encode(senha),
@@ -108,12 +119,9 @@ public class PasswordRecoveryService {
     private boolean limited(String key) {
         Instant now = clock.instant();
         synchronized (attempts) {
-            if (attempts.size() > 10_000) {
-                attempts.entrySet().removeIf(entry ->
-                        Duration.between(entry.getValue().startedAt(), now).compareTo(rateWindow) >= 0);
-            }
             RateWindow current = attempts.get(key);
             if (current == null || Duration.between(current.startedAt(), now).compareTo(rateWindow) >= 0) {
+                evictExpiredOrOldest(now);
                 attempts.put(key, new RateWindow(now, 1));
                 return false;
             }
@@ -122,6 +130,20 @@ public class PasswordRecoveryService {
             }
             attempts.put(key, new RateWindow(current.startedAt(), current.count() + 1));
             return false;
+        }
+    }
+
+    private void evictExpiredOrOldest(Instant now) {
+        if (attempts.size() < MAX_RATE_KEYS) {
+            return;
+        }
+        attempts.entrySet().removeIf(entry ->
+                Duration.between(entry.getValue().startedAt(), now).compareTo(rateWindow) >= 0);
+        if (attempts.size() >= MAX_RATE_KEYS) {
+            var iterator = attempts.keySet().iterator();
+            if (iterator.hasNext()) {
+                attempts.remove(iterator.next());
+            }
         }
     }
 

@@ -11,8 +11,9 @@
   consumido atomicamente; casos inválidos retornam `400` sem revelar a causa.
 - O token tem 32 bytes aleatórios, é enviado uma vez pelo adapter de email e
   somente seu SHA-256 é persistido. TTL fixo de 30 minutos usando `Clock`.
-- O adapter padrão é SMTP configurável; testes usam caixa SMTP local descartável.
-  Falha de entrega aborta a solicitação e não retorna sucesso.
+- O adapter padrão é SMTP configurável; testes usam caixa local descartável. Falha
+  síncrona de entrega mantém a resposta `202` neutra para não enumerar contas,
+  registra a falha no log seguro e invalida o token que não pôde ser entregue.
 - A senha nova é armazenada somente como BCrypt. Contas `GOOGLE` não podem ser
   convertidas silenciosamente em contas locais e recebem resposta pública neutra.
 - Cada reset incrementa `auth_version`; o JWT carrega essa versão e tokens
