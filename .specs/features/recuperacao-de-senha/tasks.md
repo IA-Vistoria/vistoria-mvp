@@ -1,6 +1,6 @@
 # Preparação de SMTP de produção
 
-**Status**: In Progress
+**Status**: Completed (preparação local; ativação real pendente)
 **Spec**: `spec.md`, QA-21/QA-22; operação do adapter existente, sem envio real.
 **Autorização**: usuário delegou escolha SMTP e autorizou implementação local;
 OCI Email Delivery é o provider escolhido, ainda sem quota/endpoint atestados.
@@ -73,7 +73,7 @@ T1 → T2 → T3 → T4
 **Done when**:
 - [x] Runbook registra vars/secrets, remetente operacional, OCI/DNS/quota, proxy e smoke humano pendente.
 - [x] Gate próprio passa; fontes não prometem gratuidade nem endpoint literal validado.
-**Tests**: none
+**Tests**: revisão documental contra código e fontes oficiais; nenhum teste automatizado novo, conforme matriz Runbook=none.
 **Gate**: Build
 
 ### T4: Verificar preparação SMTP independentemente
@@ -83,9 +83,9 @@ T1 → T2 → T3 → T4
 **Depends on**: T3
 **Requirement**: QA-21/QA-22 e QA-20.
 **Done when**:
-- [ ] Verificador diferente do autor executa gate infra próprio (53 testes) e rederiva evidência por critério.
-- [ ] Sensores de apagar SMTP manual com vars ausentes, habilitação incompleta e corrupção de senha literal são mortos; controles passam; checkout autor preservado.
-- [ ] Report registra ausência de Ansible CLI e de prova real OCI/DNS/credenciais/envio, sem declarar SMTP produtivo pronto.
+- [x] Verificador diferente do autor executa gate infra próprio (53 testes) e rederiva evidência por critério.
+- [x] Sensores de apagar SMTP manual com vars ausentes, habilitação incompleta e corrupção de senha literal são mortos; controles passam; checkout autor preservado.
+- [x] Report registra ausência de Ansible CLI e de prova real OCI/DNS/credenciais/envio, sem declarar SMTP produtivo pronto.
 **Tests**: integration, gate infra e sensores em scratch sem externo.
 **Gate**: Full
 
