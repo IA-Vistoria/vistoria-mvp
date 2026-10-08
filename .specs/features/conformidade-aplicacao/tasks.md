@@ -115,7 +115,7 @@ T37 -> T38 -> T39 -> T40 -> T41
 ### Phase 8: Revisão e release
 
 ```
-T47 -> T48 -> T49 -> T50 -> T51 -> T52 -> T53 -> T54 -> T55 -> T42 -> T43 -> T56 -> T57 -> T58 -> T44 -> T59 -> T60 -> T61 -> T62 -> T63 -> T64 -> T65 -> T66 -> T67
+T47 -> T48 -> T49 -> T50 -> T51 -> T52 -> T53 -> T54 -> T55 -> T42 -> T43 -> T56 -> T57 -> T58 -> T44 -> T59 -> T60 -> T61 -> T62 -> T63 -> T64 -> T65 -> T66 -> T67 -> T68 -> T69 -> T71 -> T70
 ```
 
 ## Task Breakdown
@@ -1176,6 +1176,68 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 
 **Tests:** oito casos AFTER_COMMIT e dois sensores de persistência em cópia isolada.
 **Gate:** build — `bash scripts/check-quality.sh` e `./mvnw -Poracle-it verify` em scratch.
+
+#### T68: Observar commits também na stack H2 de navegador
+
+**What:** Desativar reutilização de resultados somente no banco descartável E2E, mantendo o comportamento exigido de falha de IA visível e versão atual, sem mudar Oracle/produção ou assertions/prazos.
+**Where:** `docker-compose.e2e.yml`.
+**Depends on:** T67
+**Requirement:** QA-11, QA-14, QA-18, QA-20
+**Tools:** TLC; debugging sistemático; trace real e stack isolada.
+**Done when:**
+
+- [x] Trace CI37813207968 registra API FALHA_IA/version2 seguida de três leituras do navegador AGUARDANDO_IA/version1, com no-store; falha mobile é preservada e bloqueia merge.
+- [x] A configuração E2E observa estado persistido atual; mesmo teste/heading/botão, prazos e cenários permanecem; reprodução e comparação antes/depois ficam registradas.
+- [x] Gates completos local/browser aprovados semflaky; nenhuma alteração de configuração produtiva ou frontend.
+
+**Tests:** relatorio-falha.spec.ts existente, comparação isolada sem retries e E2E completo; infra existente.
+**Gate:** build — `bash scripts/check-quality.sh` e `bash scripts/check-browser.sh`.
+
+#### T69: Bloquear release quando navegador só passa após repetição
+
+**What:** Fazer o gate retornar falha para resultado flaky, preservando retries para diagnóstico e todos os casos/artefatos.
+**Where:** `scripts/check-browser.sh`.
+**Depends on:** T68
+**Requirement:** QA-17, QA-19
+**Tools:** TLC; TDD; CLI Playwright real em fixture descartável.
+**Done when:**
+
+- [ ] Teste de consumidor real reproduz aprovação indevida de flaky; gate corrigido retorna falha, salva logs/cleanup e impede suítes seguintes.
+- [ ] Controle estável passa nas três configurações, sem remover retries/casos nem aumentar prazos; suíte infra completa aprovada.
+
+**Tests:** BrowserPipelineTest com CLI real: falha inicial/sucesso no retry deve bloquear; controle semfalha deve passar.
+**Gate:** full — teste focado de pipeline, infra completa e check-quality/check-browser integrados.
+
+#### T71: Retomar consulta após reenviar análise com falha
+
+**What:** Reiniciar a consulta após reenviar uma vistoria que estava em FALHA_IA; exibir novamente a falha ou avançar ao checklist conforme o novo resultado.
+**Where:** `_frontend/src/features/vistoria/GerandoScreen.tsx`.
+**Depends on:** T69
+**Requirement:** QA-11, QA-15, QA-16
+**Tools:** TLC; TDD; TestingLibrary e E2E HTTP real.
+**Done when:**
+
+- [ ] RED no componente mostra retry202 sem nova consulta; botão não mantém usuário numa tela de espera sem consulta.
+- [ ] Depois de retry aceito, nova falha exibe erro/botão e novo resultado REVISAO_PENDENTE navega ao checklist; fluxo mantém as fotos e decisão de submissão parcial.
+- [ ] Vitest nas duas bases, lint/types/build e browser real com retry aprovado; nenhum prazo/assertion antigo enfraquecido.
+
+**Tests:** GerandoScreen.test.tsx com dois outcomes de retry e extensão da jornada relatorio-falha.spec.ts clicando retry e exigindo nova falha visível após202.
+**Gate:** build — check-quality e check-browser.
+
+#### T70: Verificar o gate e a fixture de navegador
+
+**What:** Revalidar após última implementação: estado atual na UI e pipeline bloqueando falhas intermitentes, com limites reais separados.
+**Where:** `execucao-google-certificados.md`.
+**Depends on:** T71
+**Requirement:** QA-11, QA-17, QA-19, QA-20
+**Tools:** TLC; verificador independente quando disponível; scratch isolado.
+**Done when:**
+
+- [ ] Gates próprios completo/Oracle/browser aprovados, semflaky; estado/versão/erro exigidos correspondem à spec; diff fixture/gate limitado e principal preservado.
+- [ ] Sensores de perda de estado e gate que aceita flaky detectados por assertions, controles passam; publicação exige novo CI do HEAD/main e deploy exato.
+
+**Tests:** outcomes E2E, consumidor CLI real e sensores isolados proporcionais à configuração de teste.
+**Gate:** build — check-quality, oracle-it e check-browser em scratch.
 
 ## Diagram-Definition Cross-Check
 
