@@ -274,7 +274,7 @@ Gate: focado e `JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Conte
 | T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:116` `assertThat(stored).extracting(ImagemVistoria::getUrl).doesNotHaveDuplicates();` | Sim: valor/estado explícito na assertion |
 | T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:117` `for (var image : stored) assertThat(Files.readAllBytes(uploads.resolve(Path.of(image.getUrl()).getFileName()))).isEqualTo(bytes);` | Sim: valor/estado explícito na assertion |
 | T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:134` `assertThat(ready.await(10, java.util.concurrent.TimeUnit.SECONDS)).isTrue(); start.countDown();` | Sim: valor/estado explícito na assertion |
-| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:137` `assertThat(statuses).allMatch(code -> code == 200 // code == 409).contains(200);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:137` `assertThat(statuses).allMatch(code -> code == 200 \|\| code == 409).contains(200);` | Sim: valor/estado explícito na assertion |
 | T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:139` `assertThat(stored).hasSize((int) statuses.stream().filter(code -> code == 200).count());` | Sim: valor/estado explícito na assertion |
 | T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:141` `assertThat(newFiles).hasSize(stored.size());` | Sim: valor/estado explícito na assertion |
 | T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:142` `for (var image : stored) assertThat(Files.readAllBytes(uploads.resolve(Path.of(image.getUrl()).getFileName()))).isEqualTo(bytes);` | Sim: valor/estado explícito na assertion |
@@ -451,9 +451,9 @@ frontend56 em base absoluta e56 em/api, lint/tsc/build aprovados; infra14 aprova
 | Critério / AC | Evidência `file:line` e assertion | Valor esperado | Coberto |
 | --- | --- | --- | --- |
 | T45/QA-03 preservar clamp2000 em2000/2001/2147483647 | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/PaginacaoLimiteIntegrationTest.java:20` `.andExpect(jsonPath("$.tamanho").value(2000))` | 2000 em todos os três casos | Sim |
-| T45 preservar sucesso/envelope | `PaginacaoLimiteIntegrationTest.java:19` `.andExpect(status().isOk())`; linhas21–23, pagina0/total0/content vazio | 200, pagina0, total0, [] | Sim |
+| T45 preservar sucesso/envelope | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/PaginacaoLimiteIntegrationTest.java:19` `.andExpect(status().isOk())`; linhas21–23, pagina0/total0/content vazio | 200, pagina0, total0, [] | Sim |
 | T45 conservar inválidos de T15 | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ListagemVistoriaIntegrationTest.java:76` `.andExpect(status().isBadRequest())` e `jsonPath("$.status").value(400)` | 400 em status/page/size inconversíveis, page negativo e size zero | Sim |
-| T45 conservar ordem/isolamento de T15 | `ListagemVistoriaIntegrationTest.java:44` `.isEqualTo(ownIds.get(2))`; linha45 `.isEqualTo(ownIds.get(1))`; linha51 `.isEqualTo(owner.getId())` | Data empatada→id DESC; somente owner | Sim |
+| T45 conservar ordem/isolamento de T15 | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ListagemVistoriaIntegrationTest.java:42` `.isEqualTo(ownIds.get(2))`; linha43 `.isEqualTo(ownIds.get(1))`; linha49 `.isEqualTo(owner.getId())` | Data empatada→id DESC; somente owner | Sim |
 
 | Mapeamento reverso | Requisito | Manter |
 | --- | --- | --- |
@@ -482,7 +482,7 @@ Async é drenado com deadline antes da limpeza do storage temporário.
 | T17 | e0bf8ca | 23 | 467/466 aprovados/1 skip |
 | T18 | 93143c5 | 13 | 480/479 aprovados/1 skip |
 | T19 | 37518c5 | 19 | 499/498 aprovados/1 skip |
-| T45 | Commit desta seção | 3 | 502/501 aprovados/1 skip |
+| T45 | cb36e7f | 3 | 502/501 aprovados/1 skip |
 
 Falhas corrigidas com RED→GREEN: elemento null no roteiro500→422; paginação
 inválida200→400; arquivo órfão após rollback; I/O400→500 seguro; análise inválida
@@ -495,3 +495,31 @@ permanece emT44, pois T20+ ainda restam. O sinal único de analiseJson null emT1
 permanece registrado: não repetiu nos focados e gates posteriores nem no
 interleaving controlado; nenhuma causa ou correção especulativa declarada.
 Mudanças concorrentes AGENTS/CLAUDE/docs continuam fora do stage.
+
+## T46: Conferir referências documentais da fase
+
+Hipótese: três números de linha na tabela manualT45 estavam deslocados, e a
+tabelaT17 substituiu OR lógico por barras na renderização Markdown.
+Arquivos: somente registros TLC tasks/spec/inventário/STATE e este relatório.
+Sucesso: referências apontam às assertions reais, operadores preservados com
+escape Markdown, sem alterar código/testes nem reescrever commits anteriores.
+Gate documental: confira snippets contra as fontes, validate_spec/tasks e diffcheck.
+
+Correção: T45 ordem/owner agora cita42/43/49, envelope cita caminho completo;
+T17 preserva OR lógico na expressão de status permitidos. Todos os snippets
+`file:line` que reproduzem assertions no relatório foram conferidos contra as
+linhas reais; resultado do comando documental registrado abaixo.
+
+| Critério | Evidência | Resultado |
+| --- | --- | --- |
+| T46/QA-01/QA-02 referências coerentes | Conferência Python do texto das assertions contra arquivo/linha reais; validators TLC e git diffcheck | Referências existentes e assertions presentes; zero alteração do produto |
+
+| Mapeamento reverso | Requisito | Manter |
+| --- | --- | --- |
+| Checks documentais acima | T46/QA-01/QA-02 fidelidade das evidências | Sim |
+
+Adequação: tarefa documental, sem testes novos ou alterados; gate do produto
+permanece o final T45 (502/501/1skip, frontend56 por base, infra14). Status:T46
+concluída. A correção documental é commit adicional, sem reescrever histórico.
+
+Gate documental T46: 235 snippets file:line conferidos contra assertions reais; validate_spec/tasks sem erros; git diffcheck aprovado.

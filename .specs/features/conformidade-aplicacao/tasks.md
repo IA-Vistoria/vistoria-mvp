@@ -85,7 +85,7 @@ T7 -> T8 -> T9 -> T10 -> T11 -> T12
 ### Phase 3: Imóvel e fotos
 
 ```
-T13 -> T14 -> T15 -> T16 -> T17 -> T18 -> T19 -> T45
+T13 -> T14 -> T15 -> T16 -> T17 -> T18 -> T19 -> T45 -> T46
 ```
 
 ### Phase 4: Checklist e relatório
@@ -445,6 +445,22 @@ T42 -> T43 -> T44
 
 **Tests:** integração HTTP/JPA real, PaginacaoLimiteIntegrationTest + ListagemVistoriaIntegrationTest.
 **Gate:** build
+
+#### T46: Conferir referências das evidências da fase
+
+**What:** Corrigir somente linhas e renderização de assertions nos registros da fase3.
+**Where:** `execucao-fase3.md`
+**Depends on:** T45
+**Requirement:** QA-01, QA-02
+**Tools:** TLC e conferência local das fontes.
+**Done when:**
+
+- [x] Referências file:line apontam às assertions reais, com operadores preservados no Markdown.
+- [x] Produto e testes permanecem inalterados; evidências e status no mesmo commit documental.
+- [x] Gate `documental` aprovado com conferência de fontes, validate_spec/tasks e diffcheck.
+
+**Tests:** revisão documental, sem testes do produto novos ou modificados.
+**Gate:** documental
 
 ### Phase 4: Checklist e relatório
 

@@ -168,3 +168,5 @@ T18: integração real aprovada localmente, 480 total backend/1 skip histórico.
 T19: integração real aprovada localmente, 499 total backend/1 skip histórico. Evidência, cenários e assertions em `execucao-fase3.md`, T19; Oracle e E2E não inferidos deste gate.
 
 T45: teto2000 preservado com clamp, inclusive inteiro máximo. Focado12 e build final502/501aprovados/1skip; frontend56 em cada base; infra14, lint/tipos/build aprovados. Evidência em execucao-fase3.md.
+
+T46: conferência documental das referências file:line e operadores nas assertions da fase3. Produto/testes inalterados, gate final T45 preservado.

@@ -124,7 +124,7 @@ uma política de produção nesta proposta.
 
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
-| QA-01 | Inventário | T2, T7–T31 | T2/T7–T12 concluídas localmente; T13–T19/T45 concluídas localmente; T20–T31 pendentes |
+| QA-01 | Inventário | T2, T7–T31 | T2/T7–T12 concluídas localmente; T13–T19/T45/T46 concluídas localmente; T20–T31 pendentes |
 | QA-02 | Baseline | T1, T2 | T1/T2 concluídas |
 | QA-03 | Correção com prova | Todas as correções | T3/T4/T5/T8/T12/T14/T15/T17/T19/T45 com RED→GREEN; evidências nos registros de execução |
 | QA-04 | CORS | T3, T12 | T3/T12 concluídas localmente; implantação real pendente |

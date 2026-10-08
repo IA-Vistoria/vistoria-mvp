@@ -26,7 +26,7 @@
 ## Handoff
 
 - **Feature**: `.specs/features/conformidade-aplicacao/spec.md`.
-- **Phase / Task**: Fases1–3 T1–T19 e correçãoT45 concluídas localmente.
+- **Phase / Task**: Fases1–3 T1–T19 e correçãoT45 e conferência documentalT46 concluídas localmente.
 - **Completed**: Base T1–T12 f39a28c; fase3 adicionou103 casos backend. Gate final `bash scripts/check-quality.sh`:backend502 total/501aprovados/1skip históricoPostgreSQL, frontend56 por base absoluta e/api, infra14, lint/tipos/build. Evidências e commits em execucao-fase3.md.
 - **In-progress** (file:line): `.specs/features/conformidade-aplicacao/tasks.md`, T20+ restantes. Fase4 em checkout separado base8352042; fase5 conformeAD-002; fases6/7 conformeAD-003, integração pelo orchestrador.
 - **Next step**: Integrar fases predecessoras e as mudanças isoladas em ordem, revisar conflitos e revalidar conjunto; verificadorT44 somente ao completar feature.
