@@ -8,21 +8,53 @@ import tempfile
 
 KEYS = ('GOOGLE_CLIENT_ID', 'DB_URL', 'DB_USERNAME', 'DB_PASSWORD', 'DB_DRIVER',
         'JPA_PLATFORM', 'FLYWAY_LOCATIONS', 'CORS_ALLOWED_ORIGINS')
+RECOVERY_KEYS = ('PASSWORD_RECOVERY_PUBLIC_URL', 'PASSWORD_RECOVERY_SMTP_ENABLED',
+                 'PASSWORD_RECOVERY_SMTP_HOST', 'PASSWORD_RECOVERY_SMTP_PORT',
+                 'PASSWORD_RECOVERY_SMTP_USERNAME', 'PASSWORD_RECOVERY_SMTP_PASSWORD',
+                 'PASSWORD_RECOVERY_SMTP_FROM', 'PASSWORD_RECOVERY_SMTP_AUTH',
+                 'PASSWORD_RECOVERY_SMTP_STARTTLS', 'PASSWORD_RECOVERY_TRUSTED_PROXY_CIDRS',
+                 'PASSWORD_RECOVERY_RATE_LIMIT', 'PASSWORD_RECOVERY_RATE_WINDOW')
+
+
+def validate_recovery(values):
+    if values.get('PASSWORD_RECOVERY_SMTP_ENABLED', 'false').lower() != 'true':
+        return
+    required = ('PASSWORD_RECOVERY_SMTP_HOST', 'PASSWORD_RECOVERY_SMTP_USERNAME',
+                'PASSWORD_RECOVERY_SMTP_PASSWORD', 'PASSWORD_RECOVERY_SMTP_FROM',
+                'PASSWORD_RECOVERY_PUBLIC_URL', 'PASSWORD_RECOVERY_TRUSTED_PROXY_CIDRS')
+    if any(not values.get(key, '').strip() for key in required):
+        raise ValueError('SMTP habilitado exige configuração de recuperação completa')
+    if (not values['PASSWORD_RECOVERY_PUBLIC_URL'].startswith('https://')
+            or values.get('PASSWORD_RECOVERY_SMTP_AUTH', 'true').lower() != 'true'
+            or values.get('PASSWORD_RECOVERY_SMTP_STARTTLS', 'true').lower() != 'true'):
+        raise ValueError('SMTP de produção exige URL HTTPS, autenticação e STARTTLS')
 
 
 def env_value(value):
     if re.fullmatch(r'[A-Za-z0-9_:/.,@?=+%-]*', value):
         return value
-    return "'" + value.replace('\\', '\\\\').replace("'", "\\'") + "'"
+    return "'" + value.replace("'", "\\'") + "'"
 
 
-def update(target):
-    values = {key: os.environ[key] for key in KEYS if key in os.environ}
-    values['CORS_ALLOWED_ORIGINS'] = values.get('CORS_ALLOWED_ORIGINS') or 'https://vistoria-app.com,https://www.vistoria-app.com'
+def update(target, check_only=False):
+    values = {} if check_only else {key: os.environ[key] for key in KEYS if key in os.environ}
+    # GitHub vars/secrets ausentes chegam como strings vazias. Não apagar o
+    # SMTP configurado manualmente; desativação é explícita com false.
+    if not check_only:
+        values.update({key: os.environ[key] for key in RECOVERY_KEYS if os.environ.get(key)})
+        values['CORS_ALLOWED_ORIGINS'] = values.get('CORS_ALLOWED_ORIGINS') or 'https://vistoria-app.com,https://www.vistoria-app.com'
     for value in values.values():
         if '\n' in value or '\r' in value or '\0' in value:
             raise ValueError('Variável de deploy deve ocupar uma única linha')
     lines = target.read_text().splitlines() if target.exists() else []
+    existing = {}
+    for line in lines:
+        key, separator, value = line.partition('=')
+        if separator and key in RECOVERY_KEYS:
+            existing[key] = value.strip().strip("'\"")
+    validate_recovery({**existing, **values})
+    if check_only:
+        return
     result = []
     emitted = set()
     for line in lines:
@@ -42,4 +74,4 @@ def update(target):
 
 
 if __name__ == '__main__':
-    update(Path(sys.argv[1]))
+    update(Path(sys.argv[1]), check_only='--check' in sys.argv[2:])
