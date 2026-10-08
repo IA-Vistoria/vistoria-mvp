@@ -1,0 +1,1 @@
+package br.com.vistoriapredial.usuario.application.dto; import jakarta.validation.constraints.NotBlank; import jakarta.validation.constraints.Size; public record PasswordResetRequestDto(@NotBlank String token,@NotBlank @Size(min=8) String senha) {}

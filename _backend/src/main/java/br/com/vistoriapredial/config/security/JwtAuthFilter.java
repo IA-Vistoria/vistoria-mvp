@@ -9,6 +9,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
+import br.com.vistoriapredial.usuario.persistence.UsuarioRepository;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -18,9 +19,10 @@ import java.util.Collections;
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+    private final UsuarioRepository usuarios;
 
-    public JwtAuthFilter(JwtService jwtService) {
-        this.jwtService = jwtService;
+    public JwtAuthFilter(JwtService jwtService, UsuarioRepository usuarios) {
+        this.jwtService = jwtService; this.usuarios = usuarios;
     }
 
     @Override
@@ -41,7 +43,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 String role = jwtService.extractClaim(jwt, claims -> claims.get("role", String.class));
                 
-                if (jwtService.isTokenValid(jwt, userEmail)) {
+                Long userId = jwtService.extractClaim(jwt, claims -> claims.get("userId", Long.class));
+                Long authVersion = jwtService.extractClaim(jwt, claims -> claims.get("authVersion", Long.class));
+                if (jwtService.isTokenValid(jwt, userEmail) && usuarios.findById(userId).map(u -> u.getAuthVersion().equals(authVersion)).orElse(false)) {
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                             userEmail,
                             null,

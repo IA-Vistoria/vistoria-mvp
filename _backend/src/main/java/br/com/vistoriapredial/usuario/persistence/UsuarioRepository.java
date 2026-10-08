@@ -7,4 +7,7 @@ import java.util.Optional;
 
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     Optional<Usuario> findByEmail(String email);
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query("update Usuario u set u.authVersion = u.authVersion + 1, u.senha = :senha where u.id = :id and u.authVersion = :versao")
+    int resetarSenhaAtomicamente(Long id, String senha, Long versao);
 }

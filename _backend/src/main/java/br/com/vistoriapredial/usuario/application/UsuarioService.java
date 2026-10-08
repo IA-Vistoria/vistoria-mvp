@@ -73,7 +73,7 @@ public class UsuarioService {
 
         usuario = usuarioRepository.save(usuario);
 
-        String token = jwtService.generateToken(usuario.getEmail(), usuario.getId(), usuario.getPerfil().name());
+        String token = jwtService.generateToken(usuario.getEmail(), usuario.getId(), usuario.getPerfil().name(), usuario.getAuthVersion());
 
         return new AuthResponseDto(token, usuario.getId(), usuario.getNome(), usuario.getPerfil().name());
     }
@@ -87,7 +87,7 @@ public class UsuarioService {
             throw new BadCredentialsException("Credenciais inválidas");
         }
 
-        String token = jwtService.generateToken(usuario.getEmail(), usuario.getId(), usuario.getPerfil().name());
+        String token = jwtService.generateToken(usuario.getEmail(), usuario.getId(), usuario.getPerfil().name(), usuario.getAuthVersion());
 
         return new AuthResponseDto(token, usuario.getId(), usuario.getNome(), usuario.getPerfil().name());
     }
@@ -112,7 +112,7 @@ public class UsuarioService {
         Usuario usuario = existente.orElseGet(() -> usuarioRepository.save(
                 Usuario.criarViaGoogle(identidade.nome(), identidade.email())));
 
-        String token = jwtService.generateToken(usuario.getEmail(), usuario.getId(), usuario.getPerfil().name());
+        String token = jwtService.generateToken(usuario.getEmail(), usuario.getId(), usuario.getPerfil().name(), usuario.getAuthVersion());
 
         return new AuthResponseDto(token, "Bearer", usuario.getId(), usuario.getNome(), usuario.getPerfil().name(), criadoAgora);
     }
@@ -125,7 +125,7 @@ public class UsuarioService {
         Usuario usuario = usuarioRepository.findByEmail(DemoDataSeeder.DEMO_EMAIL)
                 .orElseThrow(() -> new BadCredentialsException("Conta demo ainda não disponível."));
 
-        String token = jwtService.generateToken(usuario.getEmail(), usuario.getId(), usuario.getPerfil().name());
+        String token = jwtService.generateToken(usuario.getEmail(), usuario.getId(), usuario.getPerfil().name(), usuario.getAuthVersion());
 
         return new AuthResponseDto(token, usuario.getId(), usuario.getNome(), usuario.getPerfil().name());
     }

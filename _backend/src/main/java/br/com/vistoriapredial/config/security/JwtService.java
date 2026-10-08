@@ -40,10 +40,12 @@ public class JwtService {
     }
 
     public String generateToken(String username, Long userId, String role) {
-        Map<String, Object> extraClaims = new HashMap<>();
-        extraClaims.put("userId", userId);
-        extraClaims.put("role", role);
-        return generateToken(extraClaims, username);
+        return generateToken(username, userId, role, 0L);
+    }
+
+    public String generateToken(String username, Long userId, String role, Long authVersion) {
+        Map<String, Object> claims = new HashMap<>(); claims.put("userId", userId); claims.put("role", role); claims.put("authVersion", authVersion);
+        return generateToken(claims, username);
     }
 
     public String generateToken(Map<String, Object> extraClaims, String username) {

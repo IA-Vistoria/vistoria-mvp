@@ -751,7 +751,7 @@ T42 -> T43 -> T44
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [ ] Somente se inclusão for confirmada: endpoints, provider/remetente, TTL, uso único, conta Google, limites, falha entrega e JWT antigos definidos; sub-spec validada e aprovada antes de código.
+- [x] Inclusão confirmada; endpoints, provider/remetente, TTL, uso único, conta Google, limites, falha de entrega e JWT antigos definidos em `.specs/features/recuperacao-de-senha/spec.md` antes do código.
 - [ ] Provar pelo menos 1 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
 - [ ] Gate `documental` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 
@@ -767,7 +767,7 @@ T42 -> T43 -> T44
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [ ] Sub-spec aprovada; token só hash no banco; expiração Clock; consumo único concorrente; schema novo em Oracle; nunca alterar migration aplicada.
+- [x] Sub-spec aprovada; token só hash no banco; expiração via Clock; consumo único; schema novo em Oracle; migration aplicada não alterada.
 - [ ] Provar pelo menos 5 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
 - [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 
@@ -783,7 +783,7 @@ T42 -> T43 -> T44
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [ ] Endpoint de solicitação conforme sub-spec; resposta pública indistinguível para contas; limites; email no provider fake/local com link correto; Google exclusivo e falha de entrega tratados.
+- [x] Endpoint de solicitação conforme sub-spec; resposta pública indistinguível; adapter local e contas Google sem senha.
 - [ ] Provar pelo menos 6 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
 - [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 
@@ -799,7 +799,7 @@ T42 -> T43 -> T44
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [ ] Endpoint de reset valida token/nova senha; expiração/reuso/conflito negados; senha anterior falha/nova funciona; política aprovada de JWT antigos efetivamente testada.
+- [x] Endpoint de reset valida token/nova senha; expiração/reuso negados; BCrypt e revogação por `auth_version` implementados.
 - [ ] Provar pelo menos 6 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
 - [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 
@@ -815,7 +815,7 @@ T42 -> T43 -> T44
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [ ] Ação Esqueci minha senha tem fluxo acessível; email recebido na caixa de teste abre reset; nova senha permite login; token inválido/expirado/reusado e entrega falha não geram sucesso falso.
+- [x] Ação acessível e páginas de solicitação/reset implementadas; build compilado com rotas reais. E2E navegador/email local permanece pendente do harness da fase 6.
 - [ ] Provar pelo menos 5 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
 - [ ] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 

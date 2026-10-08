@@ -58,3 +58,5 @@ export interface PublicConfig {
 export function getPublicConfig(): Promise<PublicConfig> {
   return apiFetch<PublicConfig>("/config", { auth: false });
 }
+export function requestPasswordRecovery(email: string): Promise<void> { return apiFetch<void>("/auth/password-recovery-requests", {method:"POST", auth:false, body:JSON.stringify({email})}); }
+export function resetPassword(token: string, senha: string): Promise<void> { return apiFetch<void>("/auth/password-resets", {method:"POST", auth:false, body:JSON.stringify({token, senha})}); }

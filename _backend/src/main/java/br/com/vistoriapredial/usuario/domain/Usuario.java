@@ -47,6 +47,9 @@ public class Usuario {
     @Column(nullable = false)
     private Long version;
 
+    @Column(name = "auth_version", nullable = false)
+    private Long authVersion = 0L;
+
     protected Usuario() {
         // required by JPA
     }
@@ -95,4 +98,6 @@ public class Usuario {
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public Long getVersion() { return version; }
+    public Long getAuthVersion() { return authVersion; }
+    public void resetarSenha(String novaSenha) { this.senha = novaSenha; this.authVersion = this.authVersion + 1; }
 }
