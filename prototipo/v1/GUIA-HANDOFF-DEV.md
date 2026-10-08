@@ -1,0 +1,90 @@
+# Guia de handoff — protótipo v1 → frontend real
+
+Este guia existe pra transformar as 17 telas do protótipo navegável
+(`Vistoria-prototipo-navegavel-v1.html`, pasta `telas/`) no frontend real
+(`_frontend/`, Next.js), tela por tela, com um jeito de confirmar que cada
+uma ficou correta antes de marcar como pronta.
+
+## Como abrir o protótipo
+
+Abra `Vistoria-prototipo-navegavel-v1.html` direto no navegador (duplo
+clique ou `file://`) — é um arquivo único, sem servidor, sem build. Ele
+navega sozinho entre as telas (clique nos botões/CTAs do próprio
+protótipo). Os PNGs em `telas/01-login.png` ... `17-relatorio.png` são a
+referência visual estática de cada tela, caso seja mais rápido comparar
+lado a lado sem navegar.
+
+## Processo, por tela (repetir pra cada uma)
+
+1. Abra a tela no protótipo (ou o PNG correspondente em `telas/`).
+2. Rode o frontend real local (`npm run dev` em `_frontend/`) e navegue até
+   a tela equivalente (ver mapeamento abaixo).
+3. Compare lado a lado: copy/texto, espaçamento, estados (vazio, erro,
+   carregando), e o que acontece ao interagir (clique, swipe, etc.) —
+   o protótipo é clicável, não só uma imagem, então dá pra testar o fluxo
+   de verdade, não só o visual parado.
+4. Implemente as diferenças no arquivo `.tsx` indicado.
+5. Rode os testes já existentes daquele arquivo, se houver
+   (`ComponentName.test.tsx` ao lado do componente) — vários já existem
+   (`AuthForm.test.tsx`, `CapturaScreen.test.tsx`, `globals.test.ts`).
+6. Print da tela implementada, compare com o PNG da pasta `telas/` — só
+   marca como pronta quando bater (ou quando a diferença for intencional e
+   combinada com o time, não um esquecimento).
+
+## Mapeamento tela → arquivo
+
+Mapeamento feito por nome/título de cada tela (não é garantido 100% —
+primeira coisa a fazer ao pegar uma tela é confirmar se é mesmo esse
+arquivo antes de editar).
+
+| # | Tela do protótipo | Arquivo no frontend | Observação |
+|---|---|---|---|
+| 01 | `login.png` | `_frontend/src/features/auth/AuthForm.tsx` | já tem `GoogleSignInButton.tsx` integrado |
+| 02-04 | `onboarding-1/2/3.png` | `_frontend/src/features/onboarding/OnboardingScreen.tsx` | 3 passos do protótipo podem já ser os mesmos 3 passos do componente — conferir |
+| 05-06 | `inicio-vazio.png` / `inicio.png` | `_frontend/src/features/home/HomeScreen.tsx` | dois estados (sem/com vistoria) do mesmo componente |
+| 07 | `nova-vistoria.png` | `_frontend/src/features/vistoria/ImovelNovoScreen.tsx` | confirmado: título real "Qual imóvel você vai receber?" / "Como são os ambientes?" bate com o fluxo de 2 passos |
+| 08 | `revisar-ambientes.png` | `_frontend/src/features/vistoria/PlanoScreen.tsx` | título real "Plano da vistoria" |
+| 09 | `vistoria-fotografar.png` | `_frontend/src/features/vistoria/AmbientesScreen.tsx` | lista de ambientes com progresso de fotos por ambiente |
+| 10 | `captura.png` | `_frontend/src/features/vistoria/CapturaScreen.tsx` | |
+| 11-12 | `camera-alerta.png` / `camera-ok.png` | `_frontend/src/features/vistoria/CapturaScreen.tsx` | estados da mesma tela de câmera (alerta de enquadramento vs ok) |
+| 13 | `vistoria-analisar.png` | `_frontend/src/features/vistoria/GerandoScreen.tsx` | já tem lógica de progresso real por ambiente (ver `docs/architecture/analise-incremental-por-ambiente.md`) |
+| 14-15 | `vistoria-verificar.png` / `verificacao-guiada.png` | `_frontend/src/features/vistoria/VerificacaoScreen.tsx` | já usa `areaMarcada`/`boundingBox` da IA — conferir se o protótipo mostra algo que o componente ainda não cobre |
+| 16 | `vistoria-conferida.png` | `_frontend/src/features/vistoria/ChecklistScreen.tsx` | título real "Checklist da vistoria" |
+| 17 | `relatorio.png` | `_frontend/src/features/vistoria/RelatorioScreen.tsx` | tela web — o PDF em si é gerado no backend (`RelatorioPdfService`), não confundir os dois |
+
+Telas que existem no frontend mas **não** aparecem no protótipo v1
+(`ProfileScreen.tsx`, `ReportsScreen.tsx`) — fora do escopo deste guia,
+não mexer nelas por causa disso.
+
+## Tokens de cor — já tem conflito, resolver antes de implementar
+
+O protótipo define suas próprias variáveis CSS (linha 12 do HTML,
+`:root{...}`). O frontend real já tem as dele em
+`_frontend/src/app/globals.css`. **Uma já bate exatamente, as outras
+não** — antes de sair copiando cor do protótipo pra um componente nos
+dois, o time precisa decidir se atualiza `globals.css` pra bater com o v1
+ou se mantém o que já existe:
+
+| Protótipo (`v1`) | Valor | Frontend (`globals.css`) | Valor | Bate? |
+|---|---|---|---|---|
+| `--teal` | `#0F766E` | `--primary` | `#0f766e` | ✅ igual |
+| `--ink` | `#14211F` | `--ink` | `#121316` | ❌ diferente |
+| `--bg` | `#F5F5F2` | `--canvas` | `#f6f7f9` | ❌ diferente |
+| `--line` | `#E8E8E3` | `--border` | `#e8eaf0` | ❌ diferente |
+| `--muted` | `#64746F` | `--text-secondary` | `#5a6072` | ❌ diferente |
+| `--coral`/`--coralt` | `#FBE0DA`/`#B04332` | `--danger-bg`/`--danger-text` | `#fee4e2`/`#b42318` | ❌ diferente (paleta) |
+| `--sand`/`--sandt` | `#FBEBD3`/`#9A5B1E` | `--warning-bg`/`--warning-text` | `#fef3c7`/`#b45309` | ❌ diferente (paleta) |
+| `--menta`/`--menta2` | `#DDF5EE`/`#C3EEE1` | `--success-bg`/`--success-text` | `#d1fadf`/`#027a48` | ❌ diferente (paleta) |
+| `--lav`/`--lav2`/`--lavt`/`--lavm` | roxo/lavanda | *(não existe)* | — | token novo, usado no protótipo pra realce de IA (`rosto-ia-lente`) |
+
+Recomendação: não decidir isso arquivo por arquivo enquanto implementa
+cada tela — bater o martelo uma vez (atualizar `globals.css` inteiro pra
+bater com o v1, ou não) antes de começar a implementar as 17 telas, senão
+cada dev resolve diferente e o app fica inconsistente.
+
+## Fora do escopo deste guia
+
+- O PDF do relatório (`RelatorioScreen.tsx` é só a tela web; o PDF em si
+  já tem seu próprio histórico de decisões em
+  `docs/architecture/pdf-marcacao-visual.md`, não repetir aqui).
+- Qualquer tela do app que não apareça nas 17 do protótipo v1.
