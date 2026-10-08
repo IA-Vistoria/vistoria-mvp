@@ -5,15 +5,25 @@
 ## Contrato
 
 - `POST /api/auth/password-recovery-requests` recebe `{ "email": "..." }` e
-  sempre retorna `202 Accepted` com a mesma mensagem pública, exista ou não a conta.
+  retorna `202 Accepted` com corpo vazio para conta local, Google ou inexistente.
+  SMTP desativado retorna `503` para todas; quota excedida retorna `400`
+  independentemente de existir conta; formato/DTO inválido segue `400`/`422`.
 - `POST /api/auth/password-resets` recebe `{ "token": "...", "senha": "..." }`
   e retorna `204 No Content` somente quando o token é válido, não expirou e foi
   consumido atomicamente; casos inválidos retornam `400` sem revelar a causa.
 - O token tem 32 bytes aleatórios, é enviado uma vez pelo adapter de email e
   somente seu SHA-256 é persistido. TTL fixo de 30 minutos usando `Clock`.
-- O adapter padrão é SMTP configurável; testes usam caixa local descartável. Falha
-  síncrona de entrega mantém a resposta `202` neutra para não enumerar contas,
-  registra a falha no log seguro e invalida o token que não pôde ser entregue.
+- O adapter padrão é SMTP configurável; testes usam caixa local descartável. Consulta e entrega executam em worker com fila de 100 e 1–2 threads, para
+  todas as contas, inclusive ausentes/Google. A resposta `202` não espera SMTP
+  nem consulta de conta; saturação devolve a mesma resposta neutra, com log
+  seguro. A fila é volátil: reinício pode perder solicitações aceitas; o usuário
+  pode solicitar de novo respeitando os limites. A confirmação pública não
+  promete que o email foi entregue.
+- O token é persistido antes do envio; SMTP executa fora da transação. Falha
+  invalida o token em nova transação, com log sem conta/token. Defaults de
+  produção exigem autenticação, STARTTLS, verificação de identidade e timeouts
+  de conexão/leitura/escrita de 5 segundos. SMTP local de teste pode desligar
+  autenticação/TLS explicitamente; ativação do provedor real permanece separada.
 - A senha nova é armazenada somente como BCrypt. Contas `GOOGLE` não podem ser
   convertidas silenciosamente em contas locais e recebem resposta pública neutra.
 - Cada reset incrementa `auth_version`; o JWT carrega essa versão e tokens

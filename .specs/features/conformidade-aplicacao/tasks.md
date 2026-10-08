@@ -853,9 +853,9 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tools:** Maven, SMTP local/mock, Awaitility e TLC.
 **Done when:**
 
-- [ ] Resposta 202 independe da entrega e do tipo de conta; todas entram na mesma fila limitada; saturação é neutra e não executa SMTP no HTTP.
-- [ ] Envio fora da transação, falha invalida token e logs não expõem conta/token; STARTTLS obrigatório, autenticação, identidade e timeouts ligados ao JavaMailSender.
-- [ ] RED de SMTP bloqueado vira GREEN; TTL, uso único, limites, concorrência, revogação, Oracle e navegador continuam aprovados, com evidência em `execucao-recuperacao-assincrona.md`.
+- [x] Resposta 202 independe da entrega e do tipo de conta; todas entram na mesma fila limitada; saturação é neutra e não executa SMTP no HTTP.
+- [x] Envio fora da transação, falha invalida token e logs não expõem conta/token; STARTTLS obrigatório, autenticação, identidade e timeouts ligados ao JavaMailSender.
+- [x] RED de SMTP bloqueado vira GREEN; TTL, uso único, limites, concorrência, revogação, Oracle e navegador continuam aprovados, com evidência em `execucao-recuperacao-assincrona.md`.
 
 **Tests:** integração HTTP/banco/worker, configuração SMTP e jornada E2E com caixa local.
 **Gate:** build

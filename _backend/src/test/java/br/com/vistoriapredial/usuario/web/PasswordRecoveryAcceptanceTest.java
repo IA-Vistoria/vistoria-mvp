@@ -7,8 +7,12 @@ import br.com.vistoriapredial.usuario.persistence.PasswordResetTokenRepository;
 import br.com.vistoriapredial.usuario.persistence.UsuarioRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
@@ -25,11 +29,12 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -51,6 +56,7 @@ class PasswordRecoveryAcceptanceTest {
     @Autowired PasswordEncoder passwords;
     @MockBean PasswordMailSender mail;
     @MockBean Clock clock;
+    @Autowired @Qualifier("passwordRecoveryExecutor") ThreadPoolTaskExecutor deliveryExecutor;
 
     private final AtomicReference<String> deliveredLink = new AtomicReference<>();
     private Usuario local;
@@ -58,6 +64,7 @@ class PasswordRecoveryAcceptanceTest {
 
     @BeforeEach
     void setUp() {
+        aguardarFilaDrenar();
         when(mail.isAvailable()).thenReturn(true);
         when(clock.instant()).thenReturn(BASE_TIME);
         when(clock.getZone()).thenReturn(ZoneOffset.UTC);
@@ -69,12 +76,20 @@ class PasswordRecoveryAcceptanceTest {
                 passwords.encode("SenhaAntiga123!"), PerfilEnum.ROLE_CLIENTE));
     }
 
+    @AfterEach
+    void aguardarFilaDrenar() {
+        await().atMost(java.time.Duration.ofSeconds(12)).until(() ->
+                deliveryExecutor.getActiveCount() == 0
+                        && deliveryExecutor.getThreadPoolExecutor().getQueue().isEmpty());
+    }
+
     @Test
     void solicitaSemEnumerarEEntregaLinkAbsolutoNoFragmentoComHashApenas() throws Exception {
         var body = mapper.writeValueAsBytes(Map.of("email", local.getEmail()));
         mvc.perform(post("/api/auth/password-recovery-requests").with(request -> { request.setRemoteAddr(testIp); return request; })
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isAccepted());
+        aguardarEntrega();
         assertThat(deliveredLink).hasValueSatisfying(link -> {
             assertThat(link).startsWith("https://vistoria-app.test/reset-password#token=");
             assertThat(link).doesNotContain("?");
@@ -143,8 +158,10 @@ class PasswordRecoveryAcceptanceTest {
     void falhaDeEntregaMantemRespostaNeutraEInvalidaTokenMesmoParaContaElegivel() throws Exception {
         Usuario google = users.saveAndFlush(Usuario.criarViaGoogle(
                 "Google", UUID.randomUUID() + "@example.test"));
-        doThrow(new IllegalStateException("SMTP recusou a entrega"))
-                .when(mail).send(anyString(), anyString());
+        doAnswer(invocation -> {
+            deliveredLink.set(invocation.getArgument(1));
+            throw new IllegalStateException("SMTP recusou a entrega");
+        }).when(mail).send(anyString(), anyString());
 
         var localResponse = solicitarSemExporResultado(local.getEmail(), "delivery-local").andReturn();
         var missingResponse = solicitarSemExporResultado("missing-delivery@example.test", "delivery-missing").andReturn();
@@ -156,11 +173,16 @@ class PasswordRecoveryAcceptanceTest {
         assertThat(missingResponse.getResponse().getContentAsString()).isEmpty();
         assertThat(googleResponse.getResponse().getStatus()).isEqualTo(202);
         assertThat(googleResponse.getResponse().getContentAsString()).isEmpty();
+        aguardarFilaDrenar();
         var token = resetTokens.findAll().stream()
                 .filter(candidate -> candidate.getUsuario().getId().equals(local.getId()))
                 .findFirst()
                 .orElseThrow();
         assertThat(token.getUsedAt()).isNotNull();
+        String rawToken = deliveredLink.get().split("token=")[1];
+        mvc.perform(post("/api/auth/password-resets").contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsBytes(Map.of("token", rawToken, "senha", "SenhaNova123!"))))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -236,6 +258,55 @@ class PasswordRecoveryAcceptanceTest {
         assertThat(java.util.List.of(firstStatus, secondStatus)).containsExactlyInAnyOrder(204, 400);
     }
 
+    @Test
+    void respostaHttpNaoEsperaEntregaSmtpNemRevelaTipoDeConta() throws Exception {
+        var entered = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            entered.countDown();
+            if (!release.await(10, TimeUnit.SECONDS)) throw new IllegalStateException("deadline teste");
+            deliveredLink.set(invocation.getArgument(1));
+            return null;
+        }).when(mail).send(anyString(), anyString());
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var response = executor.submit(() -> solicitarSemExporResultado(local.getEmail(), testIp)
+                    .andReturn().getResponse());
+            try {
+                assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
+                // SMTP segue bloqueado. O HTTP precisa terminar independentemente dele.
+                assertThat(response.get(1, TimeUnit.SECONDS).getStatus()).isEqualTo(202);
+                assertThat(response.get().getContentAsString()).isEmpty();
+                var absent = solicitarSemExporResultado("absent-async@example.test", "async-absent")
+                        .andReturn().getResponse();
+                assertThat(absent.getStatus()).isEqualTo(202);
+                assertThat(absent.getContentAsString()).isEmpty();
+                Usuario google = users.saveAndFlush(Usuario.criarViaGoogle("Google", UUID.randomUUID() + "@example.test"));
+                var googleResponse = solicitarSemExporResultado(google.getEmail(), "async-google")
+                        .andReturn().getResponse();
+                assertThat(googleResponse.getStatus()).isEqualTo(202);
+                assertThat(googleResponse.getContentAsString()).isEmpty();
+            } finally {
+                release.countDown();
+            }
+        }
+    }
+
+    @Test
+    void entregaSmtpOcorreForaDeTransacaoAposPersistirHash() throws Exception {
+        var transactionActive = new AtomicReference<Boolean>();
+        var tokenCommitted = new AtomicReference<Boolean>();
+        doAnswer(invocation -> {
+            transactionActive.set(TransactionSynchronizationManager.isActualTransactionActive());
+            tokenCommitted.set(resetTokens.findAll().stream()
+                    .anyMatch(token -> token.getUsuario().getId().equals(local.getId())));
+            deliveredLink.set(invocation.getArgument(1));
+            return null;
+        }).when(mail).send(anyString(), anyString());
+        solicitar();
+        assertThat(transactionActive).hasValue(false);
+        assertThat(tokenCommitted).hasValue(true);
+    }
+
     private int resetConcurrently(String token, CountDownLatch ready, CountDownLatch start) throws Exception {
         ready.countDown();
         start.await();
@@ -253,7 +324,14 @@ class PasswordRecoveryAcceptanceTest {
     }
 
     private void solicitar() throws Exception {
+        deliveredLink.set(null);
         solicitarSemExporResultado(local.getEmail(), testIp).andExpect(status().isAccepted());
+        aguardarEntrega();
+        aguardarFilaDrenar();
+    }
+
+    private void aguardarEntrega() {
+        await().atMost(java.time.Duration.ofSeconds(5)).until(() -> deliveredLink.get() != null);
     }
 
     private org.springframework.test.web.servlet.ResultActions solicitarSemExporResultado(

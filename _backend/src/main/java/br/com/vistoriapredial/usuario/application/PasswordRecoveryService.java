@@ -1,11 +1,13 @@
 package br.com.vistoriapredial.usuario.application;
 
-import br.com.vistoriapredial.usuario.domain.AuthProviderEnum;
 import br.com.vistoriapredial.usuario.domain.PasswordResetToken;
 import br.com.vistoriapredial.usuario.persistence.PasswordResetTokenRepository;
 import br.com.vistoriapredial.usuario.persistence.UsuarioRepository;
 import br.com.vistoriapredial.usuario.application.exception.PasswordRecoveryUnavailableException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.task.TaskExecutor;
+import org.springframework.core.task.TaskRejectedException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -16,12 +18,10 @@ import org.slf4j.LoggerFactory;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
-import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
-import java.util.Base64;
 import java.util.HexFormat;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -35,7 +35,8 @@ public class PasswordRecoveryService {
     private final PasswordEncoder encoder;
     private final PasswordMailSender mail;
     private final Clock clock;
-    private final String publicUrl;
+    private final PasswordRecoveryDelivery delivery;
+    private final TaskExecutor deliveryExecutor;
     private final int rateLimit;
     private final Duration rateWindow;
     private final ConcurrentHashMap<String, RateWindow> attempts = new ConcurrentHashMap<>();
@@ -47,7 +48,8 @@ public class PasswordRecoveryService {
             PasswordEncoder encoder,
             PasswordMailSender mail,
             Clock clock,
-            @Value("${app.password-recovery.public-url:http://localhost:3000}") String publicUrl,
+            PasswordRecoveryDelivery delivery,
+            @Qualifier("passwordRecoveryExecutor") TaskExecutor deliveryExecutor,
             @Value("${app.password-recovery.rate-limit:5}") int rateLimit,
             @Value("${app.password-recovery.rate-window:PT1H}") Duration rateWindow) {
         this.users = users;
@@ -55,12 +57,12 @@ public class PasswordRecoveryService {
         this.encoder = encoder;
         this.mail = mail;
         this.clock = clock;
-        this.publicUrl = publicUrl;
+        this.delivery = delivery;
+        this.deliveryExecutor = deliveryExecutor;
         this.rateLimit = rateLimit;
         this.rateWindow = rateWindow;
     }
 
-    @Transactional
     public void request(String email, String ip) {
         if (!mail.isAvailable()) {
             throw new PasswordRecoveryUnavailableException();
@@ -71,24 +73,18 @@ public class PasswordRecoveryService {
             throw new IllegalArgumentException("Limite de solicitações excedido");
         }
 
-        users.findByEmail(normalized)
-                .filter(user -> user.getAuthProvider() == AuthProviderEnum.LOCAL)
-                .ifPresent(user -> createAndSendToken(user));
-    }
-
-    private void createAndSendToken(br.com.vistoriapredial.usuario.domain.Usuario user) {
-        byte[] raw = new byte[32];
-        new SecureRandom().nextBytes(raw);
-        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
-        String hash = hash(token);
-        LocalDateTime now = LocalDateTime.now(clock);
-        tokens.save(new PasswordResetToken(user, hash, now.plusMinutes(30), now));
-        String link = publicUrl.replaceAll("/$", "") + "/reset-password#token=" + token;
+        // Toda conta entra na mesma fila; consulta e SMTP não afetam a resposta HTTP.
         try {
-            mail.send(user.getEmail(), link);
-        } catch (RuntimeException exception) {
-            tokens.consumirAtomicamente(hash, now);
-            log.warn("Falha na entrega do e-mail de recuperação; token invalidado");
+            deliveryExecutor.execute(() -> {
+                try {
+                    delivery.deliver(normalized);
+                } catch (RuntimeException failure) {
+                    log.warn("Falha ao processar recuperação de senha");
+                }
+            });
+        } catch (TaskRejectedException overloaded) {
+            // A rejeição independe da existência da conta; resposta pública permanece neutra.
+            log.warn("Fila de recuperação de senha indisponível");
         }
     }
 
