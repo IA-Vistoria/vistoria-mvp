@@ -69,3 +69,19 @@ Como cliente, quero solicitar uma recuperação e definir nova senha com seguran
 ## Revogação após reset (T55)
 
 O token registra a `authVersion` da conta no momento da emissão. O reset compara essa versão atomicamente e a incrementa na mesma transação do consumo. Portanto, todos os links emitidos antes de um reset bem-sucedido ficam inválidos, inclusive links irmãos ainda não usados. Nova solicitação após o reset usa a nova versão. Contas diferentes não se afetam. V15 invalida registros legados sem versão conhecida, preservando-os para histórico; esses usuários precisam solicitar novo link.
+
+## Preparação operacional do SMTP (2026-10-08)
+
+A escolha do provider foi delegada pelo usuário; a preparação local reutiliza
+o adapter SMTP e não altera QA-21/QA-22, TTL, fila ou providers de conta.
+A ativação real continua separada. Variáveis/secrets vazios preservam configuração
+manual; o deploy recusa habilitação sem host, credenciais, remetente, URL HTTPS
+e proxies confiáveis, com auth/STARTTLS ativos. O provider continua parametrizado,
+sem hostname ou credenciais utilizáveis por padrão.
+
+Execução: `tasks.md`. T1 comprovou 9 testes focados e 7 regressões do helper.
+Não há evidência de quota OCI, domínio verificado ou entrega real.
+
+T2/T3: encaminhamento e runbook aprovados localmente, com gate completo
+629 backend total/628PASS+1skip,65front por base e53infra. Verificação
+independente T4 ainda pendente; ativação e recebimento real não atestados.

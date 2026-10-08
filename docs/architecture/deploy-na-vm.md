@@ -464,6 +464,109 @@ retorno409 orienta senha/recuperação, sem emitir JWT.
 Só declarar aceite real depois de completar os cenários autorizados. Se um
 cenário não for autorizado ou estiver bloqueado, mantê-lo como pendência.
 
+### Preparação de SMTP para recuperação
+
+O deploy encaminha o SMTP existente no backend. A instalação nova permanece
+desabilitada; nenhum hostname ou credencial utilizável é predefinido.
+O remetente operacional proposto é `recuperacao@vistoria-app.com`: não é
+cadastro de cliente nem caixa de recebimento criada pela aplicação.
+
+Configurar estes valores nos **Repository variables** do GitHub:
+
+| Variável | Valor/condição |
+| --- | --- |
+| `PASSWORD_RECOVERY_SMTP_ENABLED` | `false` durante preparação; `true` somente após as condições abaixo |
+| `PASSWORD_RECOVERY_PUBLIC_URL` | `https://vistoria-app.com` |
+| `PASSWORD_RECOVERY_SMTP_HOST` | Endpoint confirmado pelo provider |
+| `PASSWORD_RECOVERY_SMTP_PORT` | `587` para STARTTLS; o adapter atual não configura TLS implícito da porta 465 |
+| `PASSWORD_RECOVERY_SMTP_FROM` | Remetente aprovado no domínio verificado |
+| `PASSWORD_RECOVERY_SMTP_AUTH` | `true` (default do backend) |
+| `PASSWORD_RECOVERY_SMTP_STARTTLS` | `true` (default do backend) |
+| `PASSWORD_RECOVERY_TRUSTED_PROXY_CIDRS` | Saltos confiáveis comprovados na topologia, sem aceitar toda a Internet |
+| `PASSWORD_RECOVERY_RATE_LIMIT` | Opcional; default `5` por email/IP |
+| `PASSWORD_RECOVERY_RATE_WINDOW` | Opcional; default `PT1H` |
+
+Guardar `PASSWORD_RECOVERY_SMTP_USERNAME` e `PASSWORD_RECOVERY_SMTP_PASSWORD`
+nos **Repository secrets**. Não publicar credenciais em vars, chat, PR ou
+logs. O workflow não imprime os valores e grava `.env` com modo `0600`.
+Vazio/ausente preserva recovery manual; para desligar, informar `false`
+explicitamente. Campos ausentes não removem credenciais antigas. Rotação
+exige substituir o secret e invalidar a credencial anterior no provider.
+
+O helper recusa habilitação sem host, usuário, senha, remetente, URL HTTPS
+e proxies confiáveis, ou com auth/STARTTLS desligados. Essa checagem comprova
+presença/configuração segura; não comprova autenticação, quota, DNS, formato
+de cada campo ou entrega. O backend mantém identidade do servidor e timeouts
+de conexão/leitura/escrita de 5 segundos. Uma configuração completa que ainda
+não autentica pode responder `202`; recebimento deve ser confirmado no smoke.
+
+Ansible usa `app_password_recovery_env`, um mapa das mesmas chaves
+`PASSWORD_RECOVERY_*`, fornecido por arquivo privado ou Vault. O default `{}`
+preserva recovery do `.env` anterior. Slurp, render e check têm `no_log: true`.
+O playbook copia o mesmo helper e executa `--check` antes de recriar containers;
+configuração inválida aborta a subida, permanecendo no arquivo privado até
+ser corrigida. O workflow valida antes de substituir o arquivo.
+Não passar senha na linha de comando. Valores ocupam uma única linha;
+o quoting mantém aspas, dólar e barra invertida literais no consumer Compose.
+
+**OCI Email Delivery:** aproveitar a conta existente exige conferir quota,
+região e permissões. Criar usuário técnico dedicado, grupo com
+`use email-family` somente no compartimento do remetente e credencial SMTP
+própria; a aplicação não precisa de privilégios administrativos. Criar Email
+Domain, DKIM e approved sender na mesma região da conexão SMTP. Conferir o
+endpoint em Email Delivery → Configuration, região `sa-saopaulo-1`.
+O hostname esperado pelo padrão regional é
+`smtp.email.sa-saopaulo-1.oci.oraclecloud.com`; ele continua **inferido**, sem
+validação literal na Console ou conexão real nesta entrega.
+Referências: [configuração](https://docs.oracle.com/en-us/iaas/Content/Email/Reference/gettingstarted_topic-Configure_the_SMTP_connection.htm),
+[credencial SMTP](https://docs.oracle.com/en-us/iaas/Content/Email/Reference/gettingstarted_topic-create-smtp-credentials.htm),
+[permissões](https://docs.oracle.com/en-us/iaas/Content/Email/Reference/gettingstarted_topic-create-policy.htm),
+[approved senders](https://docs.oracle.com/en-us/iaas/Content/Email/Tasks/managingapprovedsenders.htm).
+
+A [tabela oficial de limites OCI](https://docs.oracle.com/en-us/iaas/Content/General/service-limits/default.htm)
+consultada em 2026-10-08 informa Always Free `0` envios/dia, Trial `200` e
+PAYG `50.000`. Isso não atesta o limite desta tenancy. Duas consultas de
+leitura a Limits retornaram `404 NotAuthorizedOrNotFound`: não distinguem
+recurso indisponível de acesso insuficiente nem provam quota zero ou bloqueio
+do Email Delivery. Não prometer envio gratuito; conferir Limits/Quotas/Usage
+na Console e o modelo da conta antes de ativar.
+
+No Cloudflare, publicar o CNAME DKIM exato gerado pelo OCI, **DNS-only** e sem
+flattening. Para Américas, incorporar `include:rp.oracleemaildelivery.com`
+ao SPF existente; se não houver, `v=spf1 include:rp.oracleemaildelivery.com ~all`.
+Não criar um segundo SPF ou sobrescrever registros de outros serviços.
+Confirmar domínio/DKIM ativos no provider. Acesso ao DNS autoritativo é
+necessário. [OCI DKIM](https://docs.oracle.com/en-us/iaas/Content/Email/Tasks/configure-dkim-using-the-console.htm),
+[OCI SPF](https://docs.oracle.com/en-us/iaas/Content/Email/Tasks/configurespf.htm),
+[Cloudflare CNAME](https://developers.cloudflare.com/dns/manage-dns-records/troubleshooting/cname-domain-verification/).
+
+**Alternativa operacional Resend Free:** se quota/administração OCI não puder
+ser confirmada, o mesmo adapter aceita `smtp.resend.com`, porta `587`, usuário
+`resend` e API key como senha SMTP. Exige conta, domínio verificado e API key;
+não abre assinatura ou consumo pago automaticamente. O [plano oficial](https://resend.com/pricing?product=transactional)
+consultado em 2026-10-08 oferece 3.000 emails/mês, 100/dia e três domínios.
+Não habilitar overages ou plano pago como parte desta preparação. A integração
+de [Domain Connect com Cloudflare](https://resend.com/changelog/new-domains-workflow)
+pode facilitar DNS, mas ainda exige acesso humano autorizado. Usar os registros
+exatos apresentados pelo Resend, em vez dos registros específicos do OCI.
+[Configuração SMTP oficial](https://resend.com/docs/send-with-smtp).
+
+Antes da ativação real: conferir quota/provider e saída de rede para 587,
+domínio/remetente/DNS, credencial privada, proxies e conta LOCAL de teste com
+destino humano autorizado. Executar solicitação → recebimento/caixa de spam
+→ reset → rejeição da senha/JWT anteriores → rejeição de reuso, registrando
+SHA/data/resultado em evidência privada, sem email/token. Conta Google não
+recebe conversão para LOCAL. Para rollback operacional, configurar flag
+`false` e recriar somente backend pelo fluxo autorizado. Não remover dados.
+
+Os testes locais usam containers descartáveis sem rede e consumer Compose
+real para verificar o ambiente; o adapter possui GreenMail local. Eles não
+provam handshake com provider, entrega real ou acesso humano ao DNS.
+Não foi enviado email nem criada credencial nesta preparação. Quota,
+endpoint OCI literal, domínio, credenciais, cadeia de proxy e smoke humano
+continuam pendentes. A fila de recuperação permanece volátil, conforme spec;
+`202` não promete entrega e restart pode exigir nova solicitação.
+
 ## Persistência de fotos e primeira implantação do bind (2026-10-08)
 
 A correção local monta `uploads:/app/uploads` no template Ansible e no
