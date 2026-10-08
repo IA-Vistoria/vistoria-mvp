@@ -8,6 +8,7 @@ import br.com.vistoriapredial.usuario.application.dto.RegisterRequestDto;
 import br.com.vistoriapredial.usuario.application.exception.UsuarioConflictException;
 import br.com.vistoriapredial.usuario.application.exception.InvalidGoogleTokenException;
 import br.com.vistoriapredial.usuario.domain.PerfilEnum;
+import br.com.vistoriapredial.usuario.domain.AuthProviderEnum;
 import br.com.vistoriapredial.usuario.domain.Usuario;
 import br.com.vistoriapredial.usuario.persistence.UsuarioRepository;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -75,7 +76,8 @@ public class UsuarioService {
     /**
      * Login/registro via Google: o id_token já chega validado pela porta
      * GoogleTokenVerifier. Cria a conta na primeira vez (perfil cliente,
-     * sem senha local) e reaproveita nas seguintes. O response sinaliza
+     * sem senha local) e reaproveita somente contas GOOGLE nas seguintes.
+     * Email de conta LOCAL não associa providers automaticamente. O response sinaliza
      * a criação pra o front levar a conta nova pro onboarding, igual um
      * cadastro comum.
      */
@@ -88,6 +90,10 @@ public class UsuarioService {
         }
 
         var existente = usuarioRepository.findByEmail(identidade.email());
+        if (existente.isPresent() && existente.get().getAuthProvider() != AuthProviderEnum.GOOGLE) {
+            throw new UsuarioConflictException(
+                    "E-mail já cadastrado com senha. Entre com sua senha ou recupere o acesso.");
+        }
         boolean criadoAgora = existente.isEmpty();
         Usuario usuario = existente.orElseGet(() -> usuarioRepository.save(
                 Usuario.criarViaGoogle(identidade.nome(), identidade.email())));

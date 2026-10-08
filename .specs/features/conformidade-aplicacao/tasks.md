@@ -869,9 +869,9 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tools:** Maven, porta Google controlada, Playwright e TLC.
 **Done when:**
 
-- [ ] Google verificado com email LOCAL retorna409 ProblemDetail semJWT e preserva conta/senha/provider/dono, com orientação de senha/recuperação.
-- [ ] Novas/repetidas GOOGLE continuam200 e JWT utilizável; regressão reproduz pré-cadastro com senha e rejeita associação automática, sem testar Google real.
-- [ ] RED→GREEN, suíte auth/full/Oracle/E2E e adequação registrados em `execucao-conflito-google.md`; teste anterior vulnerável substituído explicitamente pelo contrato seguro.
+- [x] Google verificado com email LOCAL retorna409 ProblemDetail semJWT e preserva conta/senha/provider/dono, com orientação de senha/recuperação.
+- [x] Novas/repetidas GOOGLE continuam200 e JWT utilizável; regressão reproduz pré-cadastro com senha e rejeita associação automática, sem testar Google real.
+- [x] RED→GREEN, suíte auth/full/Oracle/E2E e adequação registrados em `execucao-conflito-google.md`; teste anterior vulnerável substituído explicitamente pelo contrato seguro.
 
 **Tests:** unitário e integração HTTP/banco/JWT, E2E de erro Google controlado.
 **Gate:** build

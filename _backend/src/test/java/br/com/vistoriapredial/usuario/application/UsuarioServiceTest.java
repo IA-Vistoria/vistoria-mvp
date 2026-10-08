@@ -85,6 +85,25 @@ class UsuarioServiceTest {
     }
 
     @Test
+    @DisplayName("Google não associa conta LOCAL nem emite JWT para email coincidente")
+    void loginComGoogleRecusaContaLocalSemModificarCredenciais() {
+        Usuario local = new Usuario("Nome local", "local@example.test", "hash-local", PerfilEnum.ROLE_CLIENTE);
+        when(googleTokenVerifier.verificar("id-token-valido"))
+                .thenReturn(new GoogleTokenVerifier.GoogleIdentity("local@example.test", "Nome Google", true));
+        when(usuarioRepository.findByEmail("local@example.test")).thenReturn(Optional.of(local));
+
+        var conflict = assertThrows(UsuarioConflictException.class,
+                () -> usuarioService.loginComGoogle("id-token-valido"));
+        assertTrue(conflict.getMessage().contains("recupere o acesso"));
+        assertEquals("Nome local", local.getNome());
+        assertEquals("hash-local", local.getSenha());
+        assertEquals(br.com.vistoriapredial.usuario.domain.AuthProviderEnum.LOCAL, local.getAuthProvider());
+        assertEquals(0L, local.getAuthVersion());
+        verify(usuarioRepository, never()).save(any());
+        verifyNoInteractions(jwtService, passwordEncoder);
+    }
+
+    @Test
     @DisplayName("loginComGoogle rejeita e-mail não verificado pelo Google")
     void loginComGoogleRejeitaEmailNaoVerificado() {
         when(googleTokenVerifier.verificar("id-token-nao-verificado"))
