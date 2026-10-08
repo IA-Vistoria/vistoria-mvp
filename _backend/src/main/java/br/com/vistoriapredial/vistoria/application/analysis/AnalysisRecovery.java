@@ -5,7 +5,6 @@ import br.com.vistoriapredial.vistoria.persistence.ImagemVistoriaRepository;
 import br.com.vistoriapredial.vistoria.persistence.VistoriaRepository;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
 /** Recupera trabalho de IA que ficou em andamento quando a aplicação caiu. */
@@ -28,7 +27,6 @@ public class AnalysisRecovery {
         this.vistoriaAnalysisProcessor = vistoriaAnalysisProcessor;
     }
 
-    @Async("analysisExecutor")
     @EventListener(ApplicationReadyEvent.class)
     public void onApplicationReady() {
         recuperarAnalisesInterrompidas();
