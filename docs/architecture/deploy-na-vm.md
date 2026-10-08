@@ -244,6 +244,22 @@ Pontos de atenção:
 - Validado manualmente contra o wallet real em 2026-10-07 (local, fora da
   VM) — ainda não repetido na própria VM de produção.
 
+## Login com Google em produção
+
+`app_google_client_id` não tem default (vazio = botão "Continuar com o
+Google" some no frontend, backend sobe normal). Não é segredo — client-id
+OAuth é público por natureza — mas só entra no `.env` da VM rodando o
+`ansible-playbook` completo com `-e`, igual os `app_db_*`:
+
+```bash
+ansible-playbook -i inventory/dev.ini playbooks/site.yml \
+  -e "app_google_client_id=SEU_CLIENT_ID.apps.googleusercontent.com"
+```
+
+O deploy automático via runner (git pull + docker compose) **não**
+regenera o `.env` — só um `ansible-playbook` completo faz isso. Rodar
+esse comando uma vez é o que falta pra ativar o login Google na VM real.
+
 ## Ligar/desligar o modo demo pro pitch
 
 Desligado por padrão (`app_demo_mode: false`). No dia do pitch, ligar com:
