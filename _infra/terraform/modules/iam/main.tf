@@ -45,5 +45,9 @@ resource "oci_identity_policy" "vm" {
     "Allow dynamic-group ${oci_identity_dynamic_group.vm.name} to manage objects in compartment ${oci_identity_compartment.this.name} where target.bucket.name = '${var.bucket_name}'",
     "Allow dynamic-group ${oci_identity_dynamic_group.vm.name} to use generative-ai-family in compartment ${oci_identity_compartment.this.name}",
     "Allow dynamic-group ${oci_identity_dynamic_group.vm.name} to manage autonomous-database-family in compartment ${oci_identity_compartment.this.name}",
+    # Permite ao cron da própria VM publicar a métrica customizada de disco
+    # (ver módulo monitoring) via instance principal — restrito a esse
+    # namespace específico, não a métricas em geral.
+    "Allow dynamic-group ${oci_identity_dynamic_group.vm.name} to use metrics in compartment ${oci_identity_compartment.this.name} where target.metrics.namespace = 'custom_vistoria_vm'",
   ]
 }
