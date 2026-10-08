@@ -5,6 +5,7 @@ import br.com.vistoriapredial.vistoria.persistence.ImagemVistoriaRepository;
 import br.com.vistoriapredial.vistoria.persistence.VistoriaRepository;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -36,7 +37,7 @@ public class AnalysisRecovery {
             VistoriaRepository vistoriaRepository,
             ImagemAnaliseService imagemAnaliseService,
             VistoriaAnalysisProcessor vistoriaAnalysisProcessor,
-            TaskExecutor analysisExecutor) {
+            @Qualifier("analysisExecutor") TaskExecutor analysisExecutor) {
         this.imagemRepository = imagemRepository;
         this.vistoriaRepository = vistoriaRepository;
         this.imagemAnaliseService = imagemAnaliseService;
@@ -55,22 +56,22 @@ public class AnalysisRecovery {
 
     @EventListener(ApplicationReadyEvent.class)
     public void onApplicationReady() {
-        agendarLote();
+        agendarLote(true);
     }
 
     @Scheduled(
             fixedDelayString = "${analysis.recovery.fixed-delay-ms:30000}",
             initialDelayString = "${analysis.recovery.initial-delay-ms:30000}")
     void agendarRecuperacaoPeriodica() {
-        agendarLote();
+        agendarLote(false);
     }
 
-    private void agendarLote() {
+    private void agendarLote(boolean incluirProcessando) {
         if (!loteEmExecucao.compareAndSet(false, true)) {
             return;
         }
         try {
-            RecoveryBatch batch = capturarPendencias();
+            RecoveryBatch batch = capturarPendencias(incluirProcessando);
             if (batch.vazio()) {
                 loteEmExecucao.set(false);
                 return;
@@ -90,13 +91,15 @@ public class AnalysisRecovery {
     }
 
     void recuperarAnalisesInterrompidas() {
-        processar(capturarPendencias());
+        processar(capturarPendencias(true));
     }
 
-    private RecoveryBatch capturarPendencias() {
+    private RecoveryBatch capturarPendencias(boolean incluirProcessando) {
         PageRequest limite = PageRequest.of(0, MAX_ITENS_POR_STATUS);
         return new RecoveryBatch(
-                idsImagem(StatusAnaliseImagem.PROCESSANDO, limite),
+                incluirProcessando
+                        ? idsImagem(StatusAnaliseImagem.PROCESSANDO, limite)
+                        : List.of(),
                 idsImagem(StatusAnaliseImagem.PENDENTE, limite),
                 vistoriaRepository.findByStatus(
                                 br.com.vistoriapredial.vistoria.domain.VistoriaStatus.AGUARDANDO_IA,

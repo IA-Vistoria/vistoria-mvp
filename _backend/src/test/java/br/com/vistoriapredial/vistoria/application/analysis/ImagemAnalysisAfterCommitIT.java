@@ -26,6 +26,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -142,6 +143,38 @@ class ImagemAnalysisAfterCommitIT {
     }
 
     @Test
+    void drenoPeriodicoNaoReprocessaImagemProcessandoAtiva() throws Exception {
+        CountDownLatch chamadaIniciada = new CountDownLatch(1);
+        CountDownLatch liberarProvedor = new CountDownLatch(1);
+        ImagemVistoria imagem = criarImagem("uploads/processando-ativo.jpg");
+        when(iaIntegrationService.analisarImagem(anyLong(), any())).thenAnswer(invocacao -> {
+            EvidenciaAnaliseIa evidencia = invocacao.getArgument(1, EvidenciaAnaliseIa.class);
+            if (evidencia.imagemId().equals(imagem.getId())) {
+                chamadaIniciada.countDown();
+                assertThat(liberarProvedor.await(5, TimeUnit.SECONDS)).isTrue();
+            }
+            return resultadoJson();
+        });
+
+        transactionTemplate.executeWithoutResult(status ->
+                eventPublisher.publishEvent(new ImagemEnviadaEvent(imagem.getId())));
+
+        assertThat(chamadaIniciada.await(5, TimeUnit.SECONDS)).isTrue();
+        assertThat(aguardar(imagem.getId(), StatusAnaliseImagem.PROCESSANDO)
+                .getStatusAnalise()).isEqualTo(StatusAnaliseImagem.PROCESSANDO);
+        analysisRecovery.agendarRecuperacaoPeriodica();
+        liberarProvedor.countDown();
+
+        assertThat(aguardar(imagem.getId(), StatusAnaliseImagem.CONCLUIDA).getAnaliseJson())
+                .isEqualTo(resultadoJson());
+        ArgumentCaptor<EvidenciaAnaliseIa> evidencia = ArgumentCaptor.forClass(EvidenciaAnaliseIa.class);
+        verify(iaIntegrationService, timeout(5000).atLeastOnce()).analisarImagem(anyLong(), evidencia.capture());
+        assertThat(evidencia.getAllValues().stream()
+                .filter(item -> item.imagemId().equals(imagem.getId())))
+                .hasSize(1);
+    }
+
+    @Test
     void recuperaImagemQueFicouProcessandoAntesDoReinicio() {
         when(iaIntegrationService.analisarImagem(anyLong(), any())).thenReturn(resultadoJson());
         ImagemVistoria imagem = criarImagem("uploads/reinicio.jpg");
@@ -151,11 +184,15 @@ class ImagemAnalysisAfterCommitIT {
             imagemRepository.saveAndFlush(atual);
         });
 
-        analysisRecovery.recuperarAnalisesInterrompidas();
+        analysisRecovery.onApplicationReady();
 
         assertThat(aguardar(imagem.getId(), StatusAnaliseImagem.CONCLUIDA).getAnaliseJson())
                 .isEqualTo(resultadoJson());
-        verify(iaIntegrationService, timeout(5000).times(1)).analisarImagem(anyLong(), any());
+        ArgumentCaptor<EvidenciaAnaliseIa> evidencia = ArgumentCaptor.forClass(EvidenciaAnaliseIa.class);
+        verify(iaIntegrationService, timeout(5000).atLeastOnce()).analisarImagem(anyLong(), evidencia.capture());
+        assertThat(evidencia.getAllValues().stream()
+                .filter(item -> item.imagemId().equals(imagem.getId())))
+                .hasSize(1);
     }
 
     @Test
@@ -172,6 +209,25 @@ class ImagemAnalysisAfterCommitIT {
         assertThat(evidencia.getAllValues().stream()
                 .filter(item -> item.imagemId().equals(imagem.getId())))
                 .hasSize(1);
+    }
+
+    @Test
+    void drenaPendenciasAcimaDoLimiteEmLotesSubsequentes() {
+        when(iaIntegrationService.analisarImagem(anyLong(), any())).thenReturn(resultadoJson());
+        List<ImagemVistoria> imagens = criarImagensPendentes(101);
+        List<Long> ids = imagens.stream().map(ImagemVistoria::getId).toList();
+
+        analysisRecovery.recuperarAnalisesInterrompidas();
+
+        assertThat(contarStatus(ids, StatusAnaliseImagem.PENDENTE)).isPositive();
+        analysisRecovery.agendarRecuperacaoPeriodica();
+        aguardarTodas(ids, StatusAnaliseImagem.CONCLUIDA);
+
+        ArgumentCaptor<EvidenciaAnaliseIa> evidencia = ArgumentCaptor.forClass(EvidenciaAnaliseIa.class);
+        verify(iaIntegrationService, timeout(5000).atLeastOnce()).analisarImagem(anyLong(), evidencia.capture());
+        assertThat(evidencia.getAllValues().stream()
+                .filter(item -> ids.contains(item.imagemId())))
+                .hasSize(101);
     }
 
     private ImagemVistoria criarImagem(String path) {
@@ -191,6 +247,28 @@ class ImagemAnalysisAfterCommitIT {
         });
     }
 
+    private List<ImagemVistoria> criarImagensPendentes(int quantidade) {
+        return transactionTemplate.execute(status -> {
+            Usuario usuario = usuarioRepository.saveAndFlush(
+                    new Usuario("Cliente lote", "lote-" + quantidade + "@example.com", "hash", PerfilEnum.ROLE_CLIENTE, null));
+            Vistoria vistoria = new Vistoria();
+            vistoria.setCliente(usuario);
+            vistoria.setStatus(VistoriaStatus.EM_RASCUNHO);
+            AmbienteVistoria ambiente = AmbienteVistoria.criar(TipoAmbiente.SALA, "Sala", 0);
+            vistoria.configurarRoteiro(TipoImovel.APARTAMENTO, List.of(ambiente));
+            vistoriaRepository.saveAndFlush(vistoria);
+            List<ImagemVistoria> imagens = new ArrayList<>();
+            for (int indice = 0; indice < quantidade; indice++) {
+                String path = "uploads/lote-" + indice + ".jpg";
+                ImagemVistoria imagem = new ImagemVistoria(
+                        vistoria, ambiente, CategoriaEvidencia.VISAO_GERAL, path, LocalDateTime.now());
+                vistoria.getImagens().add(imagem);
+                imagens.add(imagem);
+            }
+            return imagemRepository.saveAllAndFlush(imagens);
+        });
+    }
+
     private ImagemVistoria aguardar(Long id, StatusAnaliseImagem esperado) {
         long limite = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
         ImagemVistoria atual;
@@ -201,6 +279,21 @@ class ImagemAnalysisAfterCommitIT {
             Thread.yield();
         } while (System.nanoTime() < limite);
         return atual;
+    }
+
+    private long contarStatus(List<Long> ids, StatusAnaliseImagem status) {
+        entityManager.clear();
+        return imagemRepository.findAllById(ids).stream()
+                .filter(imagem -> imagem.getStatusAnalise() == status)
+                .count();
+    }
+
+    private void aguardarTodas(List<Long> ids, StatusAnaliseImagem esperado) {
+        long limite = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (System.nanoTime() < limite && contarStatus(ids, esperado) < ids.size()) {
+            Thread.yield();
+        }
+        assertThat(contarStatus(ids, esperado)).isEqualTo(ids.size());
     }
 
     private String resultadoJson() {

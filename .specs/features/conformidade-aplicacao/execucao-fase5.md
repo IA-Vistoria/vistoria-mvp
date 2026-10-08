@@ -23,17 +23,17 @@ Resultado: 3 testes, 0 falhas, 0 erros.
 Resultado: 367 testes, 0 falhas, 0 erros, 1 skip histórico PostgreSQL (366 aprovados).
 
 ./mvnw -Poracle-it -Dsurefire.failIfNoSpecifiedTests=false verify
-Resultado: 367 testes Surefire, 366 aprovados e 1 skip histórico, mais 6 testes Failsafe da análise, 2 de health HTTP e 3 testes Oracle aprovados; exit 0.
+Resultado: 367 testes Surefire, 366 aprovados e 1 skip histórico, mais 8 testes Failsafe da análise, 2 de health HTTP e 3 testes Oracle aprovados; exit 0.
 ```
 
 ## T28 — Commit, rollback, concorrência e recuperação
 
 Implementado inicialmente no commit `bb523da2627eddf4ff8191188dc79251654dc554` e reforçado nesta execução.
 
-- `ImagemAnalysisAfterCommitIT`: evento executado depois de commit, evento não executado em rollback, retry após falha transitória, publicação duplicada com uma única chamada externa, recuperação de imagem deixada em `PROCESSANDO` e recuperação de `PENDENTE` quando o evento pós-commit foi perdido.
+- `ImagemAnalysisAfterCommitIT`: evento executado depois de commit, evento não executado em rollback, retry após falha transitória, publicação duplicada com uma única chamada externa, recuperação de imagem deixada em `PROCESSANDO`, recuperação de `PENDENTE` quando o evento pós-commit foi perdido, proteção contra reprocessamento de uma análise ativa e drenagem de mais de 100 pendências em lotes.
 - `AnalysisRecoveryTest`: recuperação classifica imagens `PROCESSANDO` e vistorias `AGUARDANDO_IA` como trabalho pendente, sem tratá-las como sucesso.
-- Implementação: reivindicação SQL atômica por status para impedir duas chamadas externas concorrentes; `AnalysisRecovery` captura até 100 ids por status no `ApplicationReadyEvent`, agenda o lote no executor existente e drena lotes seguintes a cada 30 s, isolando falhas para preservar retry dos demais itens sem bloquear o startup.
-- Gate focado: 7 testes aprovados; incluído no gate completo do backend.
+- Implementação: reivindicação SQL atômica por status para impedir duas chamadas externas concorrentes; `AnalysisRecovery` captura até 100 ids por status no `ApplicationReadyEvent`, incluindo `PROCESSANDO` uma única vez para recuperação de reinício, agenda o lote no executor existente e drena lotes seguintes a cada 30 s apenas para `PENDENTE` e `AGUARDANDO_IA`, isolando falhas para preservar retry dos demais itens sem bloquear o startup.
+- Gate focado: 9 testes aprovados; incluído no gate completo do backend.
 
 ## T29 — Adapter OCI
 
