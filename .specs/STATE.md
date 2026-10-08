@@ -64,10 +64,10 @@
 ## Handoff
 
 - **Feature**: `.specs/features/conformidade-aplicacao/spec.md`.
-- **Phase / Task**: fases1–7 integradas;T25/T26 canceladas porAD006. T47–T55/T42/T43/T56 registradas;T57 precisão da formalização validada localmente e em Oracle.
-- **Completed**: quality4 exit0:backend625/624aprovados/1skip histórico PostgreSQL;frontend63 por base absoluta e/api;infra33;lint/tipos/build. Browser5 exit0:62aprovados (54comum+2falhaIA+6Google). Segurança parcial117arquivos/cincoP2/plano.
-- **In-progress**: Oracle3 passou625Surefire/624+1skip e17IT;T44 após último commit de implementação. CI1 daPR11 falhou por precisão da data e bloqueou os passos seguintes;correção nanoClock com RED→GREEN25focados.
-- **Next step**: concluirOracle3,commitT57,push e CIHEAD;verificadorTLC/strict;mergePR11 e observar qualidade/deploymain conformeAD008.
-- **Limitations**: T56ocorrência409 anterior inconclusiva após170casos verdes, em acompanhamento humano; não se declara corrigida. Surefire passa mas avisa encerramento do fork após30s. Google/SMTP/OCI/câmera física produtivos não atestados.
+- **Phase / Task**: fases1–7 integradas;T25/T26 canceladas porAD006. T47–T57 registradas;T58 corrige fixtureLinuxUID preservando uploads0700.
+- **Completed**: quality4 backend625/624aprovados/1skip;frontend63 por base;lint/tipos/build;infra33. Oracle3:17IT;browser5:62. T58focado4 e infra33 exit0. Segurança parcial117arquivos/cincoP2/plano.
+- **In-progress**: CI2HEAD9d532e3 passou backend/frontend e falhou infra por UID de fixture;T58 local verde, novo CI obrigatório. Verificador independente após último commit de implementação.
+- **Next step**: commit/pushT58;verificadorTLC/strict;CI do HEAD;mergePR11 e observar qualidade/deploymain conformeAD008.
+- **Limitations**: T56ocorrência409 anterior inconclusiva após170casos verdes, em acompanhamento humano. Surefire passa mas avisa encerramento do fork após30s. Google/SMTP/OCI/câmera física produtivos não atestados.
 - **Uncommitted files**: trabalho alheio AGENTS/CLAUDE/docs preservado fora dos commits.
 - **Branch**: `codex/corrige-cors-producao`.

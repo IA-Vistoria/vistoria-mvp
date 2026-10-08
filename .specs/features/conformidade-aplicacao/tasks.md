@@ -115,7 +115,7 @@ T37 -> T38 -> T39 -> T40 -> T41
 ### Phase 8: Revisão e release
 
 ```
-T47 -> T48 -> T49 -> T50 -> T51 -> T52 -> T53 -> T54 -> T55 -> T42 -> T43 -> T56 -> T57 -> T44
+T47 -> T48 -> T49 -> T50 -> T51 -> T52 -> T53 -> T54 -> T55 -> T42 -> T43 -> T56 -> T57 -> T58 -> T44
 ```
 
 ## Task Breakdown
@@ -1004,11 +1004,27 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tests:** integração real Clock/HTTP/JPA, mais formalização e concorrência existentes.
 **Gate:** build
 
+#### T58: Executar a fixture de uploads com a identidade correta
+
+**What:** Corrigir leitura e limpeza da fixture Linux sem relaxar permissões dos uploads de produção.
+**Where:** `_infra/tests/test_upload_durability.py` (relatório e rastreabilidade associados à fixture).
+**Depends on:** T57
+**Requirement:** QA-03, QA-10, QA-17, QA-18
+**Tools:** TLC; Python unittest; Docker com usuário de runtime e diretório temporário descartável.
+**Done when:**
+
+- [x] CIRED identifica PermissionError de leitura/limpeza pelo runner UID diferente do runtime; os mesmos bytes e preservação após recreate continuam sendo exigidos.
+- [x] Inspeção dos uploads usa usuário10001; cleanup recupera ownership apenas da TemporaryDirectory própria, após desligar sua stack; permissões de produção não mudam.
+- [x] Quatro testes de durabilidade e gate completo infra33 aprovados, sem remoção/skip de assertions; CI do novo HEAD obrigatório antes do merge.
+
+**Tests:** integração Docker de durabilidade/primeira montagem/conflito e cleanup isolado.
+**Gate:** full — `python3 -m unittest discover -s _infra/tests -p 'test_*.py'`.
+
 #### T44: Executar verificador independente
 
 **What:** Executar verificador independente. Um entregável, com testes necessários no mesmo commit.
 **Where:** `validation.md`
-**Depends on:** T57
+**Depends on:** T58
 **Requirement:** QA-01, QA-03, QA-19, QA-20
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
@@ -1075,7 +1091,8 @@ adiar recuperação, mantendo QA-21/QA-22 como adiados.
 | T43 | T42 | T42 -> T43 | Match |
 | T56 | T43 | T43 -> T56 | Match |
 | T57 | T56 | T56 -> T57 | Match |
-| T44 | T57 | T57 -> T44 | Match |
+| T58 | T57 | T57 -> T58 | Match |
+| T44 | T58 | T58 -> T44 | Match |
 
 ## Test Co-location Validation
 
@@ -1131,6 +1148,7 @@ adiar recuperação, mantendo QA-21/QA-22 como adiados.
 | T42 | auditoria | auditoria read-only + reprodução isolada | auditoria read-only + reprodução isolada, no entregável | OK |
 | T43 | CI e release | integração de pipeline + revisão operacional | integração de pipeline + revisão operacional, no entregável | OK |
 | T56 | aplicação/HTTP/browser | integração real + E2E | integração real + E2E | Match |
+| T58 | fixture Docker | integração runtime/durabilidade/cleanup | integração runtime/durabilidade/cleanup | OK |
 | T44 | verificação | verificação independente + discrimination sensor | verificação independente + discrimination sensor, no entregável | OK |
 
 ## Ferramentas e execução por agentes

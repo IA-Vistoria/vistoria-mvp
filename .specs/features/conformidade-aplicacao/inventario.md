@@ -18,13 +18,13 @@ banco;25 testes focados passaram depois da normalização de microssegundos.
 Oracle3 passou:625Surefire/624aprovados/1skip e17IT; inclui contrato HTTP/JPA/Clock de formalização em Oracle real.
 CI do novo HEAD e verificador independente ainda são gates pendentes.
 
-## Gates atuais comprovados e último browser com falha
+## Gates de suporte e falha histórica do browser
 
 | Recorte | Evidência real | Resultado e limite |
 | --- | --- | --- |
 | Qualidade integrada após T55 | `bash scripts/check-quality.sh`; `/tmp/vistoria-final-quality-3.log`, exit 0 | **PASS local**: backend 624 total/623 aprovados/1 skip histórico PostgreSQL; frontend 63/63 em cada base absoluta e `/api`; infra 33/33; lint, tipos e build verdes; 16 páginas. |
 | Oracle completo após T55/T54 | `/tmp/vistoria-final-oracle-2.log`, exit 0 | **PASS local**: 624 Surefire (623 aprovados/1 skip) + 16 Failsafe, 0 falhas/erros. Inclui V15/links irmãos, recuperação Oracle, V14, OracleCompatibility e HTTP health2/AFTER_COMMIT8. Oracle Free descartável; não é banco de produção. |
-| Último browser | `/tmp/vistoria-final-browser-4.log` | **FAIL**: 53/54 na jornada principal; mobile `e2e/relatorio.spec.ts:202` falhou no segundo envio de contexto; diagnóstico inicial informado pelo root: HTTP409 “vistoria já processada ou alterada por outra sessão”. Assertion `:216` esperava 2 manifestações, mas persistiu 1. Suítes separadas de falha IA e Google não rodaram. Diagnóstico/correção delegados pelo root; reexecução pendente. |
+| Browser4 — HISTÓRICO com falha | `/tmp/vistoria-final-browser-4.log` | **FAIL**: 53/54 na jornada principal; mobile `e2e/relatorio.spec.ts:202` falhou no segundo envio de contexto; diagnóstico inicial informado pelo root: HTTP409 “vistoria já processada ou alterada por outra sessão”. Assertion `:216` esperava 2 manifestações, mas persistiu 1. Suítes separadas de falha IA e Google não rodaram. T56: causa inconclusiva em acompanhamento. Browser5 posterior passou62/62, sem atribuir correção. |
 | Browser anterior — HISTÓRICO | `/tmp/vistoria-final-browser-3.log`, exit 0 | **PASS histórico, 62/62**: 54 jornada principal + 2 falha IA + 6 Google controlado, desktop/mobile Chromium. JWT/banco/storage reais e IA/GIS/validação Google externos controlados. Não é o último gate vigente nem comprova Google de produção. |
 | Qualidade anterior — HISTÓRICO | `/tmp/vistoria-final-quality-2.log`, exit 0 | Backend621/620 aprovados/1skip; frontend63 cada base; infra33; lint/tipos/build16 páginas. Recorte antes de T55, superado por quality-3. |
 | T54 e T55 focados — registros de suporte | `/tmp/vistoria-health-final-green.log`; `execucao-revogacao-links.md` | Health HTTP2 GREEN; T55 scratch15 Surefire +3 ITOracle/package GREEN antes da integração. Root aplicou T55 (versão emitida/V15); quality-3 e Oracle-2 revalidaram o conjunto. Contagens focadas não são somadas aos gates completos. |
@@ -32,7 +32,7 @@ CI do novo HEAD e verificador independente ainda são gates pendentes.
 Quality-3 e Oracle-2 ainda registraram encerramento forçado do fork Surefire
 após 30 s de `System.exit(0)`, embora retornassem BUILD SUCCESS/exit0 e nenhum
 teste habilitado falhasse. O evento não é omitido nem tratado como teste skip.
-A consolidação final da release aguarda a correção/reexecução do browser pelo root.
+A consolidação final da release aguarda verificador, CI do HEAD e deploy.
 
 ## Matriz vigente dos 20 endpoints
 
@@ -84,7 +84,7 @@ parte de Q3; smoke no domínio externo permanece pendente.
 `ConsultaVistoriaIntegrationTest.java:99` exige GET `/api/vistorias/pendentes`
 **400**, status400 e sem content (a palavra não converte para `{id}`).
 `:91` exige POST `/api/vistorias/{id}/analisar` **404**; `:92` estado da vistoria
-permanece REVISAO_PENDENTE. Ambos PASS local Q3. Fila, parecer, cadastro CREA/
+permanece EM_RASCUNHO. Ambos PASS local Q3. Fila, parecer, cadastro CREA/
 convite e estados de engenheiro não são features disponíveis.
 
 ## Jornada vigente: 16 páginas e classificação
@@ -127,7 +127,7 @@ exige documento sem overflow. Câmera/permissões e mobile físico, navegação 
 teclado/foco e leitor de tela assistidos, Google/OCI/SMTP reais, Actions do commit
 publicado, deploy e smoke no domínio externo continuam pendentes quando exigidos
 pela release. Gate build16 páginas não substitui essas provas. O worker apenas
-atualiza este inventário; root consolida o aceite final após a correção e reexecução do browser.
+atualiza este inventário; root consolida o aceite final com verificador e CI do HEAD. Browser5 posterior passou62/62; T56 continua acompanhamento inconclusivo.
 
 ## Registros históricos — versões e contagens anteriores
 

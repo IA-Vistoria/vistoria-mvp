@@ -150,7 +150,7 @@ uma política de produção nesta proposta.
 | --- | --- | --- | --- |
 | QA-01 | Inventário | T2, T7–T31 | Inventário atual20rotas/16páginas com assertions e lacunas explícitas; legado removido. inventario.md |
 | QA-02 | Baseline | T1, T2 | Baseline e gates históricos preservados; execução atualquality4/backend625/624+1skip. |
-| QA-03 | Correção com prova | Todas as correções | RED→GREEN nas correções, incluindoT55links/T57Clocknano. T56diagnóstico inconclusivo preservado, sem atribuir correção. |
+| QA-03 | Correção com prova | Todas as correções | RED→GREEN nas correções, incluindoT55links/T57Clocknano eT58fixtureUIDLinux. T56diagnóstico inconclusivo preservado, sem atribuir correção. |
 | QA-04 | CORS | T3, T12 | CORS/updater e filtros comprovados localmente; smoke apósdeploypendente. |
 | QA-05 | Acesso | T8–T11, T33 | App/banco/JWT reais e browser5; Google externo controlado, conta realprod não atestada. |
 | QA-06 | Isolamento | T12, T16, T18, T19, T24, T42 | Owner/recursos negados porHTTP; revisãosegurança parcialT42concluída com cincoP2/plano. |
@@ -160,11 +160,11 @@ uma política de produção nesta proposta.
 | QA-10 | Durabilidade | T5, T32 | Recreate/mount uploads emDockerisolado, infra33. |
 | QA-11 | Análise | T19, T20, T28, T29, T35 | H2/aftercommit/OCItransportcontrolado; browser5sucesso+falhaIA. |
 | QA-12 | Revisão/reabertura | T21, T23, T35 | Revisão/reabertura e browser5verdes; T56ocorrência409anterior causa inconclusiva em acompanhamento. |
-| QA-13 | Relatório | T22, T24, T35 | Formalização/PDF/concorrência eClocknanoT57 RED→GREEN local; CIHEADnovo pendente. |
+| QA-13 | Relatório | T22, T24, T35 | Formalização/PDF/concorrência eClocknanoT57 RED→GREEN local; CI2backend625 passou; CIHEADnovo pendente. |
 | QA-14 | Oracle | T27 | Oracle3:17 ITs aprovados, V14/V15 e novo contrato de timestamp HTTP/JPA real. |
 | QA-15 | E2E | T32–T35 | Browser5últimogate62/62:54comum+2falhaIA+6Google, sem substituir UAT externa. |
 | QA-16 | UI/promessas | T36 | 16páginas classificadas; cartões/recursos ausentes sinalizados. Foco/leitor/câmera físicos não atestados. |
-| QA-17 | CI/release | T6, T44 | BarreiraSHA/checkout/readiness com33infra; CI1falhouTimestamp e bloqueou; CIHEADcorrigido pendente. |
+| QA-17 | CI/release | T6, T44 | BarreiraSHA/checkout/readiness com33infra; CI1falhouTimestamp/CI2fixtureUID e bloquearam; T58infra33 local passou; CIHEADcorrigido pendente. |
 | QA-18 | Isolamento dos testes | T27–T35, T38–T41 | H2/Oracle/dados/volumes descartáveis; dublês somente nas bordas externas; nenhuminferênciapaga. |
 | QA-19 | Verificação independente | T44 | Verificador independenteT44pendente após último commit de implementação. |
 | QA-20 | Validação real separada | T43, T44 | RunbookT43 e evidências separamlocal/CI/prod; smokes externospodem permanecer pendentes. |
