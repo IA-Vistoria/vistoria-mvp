@@ -59,12 +59,12 @@ Para toda rota protegida: acrescentar 401 sem JWT, 401 JWT inválido/expirado e
 | EP03 | POST `/api/auth/login` | Público | 200 | Senha válida/inválida; usuário ausente; Google sem senha; JWT utilizável | AuthControllerTest/UsuarioServiceTest; T9; I/E |
 | EP04 | POST `/api/auth/google` | Público | 200 | Conta nova/mesma conta; `criadoAgora`; email não verificado; assinatura, audiência, issuer, expiração; config ausente; 401 | UsuarioServiceTest; T10/T30; I/E assistido |
 | EP05 | POST `/api/auth/demo-login` | Público | 200 | Flag ligada/desligada; conta não disponível; 401; nenhum segredo no frontend | AuthControllerTest/DemoDataSeederTest; T11; I/E |
-| EP06 | POST `/api/vistorias` | Cliente | 201 | Endereço/tipo/roteiro válidos; 422; dono correto; defaults persistidos | VistoriaControllerTest; T13; I/E |
-| EP07 | PUT `/api/vistorias/{id}/roteiro` | Cliente dono | 200 | Reordenar; duplicação; remover ambiente com foto; transição indevida/conflito | VistoriaControllerTest/RoteiroVistoriaServiceTest; T14; I/E |
-| EP08 | GET `/api/vistorias/minhas` | Cliente | 200 | Paginação/ordem estáveis; filtro status; nenhuma vistoria de outro cliente | VistoriaControllerTest/VistoriaRepositoryTest; T15; I/E |
-| EP09 | GET `/api/vistorias/{id}` | Cliente/engenheiro autorizado | 200 | Grafo/DTO; 404; ownership; nenhum caminho físico/segredo | VistoriaControllerTest; T16; I/E |
+| EP06 | POST `/api/vistorias` | Cliente | 201 | Endereço/tipo/roteiro válidos; 422; dono correto; defaults persistidos | VistoriaControllerTest/CriacaoVistoriaIntegrationTest; T13 I aprovada; E pendente |
+| EP07 | PUT `/api/vistorias/{id}/roteiro` | Cliente dono | 200 | Reordenar; duplicação; remover ambiente com foto; transição indevida/conflito | VistoriaControllerTest/RoteiroVistoriaServiceTest/RoteiroVistoriaIntegrationTest; T14 I aprovada; E pendente |
+| EP08 | GET `/api/vistorias/minhas` | Cliente | 200 | Paginação/ordem estáveis; filtro status; nenhuma vistoria de outro cliente | VistoriaControllerTest/VistoriaRepositoryTest/ListagemVistoriaIntegrationTest; T15 I aprovada; E pendente |
+| EP09 | GET `/api/vistorias/{id}` | Cliente/engenheiro autorizado | 200 | Grafo/DTO; 404; ownership; nenhum caminho físico/segredo | VistoriaControllerTest/ConsultaVistoriaIntegrationTest; T16 I aprovada; E pendente |
 | EP10 | GET `/api/vistorias/{id}/relatorio/pdf` | Cliente/engenheiro autorizado | 200 PDF | Bytes PDF válidos; Content-Disposition; foto/área; achado/manifestações; foto indisponível; estágios permitidos | RelatorioPdfServiceTest/VistoriaControllerTest; T24; I/E |
-| EP11 | POST `/api/vistorias/{id}/imagens` | Cliente dono | 200 | Multipart real; JPEG/PNG/WebP; MIME/signature; 7 MiB/limite+1; ambiente/categoria; rollback; análise somente após commit | EvidenceFileValidatorTest/VistoriaServiceTest; T17; I/E |
+| EP11 | POST `/api/vistorias/{id}/imagens` | Cliente dono | 200 | Multipart real; JPEG/PNG/WebP; MIME/signature; 7 MiB/limite+1; ambiente/categoria; rollback; análise somente após commit | EvidenceFileValidatorTest/VistoriaServiceTest/UploadVistoriaIntegrationTest; T17 I aprovada; E pendente |
 | EP12 | POST `/api/vistorias/{id}/submeter` | Cliente dono | 202 | Completa/parcial; sem evidência válida; dupla submissão; status persistido; evento após commit | VistoriaControllerTest/VistoriaAnaliseTest; T20; I/E |
 | EP13 | PUT `/api/vistorias/{id}/revisao` | Cliente dono | 200 | Concordar/contestar/contexto; índice/imagem inválidos; contexto excedido; versão; IA original preservada | RevisaoAchadoStoreTest/VistoriaControllerTest; T21; I/E |
 | EP14 | POST `/api/vistorias/{id}/relatorio` | Cliente dono | 200 | REVISAO_PENDENTE → RELATORIO_DISPONIVEL; repetição sem duplicar; estado indevido 409 | VistoriaControllerTest; T22; I/E |
@@ -160,3 +160,5 @@ T14: integração real aprovada localmente, 422 total backend/1 skip histórico.
 T15: integração real aprovada localmente, 431 total backend/1 skip histórico. Evidência, cenários e assertions em `execucao-fase3.md`, T15; Oracle e E2E não inferidos deste gate.
 
 T16: integração real aprovada localmente, 444 total backend/1 skip histórico. Evidência, cenários e assertions em `execucao-fase3.md`, T16; Oracle e E2E não inferidos deste gate.
+
+T17: integração real aprovada localmente, 467 total backend/1 skip histórico. Evidência, cenários e assertions em `execucao-fase3.md`, T17; Oracle e E2E não inferidos deste gate.

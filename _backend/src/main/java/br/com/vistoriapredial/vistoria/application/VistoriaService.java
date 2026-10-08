@@ -26,6 +26,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -53,6 +57,8 @@ import java.util.stream.IntStream;
 
 @Service
 public class VistoriaService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(VistoriaService.class);
 
     private final VistoriaRepository vistoriaRepository;
     private final StorageService storageService;
@@ -184,6 +190,7 @@ public class VistoriaService {
             // tempo que a pessoa gasta fotografando os outros ambientes — veja
             // docs/architecture/analise-incremental-por-ambiente.md.
             eventPublisher.publishEvent(new ImagemEnviadaEvent(novaImagemId));
+            compensarArquivoSeTransacaoNaoConcluir(storedPath, vistoriaId);
             return saved;
         } catch (RuntimeException persistenceFailure) {
             vistoria.getImagens().remove(img);
@@ -197,6 +204,26 @@ public class VistoriaService {
             }
             throw persistenceFailure;
         }
+    }
+
+    private void compensarArquivoSeTransacaoNaoConcluir(String storedPath, Long vistoriaId) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            return;
+        }
+        // O flush não garante commit: a transação externa ainda pode falhar.
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status != STATUS_COMMITTED) {
+                    try {
+                        storageService.delete(storedPath);
+                    } catch (RuntimeException cleanupFailure) {
+                        LOGGER.error("Falha ao compensar arquivo após rollback da vistoria {}.",
+                                vistoriaId, cleanupFailure);
+                    }
+                }
+            }
+        });
     }
 
     private AmbienteVistoria validarAmbiente(

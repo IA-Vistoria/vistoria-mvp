@@ -207,3 +207,105 @@ Gate: focado e `JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Conte
 Adequação A–D: cada cenário do contrato possui resultado específico; estado persistido e leitura posterior onde aplicável; assertions não se limitam a contagem de mocks. Testes necessários ao contrato, convenções AGENTS backend. Nenhum desvio da spec.
 
 Status: T16 concluída localmente; feature/verificador final continuam pendentes.
+
+## T17
+
+Hipótese: upload e flush já compensam falha imediata, mas rollback depois do
+retorno pode deixar arquivo órfão. Arquivos: FotosIntegrationSupport,
+UploadVistoriaIntegrationTest, VistoriaService se RED; registros TLC.
+Sucesso: multipart HTTP real (porta aleatória) + storage temporário + JPA,
+JPEG/PNG/WebP e bytes íntegros; 7 MiB/+1, MIME/signature/vazio, nomes de travessia
+neutralizados, IDs/categoria/owner/estado; repetição preserva arquivos distintos;
+falha pontual de flush e rollback real depois do flush não deixam arquivo/registro
+nem chamada IA. Mock somente porta IA e falha pontual do repository spy, que
+normalmente delega ao banco. Awaitility com deadline drena async antes do TempDir.
+
+RED: 20 casos, 1 falha no rollback real depois do upload/flush: registro sumiu,
+IA não foi disparada, arquivo persistiu (conjunto de paths ganhou arquivo da
+vistoria 6). Correção: registrar compensação afterCompletion para término sem
+commit. Catch imediato de flush preservado. Falha da compensação é registrada
+em log com ID operacional e causa; nenhuma resposta de sucesso fabricada.
+
+Cenários adicionais: concorrência HTTP real com barreira (200 ou conflito409,
+nenhum arquivo órfão) e I/O real com diretório temporariamente movido/restaurado.
+RED I/O: 500 esperado, 400 observado no handler legado. Correção mínima distingue
+IOException como causa: 500/detail seguro; path inválido sem IOException mantém400.
+Uma execução ampliada observou consulta intermitente de analiseJson null após
+status concluído; os três formatos isolados passaram. Investigação/revalidação
+com suíte completa mantém esse sinal registrado sem enfraquecer assertions.
+
+Investigação controlada: latches seguram IA da primeira foto e storage do segundo
+upload depois de carregar o agregado; IA conclui antes do segundo flush.
+`segundoUploadNaoSobrescreveAnaliseConcluidaDuranteArmazenamento` passou,
+preservando status CONCLUIDA e JSON original. Não confirmou hipótese de cascade
+sobrescrevendo resultado nesse interleaving; nenhuma correção especulativa aplicada.
+
+Gate: focado e `JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH ./_backend/mvnw -f _backend/pom.xml test`: 467 total, 466 aprovados, 1 skip histórico PostgreSQL. Sem testes legados alterados/removidos/desabilitados.
+
+| Critério / requisito | Evidência `file:line` + assertion e valor esperado | Coberto |
+| --- | --- | --- |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:41` `assertThat(response.statusCode()).isEqualTo(200);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:44` `assertThat(uploaded.get("ambienteId").longValue()).isEqualTo(room);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:45` `assertThat(uploaded.get("ambienteNome").asText()).isEqualTo("Sala");` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:46` `assertThat(uploaded.get("categoria").asText()).isEqualTo("DETALHE");` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:47` `assertThat(uploaded.get("protocoloItem").asText()).isEqualTo("SALA_DETALHE");` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:48` `assertThat(uploaded.get("dataUpload").asText()).isNotBlank();` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:50` `assertThat(stored.getVistoria().getId()).isEqualTo(id);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:51` `assertThat(stored.getAmbiente().getId()).isEqualTo(room);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:52` `assertThat(stored.getCategoria()).isEqualTo(CategoriaEvidencia.DETALHE);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:53` `assertThat(stored.getProtocoloItem()).isEqualTo("SALA_DETALHE");` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:55` `assertThat(name).startsWith(id + "_").doesNotContain("..", "fora-de-upload");` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:56` `assertThat(Files.readAllBytes(uploads.resolve(name))).isEqualTo(bytes);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:57` `assertThat(uploads.resolve(name).normalize().getParent()).isEqualTo(uploads);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:59` `assertThat(images.findById(imageId).orElseThrow().getStatusAnalise()).isEqualTo(StatusAnaliseImagem.CONCLUIDA));` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:60` `assertThat(mapper.readTree(images.findById(imageId).orElseThrow().getAnaliseJson()).get("storagePath").asText()).isEqualTo(stored.getUrl());` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:66` `assertThat(response.statusCode()).isEqualTo(200);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:69` `assertThat(Files.readAllBytes(uploads.resolve(Path.of(stored.getUrl()).getFileName()))).isEqualTo(bytes);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:89` `assertThat(response.statusCode()).isEqualTo(422);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:90` `assertThat(mapper.readTree(response.body()).get("status").intValue()).isEqualTo(422);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:91` `assertThat(images.count()).isEqualTo(count);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:92` `assertThat(storedFiles()).isEqualTo(files);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:103` `assertThat(response.statusCode()).isEqualTo(expected);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:104` `assertThat(images.count()).isEqualTo(count);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:105` `assertThat(storedFiles()).isEqualTo(files);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:111` `assertThat(upload(owner, id, room, "VISAO_GERAL", "fixture.jpg", "image/jpeg", bytes).statusCode()).isEqualTo(200);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:113` `assertThat(second.statusCode()).isEqualTo(200);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:115` `assertThat(stored).hasSize(2);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:116` `assertThat(stored).extracting(ImagemVistoria::getUrl).doesNotHaveDuplicates();` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:117` `for (var image : stored) assertThat(Files.readAllBytes(uploads.resolve(Path.of(image.getUrl()).getFileName()))).isEqualTo(bytes);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:134` `assertThat(ready.await(10, java.util.concurrent.TimeUnit.SECONDS)).isTrue(); start.countDown();` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:137` `assertThat(statuses).allMatch(code -> code == 200 // code == 409).contains(200);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:139` `assertThat(stored).hasSize((int) statuses.stream().filter(code -> code == 200).count());` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:141` `assertThat(newFiles).hasSize(stored.size());` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:142` `for (var image : stored) assertThat(Files.readAllBytes(uploads.resolve(Path.of(image.getUrl()).getFileName()))).isEqualTo(bytes);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:163` `assertThat(first.statusCode()).isEqualTo(200);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:165` `assertThat(iaStarted.await(10, java.util.concurrent.TimeUnit.SECONDS)).isTrue();` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:172` `assertThat(storageStarted.await(10, java.util.concurrent.TimeUnit.SECONDS)).isTrue();` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:175` `assertThat(images.findById(firstId).orElseThrow().getStatusAnalise()).isEqualTo(StatusAnaliseImagem.CONCLUIDA));` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:177` `assertThat(original).isNotBlank();` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:179` `assertThat(second.get(15, java.util.concurrent.TimeUnit.SECONDS).statusCode()).isEqualTo(200);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:181` `assertThat(images.findById(firstId).orElseThrow().getStatusAnalise()).isEqualTo(StatusAnaliseImagem.CONCLUIDA);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:182` `assertThat(images.findById(firstId).orElseThrow().getAnaliseJson()).isEqualTo(original);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:183` `assertThat(inspections.findById(id).orElseThrow().getImagens()).hasSize(2);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:197` `assertThat(response.statusCode()).isEqualTo(500);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:198` `assertThat(mapper.readTree(response.body()).get("detail").asText()).isEqualTo("Não foi possível acessar o armazenamento da evidência.");` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:199` `assertThat(new String(response.body(), java.nio.charset.StandardCharsets.UTF_8)).doesNotContain(uploads.toString(), "fixture.jpg", "NoSuchFileException");` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:200` `assertThat(images.count()).isEqualTo(count);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:201` `assertThat(inspections.findById(id).orElseThrow().getImagens()).isEmpty();` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:205` `assertThat(storedFiles()).isEqualTo(files);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:213` `assertThat(response.statusCode()).isEqualTo(500);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:214` `assertThat(images.count()).isEqualTo(count);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:215` `assertThat(storedFiles()).isEqualTo(files);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:216` `assertThat(inspections.findById(id).orElseThrow().getImagens()).isEmpty();` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:226` `assertThat(images.count()).isEqualTo(count + 1);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:229` `assertThat(images.count()).isEqualTo(count);` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:230` `assertThat(inspections.findById(id).orElseThrow().getImagens()).isEmpty();` | Sim: valor/estado explícito na assertion |
+| T17 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/UploadVistoriaIntegrationTest.java:231` `assertThat(storedFiles()).isEqualTo(files);` | Sim: valor/estado explícito na assertion |
+
+| Mapeamento reverso | Requisito | Manter |
+| --- | --- | --- |
+| Asserções `file:line` da tabela T17, incluindo payload, erros e estado persistido | T17, requisitos da tarefa | Sim |
+
+Adequação A–D: cada cenário do contrato possui resultado específico; estado persistido e leitura posterior onde aplicável; assertions não se limitam a contagem de mocks. Testes necessários ao contrato, convenções AGENTS backend. Nenhum desvio da spec.
+
+Status: T17 concluída localmente; feature/verificador final continuam pendentes.

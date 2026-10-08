@@ -111,6 +111,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<ProblemDetail> handleStorageException(
             StorageException exception,
             HttpServletRequest request) {
+        if (exception.getCause() instanceof java.io.IOException) {
+            LOGGER.error("Falha de I/O no armazenamento de evidência.", exception);
+            return createResponse(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    ProblemTypes.STORAGE_ERROR,
+                    "Erro de armazenamento",
+                    "Não foi possível acessar o armazenamento da evidência.",
+                    URI.create(request.getRequestURI()));
+        }
         return createResponse(
                 HttpStatus.BAD_REQUEST,
                 ProblemTypes.STORAGE_ERROR,
