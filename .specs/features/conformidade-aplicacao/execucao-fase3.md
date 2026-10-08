@@ -309,3 +309,39 @@ Gate: focado e `JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Conte
 Adequação A–D: cada cenário do contrato possui resultado específico; estado persistido e leitura posterior onde aplicável; assertions não se limitam a contagem de mocks. Testes necessários ao contrato, convenções AGENTS backend. Nenhum desvio da spec.
 
 Status: T17 concluída localmente; feature/verificador final continuam pendentes.
+
+## T18
+
+Hipótese: armazenamento e rota autenticada preservam bytes/cache e isolam IDs.
+Arquivos: ConteudoFotoIntegrationTest, helper HTTP em FotosIntegrationSupport,
+registros TLC. Sucesso: bytes JPEG/PNG/WebP exatamente iguais pelo HTTP real,
+MIME/length/no-store/private; owner403, mismatch404, arquivo/imagem/vistoria ausentes404,
+401/400, caminho físico inacessível404, path persistido com travessia rejeitado400
+sem leitura fora da raiz, engenheiro409 fora da fila e bytes200 quando permitido.
+
+Gate: focado e `JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH ./_backend/mvnw -f _backend/pom.xml test`: 480 total, 479 aprovados, 1 skip histórico PostgreSQL. Sem testes legados alterados/removidos/desabilitados.
+
+| Critério / requisito | Evidência `file:line` + assertion e valor esperado | Coberto |
+| --- | --- | --- |
+| T18 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConteudoFotoIntegrationTest.java:26` `assertThat(response.statusCode()).isEqualTo(200);` | Sim: valor/estado explícito na assertion |
+| T18 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConteudoFotoIntegrationTest.java:32` `assertThat(response.statusCode()).isEqualTo(status);` | Sim: valor/estado explícito na assertion |
+| T18 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConteudoFotoIntegrationTest.java:33` `assertThat(response.headers().firstValue("Content-Type").orElseThrow()).startsWith("application/problem+json");` | Sim: valor/estado explícito na assertion |
+| T18 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConteudoFotoIntegrationTest.java:34` `assertThat(mapper.readTree(response.body()).get("status").intValue()).isEqualTo(status);` | Sim: valor/estado explícito na assertion |
+| T18 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConteudoFotoIntegrationTest.java:35` `assertThat(new String(response.body(), StandardCharsets.UTF_8)).doesNotContain(uploads.toString(), "fixture.jpg", "hash-fixture");` | Sim: valor/estado explícito na assertion |
+| T18 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConteudoFotoIntegrationTest.java:41` `assertThat(response.statusCode()).isEqualTo(200);` | Sim: valor/estado explícito na assertion |
+| T18 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConteudoFotoIntegrationTest.java:42` `assertThat(response.body()).isEqualTo(photo.bytes());` | Sim: valor/estado explícito na assertion |
+| T18 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConteudoFotoIntegrationTest.java:43` `assertThat(response.headers().firstValue("Content-Type").orElseThrow()).isEqualTo(mime);` | Sim: valor/estado explícito na assertion |
+| T18 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConteudoFotoIntegrationTest.java:44` `assertThat(response.headers().firstValue("Content-Length").orElseThrow()).isEqualTo(Integer.toString(photo.bytes().length));` | Sim: valor/estado explícito na assertion |
+| T18 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConteudoFotoIntegrationTest.java:45` `assertThat(response.headers().firstValue("Cache-Control").orElseThrow()).contains("no-store", "private");` | Sim: valor/estado explícito na assertion |
+| T18 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConteudoFotoIntegrationTest.java:51` `assertThat(response.body()).isNotEqualTo(photo.bytes());` | Sim: valor/estado explícito na assertion |
+| T18 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConteudoFotoIntegrationTest.java:78` `assertThat(Files.readAllBytes(uploads.resolve(Path.of(path).getFileName()))).isEqualTo(photo.bytes());` | Sim: valor/estado explícito na assertion |
+| T18 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConteudoFotoIntegrationTest.java:92` `assertThat(response.statusCode()).isEqualTo(200);` | Sim: valor/estado explícito na assertion |
+| T18 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ConteudoFotoIntegrationTest.java:93` `assertThat(response.body()).isEqualTo(photo.bytes());` | Sim: valor/estado explícito na assertion |
+
+| Mapeamento reverso | Requisito | Manter |
+| --- | --- | --- |
+| Asserções `file:line` da tabela T18, incluindo payload, erros e estado persistido | T18, requisitos da tarefa | Sim |
+
+Adequação A–D: cada cenário do contrato possui resultado específico; estado persistido e leitura posterior onde aplicável; assertions não se limitam a contagem de mocks. Testes necessários ao contrato, convenções AGENTS backend. Nenhum desvio da spec.
+
+Status: T18 concluída localmente; feature/verificador final continuam pendentes.
