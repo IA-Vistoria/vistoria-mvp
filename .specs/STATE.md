@@ -64,10 +64,10 @@
 ## Handoff
 
 - **Feature**: `.specs/features/conformidade-aplicacao/spec.md`.
-- **Phase / Task**: fases1–7 integradas;T25/T26 canceladas porAD006. T47–T57 registradas;T58 corrige fixtureLinuxUID preservando uploads0700.
-- **Completed**: quality4 backend625/624aprovados/1skip;frontend63 por base;lint/tipos/build;infra33. Oracle3:17IT;browser5:62. T58focado4 e infra33 exit0. Segurança parcial117arquivos/cincoP2/plano.
-- **In-progress**: CI2HEAD9d532e3 passou backend/frontend e falhou infra por UID de fixture;T58 local verde, novo CI obrigatório. Verificador fresh ce046c1:PASSlocal30QA,gatepróprio625/63cada/33,sensor5/5mortos;validate_state exit0.
-- **Next step**: commit/pushT44documental;CI completo do HEAD final;mergePR11 e observar qualidade/deploymain conformeAD008. T58 jápublicada e gatecheckoutUbuntuCI3 passou;Oracle/browserCI3 em andamento.
+- **Phase / Task**: fases1–7 integradas;T25/T26 canceladas porAD006. T47–T57 registradas;T58 corrige fixtureLinuxUID preservando uploads0700;T59seleciona alertas próprios noE2E apósCI4FAIL.
+- **Completed**: quality4 backend625/624aprovados/1skip;frontend63 por base;lint/tipos/build;infra33. Oracle3:17IT;browser5:62. T58focado4 e infra33 exit0. T59browser62/0flaky e frontend63cada/lint/tipos/build exit0. Segurança parcial117arquivos/cincoP2/plano.
+- **In-progress**: CI4 passou gates/Oracle e falhou strictmode alertasNextmobile;T59localGREEN,T60fresh pendente. Histórico anterior: CI2HEAD9d532e3 passou backend/frontend e falhou infra por UID de fixture;T58 local verde, novo CI obrigatório. Verificador fresh ce046c1:PASSlocal30QA,gatepróprio625/63cada/33,sensor5/5mortos;validate_state exit0.
+- **Next step**: commitT59;verificadorfreshT60;pushconjunto;CIHEAD e mergePR11/qualidade/deploymain conformeAD008. Não houve merge.
 - **Limitations**: T56ocorrência409 anterior inconclusiva após170casos verdes, em acompanhamento humano. Surefire passa mas avisa encerramento do fork após30s. Google/SMTP/OCI/câmera física produtivos não atestados.
 - **Uncommitted files**: trabalho alheio AGENTS/CLAUDE/docs preservado fora dos commits.
 - **Branch**: `codex/corrige-cors-producao`.

@@ -115,7 +115,7 @@ T37 -> T38 -> T39 -> T40 -> T41
 ### Phase 8: Revisão e release
 
 ```
-T47 -> T48 -> T49 -> T50 -> T51 -> T52 -> T53 -> T54 -> T55 -> T42 -> T43 -> T56 -> T57 -> T58 -> T44
+T47 -> T48 -> T49 -> T50 -> T51 -> T52 -> T53 -> T54 -> T55 -> T42 -> T43 -> T56 -> T57 -> T58 -> T44 -> T59 -> T60
 ```
 
 ## Task Breakdown
@@ -1036,6 +1036,37 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tests:** verificação independente + discrimination sensor. Camada: verificação. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
 **Gate:** build
 
+#### T59: Distinguir alertas da aplicação e do Next no navegador
+
+**What:** Selecionar a mensagem de erro do produto nos cenários negativos, preservando visibilidade e acrescentando igualdade de texto no login.
+**Where:** `_frontend/e2e`.
+**Depends on:** T44
+**Requirement:** QA-03, QA-05, QA-13, QA-15, QA-17
+**Tools:** TLC; debugging sistemático; logs/DOM/trace CI; Playwright sobre build real.
+**Done when:**
+
+- [x] CI4RED52aprovados/1falha/1flaky identifica strictmode com alerta de credencial e __next-route-announcer__; erro da API permanece visível.
+- [x] Cenários de login e formalização encontram somente .form-alert[role=alert]; login exige exatamente Credenciais inválidas; nenhum caso/assertion de visibilidade/remanência da URL/estado é removido, sem aumentar retries.
+- [x] Focadosdesktop/mobile e E2Ecompleto62 aprovados sem flaky; frontendlint/test/build/tipos aprovados; novo CI obrigatório antes do merge.
+
+**Tests:** negativos HTTP/UI existentes de login e formalização; jornada completa Chromiumdesktop/mobile.
+**Gate:** build — frontendlint/test/build/tipos e `bash scripts/check-browser.sh`.
+
+#### T60: Revalidar independentemente após a correção dos seletores
+
+**What:** Renovar validation.md após último commitT59, preservando critérios, sensores e limites reais.
+**Where:** `validation.md`.
+**Depends on:** T59
+**Requirement:** QA-01, QA-03, QA-19, QA-20
+**Tools:** TLC; agente fresh; scratch próprio.
+**Done when:**
+
+- [ ] Agente fresh rederiva30QA com arquivo:linha apósT59, roda gate próprio e5mutações compiláveis auth/CORS/owner/estado/persistência, sem modificar principal.
+- [ ] PASSlocal documentado, validate_state aprovado; CI do últimoHEAD e deploy/UAT separados.
+
+**Tests:** gate integrado próprio e sensor isolado.
+**Gate:** build.
+
 ## Diagram-Definition Cross-Check
 
 A cadeia representa ordem de execução por fase. Dependências entre fases
@@ -1093,6 +1124,8 @@ adiar recuperação, mantendo QA-21/QA-22 como adiados.
 | T57 | T56 | T56 -> T57 | Match |
 | T58 | T57 | T57 -> T58 | Match |
 | T44 | T58 | T58 -> T44 | Match |
+| T59 | T44 | T44 -> T59 | Match |
+| T60 | T59 | T59 -> T60 | Match |
 
 ## Test Co-location Validation
 
@@ -1150,6 +1183,9 @@ adiar recuperação, mantendo QA-21/QA-22 como adiados.
 | T56 | aplicação/HTTP/browser | integração real + E2E | integração real + E2E | Match |
 | T58 | fixture Docker | integração runtime/durabilidade/cleanup | integração runtime/durabilidade/cleanup | OK |
 | T44 | verificação | verificação independente + discrimination sensor | verificação independente + discrimination sensor, no entregável | OK |
+
+| T59 | seletores E2E | negativos e jornada real | negativos e jornada real | OK |
+| T60 | verificação | gate próprio e sensor | gate próprio e sensor | OK |
 
 ## Ferramentas e execução por agentes
 

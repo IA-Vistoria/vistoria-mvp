@@ -48,7 +48,8 @@ test.describe("acesso e sessão", () => {
     await page.getByLabel("Senha").fill("Senha-e2e-123");
     await page.getByRole("button", { name: "Entrar" }).click();
     await expect(page).toHaveURL(/\/login$/);
-    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(page.locator(".form-alert[role=alert]")).toBeVisible();
+    await expect(page.locator(".form-alert[role=alert]")).toHaveText("Credenciais inválidas");
   });
 
   test("sem sessão redireciona rota protegida", async ({ page }) => {

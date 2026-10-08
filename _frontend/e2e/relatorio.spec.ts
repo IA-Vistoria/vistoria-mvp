@@ -237,7 +237,7 @@ test("falha na formalização não abre tela de relatório como sucesso", async 
   const reaberta = await request.post(`/api/vistorias/${vistoria.id}/reabrir`, { headers });
   expect(reaberta.status()).toBe(200);
   await page.getByRole("button", { name: "Concluir vistoria" }).click();
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.locator(".form-alert[role=alert]")).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/imovel/${vistoria.id}/verificacao$`));
   expect((await buscar(request, vistoria.id, headers)).status).toBe("EM_RASCUNHO");
 });

@@ -150,7 +150,7 @@ uma política de produção nesta proposta.
 | --- | --- | --- | --- |
 | QA-01 | Inventário | T2, T7–T31 | Inventário atual20rotas/16páginas com assertions e lacunas explícitas; legado removido. inventario.md |
 | QA-02 | Baseline | T1, T2 | Baseline e gates históricos preservados; execução atualquality4/backend625/624+1skip. |
-| QA-03 | Correção com prova | Todas as correções | RED→GREEN nas correções, incluindoT55links/T57Clocknano eT58fixtureUIDLinux. T56diagnóstico inconclusivo preservado, sem atribuir correção. |
+| QA-03 | Correção com prova | Todas as correções | RED→GREEN nas correções, incluindoT55links/T57Clocknano,T58fixtureUIDLinux eT59seletoresalertasNext. T56diagnóstico inconclusivo preservado, sem atribuir correção. |
 | QA-04 | CORS | T3, T12 | CORS/updater e filtros comprovados localmente; smoke apósdeploypendente. |
 | QA-05 | Acesso | T8–T11, T33 | App/banco/JWT reais e browser5; Google externo controlado, conta realprod não atestada. |
 | QA-06 | Isolamento | T12, T16, T18, T19, T24, T42 | Owner/recursos negados porHTTP; revisãosegurança parcialT42concluída com cincoP2/plano. |
@@ -164,9 +164,9 @@ uma política de produção nesta proposta.
 | QA-14 | Oracle | T27 | Oracle3:17 ITs aprovados, V14/V15 e novo contrato de timestamp HTTP/JPA real. |
 | QA-15 | E2E | T32–T35 | Browser5últimogate62/62:54comum+2falhaIA+6Google, sem substituir UAT externa. |
 | QA-16 | UI/promessas | T36 | 16páginas classificadas; cartões/recursos ausentes sinalizados. Foco/leitor/câmera físicos não atestados. |
-| QA-17 | CI/release | T6, T44 | BarreiraSHA/checkout/readiness com33infra; CI1falhouTimestamp/CI2fixtureUID e bloquearam; T58infra33 local eUbuntuCI3 passaram; CI completo do HEAD final pendente. |
+| QA-17 | CI/release | T6, T44 | BarreiraSHA/checkout/readiness com33infra; CI1falhouTimestamp/CI2fixtureUID e bloquearam; T58infra33Ubuntu e17OracleCI4 passaram; CI4browser52/1fail/1flaky bloqueou. T59local62GREEN;novoCI obrigatório. |
 | QA-18 | Isolamento dos testes | T27–T35, T38–T41 | H2/Oracle/dados/volumes descartáveis; dublês somente nas bordas externas; nenhuminferênciapaga. |
-| QA-19 | Verificação independente | T44 | Verificador fresh ce046c1 PASS local:30QA, gatepróprio625/63cada/33,5mutantesmortos,árvorepreservada; validate_state exit0. |
+| QA-19 | Verificação independente | T44 | Verificador fresh ce046c1 PASS local histórico; T60fresh pendente apósT59 porCI4browserFAIL. |
 | QA-20 | Validação real separada | T43, T44 | RunbookT43 e evidências separamlocal/CI/prod; smokes externospodem permanecer pendentes. |
 | QA-21 | Contrato de recuperação | T37 | Subspec aprovada, endpoints/TTL/hash/proxy/SMTP/limites definidos antes da implementação. |
 | QA-22 | Recuperação completa | T38–T41 | HTTP/JPA/JWT/caixalocal e browser5recuperação; SMTPprod desativado atéconfigurar. |
