@@ -26,6 +26,7 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [demoMode, setDemoMode] = useState(false);
   const [demoBusy, setDemoBusy] = useState(false);
   const [googleClientId, setGoogleClientId] = useState("");
+  const [googleConfigLoaded, setGoogleConfigLoaded] = useState(false);
 
   const isLogin = mode === "login";
 
@@ -36,9 +37,12 @@ export function AuthForm({ mode }: AuthFormProps) {
         if (!active) return;
         if (isLogin) setDemoMode(config.demoMode);
         setGoogleClientId(config.googleClientId || "");
+        setGoogleConfigLoaded(true);
       })
       .catch(() => {
-        // Sem /config, só não mostra os botões de demo/Google — login normal continua funcionando.
+        // O login por senha continua funcionando, mas a ausência de configuração
+        // fica visível para não parecer uma funcionalidade removida.
+        setGoogleConfigLoaded(true);
       });
     return () => {
       active = false;
@@ -122,8 +126,8 @@ export function AuthForm({ mode }: AuthFormProps) {
   }
 
   return (
-    <main className="screen">
-      <div className="screen__body" style={{ padding: "36px 24px 8px", gap: 0 }}>
+    <main className="screen auth-screen">
+      <div className="screen__body auth-screen__body" style={{ padding: "36px 24px 8px", gap: 0 }}>
         <BrandMark />
 
         {isRegister ? (
@@ -207,20 +211,32 @@ export function AuthForm({ mode }: AuthFormProps) {
         </form>
       </div>
 
-      <div className="screen__footer" style={{ borderTop: "none" }}>
+      <div className="screen__footer auth-screen__footer" style={{ borderTop: "none" }}>
         <button className="button button--primary" type="submit" form="auth-form" disabled={busy}>
           {busy ? "Aguarde..." : isRegister ? "Criar conta" : "Entrar"}
         </button>
         <Link className="button button--secondary" href={isRegister ? "/login" : "/register"} style={{ textDecoration: "none" }}>
           {isRegister ? "Já tenho conta" : "Criar conta"}
         </Link>
-        {googleClientId ? (
-          <GoogleSignInButton
-            clientId={googleClientId}
-            text={isRegister ? "signup_with" : "continue_with"}
-            onCredential={handleGoogleCredential}
-            onError={setError}
-          />
+        {googleConfigLoaded ? (
+          <>
+            <div className="auth-divider" aria-hidden="true"><span>ou</span></div>
+            {googleClientId ? (
+              <GoogleSignInButton
+                clientId={googleClientId}
+                text={isRegister ? "signup_with" : "continue_with"}
+                onCredential={handleGoogleCredential}
+                onError={setError}
+              />
+            ) : (
+              <div className="auth-google-unavailable">
+                <button type="button" className="button button--secondary" disabled>
+                  Entrar com o Google
+                </button>
+                <p>Disponível quando o login Google estiver configurado.</p>
+              </div>
+            )}
+          </>
         ) : null}
         {!isRegister && demoMode ? (
           <button

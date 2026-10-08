@@ -38,7 +38,7 @@ test.describe("acesso e sessão", () => {
     await page.goto("/login");
     await page.getByLabel("E-mail").fill(user.email);
     await page.getByLabel("Senha").fill(user.senha);
-    await page.getByRole("button", { name: "Entrar" }).click();
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
   });
 
@@ -46,7 +46,7 @@ test.describe("acesso e sessão", () => {
     await page.goto("/login");
     await page.getByLabel("E-mail").fill(`invalid-${Date.now()}@vistoria.test`);
     await page.getByLabel("Senha").fill("Senha-e2e-123");
-    await page.getByRole("button", { name: "Entrar" }).click();
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.locator(".form-alert[role=alert]")).toBeVisible();
     await expect(page.locator(".form-alert[role=alert]")).toHaveText("Credenciais inválidas");
@@ -78,7 +78,7 @@ test.describe("acesso e sessão", () => {
     await page.goto("/login");
     await page.getByLabel("E-mail").fill(user.email);
     await page.getByLabel("Senha").fill(user.senha);
-    await page.getByRole("button", { name: "Entrar" }).click();
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
     await page.reload();
     await expect(page).toHaveURL(/\/$/);
@@ -112,7 +112,7 @@ test.describe("acesso e sessão", () => {
     await page.goto("/login");
     await page.getByLabel("E-mail").fill(user.email);
     await page.getByLabel("Senha").fill(user.senha);
-    await page.getByRole("button", { name: "Entrar" }).click();
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
     await page.goto("/perfil");
     await page.getByRole("button", { name: "Sair da conta" }).click();

@@ -1,15 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { Bell, FileText, HelpCircle, LogOut, ShieldCheck } from "lucide-react";
 
 import { TabBar } from "@/components/nav/TabBar";
 import { getSession, removeSession } from "@/lib/auth";
 
 const ROWS = [
-  { t: "Meus imóveis", d: "Consulte suas vistorias pela página inicial" },
-  { t: "Lembretes", d: "Ainda não disponíveis" },
-  { t: "Prazo de garantia", d: "Ainda não disponível" },
-  { t: "Ajuda", d: "Ainda não disponível" },
+  { t: "Meus imóveis", d: "Consulte suas vistorias pela página inicial", icon: FileText },
+  { t: "Lembretes", d: "Ainda não disponíveis", icon: Bell },
+  { t: "Prazo de garantia", d: "Ainda não disponível", icon: ShieldCheck },
+  { t: "Ajuda", d: "Ainda não disponível", icon: HelpCircle },
 ];
 
 export function ProfileScreen() {
@@ -23,51 +24,41 @@ export function ProfileScreen() {
   }
 
   return (
-    <main className="screen">
-      <header className="screen__header" style={{ borderBottom: "1px solid var(--border)" }}>
-        <h1 style={{ fontSize: 16, fontWeight: 800, letterSpacing: "-0.02em" }}>Perfil</h1>
+    <main className="screen profile-screen">
+      <header className="screen__header profile-screen__header">
+        <h1>Perfil</h1>
       </header>
 
-      <div className="screen__body screen--canvas" style={{ padding: 16, gap: 12 }}>
-        <div className="card" style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          <span
-            aria-hidden="true"
-            style={{
-              flex: "0 0 auto",
-              width: 48,
-              height: 48,
-              borderRadius: "50%",
-              background: "var(--primary)",
-              color: "#fff",
-              fontSize: 18,
-              fontWeight: 800,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            {initial}
-          </span>
-          <div>
-            <div style={{ fontSize: 16, fontWeight: 800, letterSpacing: "-0.02em" }}>
-              {session?.nome ?? ""}
-            </div>
+      <div className="screen__body screen--canvas profile-screen__body">
+        <div className="profile-card">
+          <span className="profile-card__avatar" aria-hidden="true">{initial}</span>
+          <div className="profile-card__identity">
+            <strong>{session?.nome ?? ""}</strong>
+            <span>Conta cliente</span>
           </div>
         </div>
 
-        {ROWS.map((row) => (
-          <div key={row.t} className="card" style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 13.5, fontWeight: 700 }}>{row.t}</div>
-              <div style={{ marginTop: 2, fontSize: 12, color: "var(--text-secondary)" }}>{row.d}</div>
-            </div>
-          </div>
-        ))}
+        <section className="profile-options" aria-label="Opções da conta">
+          {ROWS.map((row) => {
+            const Icon = row.icon;
+            return (
+              <div key={row.t} className="profile-option">
+                <span className="profile-option__icon" aria-hidden="true"><Icon size={18} /></span>
+                <div>
+                  <strong>{row.t}</strong>
+                  <span>{row.d}</span>
+                </div>
+              </div>
+            );
+          })}
+        </section>
 
-        <button
-          onClick={logout}
-          style={{ textAlign: "center", fontSize: 13, fontWeight: 700, color: "var(--danger-text)", padding: 10, background: "none", border: "none" }}
-        >
+        <div className="profile-screen__notice" role="note">
+          O Vistoria organiza evidências assistidas por IA. Ele não substitui uma avaliação profissional quando ela for necessária.
+        </div>
+
+        <button className="profile-logout" onClick={logout}>
+          <LogOut size={17} aria-hidden="true" />
           Sair da conta
         </button>
       </div>

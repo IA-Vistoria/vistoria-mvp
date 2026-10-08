@@ -57,6 +57,12 @@ export interface CriarVistoriaRequest {
   ambientes: AmbienteRoteiro[];
 }
 
+export interface AtualizarRoteiroRequest {
+  version: number;
+  tipoImovel: TipoImovel;
+  ambientes: AmbienteRoteiro[];
+}
+
 export interface ImagemVistoria {
   id: number;
   ambienteId: number | null;

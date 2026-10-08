@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ArrowLeft, FileUp, Minus, Plus } from "lucide-react";
 
 import { ApiError } from "@/lib/api";
 import { buildRoomPlan } from "./room-plan";
@@ -69,10 +70,10 @@ export function ImovelNovoScreen() {
   }
 
   return (
-    <main className="screen">
+    <main className="screen new-inspection">
       <header className="screen__header">
         <button className="back-button" onClick={goBack} aria-label="Voltar">
-          ‹
+          <ArrowLeft size={20} aria-hidden="true" />
         </button>
         <span style={{ fontSize: 14, fontWeight: 700 }}>Cadastrar imóvel</span>
         <span style={{ marginLeft: "auto", fontSize: 11, fontWeight: 700, color: "var(--text-secondary)", letterSpacing: "0.06em" }}>
@@ -154,7 +155,7 @@ export function ImovelNovoScreen() {
                 justifyContent: "center",
               }}
             >
-              PDF
+              <FileUp size={18} strokeWidth={2.2} aria-hidden="true" />
             </span>
             <span style={{ fontSize: 13.5, fontWeight: 700 }}>Enviar memorial ou planta</span>
             <span style={{ fontSize: 12, color: "var(--text-secondary)", textAlign: "center" }}>
@@ -217,7 +218,7 @@ function Counter({ label, value, onInc, onDec }: { label: string; value: number;
           aria-label={`Diminuir ${label.toLowerCase()}`}
           style={{ width: 28, height: 28, borderRadius: 8, border: "1px solid var(--border)", background: "var(--surface)", fontSize: 16, color: "var(--text-secondary)" }}
         >
-          −
+          <Minus size={16} aria-hidden="true" />
         </button>
         <span style={{ fontSize: 15, fontWeight: 800, minWidth: 12, textAlign: "center" }}>{value}</span>
         <button
@@ -226,7 +227,7 @@ function Counter({ label, value, onInc, onDec }: { label: string; value: number;
           aria-label={`Aumentar ${label.toLowerCase()}`}
           style={{ width: 28, height: 28, borderRadius: 8, border: "1px solid var(--border)", background: "var(--surface)", fontSize: 16, color: "var(--primary)" }}
         >
-          +
+          <Plus size={16} aria-hidden="true" />
         </button>
       </div>
     </div>

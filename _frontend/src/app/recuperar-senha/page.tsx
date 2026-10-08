@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { requestPasswordRecovery } from "@/features/auth/auth-service";
+import { BrandMark } from "@/components/brand/BrandMark";
 
 export default function RecuperarSenhaPage() {
   const [email, setEmail] = useState("");
@@ -30,20 +31,22 @@ export default function RecuperarSenhaPage() {
   }
 
   return (
-    <main className="screen">
-      <div className="screen__body" style={{ padding: "36px 24px" }}>
+    <main className="screen password-recovery-screen">
+      <div className="screen__body password-recovery-screen__body">
+        <BrandMark />
         <h1>Recuperar senha</h1>
+        <p className="password-recovery-screen__intro">Receba um link seguro para criar uma nova senha.</p>
         {done ? (
-          <>
+          <section className="password-recovery-screen__result">
             <p role="status">
               Se existir uma conta local, enviaremos instruções para este e-mail.
             </p>
             <button type="button" className="button button--secondary" onClick={retry}>
               Enviar novamente
             </button>
-          </>
+          </section>
         ) : (
-          <form onSubmit={submit}>
+          <form className="password-recovery-screen__form" onSubmit={submit}>
             <label htmlFor="recovery-email">E-mail</label>
             <input
               id="recovery-email"
@@ -52,13 +55,13 @@ export default function RecuperarSenhaPage() {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
             />
-            {error ? <p role="alert">{error}</p> : null}
+            {error ? <p className="form-alert" role="alert">{error}</p> : null}
             <button className="button button--primary" disabled={busy}>
               {busy ? "Enviando..." : "Enviar instruções"}
             </button>
           </form>
         )}
-        <Link href="/login">Voltar para o login</Link>
+        <Link className="password-recovery-screen__back" href="/login">Voltar para o login</Link>
       </div>
     </main>
   );

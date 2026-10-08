@@ -40,6 +40,7 @@ describe("GerandoScreen retry", () => {
     vi.mocked(buscarVistoria).mockResolvedValueOnce(resposta("FALHA_IA", 1))
       .mockResolvedValue(resposta("FALHA_IA", 3));
     await act(async () => { render(<GerandoScreen vistoriaId={10} />); });
+    expect(screen.getByRole("main").classList.contains("screen--dark")).toBe(false);
     expect(screen.getByRole("heading", { name: "Não deu certo desta vez" })).toBeDefined();
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" })); });
     expect(screen.getByRole("heading", { name: "Não deu certo desta vez" })).toBeDefined();

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { ArrowLeft } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
@@ -114,30 +115,36 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
   }
 
   return (
-    <main className="screen">
-      <header className="screen__header">
+    <main className="screen checklist-screen">
+      <header className="screen__header checklist-screen__header">
         <button className="back-button" onClick={() => router.push("/")} aria-label="Voltar">
-          ‹
+          <ArrowLeft size={20} aria-hidden="true" />
         </button>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 14, fontWeight: 700 }}>Checklist da vistoria</div>
-          <div style={{ fontSize: 11.5, color: "var(--text-secondary)" }}>Etapa 3 de 4 · Verificar no local</div>
-        </div>
+        <div className="checklist-screen__stage">ETAPA 3 DE 4 · VERIFICAR</div>
       </header>
 
-      <div className="screen__body screen--canvas" style={{ padding: 16, gap: 12 }}>
-        <div className="card">
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-            <span style={{ fontSize: 16, fontWeight: 800, letterSpacing: "-0.02em" }}>{totalAchados} itens gerados</span>
-            {atencoes > 0 ? <span className="badge badge--warn">{atencoes} atenções</span> : <span className="badge badge--ok">Tudo certo</span>}
+      <div className="screen__body screen--canvas checklist-screen__body">
+        <section className="checklist-hero" aria-label="Resumo do checklist">
+          <p>{vistoria.endereco}</p>
+          <h1>Checklist da vistoria</h1>
+          <strong>{totalAchados} {totalAchados === 1 ? "ponto para conferir" : "pontos para conferir"}</strong>
+          <div className="checklist-hero__tabs" aria-label="Etapas da vistoria">
+            <span>Fotografar</span>
+            <span> Analisar</span>
+            <span className="is-active">Verificar</span>
           </div>
-          <p style={{ marginTop: 8, fontSize: 13, lineHeight: 1.55, color: "var(--text-secondary)" }}>
-            A partir de {vistoria.imagens.length} fotos. Os itens em vermelho são os que a IA quer conferir com você no local.
-          </p>
+          <button className="checklist-hero__action" onClick={() => router.push(`/imovel/${vistoriaId}/verificacao`)}>
+            Iniciar verificação
+          </button>
+        </section>
+
+        <div className="checklist-summary">
+          <span>{vistoria.imagens.length} fotos analisadas</span>
+          {atencoes > 0 ? <span className="badge badge--warn">{atencoes} atenções</span> : <span className="badge badge--ok">Tudo certo</span>}
         </div>
 
         {pendentes.length > 0 ? (
-          <div className="card" style={{ borderColor: "var(--warning-border)", background: "var(--warning-bg)" }}>
+          <div className="card checklist-pending" style={{ borderColor: "var(--warning-border)", background: "var(--warning-bg)" }}>
             <p style={{ fontSize: 13.5, fontWeight: 700, color: "var(--warning-text)" }}>
               {pendentes.length === 1
                 ? `${pendentes[0].nome} ficou sem foto nesta vistoria`
@@ -160,8 +167,8 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
         ) : null}
 
         {groups.map((group) => (
-          <div key={group.ambienteId} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--text-secondary)", marginTop: 6 }}>
+          <div key={group.ambienteId} className="checklist-group" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <p className="checklist-group__title" style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--text-secondary)", marginTop: 6 }}>
               {group.nome}
             </p>
             {!group.fotografado ? (
@@ -188,7 +195,7 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
               group.achados.map(({ achado, imagemId }) => {
                 const variant = severityVariant(achado.gravidadeNormalizada);
                 return (
-                  <div key={`${imagemId}-${achado.indice}`} className="card">
+                  <div key={`${imagemId}-${achado.indice}`} className="card checklist-item">
                     <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
                       <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: "-0.01em" }}>{achado.area || achado.tipo}</span>
                       <span className={SEVERITY_BADGE_CLASS[variant]}>{SEVERITY_LABEL[variant]}</span>
@@ -201,7 +208,7 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
           </div>
         ))}
 
-        <div style={{ background: "var(--primary-light)", border: "1px solid #99E2D5", borderRadius: "var(--radius-lg)", padding: 14 }}>
+        <div className="checklist-limitations" style={{ background: "var(--primary-light)", border: "1px solid #99E2D5", borderRadius: "var(--radius-lg)", padding: 14 }}>
           <p style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--primary)" }}>
             Fora do alcance da IA
           </p>
