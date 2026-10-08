@@ -6,7 +6,6 @@ import br.com.vistoriapredial.usuario.application.dto.AuthResponseDto;
 import br.com.vistoriapredial.usuario.application.dto.LoginRequestDto;
 import br.com.vistoriapredial.usuario.application.dto.RegisterRequestDto;
 import br.com.vistoriapredial.usuario.application.exception.UsuarioConflictException;
-import br.com.vistoriapredial.usuario.application.exception.EngineerRegistrationDeniedException;
 import br.com.vistoriapredial.usuario.application.exception.InvalidGoogleTokenException;
 import br.com.vistoriapredial.usuario.domain.PerfilEnum;
 import br.com.vistoriapredial.usuario.domain.Usuario;
@@ -17,9 +16,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-
 @Service
 public class UsuarioService {
 
@@ -27,7 +23,6 @@ public class UsuarioService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final GoogleTokenVerifier googleTokenVerifier;
-    private final String engineerRegistrationCode;
     private final boolean demoModeEnabled;
 
     public UsuarioService(
@@ -35,13 +30,11 @@ public class UsuarioService {
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             GoogleTokenVerifier googleTokenVerifier,
-            @Value("${app.engineer-registration-code:}") String engineerRegistrationCode,
             @Value("${app.demo.mode:false}") boolean demoModeEnabled) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.googleTokenVerifier = googleTokenVerifier;
-        this.engineerRegistrationCode = engineerRegistrationCode;
         this.demoModeEnabled = demoModeEnabled;
     }
 
@@ -51,24 +44,11 @@ public class UsuarioService {
             throw new UsuarioConflictException("Email já cadastrado");
         }
 
-        String crea = request.crea();
-        if (request.perfil() == PerfilEnum.ROLE_CLIENTE) {
-            crea = null;
-        } else if (request.perfil() == PerfilEnum.ROLE_ENGENHEIRO) {
-            if (crea == null || crea.isBlank()) {
-                throw new IllegalArgumentException("Engenheiro deve informar o CREA");
-            }
-            if (!codigoConviteValido(request.codigoConvite())) {
-                throw new EngineerRegistrationDeniedException();
-            }
-        }
-
         Usuario usuario = new Usuario(
                 request.nome(),
                 request.email(),
                 passwordEncoder.encode(request.senha()),
-                request.perfil(),
-                crea
+                PerfilEnum.ROLE_CLIENTE
         );
 
         usuario = usuarioRepository.save(usuario);
@@ -128,16 +108,6 @@ public class UsuarioService {
         String token = generateAuthToken(usuario);
 
         return new AuthResponseDto(token, usuario.getId(), usuario.getNome(), usuario.getPerfil().name());
-    }
-
-    private boolean codigoConviteValido(String codigoInformado) {
-        if (engineerRegistrationCode == null || engineerRegistrationCode.isBlank()
-                || codigoInformado == null || codigoInformado.isBlank()) {
-            return false;
-        }
-        return MessageDigest.isEqual(
-                engineerRegistrationCode.getBytes(StandardCharsets.UTF_8),
-                codigoInformado.getBytes(StandardCharsets.UTF_8));
     }
 
     private String generateAuthToken(Usuario usuario) {

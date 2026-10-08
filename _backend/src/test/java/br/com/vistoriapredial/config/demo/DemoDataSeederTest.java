@@ -67,7 +67,7 @@ class DemoDataSeederTest {
     void deveCriarUsuarioEVistoriaDeExemploQuandoNaoExistem() throws Exception {
         when(usuarioRepository.findByEmail(DemoDataSeeder.DEMO_EMAIL)).thenReturn(Optional.empty());
         when(passwordEncoder.encode("VistoriaDemo#2026")).thenReturn("hash");
-        Usuario demoSalvo = new Usuario("Conta demo", DemoDataSeeder.DEMO_EMAIL, "hash", PerfilEnum.ROLE_CLIENTE, null);
+        Usuario demoSalvo = new Usuario("Conta demo", DemoDataSeeder.DEMO_EMAIL, "hash", PerfilEnum.ROLE_CLIENTE);
         ReflectionTestUtils.setField(demoSalvo, "id", 99L);
         when(usuarioRepository.save(any(Usuario.class))).thenReturn(demoSalvo);
 
@@ -108,7 +108,7 @@ class DemoDataSeederTest {
 
     @Test
     void naoDeveDuplicarQuandoUsuarioDemoJaExisteComVistoria() {
-        Usuario demoExistente = new Usuario("Conta demo", DemoDataSeeder.DEMO_EMAIL, "hash", PerfilEnum.ROLE_CLIENTE, null);
+        Usuario demoExistente = new Usuario("Conta demo", DemoDataSeeder.DEMO_EMAIL, "hash", PerfilEnum.ROLE_CLIENTE);
         ReflectionTestUtils.setField(demoExistente, "id", 99L);
         when(usuarioRepository.findByEmail(DemoDataSeeder.DEMO_EMAIL)).thenReturn(Optional.of(demoExistente));
         when(vistoriaRepository.findByCliente(eq(demoExistente), any(Pageable.class)))
@@ -122,7 +122,7 @@ class DemoDataSeederTest {
 
     @Test
     void deveCriarVistoriaDeExemploSeUsuarioJaExisteMasAindaNaoTemNenhuma() {
-        Usuario demoExistente = new Usuario("Conta demo", DemoDataSeeder.DEMO_EMAIL, "hash", PerfilEnum.ROLE_CLIENTE, null);
+        Usuario demoExistente = new Usuario("Conta demo", DemoDataSeeder.DEMO_EMAIL, "hash", PerfilEnum.ROLE_CLIENTE);
         ReflectionTestUtils.setField(demoExistente, "id", 99L);
         when(usuarioRepository.findByEmail(DemoDataSeeder.DEMO_EMAIL)).thenReturn(Optional.of(demoExistente));
         when(vistoriaRepository.findByCliente(eq(demoExistente), any(Pageable.class)))

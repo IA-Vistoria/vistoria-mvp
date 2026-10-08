@@ -20,8 +20,6 @@ const HOWTO = [
 
 const FASES = ["Fotos", "Análise", "Verificação", "Relatório"];
 
-const STATUS_CONCLUIDO: VistoriaStatus[] = ["RELATORIO_DISPONIVEL", "CONCLUIDA"];
-
 function faseAtiva(status: VistoriaStatus): number {
   switch (status) {
     case "EM_RASCUNHO":
@@ -31,7 +29,7 @@ function faseAtiva(status: VistoriaStatus): number {
       return 1;
     case "REVISAO_PENDENTE":
       return 2;
-    default:
+    case "RELATORIO_DISPONIVEL":
       return 3;
   }
 }
@@ -55,7 +53,7 @@ function progressoDe(vistoria: VistoriaResponse): { linha: string; rota: string;
       };
     case "REVISAO_PENDENTE":
       return { linha: "Revise os achados da IA", rota: `/imovel/${vistoria.id}/verificacao`, label: "Verificar achados" };
-    default:
+    case "RELATORIO_DISPONIVEL":
       return { linha: "Relatório pronto", rota: `/imovel/${vistoria.id}/relatorio`, label: "Ver relatório" };
   }
 }
@@ -113,8 +111,8 @@ export function HomeScreen() {
     );
   }
 
-  const naoConcluidas = vistorias.filter((v) => !STATUS_CONCLUIDO.includes(v.status));
-  const concluidas = vistorias.filter((v) => STATUS_CONCLUIDO.includes(v.status));
+  const naoConcluidas = vistorias.filter((v) => v.status !== "RELATORIO_DISPONIVEL");
+  const concluidas = vistorias.filter((v) => v.status === "RELATORIO_DISPONIVEL");
   const emAndamento = naoConcluidas[0];
   const outrasEmAndamento = naoConcluidas.slice(1);
   const ultimoRelatorio = concluidas[0];
@@ -286,7 +284,7 @@ export function HomeScreen() {
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 13.5, fontWeight: 700 }}>{ultimoRelatorio.endereco}</div>
               <div style={{ marginTop: 2, fontSize: 12, color: "var(--text-secondary)" }}>
-                {ultimoRelatorio.dataConclusao ? `Concluído em ${new Date(ultimoRelatorio.dataConclusao).toLocaleDateString("pt-BR")}` : "Concluído"}
+                {ultimoRelatorio.dataConclusao ? `Formalizado em ${new Date(ultimoRelatorio.dataConclusao).toLocaleDateString("pt-BR")}` : "Relatório formalizado"}
               </div>
             </div>
           </button>

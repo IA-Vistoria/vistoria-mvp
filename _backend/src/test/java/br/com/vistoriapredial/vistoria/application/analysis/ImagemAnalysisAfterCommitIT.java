@@ -42,7 +42,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
-@SpringBootTest
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:imagem-after-commit;MODE=Oracle;DB_CLOSE_DELAY=-1")
 @TestPropertySource(properties = "app.ia.provider=mock")
 class ImagemAnalysisAfterCommitIT {
 
@@ -72,14 +72,15 @@ class ImagemAnalysisAfterCommitIT {
 
     @Test
     void processaSomenteDepoisDoCommitEGravaResultado() {
-        when(iaIntegrationService.analisarImagem(anyLong(), any())).thenReturn(resultadoJson());
+        when(iaIntegrationService.analisarImagem(anyLong(), any())).thenAnswer(invocacao -> resultadoJson(
+                        invocacao.getArgument(1, EvidenciaAnaliseIa.class).storagePath()));
         ImagemVistoria imagem = criarImagem("uploads/after-commit.jpg");
 
         transactionTemplate.executeWithoutResult(status ->
                 eventPublisher.publishEvent(new ImagemEnviadaEvent(imagem.getId())));
 
         ImagemVistoria resultado = aguardar(imagem.getId(), StatusAnaliseImagem.CONCLUIDA);
-        assertThat(resultado.getAnaliseJson()).isEqualTo(resultadoJson());
+        assertThat(resultado.getAnaliseJson()).isEqualTo(resultadoJson("uploads/after-commit.jpg"));
         verify(iaIntegrationService, timeout(5000)).analisarImagem(anyLong(), any());
     }
 
@@ -105,7 +106,8 @@ class ImagemAnalysisAfterCommitIT {
     void permiteRetryPersistidoDepoisDeFalhaDoProvedor() {
         when(iaIntegrationService.analisarImagem(anyLong(), any()))
                 .thenThrow(new IllegalStateException("falha transitória"))
-                .thenReturn(resultadoJson());
+                .thenAnswer(invocacao -> resultadoJson(
+                        invocacao.getArgument(1, EvidenciaAnaliseIa.class).storagePath()));
         ImagemVistoria imagem = criarImagem("uploads/retry.jpg");
 
         transactionTemplate.executeWithoutResult(status ->
@@ -116,7 +118,7 @@ class ImagemAnalysisAfterCommitIT {
         transactionTemplate.executeWithoutResult(status ->
                 eventPublisher.publishEvent(new ImagemEnviadaEvent(imagem.getId())));
         assertThat(aguardar(imagem.getId(), StatusAnaliseImagem.CONCLUIDA).getAnaliseJson())
-                .isEqualTo(resultadoJson());
+                .isEqualTo(resultadoJson("uploads/retry.jpg"));
     }
 
     @Test
@@ -126,7 +128,7 @@ class ImagemAnalysisAfterCommitIT {
         when(iaIntegrationService.analisarImagem(anyLong(), any())).thenAnswer(invocacao -> {
             chamadaIniciada.countDown();
             assertThat(liberarProvedor.await(5, TimeUnit.SECONDS)).isTrue();
-            return resultadoJson();
+            return resultadoJson(invocacao.getArgument(1, EvidenciaAnaliseIa.class).storagePath());
         });
         ImagemVistoria imagem = criarImagem("uploads/duplicado.jpg");
 
@@ -139,7 +141,7 @@ class ImagemAnalysisAfterCommitIT {
         verify(iaIntegrationService, timeout(1000).times(1)).analisarImagem(anyLong(), any());
         liberarProvedor.countDown();
         assertThat(aguardar(imagem.getId(), StatusAnaliseImagem.CONCLUIDA).getAnaliseJson())
-                .isEqualTo(resultadoJson());
+                .isEqualTo(resultadoJson("uploads/duplicado.jpg"));
     }
 
     @Test
@@ -153,7 +155,7 @@ class ImagemAnalysisAfterCommitIT {
                 chamadaIniciada.countDown();
                 assertThat(liberarProvedor.await(5, TimeUnit.SECONDS)).isTrue();
             }
-            return resultadoJson();
+            return resultadoJson(invocacao.getArgument(1, EvidenciaAnaliseIa.class).storagePath());
         });
 
         transactionTemplate.executeWithoutResult(status ->
@@ -166,7 +168,7 @@ class ImagemAnalysisAfterCommitIT {
         liberarProvedor.countDown();
 
         assertThat(aguardar(imagem.getId(), StatusAnaliseImagem.CONCLUIDA).getAnaliseJson())
-                .isEqualTo(resultadoJson());
+                .isEqualTo(resultadoJson("uploads/processando-ativo.jpg"));
         ArgumentCaptor<EvidenciaAnaliseIa> evidencia = ArgumentCaptor.forClass(EvidenciaAnaliseIa.class);
         verify(iaIntegrationService, timeout(5000).atLeastOnce()).analisarImagem(anyLong(), evidencia.capture());
         assertThat(evidencia.getAllValues().stream()
@@ -176,7 +178,8 @@ class ImagemAnalysisAfterCommitIT {
 
     @Test
     void recuperaImagemQueFicouProcessandoAntesDoReinicio() {
-        when(iaIntegrationService.analisarImagem(anyLong(), any())).thenReturn(resultadoJson());
+        when(iaIntegrationService.analisarImagem(anyLong(), any())).thenAnswer(invocacao -> resultadoJson(
+                        invocacao.getArgument(1, EvidenciaAnaliseIa.class).storagePath()));
         ImagemVistoria imagem = criarImagem("uploads/reinicio.jpg");
         transactionTemplate.executeWithoutResult(status -> {
             ImagemVistoria atual = imagemRepository.findById(imagem.getId()).orElseThrow();
@@ -187,7 +190,7 @@ class ImagemAnalysisAfterCommitIT {
         analysisRecovery.onApplicationReady();
 
         assertThat(aguardar(imagem.getId(), StatusAnaliseImagem.CONCLUIDA).getAnaliseJson())
-                .isEqualTo(resultadoJson());
+                .isEqualTo(resultadoJson("uploads/reinicio.jpg"));
         ArgumentCaptor<EvidenciaAnaliseIa> evidencia = ArgumentCaptor.forClass(EvidenciaAnaliseIa.class);
         verify(iaIntegrationService, timeout(5000).atLeastOnce()).analisarImagem(anyLong(), evidencia.capture());
         assertThat(evidencia.getAllValues().stream()
@@ -197,13 +200,14 @@ class ImagemAnalysisAfterCommitIT {
 
     @Test
     void recuperaImagemPendenteQuandoEventoPosCommitFoiPerdido() {
-        when(iaIntegrationService.analisarImagem(anyLong(), any())).thenReturn(resultadoJson());
+        when(iaIntegrationService.analisarImagem(anyLong(), any())).thenAnswer(invocacao -> resultadoJson(
+                        invocacao.getArgument(1, EvidenciaAnaliseIa.class).storagePath()));
         ImagemVistoria imagem = criarImagem("uploads/evento-perdido.jpg");
 
         analysisRecovery.recuperarAnalisesInterrompidas();
 
         assertThat(aguardar(imagem.getId(), StatusAnaliseImagem.CONCLUIDA).getAnaliseJson())
-                .isEqualTo(resultadoJson());
+                .isEqualTo(resultadoJson("uploads/evento-perdido.jpg"));
         ArgumentCaptor<EvidenciaAnaliseIa> evidencia = ArgumentCaptor.forClass(EvidenciaAnaliseIa.class);
         verify(iaIntegrationService, timeout(5000).atLeastOnce()).analisarImagem(anyLong(), evidencia.capture());
         assertThat(evidencia.getAllValues().stream()
@@ -213,7 +217,8 @@ class ImagemAnalysisAfterCommitIT {
 
     @Test
     void drenaPendenciasAcimaDoLimiteEmLotesSubsequentes() {
-        when(iaIntegrationService.analisarImagem(anyLong(), any())).thenReturn(resultadoJson());
+        when(iaIntegrationService.analisarImagem(anyLong(), any())).thenAnswer(invocacao -> resultadoJson(
+                        invocacao.getArgument(1, EvidenciaAnaliseIa.class).storagePath()));
         List<ImagemVistoria> imagens = criarImagensPendentes(101);
         List<Long> ids = imagens.stream().map(ImagemVistoria::getId).toList();
 
@@ -233,7 +238,7 @@ class ImagemAnalysisAfterCommitIT {
     private ImagemVistoria criarImagem(String path) {
         return transactionTemplate.execute(status -> {
             Usuario usuario = usuarioRepository.saveAndFlush(
-                    new Usuario("Cliente IT " + path, path + "@example.com", "hash", PerfilEnum.ROLE_CLIENTE, null));
+                    new Usuario("Cliente IT " + path, path + "@example.com", "hash", PerfilEnum.ROLE_CLIENTE));
             Vistoria vistoria = new Vistoria();
             vistoria.setCliente(usuario);
             vistoria.setStatus(VistoriaStatus.EM_RASCUNHO);
@@ -250,7 +255,7 @@ class ImagemAnalysisAfterCommitIT {
     private List<ImagemVistoria> criarImagensPendentes(int quantidade) {
         return transactionTemplate.execute(status -> {
             Usuario usuario = usuarioRepository.saveAndFlush(
-                    new Usuario("Cliente lote", "lote-" + quantidade + "@example.com", "hash", PerfilEnum.ROLE_CLIENTE, null));
+                    new Usuario("Cliente lote", "lote-" + quantidade + "@example.com", "hash", PerfilEnum.ROLE_CLIENTE));
             Vistoria vistoria = new Vistoria();
             vistoria.setCliente(usuario);
             vistoria.setStatus(VistoriaStatus.EM_RASCUNHO);
@@ -296,8 +301,8 @@ class ImagemAnalysisAfterCommitIT {
         assertThat(contarStatus(ids, esperado)).isEqualTo(ids.size());
     }
 
-    private String resultadoJson() {
-        return "{\"storagePath\":\"uploads/after-commit.jpg\",\"imageQuality\":\"SUFICIENTE\","
-                + "\"summary\":\"ok\",\"limitations\":[],\"captureGuidance\":null,\"findings\":[]}";
+    private String resultadoJson(String storagePath) {
+        return "{\"storagePath\":\"" + storagePath + "\",\"qualidade\":\"SUFICIENTE\","
+                + "\"resumo\":\"ok\",\"limitacoes\":[],\"orientacaoNovaCaptura\":null,\"achados\":[]}";
     }
 }

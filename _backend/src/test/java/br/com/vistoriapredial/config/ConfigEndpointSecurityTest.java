@@ -50,7 +50,7 @@ class ConfigEndpointSecurityTest {
     @Test
     void semBeanDeHealthNaoDeveCriarRotaMesmoComJwtValido() throws Exception {
         Usuario usuario = usuarioRepository.saveAndFlush(new Usuario(
-                "Health fixture", UUID.randomUUID() + "@example.test", "hash-fixture", PerfilEnum.ROLE_CLIENTE, null));
+                "Health fixture", UUID.randomUUID() + "@example.test", "hash-fixture", PerfilEnum.ROLE_CLIENTE));
         String token = jwtService.generateToken(usuario.getEmail(), usuario.getId(), usuario.getPerfil().name());
 
         mockMvc.perform(get("/api/health/ia")

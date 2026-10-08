@@ -89,17 +89,16 @@ class VistoriaServiceTest {
     private VistoriaService vistoriaService;
 
     private Usuario cliente;
-    private Usuario engenheiro;
+    private Usuario usuarioSemPerfil;
 
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
 
-        cliente = new Usuario("Cliente", "client@test.com", "pass", PerfilEnum.ROLE_CLIENTE, null);
+        cliente = new Usuario("Cliente", "client@test.com", "pass", PerfilEnum.ROLE_CLIENTE);
         ReflectionTestUtils.setField(cliente, "id", 1L);
 
-        engenheiro = new Usuario("Eng", "eng@test.com", "pass", PerfilEnum.ROLE_ENGENHEIRO, "1234");
-        ReflectionTestUtils.setField(engenheiro, "id", 2L);
+        usuarioSemPerfil = mock(Usuario.class);
 
         var objectMapper = JsonMapper.builder().findAndAddModules().build();
         vistoriaService = new VistoriaService(
@@ -169,22 +168,9 @@ class VistoriaServiceTest {
     }
 
     @Test
-    void shouldRejectListarVistoriasClienteForNonCliente() {
-        assertThatThrownBy(() -> vistoriaService.listarVistoriasCliente(engenheiro, PageRequest.of(0, 10)))
+    void shouldRejectListarVistoriasClienteForMissingProfile() {
+        assertThatThrownBy(() -> vistoriaService.listarVistoriasCliente(usuarioSemPerfil, PageRequest.of(0, 10)))
                 .isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
-    void shouldListarPendentesEngenhariaComPaginacao() {
-        Vistoria pendente = inspectionWithEvidence(VistoriaStatus.AGUARDANDO_ENGENHEIRO);
-        Pageable pageable = PageRequest.of(0, 10);
-        when(vistoriaRepository.findByStatus(VistoriaStatus.AGUARDANDO_ENGENHEIRO, pageable))
-                .thenReturn(new PageImpl<>(List.of(pendente), pageable, 1));
-        when(vistoriaRepository.findByIdIn(List.of(10L))).thenReturn(List.of(pendente));
-
-        Page<Vistoria> pagina = vistoriaService.listarPendentesEngenharia(engenheiro, pageable);
-
-        assertThat(pagina.getContent()).containsExactly(pendente);
     }
 
     @Test
@@ -196,30 +182,13 @@ class VistoriaServiceTest {
     }
 
     @Test
-    void shouldBuscarVistoriaForEngineerWhilePending() {
-        Vistoria vistoria = inspectionWithEvidence(VistoriaStatus.AGUARDANDO_ENGENHEIRO);
-        when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(vistoria));
-
-        assertThat(vistoriaService.buscarVistoria(10L, engenheiro)).isSameAs(vistoria);
-    }
-
-    @Test
     void shouldDenyBuscarVistoriaForAnotherClient() {
-        Usuario outroCliente = new Usuario("Outro", "outro3@test.com", "pass", PerfilEnum.ROLE_CLIENTE, null);
+        Usuario outroCliente = new Usuario("Outro", "outro3@test.com", "pass", PerfilEnum.ROLE_CLIENTE);
         ReflectionTestUtils.setField(outroCliente, "id", 77L);
         when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(editableInspection()));
 
         assertThatThrownBy(() -> vistoriaService.buscarVistoria(10L, outroCliente))
                 .isInstanceOf(VistoriaAccessDeniedException.class);
-    }
-
-    @Test
-    void shouldDenyBuscarVistoriaForEngineerWhenNotPending() {
-        when(vistoriaRepository.findById(10L))
-                .thenReturn(Optional.of(inspectionWithEvidence(VistoriaStatus.CONCLUIDA)));
-
-        assertThatThrownBy(() -> vistoriaService.buscarVistoria(10L, engenheiro))
-                .isInstanceOf(StaleInspectionException.class);
     }
 
     @Test
@@ -348,21 +317,13 @@ class VistoriaServiceTest {
     @Test
     void shouldThrowVistoriaAccessDeniedWhenInspectionBelongsToAnotherClient() {
         Vistoria vistoria = editableInspection();
-        Usuario outroCliente = new Usuario("Outro", "outro2@test.com", "pass", PerfilEnum.ROLE_CLIENTE, null);
+        Usuario outroCliente = new Usuario("Outro", "outro2@test.com", "pass", PerfilEnum.ROLE_CLIENTE);
         ReflectionTestUtils.setField(outroCliente, "id", 55L);
         when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(vistoria));
 
         assertThatThrownBy(() -> vistoriaService.uploadImagem(
                 10L, outroCliente, new RegistrarEvidenciaCommand(11L, "VISAO_GERAL"), null))
                 .isInstanceOf(VistoriaAccessDeniedException.class);
-    }
-
-    @Test
-    void shouldThrowVistoriaNotFoundWhenApprovingUnknownInspection() {
-        when(vistoriaRepository.findById(999L)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> vistoriaService.aprovarVistoria(999L, engenheiro, "Parecer"))
-                .isInstanceOf(VistoriaNotFoundException.class);
     }
 
     @Test
@@ -508,7 +469,7 @@ class VistoriaServiceTest {
 
     @Test
     void shouldRejectReviewFromAnotherClient() {
-        Usuario outroCliente = new Usuario("Outro", "outro-review@test.com", "pass", PerfilEnum.ROLE_CLIENTE, null);
+        Usuario outroCliente = new Usuario("Outro", "outro-review@test.com", "pass", PerfilEnum.ROLE_CLIENTE);
         ReflectionTestUtils.setField(outroCliente, "id", 99L);
         when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(
                 reviewableInspection(validAnalysisWithTwoFindings())));
@@ -680,64 +641,8 @@ class VistoriaServiceTest {
     }
 
     @Test
-    void shouldAprovarVistoria() {
-        Vistoria v = new Vistoria();
-        v.setId(10L);
-        v.setStatus(VistoriaStatus.AGUARDANDO_ENGENHEIRO);
-
-        when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(v));
-        when(vistoriaRepository.saveAndFlush(any())).thenAnswer(i -> i.getArguments()[0]);
-
-        Vistoria aprovada = vistoriaService.aprovarVistoria(10L, engenheiro, "Tudo certo");
-
-        assertEquals(VistoriaStatus.CONCLUIDA, aprovada.getStatus());
-        assertEquals("Tudo certo", aprovada.getParecerEngenheiro());
-        assertEquals(engenheiro, aprovada.getEngenheiro());
-    }
-
-    @Test
-    void shouldRejectApprovalWhenInspectionWasAlreadyProcessed() {
-        Vistoria vistoria = inspectionWithEvidence(VistoriaStatus.CONCLUIDA);
-        when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(vistoria));
-
-        assertThatThrownBy(() -> vistoriaService.aprovarVistoria(10L, engenheiro, "Parecer"))
-                .isInstanceOf(StaleInspectionException.class);
-    }
-
-    @Test
-    void shouldRejectReturnWhenInspectionWasAlreadyProcessed() {
-        Vistoria vistoria = inspectionWithEvidence(VistoriaStatus.CONCLUIDA);
-        when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(vistoria));
-
-        assertThatThrownBy(() -> vistoriaService.devolverAoCliente(10L, engenheiro, "Complementar"))
-                .isInstanceOf(StaleInspectionException.class);
-    }
-
-    @Test
-    void shouldTranslateConcurrentApprovalIntoStaleInspection() {
-        Vistoria vistoria = inspectionWithEvidence(VistoriaStatus.AGUARDANDO_ENGENHEIRO);
-        when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(vistoria));
-        when(vistoriaRepository.saveAndFlush(vistoria))
-                .thenThrow(new ObjectOptimisticLockingFailureException(Vistoria.class, 10L));
-
-        assertThatThrownBy(() -> vistoriaService.aprovarVistoria(10L, engenheiro, "Parecer"))
-                .isInstanceOf(StaleInspectionException.class);
-    }
-
-    @Test
-    void shouldTranslateConcurrentReturnIntoStaleInspection() {
-        Vistoria vistoria = inspectionWithEvidence(VistoriaStatus.AGUARDANDO_ENGENHEIRO);
-        when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(vistoria));
-        when(vistoriaRepository.saveAndFlush(vistoria))
-                .thenThrow(new ObjectOptimisticLockingFailureException(Vistoria.class, 10L));
-
-        assertThatThrownBy(() -> vistoriaService.devolverAoCliente(10L, engenheiro, "Complementar"))
-                .isInstanceOf(StaleInspectionException.class);
-    }
-
-    @Test
     void shouldAllowOwnerToReadEvidence() {
-        Vistoria vistoria = inspectionWithEvidence(VistoriaStatus.CONCLUIDA);
+        Vistoria vistoria = inspectionWithEvidence(VistoriaStatus.RELATORIO_DISPONIVEL);
         when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(vistoria));
         when(storageService.load("uploads/a.jpg")).thenReturn(storedJpeg());
 
@@ -748,19 +653,8 @@ class VistoriaServiceTest {
     }
 
     @Test
-    void shouldAllowEngineerToReadPendingEvidence() {
-        Vistoria vistoria = inspectionWithEvidence(VistoriaStatus.AGUARDANDO_ENGENHEIRO);
-        when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(vistoria));
-        when(storageService.load("uploads/a.jpg")).thenReturn(storedJpeg());
-
-        EvidenceContent content = vistoriaService.buscarEvidencia(10L, 20L, engenheiro);
-
-        assertThat(content.resource()).isNotNull();
-    }
-
-    @Test
     void shouldDenyAnotherClientWithoutLoadingFile() {
-        Usuario outroCliente = new Usuario("Outro", "outro@test.com", "pass", PerfilEnum.ROLE_CLIENTE, null);
+        Usuario outroCliente = new Usuario("Outro", "outro@test.com", "pass", PerfilEnum.ROLE_CLIENTE);
         ReflectionTestUtils.setField(outroCliente, "id", 99L);
         when(vistoriaRepository.findById(10L))
                 .thenReturn(Optional.of(inspectionWithEvidence(VistoriaStatus.EM_RASCUNHO)));
@@ -778,17 +672,6 @@ class VistoriaServiceTest {
 
         assertThatThrownBy(() -> vistoriaService.buscarEvidencia(10L, 999L, cliente))
                 .isInstanceOf(EvidenceNotFoundException.class);
-
-        verifyNoInteractions(storageService);
-    }
-
-    @Test
-    void shouldRejectEngineerWhenInspectionIsNoLongerPending() {
-        when(vistoriaRepository.findById(10L))
-                .thenReturn(Optional.of(inspectionWithEvidence(VistoriaStatus.CONCLUIDA)));
-
-        assertThatThrownBy(() -> vistoriaService.buscarEvidencia(10L, 20L, engenheiro))
-                .isInstanceOf(StaleInspectionException.class);
 
         verifyNoInteractions(storageService);
     }
@@ -819,7 +702,7 @@ class VistoriaServiceTest {
 
     @Test
     void shouldDenyImageAnalysisToAnotherClientWithoutConsultingIt() {
-        Usuario outroCliente = new Usuario("Outro", "outro@test.com", "pass", PerfilEnum.ROLE_CLIENTE, null);
+        Usuario outroCliente = new Usuario("Outro", "outro@test.com", "pass", PerfilEnum.ROLE_CLIENTE);
         ReflectionTestUtils.setField(outroCliente, "id", 99L);
         when(vistoriaRepository.findById(10L))
                 .thenReturn(Optional.of(inspectionWithEvidence(VistoriaStatus.EM_RASCUNHO)));

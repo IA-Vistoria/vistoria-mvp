@@ -1,11 +1,11 @@
-# Inventário inicial e evidências
+# Inventário e evidências de conformidade
 
 Referência: `origin/main` em `2e9229d539482ce4a54f4457805551d9b6df8815`.
 Data: 2026-10-08. Levantamento estático e execução parcial das suítes existentes.
 Uma linha com teste existente não significa cobertura suficiente ou teste
 aprovado nesta execução.
 
-## Estado verificado
+## Baseline inicial verificada
 
 | Item | Resultado | Evidência |
 | --- | --- | --- |
@@ -55,24 +55,24 @@ Para toda rota protegida: acrescentar 401 sem JWT, 401 JWT inválido/expirado e
 | ID | Método e rota | Acesso | Sucesso observado no controller | Cenários específicos a provar | Teste existente / tarefa |
 | --- | --- | --- | --- | --- | --- |
 | EP01 | GET `/api/config` | Público | 200 | Google configurado/ausente; demo on/off; somente campos públicos | ConfigEndpointSecurityTest; T7; I/E |
-| EP02 | POST `/api/auth/register` | Público | 201 | Cliente; engenheiro com convite; duplicado 409; DTO 422; JSON 400; senha hash; corrida de unicidade | AuthControllerTest/UsuarioServiceTest; T8; I/E |
+| EP02 | POST `/api/auth/register` | Público | 201 | Cliente único; payload legado não concede privilégio; duplicado 409; DTO 422; JSON 400; senha hash; corrida de unicidade | AuthControllerTest/UsuarioServiceTest; T8; I/E |
 | EP03 | POST `/api/auth/login` | Público | 200 | Senha válida/inválida; usuário ausente; Google sem senha; JWT utilizável | AuthControllerTest/UsuarioServiceTest; T9; I/E |
 | EP04 | POST `/api/auth/google` | Público | 200 | Conta nova/mesma conta; `criadoAgora`; email não verificado; assinatura, audiência, issuer, expiração; config ausente; 401 | UsuarioServiceTest; T10/T30; I/E assistido |
 | EP05 | POST `/api/auth/demo-login` | Público | 200 | Flag ligada/desligada; conta não disponível; 401; nenhum segredo no frontend | AuthControllerTest/DemoDataSeederTest; T11; I/E |
 | EP06 | POST `/api/vistorias` | Cliente | 201 | Endereço/tipo/roteiro válidos; 422; dono correto; defaults persistidos | VistoriaControllerTest/CriacaoVistoriaIntegrationTest; T13 I aprovada; E pendente |
 | EP07 | PUT `/api/vistorias/{id}/roteiro` | Cliente dono | 200 | Reordenar; duplicação; remover ambiente com foto; transição indevida/conflito | VistoriaControllerTest/RoteiroVistoriaServiceTest/RoteiroVistoriaIntegrationTest; T14 I aprovada; E pendente |
 | EP08 | GET `/api/vistorias/minhas` | Cliente | 200 | Paginação/ordem estáveis; filtro status; inválidos400 e clamp2000; nenhuma vistoria de outro cliente | VistoriaControllerTest/VistoriaRepositoryTest/ListagemVistoriaIntegrationTest/PaginacaoLimiteIntegrationTest; T15/T45 I aprovadas; E pendente |
-| EP09 | GET `/api/vistorias/{id}` | Cliente/engenheiro autorizado | 200 | Grafo/DTO; 404; ownership; nenhum caminho físico/segredo | VistoriaControllerTest/ConsultaVistoriaIntegrationTest; T16 I aprovada; E pendente |
-| EP10 | GET `/api/vistorias/{id}/relatorio/pdf` | Cliente/engenheiro autorizado | 200 PDF | Bytes PDF válidos; Content-Disposition; foto/área; achado/manifestações; foto indisponível; estágios permitidos | RelatorioPdfServiceTest/VistoriaControllerTest; T24; I/E |
+| EP09 | GET `/api/vistorias/{id}` | Cliente dono | 200 | Grafo/DTO; 404; ownership; nenhum caminho físico/segredo | VistoriaControllerTest/ConsultaVistoriaIntegrationTest; T16 I aprovada; E pendente |
+| EP10 | GET `/api/vistorias/{id}/relatorio/pdf` | Cliente dono | 200 PDF | Bytes PDF válidos; Content-Disposition; foto/área; achado/manifestações; foto indisponível; estágios permitidos | RelatorioPdfServiceTest/VistoriaControllerTest; T24; I/E |
 | EP11 | POST `/api/vistorias/{id}/imagens` | Cliente dono | 200 | Multipart real; JPEG/PNG/WebP; MIME/signature; 7 MiB/limite+1; ambiente/categoria; rollback; análise somente após commit | EvidenceFileValidatorTest/VistoriaServiceTest/UploadVistoriaIntegrationTest; T17 I aprovada; E pendente |
 | EP12 | POST `/api/vistorias/{id}/submeter` | Cliente dono | 202 | Completa/parcial; sem evidência válida; dupla submissão; status persistido; evento após commit | VistoriaControllerTest/VistoriaAnaliseTest; T20; I/E |
 | EP13 | PUT `/api/vistorias/{id}/revisao` | Cliente dono | 200 | Concordar/contestar/contexto; índice/imagem inválidos; contexto excedido; versão; IA original preservada | RevisaoAchadoStoreTest/VistoriaControllerTest; T21; I/E |
 | EP14 | POST `/api/vistorias/{id}/relatorio` | Cliente dono | 200 | REVISAO_PENDENTE → RELATORIO_DISPONIVEL; repetição sem duplicar; estado indevido 409 | VistoriaControllerTest; T22; I/E |
 | EP15 | POST `/api/vistorias/{id}/reabrir` | Cliente dono | 200 | Estado elegível → rascunho; preservar fotos; descartar análise/manifestações conforme contrato; estado inválido 409 | VistoriaControllerTest; T23; I/E |
-| EP16 | GET `/api/vistorias/{vistoriaId}/imagens/{imagemId}/conteudo` | Cliente/engenheiro autorizado | 200 imagem | Relação entre IDs; byte length/MIME/cache; 404 ausente; 403 outro dono; bytes preservados | VistoriaControllerTest/LocalStorageServiceTest/ConteudoFotoIntegrationTest; T18 I aprovada; E pendente |
-| EP17 | GET `/api/vistorias/{vistoriaId}/imagens/{imagemId}/analise` | Cliente/engenheiro autorizado | 200 | Pendente/processando/concluída/falha; achados seguros; IDs e ownership | ImagemAnaliseServiceTest/VistoriaControllerTest/AnaliseFotoIntegrationTest; T19 I aprovada; E pendente |
-| EP18 | GET `/api/vistorias/pendentes` | Engenheiro | 200 | Paginação; apenas status esperado; regra de elegibilidade por engenheiro | VistoriaControllerTest; T25; I |
-| EP19 | POST `/api/vistorias/{id}/analisar` | Engenheiro | 200 | Aprovar/devolver; parecer; estado indevido 409; autorização; corrida 409 | VistoriaControllerTest; T26; I |
+| EP16 | GET `/api/vistorias/{vistoriaId}/imagens/{imagemId}/conteudo` | Cliente dono | 200 imagem | Relação entre IDs; byte length/MIME/cache; 404 ausente; 403 outro dono; bytes preservados | VistoriaControllerTest/LocalStorageServiceTest/ConteudoFotoIntegrationTest; T18 I aprovada; E pendente |
+| EP17 | GET `/api/vistorias/{vistoriaId}/imagens/{imagemId}/analise` | Cliente dono | 200 | Pendente/processando/concluída/falha; achados seguros; IDs e ownership | ImagemAnaliseServiceTest/VistoriaControllerTest/AnaliseFotoIntegrationTest; T19 I aprovada; E pendente |
+| EP21 | POST `/api/auth/password-recovery-requests` | Público | 202; 503 sem SMTP | Conta local/inexistente/Google neutras; quota email/IP; falha de entrega sem token utilizável | PasswordRecoveryAcceptanceTest; T39/T41; I/E |
+| EP22 | POST `/api/auth/password-resets` | Público | 204 | Token hash/expiração/uso único/corrida; senha anterior negada; JWT anterior revogado | PasswordRecoveryAcceptanceTest; T40/T41; I/E |
 | EP20 | GET `/api/health/ia` | Autenticado; bean condicional | 200 | OCI configurado/falta config; sem chamada inferência; indisponível quando não existe bean | OciGenAiHealthControllerTest; T31; I |
 
 OPTIONS/preflight será verificado nas rotas aplicáveis, inclusive POST/PUT e
@@ -91,10 +91,13 @@ inventário inicial, não certificado de aprovação.
 | Análise e revisão | `/imovel/[id]/gerando`, `/imovel/[id]/checklist`, `/imovel/[id]/verificacao` | Estados reais, parcial, manifestações, reabrir; isolamento entre clientes. |
 | Relatório | `/imovel/[id]/relatorio`, `/relatorios` | Download PDF, fotos e achados, estado antes/depois de formalizar e mensagem fiel ao efeito. |
 | Perfil e saída | `/perfil` | Usuário correto, logout, sessão removida, funcionalidades prometidas classificadas. |
-| Recuperação de senha | Sem página/endpoint atual | Trilha condicionada à decisão do usuário, descrita em design/tasks. |
+| Recuperação de senha | `/recuperar-senha`, `/reset-password` e dois endpoints | Implementada; SMTP local, uso único, expiração, JWT e E2E na fase 7. Produção exige SMTP configurado. |
 
-Rotas legadas de engenharia continuam no inventário dos endpoints. Não há
-proposta de reconstruir uma interface legada que não existe no Next atual.
+As rotas legadas `/api/vistorias/pendentes` e `/api/vistorias/{id}/analisar`
+foram removidas em T47 por decisão do usuário (AD-006). A primeira colide com
+`/{id}` e recebe 400 por id inválido; POST analisar recebe 404. Não são
+funcionalidades disponíveis no MVP. As evidências de fases anteriores abaixo
+registram o estado histórico anterior à remoção, com contagens daquela versão.
 
 ## Baseline executada em T2 (2026-10-08)
 
@@ -110,7 +113,7 @@ Java21.0.12.1/Maven3.9.16, Node24.21.0/npm11.19.0, Docker29.4.0.
 | `npx tsc --noEmit` | Aprovado | 0 |
 | `npm run build` | Compilado Next16.3.8, 14 páginas | 0 |
 
-Os 20 cenários principais estão enumerados em EP01–EP20 acima; cada linha
+Os 20 cenários principais originais foram enumerados em EP01–EP20; EP18/19 foram retirados depois e EP21/22 adicionados; cada linha
 contém cenário positivo e bordas. O gate diagnóstico está completo, com RED
 conhecido no helper da base relativa registrado em B02/T4. Isso não aprova
 a release. A suíte atual não comprova Oracle, E2E ou integrações externas

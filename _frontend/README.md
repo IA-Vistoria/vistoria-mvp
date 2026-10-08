@@ -36,16 +36,19 @@ npm run build
 src/
 ├── app/                  # Rotas e layouts do App Router
 ├── components/           # Shell e componentes compartilhados
-├── features/auth/        # Cadastro, login, sessão e proteção de perfis
-├── features/inspections/ # Fluxos de cliente e engenharia (engenharia é legado, ver frontend-mvp.md)
+├── features/auth/        # Cadastro, login, sessão de cliente e recuperação de senha
+├── features/vistoria/    # Imóvel, fotos, análise, revisão e relatório do cliente
 └── lib/                  # Cliente HTTP e armazenamento da sessão
 ```
 
-## O que falta pro MVP real
+## Contrato do cliente
 
-Ver TODO em `../docs/spec/joao/frontend-mvp.md` — remoção do papel de
-engenheiro, fluxo guiado uma etapa por vez, PWA (manifest/service worker),
-captura de foto via câmera, fila offline (IndexedDB), botão de PDF.
+O cadastro envia somente nome, email e senha; o backend define o perfil de
+cliente. A jornada atual cobre imóvel, roteiro, fotos, análise por IA,
+revisão e formalização do relatório para download em PDF.
+
+Relatórios formalizados usam `RELATORIO_DISPONIVEL`. A análise de cada imagem
+mantém seu próprio status `CONCLUIDA`, independente do estado da vistoria.
 
 ## Onde rodar
 

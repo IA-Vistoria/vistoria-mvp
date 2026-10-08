@@ -53,8 +53,8 @@ class OracleCompatibilityIT {
     void persistsIdentityAndReadsCloBackAgainstOracle() {
         String laudo = "pré-laudo Oracle ".repeat(400);
         Usuario usuario = usuarioRepository.saveAndFlush(
-                new Usuario("Cliente Oracle", "oracle-it@example.com", "hash", PerfilEnum.ROLE_CLIENTE, null));
-        Vistoria vistoria = new Vistoria(usuario, null, VistoriaStatus.EM_RASCUNHO, laudo, null,
+                new Usuario("Cliente Oracle", "oracle-it@example.com", "hash", PerfilEnum.ROLE_CLIENTE));
+        Vistoria vistoria = new Vistoria(usuario, VistoriaStatus.EM_RASCUNHO, laudo,
                 List.of(), LocalDateTime.now(), null);
         vistoria.setEndereco("Rua Oracle, 21");
 
@@ -78,10 +78,10 @@ class OracleCompatibilityIT {
     @Test
     void enforcesUniqueEmailConstraintInOracle() {
         usuarioRepository.saveAndFlush(
-                new Usuario("Primeiro", "unico-oracle@example.com", "hash", PerfilEnum.ROLE_CLIENTE, null));
+                new Usuario("Primeiro", "unico-oracle@example.com", "hash", PerfilEnum.ROLE_CLIENTE));
 
         assertThatThrownBy(() -> usuarioRepository.saveAndFlush(
-                new Usuario("Segundo", "unico-oracle@example.com", "hash", PerfilEnum.ROLE_CLIENTE, null)))
+                new Usuario("Segundo", "unico-oracle@example.com", "hash", PerfilEnum.ROLE_CLIENTE)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 

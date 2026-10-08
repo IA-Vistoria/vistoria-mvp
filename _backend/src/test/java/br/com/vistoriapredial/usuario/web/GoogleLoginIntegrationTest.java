@@ -90,7 +90,7 @@ class GoogleLoginIntegrationTest {
     @Test
     void emailLocalExistenteMantemSenhaEProvider() throws Exception {
         String email = identity(true);
-        var local = users.saveAndFlush(new Usuario("Conta existente", email, "hash-local-preservado", PerfilEnum.ROLE_CLIENTE, null));
+        var local = users.saveAndFlush(new Usuario("Conta existente", email, "hash-local-preservado", PerfilEnum.ROLE_CLIENTE));
         login("google-test-token").andExpect(status().isOk())
                 .andExpect(jsonPath("$.criadoAgora").value(false))
                 .andExpect(jsonPath("$.usuarioId").value(local.getId()))

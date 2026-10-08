@@ -10,7 +10,7 @@ fluxo Execute. Se não estiver disponível na próxima sessão, recuperar e ler
 a fonte oficial antes de executar; não fingir ativação de plugin instalado.
 
 O usuário aprovou execução completa, dependências de teste e commits locais,
-e escolheu agentes por fase. Publicação e deploy seguem aprovação específica.
+e escolheu agentes por fase. Em 2026-10-08 também autorizou commit e push após validação; produção continua sujeita ao gate do SHA exato.
 Por tarefa: critério → reprodução/teste → implementação mínima → gate →
 adequação com evidência → status+commit local, quando autorizados. Nunca
 apagar/desabilitar testes para obter verde. Verificador independente obrigatório
@@ -91,7 +91,7 @@ T13 -> T14 -> T15 -> T16 -> T17 -> T18 -> T19 -> T45 -> T46
 ### Phase 4: Checklist e relatório
 
 ```
-T20 -> T21 -> T22 -> T23 -> T24 -> T25 -> T26
+T20 -> T21 -> T22 -> T23 -> T24
 ```
 
 ### Phase 5: Oracle e integrações
@@ -115,7 +115,7 @@ T37 -> T38 -> T39 -> T40 -> T41
 ### Phase 8: Revisão e release
 
 ```
-T42 -> T43 -> T44
+T47 -> T48 -> T49 -> T50 -> T51 -> T52 -> T53 -> T54 -> T55 -> T42 -> T43 -> T44
 ```
 
 ## Task Breakdown
@@ -544,41 +544,9 @@ T42 -> T43 -> T44
 **Tests:** unitário de renderização + integração HTTP. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
 **Gate:** full
 
-#### T25: Validar fila de engenharia legada
-
-**Status de escopo:** Adiada para compatibilidade legada. O MVP vigente não possui papel, fila ou homologação de engenheiro; a classificação permanece registrada no inventário sem transformar estes endpoints em critério de aceite da jornada principal.
-
-**What:** Validar fila de engenharia legada. Um entregável, com testes necessários no mesmo commit.
-**Where:** `_backend/src/main/java/br/com/vistoriapredial/vistoria/web/VistoriaController.java`
-**Depends on:** T24
-**Requirement:** QA-01, QA-03, QA-06
-**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
-**Done when:**
-
-- [ ] EP18 lista somente estados/casos elegíveis; pagina estável; cliente não entra; página vazia e regra de engenheiro documentada.
-- [ ] Provar pelo menos 4 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
-- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
-
-**Tests:** integração HTTP/repository. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
-**Gate:** full
-
-#### T26: Validar parecer do engenheiro
-
-**Status de escopo:** Adiada para compatibilidade legada. O MVP vigente não possui parecer profissional; a classificação permanece registrada no inventário sem transformar este endpoint em critério de aceite da jornada principal.
-
-**What:** Validar parecer do engenheiro. Um entregável, com testes necessários no mesmo commit.
-**Where:** `_backend/src/main/java/br/com/vistoriapredial/vistoria/web/VistoriaController.java`
-**Depends on:** T25
-**Requirement:** QA-01, QA-03, QA-12
-**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
-**Done when:**
-
-- [ ] EP19 aprova ou devolve com parecer/engenheiro e estado persistidos; 422/404/403/409 conforme cenário; conflito não sobrescreve parecer.
-- [ ] Provar pelo menos 6 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
-- [ ] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
-
-**Tests:** unitário + integração HTTP/persistência. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
-**Gate:** build
+T25 e T26 (fila e parecer profissional) foram canceladas por AD-006 antes de
+sua implementação. O usuário determinou remover a feature; T47 substitui
+esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter verde.
 
 ### Phase 5: Oracle e integrações
 
@@ -586,7 +554,7 @@ T42 -> T43 -> T44
 
 **What:** Criar suíte de compatibilidade Oracle. Um entregável, com testes necessários no mesmo commit.
 **Where:** `_backend/pom.xml`
-**Depends on:** T26
+**Depends on:** T24
 **Requirement:** QA-02, QA-14, QA-18
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
@@ -828,11 +796,155 @@ T42 -> T43 -> T44
 
 ### Phase 8: Revisão e release
 
+#### T47: Remover engenharia e preservar o histórico na migration
+
+**What:** Retirar o legado profissional da API, domínio e interface, com upgrade seguro de dados.
+**Where:** `_backend/src/main/resources/db/migration/V14__remove_engineer_legacy.sql`
+**Depends on:** T41
+**Requirement:** QA-23, QA-24, QA-25, QA-06
+**Tools:** TLC, Maven/Flyway Oracle, Vitest e Playwright.
+**Done when:**
+
+- [x] Cadastro somente cliente, papéis/campos/estados/rotas de engenharia removidos; acesso por dono permanece; testes exclusivos da feature removida substituídos por prova de indisponibilidade e isolamento.
+- [x] V14 arquiva dados e converte estados sem perder dono, fotos ou análise; upgrade H2/Oracle e idempotência comprovados.
+- [x] Gate integrado backend/frontend/infra, Oracle e E2E aprovado; evidência e revisão de adequação registradas antes do commit.
+
+**Tests:** contrato HTTP com JWT real, upgrade Flyway H2/Oracle, regressões Vitest de cadastro e sessão, E2E atual.
+**Gate:** build
+
+#### T48: Corrigir a dependência de instalação do navegador
+
+**What:** Atualizar somente Playwright e lock para a versão corrigida 1.55.1, sem atualização ampla.
+**Where:** `_frontend/package.json`
+**Depends on:** T47
+**Requirement:** QA-03, QA-18
+**Tools:** npm audit, advisory oficial, Playwright, TLC.
+**Done when:**
+
+- [ ] Trio Playwright alinhado em 1.55.1 exata; advisory de instalação removido e Chromium compatível instalado sem desabilitar TLS.
+- [ ] npm ci, lint, tipos, duas bases Vitest, build e 62 execuções E2E aprovados; alertas residuais classificados com alcance, responsável e plano.
+- [ ] Adequação e comandos registrados em `execucao-dependencias.md` antes do commit.
+
+**Tests:** suíte frontend, instalação e smoke Chromium, E2E integrado.
+**Gate:** build
+
+#### T49: Limitar dimensões antes de decodificar imagens
+
+**What:** Validar metadados de JPEG, PNG e WebP antes de aceitar upload ou decodificar no PDF.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/vistoria/application/EvidenceFileValidator.java`
+**Depends on:** T48
+**Requirement:** QA-03, QA-08, QA-13, QA-26
+**Tools:** Maven, metadados ImageIO/WebP, TLC; fixtures pequenas sem alocação excessiva.
+**Done when:**
+
+- [ ] Upload rejeita mais de 25 milhões de pixels, eixo maior que 10.000 ou metadados inválidos; limite em bytes e tipos continuam ativos.
+- [ ] PDF antigo omite imagem acima do limite antes da decodificação, fecha o stream e permanece legível.
+- [ ] Testes de borda e HTTP/storage/PDF aprovados; fixtures positivas contêm imagens pequenas válidas; gate full e evidência em `execucao-imagens.md`.
+
+**Tests:** unitário de metadados/validador/PDF e integração upload sem gravação inválida.
+**Gate:** build
+
+#### T50: Separar a resposta de recuperação da entrega SMTP
+
+**What:** Consultar conta e entregar email em worker limitado, com SMTP fora da transação e defaults seguros.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/usuario/application/PasswordRecoveryDelivery.java`
+**Depends on:** T49
+**Requirement:** QA-03, QA-22, QA-27
+**Tools:** Maven, SMTP local/mock, Awaitility e TLC.
+**Done when:**
+
+- [ ] Resposta 202 independe da entrega e do tipo de conta; todas entram na mesma fila limitada; saturação é neutra e não executa SMTP no HTTP.
+- [ ] Envio fora da transação, falha invalida token e logs não expõem conta/token; STARTTLS obrigatório, autenticação, identidade e timeouts ligados ao JavaMailSender.
+- [ ] RED de SMTP bloqueado vira GREEN; TTL, uso único, limites, concorrência, revogação, Oracle e navegador continuam aprovados, com evidência em `execucao-recuperacao-assincrona.md`.
+
+**Tests:** integração HTTP/banco/worker, configuração SMTP e jornada E2E com caixa local.
+**Gate:** build
+
+#### T51: Impedir associação automática entre conta local e Google
+
+**What:** Bloquear o vínculo por email sem prova adicional da credencial local.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/usuario/application/UsuarioService.java`
+**Depends on:** T50
+**Requirement:** QA-03, QA-05, QA-06, QA-28
+**Tools:** Maven, porta Google controlada, Playwright e TLC.
+**Done when:**
+
+- [ ] Google verificado com email LOCAL retorna409 ProblemDetail semJWT e preserva conta/senha/provider/dono, com orientação de senha/recuperação.
+- [ ] Novas/repetidas GOOGLE continuam200 e JWT utilizável; regressão reproduz pré-cadastro com senha e rejeita associação automática, sem testar Google real.
+- [ ] RED→GREEN, suíte auth/full/Oracle/E2E e adequação registrados em `execucao-conflito-google.md`; teste anterior vulnerável substituído explicitamente pelo contrato seguro.
+
+**Tests:** unitário e integração HTTP/banco/JWT, E2E de erro Google controlado.
+**Gate:** build
+
+#### T52: Desativar também credenciais persistidas da conta demo
+
+**What:** Fazer a flag demo governar login e JWT de uma base já usada.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/config/security/JwtAuthFilter.java`
+**Depends on:** T51
+**Requirement:** QA-03, QA-05, QA-29
+**Tools:** Maven, JWT/banco reais, TLC.
+**Done when:**
+
+- [ ] Flagfalse nega401 no login local/demo e no recurso protegido com JWT anterior demo, sem apagar usuário/vistoria/foto; cliente comum continua200.
+- [ ] Cadastro do endereço reservado nega409 semcriarconta/JWT; modo demo ligado conserva o fluxo público intencional.
+- [ ] RED→GREEN, integração em base persistida, suítes atuais e evidência em `execucao-demo-desativado.md`.
+
+**Tests:** filtro/serviço e integração HTTP com banco persistido, flagtrue/false e JWT real.
+**Gate:** build
+
+#### T53: Garantir adapter de email em todos os perfis suportados
+
+**What:** Substituir a condição de bean ausente no componente por condições explícitas e exclusivas de perfil/configuração.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/usuario/application/UnavailablePasswordMailSender.java`
+**Depends on:** T52
+**Requirement:** QA-03, QA-18, QA-22
+**Tools:** Maven, Spring context e E2E Docker.
+**Done when:**
+
+- [ ] Sem perfil test e SMTP false/default, aplicação inicia com adapter indisponível e solicitação responde503 para todas as contas.
+- [ ] Perfil test tem caixa local; SMTPtrue sem perfiltest seleciona somente senderSMTP; modo Google E2E semtest inicia sem enviar email.
+- [ ] RED de startup sem PasswordMailSender viraGREEN; aceite SMTP/perfis e suítebrowser aprovados em `execucao-perfis-email.md`.
+
+**Tests:** contexto Spring real semtest, seleção dos três adapters e E2E Google.
+**Gate:** build
+
+#### T54: Usar conta persistida no JWT da integração de health
+
+**What:** Corrigir fixture de JWT para respeitar identidade e revogação do filtro real.
+**Where:** `_backend/src/test/java/br/com/vistoriapredial/integration/oci/genai/config/OciGenAiHealthHttpIT.java`
+**Depends on:** T53
+**Requirement:** QA-03, QA-18, QA-20
+**Tools:** Maven/Failsafe e JWT/banco reais.
+**Done when:**
+
+- [ ] Healthconfigurado recebe200 comJWT assinado para cliente realmente persistido e401 anônimo; payload permanece somente metadados e sem chamadaexterna.
+- [ ] RED15IT/1falha200vs401 documentado; gateOracle completo aprovado sem diminuir/assertionsenfraquecidas em `execucao-integracao-final.md`.
+- [ ] Encerramento e skips descritos com evidência; não tratar aviso Surefire como sucesso de encerramento limpo.
+
+**Tests:** integração HTTP/banco/security e perfilOracle completo.
+**Gate:** build
+
+#### T55: Revogar links antigos depois de recuperar a senha
+
+**What:** Fixar a versão de autenticação da emissão do token e rejeitar links anteriores depois do primeiro reset bem-sucedido.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/usuario/domain/PasswordResetToken.java`
+**Depends on:** T54
+**Requirement:** QA-03, QA-22, QA-30
+**Tools:** TLC; revisão de segurança; testes locais e Oracle isolado.
+**Done when:**
+
+- [ ] Dois links da mesma conta não permitem recuperar acesso depois de um reset; JWT/senha anteriores negados; outro cliente e novo link após reset funcionam.
+- [ ] V15 preserva registros/contas e invalida tokens antigos sem versão de emissão; upgrade e idempotência comprovados em H2/Oracle, sem alterar migration aplicada.
+- [ ] RED→GREEN, teste focado, Oracle e gate `build` aprovados, com contagem real e referências de assertions.
+
+**Tests:** integração HTTP/JPA/JWT e migration real H2/Oracle; nenhuma entrega externa real.
+**Gate:** build
+
 #### T42: Revisar segurança e consolidar achados
 
 **What:** Revisar segurança e consolidar achados. Um entregável, com testes necessários no mesmo commit.
 **Where:** `seguranca.md`
-**Depends on:** T36; T41 somente se recuperação for incluída
+**Depends on:** T55
 **Requirement:** QA-03, QA-06, QA-18
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
@@ -908,9 +1020,7 @@ adiar recuperação, mantendo QA-21/QA-22 como adiados.
 | T22 | T21 | T21 -> T22 | Match |
 | T23 | T22 | T22 -> T23 | Match |
 | T24 | T23 | T23 -> T24 | Match |
-| T25 | T24 | T24 -> T25 | Match |
-| T26 | T25 | T25 -> T26 | Match |
-| T27 | T26 | Entrada da fase, depende da anterior | Match |
+| T27 | T24 | Entrada da fase, depende da anterior | Match |
 | T28 | T27 | T27 -> T28 | Match |
 | T29 | T28 | T28 -> T29 | Match |
 | T30 | T29 | T29 -> T30 | Match |
@@ -925,7 +1035,11 @@ adiar recuperação, mantendo QA-21/QA-22 como adiados.
 | T39 | T38 | T38 -> T39 | Match |
 | T40 | T39 | T39 -> T40 | Match |
 | T41 | T40 | T40 -> T41 | Match |
-| T42 | T36; T41 somente se recuperação for incluída | Entrada após T36; T41 condicional | Match |
+| T47 | T41 | Entrada após recuperação | Match |
+| T48 | T47 | T47 -> T48 | Match |
+| T49 | T48 | T48 -> T49 | Match |
+| T50 | T49 | T49 -> T50 | Match |
+| T42 | T50 | T50 -> T51 -> T52 -> T53 -> T54 -> T55 -> T42 | Match |
 | T43 | T42 | T42 -> T43 | Match |
 | T44 | T43 | T43 -> T44 | Match |
 
@@ -957,8 +1071,6 @@ adiar recuperação, mantendo QA-21/QA-22 como adiados.
 | T22 | HTTP | unitário + integração HTTP/persistência | unitário + integração HTTP/persistência, no entregável | OK |
 | T23 | HTTP | unitário + integração HTTP/persistência/storage | unitário + integração HTTP/persistência/storage, no entregável | OK |
 | T24 | HTTP | unitário de renderização + integração HTTP | unitário de renderização + integração HTTP, no entregável | OK |
-| T25 | HTTP | integração HTTP/repository | integração HTTP/repository, no entregável | OK |
-| T26 | HTTP | unitário + integração HTTP/persistência | unitário + integração HTTP/persistência, no entregável | OK |
 | T27 | Oracle | integração Oracle Testcontainers | integração Oracle Testcontainers, no entregável | OK |
 | T28 | integração | integração de aplicação/eventos/banco | integração de aplicação/eventos/banco, no entregável | OK |
 | T29 | adapter | unitário + integração de adapter | unitário + integração de adapter, no entregável | OK |
@@ -974,6 +1086,14 @@ adiar recuperação, mantendo QA-21/QA-22 como adiados.
 | T39 | recuperação condicional | unitário + integração HTTP/email/persistência | unitário + integração HTTP/email/persistência, no entregável | OK |
 | T40 | recuperação condicional | unitário + integração HTTP/persistência | unitário + integração HTTP/persistência, no entregável | OK |
 | T41 | recuperação condicional | Vitest + E2E navegador/email local | Vitest + E2E navegador/email local, no entregável | OK |
+| T47 | contrato/schema | HTTP, upgrade H2/Oracle e frontend | HTTP, upgrade H2/Oracle e frontend | OK |
+| T48 | dependências frontend | build, Vitest e E2E | build, Vitest e E2E | OK |
+| T49 | upload/PDF | unitário e HTTP/storage | unitário e HTTP/storage | OK |
+| T50 | recuperação/SMTP | integração HTTP/worker/config e E2E | integração HTTP/worker/config e E2E | OK |
+| T51 | autenticação | unitário, HTTP/JWT e E2E | unitário, HTTP/JWT e E2E | OK |
+| T52 | demo/filtro | unitário e HTTP/JWT persistido | unitário e HTTP/JWT persistido | OK |
+| T53 | perfil/configuração | contexto e E2E | contexto e E2E | OK |
+| T54 | healthfixture | integração HTTP/JWT/Failsafe | integração HTTP/JWT/Failsafe | OK |
 | T42 | auditoria | auditoria read-only + reprodução isolada | auditoria read-only + reprodução isolada, no entregável | OK |
 | T43 | CI e release | integração de pipeline + revisão operacional | integração de pipeline + revisão operacional, no entregável | OK |
 | T44 | verificação | verificação independente + discrimination sensor | verificação independente + discrimination sensor, no entregável | OK |
@@ -985,12 +1105,11 @@ junto com o plano. TLC governa a execução; Superpowers complementa uma
 correção; Context7 confere APIs; Codex Security revisa segurança; GitHub
 guarda resultados. Playwright e Testcontainers são ferramentas do projeto.
 
-Este plano excede oito tarefas. Antes da execução, o TLC exige oferecer
-implementação por lotes de agentes e aguardar escolha do usuário. Esta
-proposta não despacha agentes nem cria chats. Os lotes preservam fases
-inteiras e executam sequencialmente. O verificador final é um agente novo,
+Este plano excede oito tarefas. O usuário escolheu agentes por fase e depois
+autorizou chats em paralelo e coordenação. Os lotes usam ownership separado
+e gates integrados antes de concluir; AD-002/003/004 registram a logística. O verificador final é um agente novo,
 automático conforme a skill, diferente de quem escreveu o código.
 
-Para começar, aprovar escopo/abordagem e decidir recuperação. Decisões de
-provider, custos, runner e operações remotas continuam bloqueios explícitos
-nas tarefas correspondentes. Aprovar planejamento não executa deploy.
+Escopo, recuperação, dependências de teste, commits e push foram aprovados.
+Provider de produção e smoke externo conservam condições explícitas; a
+publicação da branch não equivale a prova de Google/OCI/câmera real.

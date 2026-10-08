@@ -77,7 +77,7 @@ flowchart TB
 | Network Security Group | `vistoria-mvp-public-nsg` | Libera só 80, 443 e 22 (SSH restrito ao IP do time) |
 | Internet Gateway | `vistoria-mvp-igw` | Permite tráfego entre a VCN e a internet |
 | Route Table | `vistoria-mvp-public-rt` | Roteia o tráfego de saída da subnet pelo Internet Gateway |
-| Bucket (Object Storage) | `vistoria-fotos` | Guarda as fotos enviadas nas vistorias |
+| Bucket (Object Storage) | `vistoria-fotos` | Provisionado para migração futura; as fotos do MVP ficam em volume local persistente |
 | Autonomous Database | `vistoria-mvp-db` | Banco de dados da aplicação (Always Free, 26ai) |
 | Instância Compute | `vistoria-mvp-vm` | VM Ampere A1 (2 OCPU/12GB) onde a aplicação roda via Docker |
 | Budget | `vistoria-mvp-budget` | Teto de R$ 50/mês de gasto, com o compartment do projeto como alvo |
@@ -96,17 +96,26 @@ flowchart TD
     User["Usuário (navegador)"] --> VMBox
 
     subgraph VMBox["VM Ampere A1 (Always Free)"]
-        Nginx["Nginx<br/>proxy reverso e TLS"]
-        Frontend["Frontend<br/>Vanilla HTML/CSS/JS"]
+        Nginx["Nginx<br/>proxy reverso HTTP de origem"]
+        Edge["Cloudflare<br/>HTTPS de borda, conforme deploy"]
+        Edge --> Nginx
+        Frontend["Frontend<br/>Next.js / React"]
         Backend["Backend<br/>Java 21, Spring Boot"]
         Nginx --> Frontend
         Nginx --> Backend
     end
 
-    Backend --> ObjStorage["Object Storage<br/>guarda as fotos"]
+    Backend --> Fotos["Volume local persistente<br/>guarda as fotos"]
+    Fotos -. "migração futura" .-> ObjStorage["Object Storage provisionado"]
     Backend --> GenAI["Generative AI<br/>multimodal: detecta e escreve o laudo numa chamada só"]
     Backend --> ADB["Autonomous DB<br/>grava os dados"]
 ```
+
+O nginx versionado escuta na porta80; publicar443 no Compose não instala
+certificado. HTTPS público é fornecido pela borda Cloudflare conforme o
+ambiente, e o transporte até a origem precisa ser verificado no smoke real.
+O adapter Object Storage ainda não está implementado. A evidência de cada
+release está em `.specs/`; o diagrama não substitui os gates ou o estado real.
 
 ## Arquitetura de proteção de custo
 

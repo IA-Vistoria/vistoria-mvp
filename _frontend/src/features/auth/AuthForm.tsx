@@ -105,7 +105,6 @@ export function AuthForm({ mode }: AuthFormProps) {
             nome: nome.trim(),
             email: email.trim(),
             senha,
-            perfil: "ROLE_CLIENTE",
           })
         : await login({ email: email.trim(), senha });
       setSession(session);

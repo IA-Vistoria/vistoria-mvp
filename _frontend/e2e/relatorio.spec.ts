@@ -9,7 +9,7 @@ const foto = resolve(process.cwd(), "../docs/spec/vini/design/prototype/assets/e
 async function preparar(request: APIRequestContext, nomes = ["Sala"]) {
   const email = `relatorio-${crypto.randomUUID()}@vistoria.test`;
   const cadastro = await request.post("/api/auth/register", {
-    data: { nome: "Cliente Relatório", email, senha: "Senha-e2e-123", perfil: "ROLE_CLIENTE" },
+    data: { nome: "Cliente Relatório", email, senha: "Senha-e2e-123" },
   });
   expect(cadastro.status()).toBe(201);
   const session = await cadastro.json() as AuthSession;

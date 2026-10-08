@@ -1,9 +1,7 @@
 package br.com.vistoriapredial.usuario.application.dto;
 
-import br.com.vistoriapredial.usuario.domain.PerfilEnum;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public record RegisterRequestDto(
@@ -18,15 +16,6 @@ public record RegisterRequestDto(
 
         @NotBlank(message = "A senha é obrigatória")
         @Size(min = 8, message = "A senha deve ter no mínimo 8 caracteres")
-        String senha,
-
-        @NotNull(message = "O perfil é obrigatório")
-        PerfilEnum perfil,
-
-        @Size(max = 20, message = "O CREA deve ter no máximo 20 caracteres")
-        String crea,
-
-        @Size(max = 128, message = "O código de convite deve ter no máximo 128 caracteres")
-        String codigoConvite
+        String senha
 ) {
 }

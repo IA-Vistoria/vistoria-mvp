@@ -42,7 +42,7 @@ public final class VlmPreLaudoFormatter {
         }
     }
 
-    /** Texto legível (lista) a partir do JSON — usado na UI do engenheiro. */
+    /** Texto legível (lista) a partir do JSON da análise. */
     public static List<String> toDisplayLines(String jsonOrText) {
         if (jsonOrText == null || jsonOrText.isBlank()) {
             return List.of();

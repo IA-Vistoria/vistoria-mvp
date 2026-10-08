@@ -1,6 +1,5 @@
 package br.com.vistoriapredial.vistoria.web;
 
-import br.com.vistoriapredial.usuario.domain.PerfilEnum;
 import br.com.vistoriapredial.vistoria.domain.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -63,14 +62,14 @@ class SubmissaoVistoriaIntegrationTest extends RelatorioIntegrationSupport {
         new TransactionTemplate(transactions).executeWithoutResult(tx->{ service.submeterVistoria(id,owner,true);tx.setRollbackOnly(); });
         assertThat(inspections.findById(id).orElseThrow().getStatus()).isEqualTo(VistoriaStatus.EM_RASCUNHO);assertThat(ia.calls(id)).isZero();
     }
-    @ParameterizedTest @EnumSource(value=VistoriaStatus.class,names={"REVISAO_PENDENTE","RELATORIO_DISPONIVEL","CONCLUIDA","DEVOLVIDA_CLIENTE","AGUARDANDO_ENGENHEIRO"})
+    @ParameterizedTest @EnumSource(value=VistoriaStatus.class,names={"REVISAO_PENDENTE","RELATORIO_DISPONIVEL"})
     void estadosNaoElegiveisNaoMudam(VistoriaStatus state) throws Exception {
         var owner=user();var v=create(owner);long id=v.get("id").longValue();mutate(id,s->s.setStatus(state));
         submit(owner,id,true).andExpect(status().isConflict());assertThat(inspections.findById(id).orElseThrow().getStatus()).isEqualTo(state);assertThat(ia.calls(id)).isZero();
     }
-    @Test void donoPerfilRecursoEJwtSaoValidados() throws Exception {
+    @Test void donoRecursoEJwtSaoValidados() throws Exception {
         var owner=user();var v=create(owner);long id=v.get("id").longValue();
-        submit(user(),id,true).andExpect(status().isForbidden());submit(user(PerfilEnum.ROLE_ENGENHEIRO),id,true).andExpect(status().isForbidden());
+        submit(user(),id,true).andExpect(status().isForbidden());
         submit(owner,Long.MAX_VALUE,true).andExpect(status().isNotFound());
         mvc.perform(post("/api/vistorias/"+id+"/submeter")).andExpect(status().isUnauthorized());
         assertThat(inspections.findById(id).orElseThrow().getStatus()).isEqualTo(VistoriaStatus.EM_RASCUNHO);

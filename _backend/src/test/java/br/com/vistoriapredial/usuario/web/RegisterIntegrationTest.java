@@ -5,6 +5,8 @@ import br.com.vistoriapredial.usuario.domain.PerfilEnum;
 import br.com.vistoriapredial.usuario.persistence.UsuarioRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -35,7 +37,7 @@ class RegisterIntegrationTest {
 
     Map<String, Object> payload() {
         return new HashMap<>(Map.of("nome", "Cliente integrado", "email", UUID.randomUUID() + "@example.test",
-                "senha", "SenhaDeTeste123!", "perfil", "ROLE_CLIENTE", "crea", "ignorar-cliente"));
+                "senha", "SenhaDeTeste123!"));
     }
 
     ResultActions register(Map<String, Object> payload) throws Exception {
@@ -58,7 +60,6 @@ class RegisterIntegrationTest {
         assertThat(stored.getNome()).isEqualTo("Cliente integrado");
         assertThat(stored.getPerfil()).isEqualTo(PerfilEnum.ROLE_CLIENTE);
         assertThat(stored.getAuthProvider()).isEqualTo(AuthProviderEnum.LOCAL);
-        assertThat(stored.getCrea()).isNull();
         assertThat(stored.getSenha()).startsWith("$2").isNotEqualTo(input.get("senha"));
         assertThat(passwords.matches((String) input.get("senha"), stored.getSenha())).isTrue();
         mvc.perform(get("/api/vistorias/minhas").header("Authorization", "Bearer " + json.get("token").asText()))
@@ -85,33 +86,17 @@ class RegisterIntegrationTest {
         register(input).andExpect(status().isConflict()).andExpect(jsonPath("$.status").value(409));
     }
 
-    @Test
-    void engenheiroSemCreaRetorna400() throws Exception {
-        var input = payload(); input.put("perfil", "ROLE_ENGENHEIRO"); input.remove("crea");
-        register(input).andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value("Engenheiro deve informar o CREA"));
-    }
-
-    @Test
-    void engenheiroSemConviteRetorna403() throws Exception {
-        var input = payload(); input.put("perfil", "ROLE_ENGENHEIRO");
-        register(input).andExpect(status().isForbidden()).andExpect(jsonPath("$.status").value(403));
-        assertThat(users.findByEmail((String) input.get("email"))).isEmpty();
-    }
-
-    @Test
-    void engenheiroComConviteECreaPersistePerfilCorreto() throws Exception {
-        var input = payload(); input.put("perfil", "ROLE_ENGENHEIRO"); input.put("crea", "CREA-TESTE");
-        input.put("codigoConvite", "convite-exclusivo-para-testes");
-        register(input).andExpect(status().isCreated()).andExpect(jsonPath("$.perfil").value("ROLE_ENGENHEIRO"));
-        var stored = users.findByEmail((String) input.get("email")).orElseThrow();
-        assertThat(stored.getPerfil()).isEqualTo(PerfilEnum.ROLE_ENGENHEIRO);
-        assertThat(stored.getCrea()).isEqualTo("CREA-TESTE");
-    }
-
-    @Test
-    void perfilDesconhecidoRetorna400() throws Exception {
-        var input = payload(); input.put("perfil", "ROLE_ADMIN");
-        register(input).andExpect(status().isBadRequest()).andExpect(jsonPath("$.status").value(400));
+    @ParameterizedTest
+    @ValueSource(strings = {"ROLE_ENGENHEIRO", "ROLE_ADMIN"})
+    void camposDePerfilLegadoNaoConcedemPrivilegio(String perfil) throws Exception {
+        var input = payload();
+        input.put("perfil", perfil);
+        input.put("crea", "legado");
+        input.put("codigoConvite", "legado");
+        register(input).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.perfil").value("ROLE_CLIENTE"));
+        assertThat(users.findByEmail((String) input.get("email")).orElseThrow().getPerfil())
+                .isEqualTo(PerfilEnum.ROLE_CLIENTE);
     }
 
     @Test

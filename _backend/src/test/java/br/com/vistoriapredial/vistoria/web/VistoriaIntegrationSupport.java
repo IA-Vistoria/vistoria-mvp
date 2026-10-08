@@ -32,7 +32,7 @@ abstract class VistoriaIntegrationSupport {
     Usuario user() { return user(PerfilEnum.ROLE_CLIENTE); }
     Usuario user(PerfilEnum role) {
         return users.saveAndFlush(new Usuario("Cliente fixture", UUID.randomUUID() + "@example.test",
-                "hash-fixture", role, null));
+                "hash-fixture", role));
     }
     String bearer(Usuario user) {
         return "Bearer " + jwt.generateToken(user.getEmail(), user.getId(), user.getPerfil().name());

@@ -1,6 +1,5 @@
 package br.com.vistoriapredial.usuario.application.dto;
 
-import br.com.vistoriapredial.usuario.domain.PerfilEnum;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -31,11 +30,7 @@ class RegisterRequestDtoTest {
         RegisterRequestDto dto = new RegisterRequestDto(
                 "João Silva",
                 "joao@example.com",
-                "12345678",
-                PerfilEnum.ROLE_CLIENTE,
-                null,
-                null
-        );
+                "12345678");
 
         Set<ConstraintViolation<RegisterRequestDto>> violations = validator.validate(dto);
         assertTrue(violations.isEmpty());
@@ -47,11 +42,7 @@ class RegisterRequestDtoTest {
         RegisterRequestDto dto = new RegisterRequestDto(
                 "João Silva",
                 "joao", // email inválido
-                "123", // senha muito curta
-                PerfilEnum.ROLE_CLIENTE,
-                null,
-                null
-        );
+                "123"); // senha muito curta
 
         Set<ConstraintViolation<RegisterRequestDto>> violations = validator.validate(dto);
         assertFalse(violations.isEmpty());

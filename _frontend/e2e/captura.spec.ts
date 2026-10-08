@@ -6,7 +6,7 @@ async function cliente(request: APIRequestContext) {
   const email = `captura-${Date.now()}@vistoria.test`;
   const senha = "Senha-e2e-123";
   const cadastro = await request.post("/api/auth/register", {
-    data: { nome: "Captura E2E", email, senha, perfil: "ROLE_CLIENTE" },
+    data: { nome: "Captura E2E", email, senha },
   });
   expect(cadastro.status()).toBe(201);
   return await cadastro.json();

@@ -1,6 +1,5 @@
 package br.com.vistoriapredial.vistoria.web;
 
-import br.com.vistoriapredial.usuario.domain.PerfilEnum;
 import br.com.vistoriapredial.vistoria.domain.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -45,9 +44,9 @@ class ReaberturaVistoriaIntegrationTest extends RelatorioIntegrationSupport {
         assertThat(after.getStatus()).isEqualTo(state);assertThat(after.getVersion()).isEqualTo(before.getVersion());assertThat(after.getImagens()).hasSize(1);
         assertThat(after.getImagens().get(0).getId()).isEqualTo(image);assertThat(storage.load(after.getImagens().get(0).getUrl()).resource().getInputStream().readAllBytes()).isEqualTo(bytes);
     }
-    @Test void donoPerfilJwtEAusenciaNaoReabrem() throws Exception {
+    @Test void donoJwtEAusenciaNaoReabrem() throws Exception {
         var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();var before=inspections.findById(id).orElseThrow();
-        command(user(),id,"reabrir").andExpect(status().isForbidden());command(user(PerfilEnum.ROLE_ENGENHEIRO),id,"reabrir").andExpect(status().isForbidden());
+        command(user(),id,"reabrir").andExpect(status().isForbidden());
         command(owner,Long.MAX_VALUE,"reabrir").andExpect(status().isNotFound());mvc.perform(post("/api/vistorias/"+id+"/reabrir")).andExpect(status().isUnauthorized());
         var after=inspections.findById(id).orElseThrow();assertThat(after.getStatus()).isEqualTo(VistoriaStatus.REVISAO_PENDENTE);
         assertThat(after.getPreLaudoIa()).isEqualTo(before.getPreLaudoIa());assertThat(after.getVersion()).isEqualTo(before.getVersion());

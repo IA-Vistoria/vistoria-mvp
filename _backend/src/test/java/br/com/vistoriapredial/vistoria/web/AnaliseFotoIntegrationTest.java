@@ -1,6 +1,5 @@
 package br.com.vistoriapredial.vistoria.web;
 
-import br.com.vistoriapredial.usuario.domain.PerfilEnum;
 import br.com.vistoriapredial.usuario.domain.Usuario;
 import br.com.vistoriapredial.vistoria.domain.*;
 import br.com.vistoriapredial.vistoria.application.ia.EvidenciaAnaliseIa;
@@ -172,14 +171,5 @@ class AnaliseFotoIntegrationTest extends FotosIntegrationSupport {
         assertThat(response.statusCode()).isEqualTo(status);
         assertThat(mapper.readTree(response.body()).get("status").intValue()).isEqualTo(status);
         assertThat(mapper.readTree(response.body()).get("achados")).isNull();
-    }
-    @Test
-    void engenheiroConsultaSomenteNaFilaPermitida() throws Exception {
-        var photo = uploadPhoto(user()); finishAsyncBeforeCleanup(); var engineer = user(PerfilEnum.ROLE_ENGENHEIRO);
-        assertThat(httpGet(engineer, photo.path()).statusCode()).isEqualTo(409);
-        mutate(photo.inspection(), v -> v.setStatus(VistoriaStatus.AGUARDANDO_ENGENHEIRO));
-        var response = httpGet(engineer, photo.path());
-        assertThat(response.statusCode()).isEqualTo(200);
-        assertThat(mapper.readTree(response.body()).get("statusAnalise").asText()).isEqualTo("CONCLUIDA");
     }
 }

@@ -10,7 +10,6 @@ test("falha da borda IA persiste FALHA_IA e tela não mostra checklist", async (
       nome: "Falha IA E2E",
       email: `falha-${crypto.randomUUID()}@vistoria.test`,
       senha: "Senha-e2e-123",
-      perfil: "ROLE_CLIENTE",
     },
   });
   expect(cadastro.status()).toBe(201);

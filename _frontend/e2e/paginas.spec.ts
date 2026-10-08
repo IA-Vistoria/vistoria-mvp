@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 
 test("as 14 páginas atuais têm estado navegável e promessas honestas", async ({ page, request }) => {
   const cadastro = await request.post("/api/auth/register", {
-    data: { nome: "Páginas E2E", email: `paginas-${crypto.randomUUID()}@vistoria.test`, senha: "Senha-e2e-123", perfil: "ROLE_CLIENTE" },
+    data: { nome: "Páginas E2E", email: `paginas-${crypto.randomUUID()}@vistoria.test`, senha: "Senha-e2e-123" },
   });
   expect(cadastro.status()).toBe(201);
   const session = await cadastro.json();

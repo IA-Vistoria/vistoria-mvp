@@ -13,7 +13,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -95,7 +94,7 @@ public class VistoriaController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('CLIENTE', 'ENGENHEIRO')")
+    @PreAuthorize("hasRole('CLIENTE')")
     public ResponseEntity<VistoriaResponseDto> buscarVistoria(
             @PathVariable Long id,
             Authentication auth) {
@@ -105,7 +104,7 @@ public class VistoriaController {
     }
 
     @GetMapping("/{id}/relatorio/pdf")
-    @PreAuthorize("hasAnyRole('CLIENTE', 'ENGENHEIRO')")
+    @PreAuthorize("hasRole('CLIENTE')")
     public ResponseEntity<byte[]> baixarRelatorioPdf(
             @PathVariable Long id,
             Authentication auth) {
@@ -177,7 +176,7 @@ public class VistoriaController {
     }
 
     @GetMapping("/{vistoriaId}/imagens/{imagemId}/conteudo")
-    @PreAuthorize("hasAnyRole('CLIENTE', 'ENGENHEIRO')")
+    @PreAuthorize("hasRole('CLIENTE')")
     public ResponseEntity<Resource> buscarEvidencia(
             @PathVariable Long vistoriaId,
             @PathVariable Long imagemId,
@@ -192,7 +191,7 @@ public class VistoriaController {
     }
 
     @GetMapping("/{vistoriaId}/imagens/{imagemId}/analise")
-    @PreAuthorize("hasAnyRole('CLIENTE', 'ENGENHEIRO')")
+    @PreAuthorize("hasRole('CLIENTE')")
     public ResponseEntity<ImagemAnaliseResponseDto> buscarAnaliseImagem(
             @PathVariable Long vistoriaId,
             @PathVariable Long imagemId,
@@ -203,38 +202,4 @@ public class VistoriaController {
         return ResponseEntity.ok(ImagemAnaliseResponseDto.from(resultado));
     }
 
-    // --- Fluxo do Engenheiro ---
-
-    @GetMapping("/pendentes")
-    @PreAuthorize("hasRole('ENGENHEIRO')")
-    public ResponseEntity<PaginaResponseDto<VistoriaResponseDto>> listarPendentes(
-            Authentication auth,
-            @PageableDefault(size = 10) Pageable pageable) {
-        Usuario engenheiro = getUsuario(auth);
-        Page<Vistoria> pendentes = vistoriaService.listarPendentesEngenharia(
-                engenheiro, paginacaoDeterministica(pageable));
-        return ResponseEntity.ok(PaginaResponseDto.from(pendentes, responseMapper::toResponse));
-    }
-
-    @PostMapping("/{id}/analisar")
-    @PreAuthorize("hasRole('ENGENHEIRO')")
-    public ResponseEntity<VistoriaResponseDto> analisarVistoria(
-            @PathVariable Long id,
-            @RequestBody @Valid AprovarVistoriaRequestDto request,
-            Authentication auth) {
-        Usuario engenheiro = getUsuario(auth);
-        
-        Vistoria v;
-        if (request.aprovado()) {
-            v = vistoriaService.aprovarVistoria(id, engenheiro, request.parecer());
-        } else {
-            v = vistoriaService.devolverAoCliente(id, engenheiro, request.parecer());
-        }
-        
-        return ResponseEntity.ok(responseMapper.toResponse(v));
-    }
-
-    private Pageable paginacaoDeterministica(Pageable pageable) {
-        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), ORDENACAO_VISTORIAS);
-    }
 }

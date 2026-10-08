@@ -121,6 +121,16 @@ Cada problema terá reprodução, causa confirmada ou hipótese explícita,
 severidade, requisito, correção pequena e evidência da regressão. Resultados
 usam `passou`, `falhou`, `não executado`, `ausente` ou `pendente de decisão`.
 
-Na entrega: mapa dos 20 endpoints, jornadas das 14 páginas, resultado Oracle,
+Na entrega: mapa dos 20 endpoints, jornadas das 16 páginas (incluindo recuperação), resultado Oracle,
 relatórios de CI/E2E, diff dos commits e verificação independente. Smoke
 real não é substituída por mock, e execução real não substitui suíte isolada.
+
+## Remoção de engenharia (AD-006)
+
+O modelo ativo usa somente ROLE_CLIENTE e cinco estados de vistoria. Cadastro
+recebe nome/email/senha; campos extras de payload antigo são ignorados e não
+concedem privilégio. V14 usa SQL compartilhado: primeiro arquiva os campos
+originais, depois converte os estados e remove as colunas. As tabelas de
+histórico não possuem entidade/API. Um rollback de aplicação antiga requer
+backup ou migration corretiva, pois o schema ativo mudou. T47 valida upgrade
+real de V13 em H2 e Oracle, além de indisponibilidade das rotas antigas.

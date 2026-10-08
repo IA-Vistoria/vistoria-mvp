@@ -14,7 +14,6 @@ import br.com.vistoriapredial.vistoria.application.exception.IncompleteReviewExc
 import br.com.vistoriapredial.vistoria.application.exception.InvalidReviewException;
 import br.com.vistoriapredial.vistoria.domain.RoteiroVistoriaConflitoException;
 import br.com.vistoriapredial.vistoria.domain.RoteiroVistoriaInvalidoException;
-import br.com.vistoriapredial.usuario.application.exception.EngineerRegistrationDeniedException;
 import br.com.vistoriapredial.usuario.application.exception.UsuarioConflictException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -72,19 +71,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 ProblemTypes.EMAIL_ALREADY_EXISTS,
                 "E-mail já cadastrado",
                 exception.getMessage(),
-                URI.create(request.getRequestURI())
-        );
-    }
-
-    @ExceptionHandler(EngineerRegistrationDeniedException.class)
-    public ResponseEntity<ProblemDetail> handleEngineerRegistrationDenied(
-            EngineerRegistrationDeniedException exception,
-            HttpServletRequest request) {
-        return createResponse(
-                HttpStatus.FORBIDDEN,
-                ProblemTypes.FORBIDDEN,
-                "Cadastro profissional não autorizado",
-                "O código de convite profissional é inválido ou não está configurado.",
                 URI.create(request.getRequestURI())
         );
     }

@@ -64,7 +64,7 @@ test("token reutilizado é rejeitado após o primeiro reset", async ({ page, req
 
 async function register(request: APIRequestContext, email: string, senha: string) {
   const response = await request.post("/api/auth/register", {
-    data: { nome: "Recuperação E2E", email, senha, perfil: "ROLE_CLIENTE" },
+    data: { nome: "Recuperação E2E", email, senha },
   });
   expect(response.status()).toBe(201);
 }

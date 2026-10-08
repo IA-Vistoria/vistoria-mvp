@@ -53,7 +53,7 @@ class RoteiroVistoriaServiceTest {
                 Clock.systemUTC(),
                 mock(br.com.vistoriapredial.vistoria.application.report.RelatorioPdfService.class),
                 mock(br.com.vistoriapredial.vistoria.application.analysis.ImagemAnaliseService.class));
-        cliente = new Usuario("Cliente", "cliente-roteiro@test.com", "hash", PerfilEnum.ROLE_CLIENTE, null);
+        cliente = new Usuario("Cliente", "cliente-roteiro@test.com", "hash", PerfilEnum.ROLE_CLIENTE);
         ReflectionTestUtils.setField(cliente, "id", 1L);
     }
 

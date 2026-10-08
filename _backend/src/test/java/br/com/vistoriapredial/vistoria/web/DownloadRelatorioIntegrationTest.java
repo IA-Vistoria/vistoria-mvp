@@ -119,11 +119,4 @@ class DownloadRelatorioIntegrationTest extends RelatorioIntegrationSupport {
         mvc.perform(get("/api/vistorias/"+id+"/relatorio/pdf")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/vistorias/"+id+"/relatorio/pdf").header("Authorization","Bearer invalido")).andExpect(status().isUnauthorized());
     }
-    @Test void engenheiroSomentePodeBaixarEmFilaLegada() throws Exception {
-        var owner=user();var engineer=user(PerfilEnum.ROLE_ENGENHEIRO);var v=analyzed(owner);long id=v.get("id").longValue();
-        download(engineer,id).andExpect(status().isConflict());mutate(id,s->s.setStatus(VistoriaStatus.AGUARDANDO_ENGENHEIRO));
-        try(var pdf=Loader.loadPDF(download(engineer,id).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray())) {
-            assertThat(text(pdf)).contains("AGUARDANDO_ENGENHEIRO","Linha fina no revestimento");assertThat(images(pdf)).hasSize(1);
-        }
-    }
 }

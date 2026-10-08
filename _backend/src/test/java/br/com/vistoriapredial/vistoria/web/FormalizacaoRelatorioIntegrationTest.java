@@ -1,6 +1,5 @@
 package br.com.vistoriapredial.vistoria.web;
 
-import br.com.vistoriapredial.usuario.domain.PerfilEnum;
 import br.com.vistoriapredial.vistoria.domain.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -42,9 +41,9 @@ class FormalizacaoRelatorioIntegrationTest extends RelatorioIntegrationSupport {
         var after=inspections.findById(id).orElseThrow();assertThat(after.getStatus()).isEqualTo(state);assertThat(after.getVersion()).isEqualTo(before.getVersion());
         assertThat(after.getDataConclusao()).isEqualTo(before.getDataConclusao());assertThat(after.getPreLaudoIa()).isEqualTo(before.getPreLaudoIa());
     }
-    @Test void donoPerfilAusenciaEJwtSaoValidadosSemFormalizar() throws Exception {
+    @Test void donoAusenciaEJwtSaoValidadosSemFormalizar() throws Exception {
         var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();var before=inspections.findById(id).orElseThrow();
-        command(user(),id,"relatorio").andExpect(status().isForbidden());command(user(PerfilEnum.ROLE_ENGENHEIRO),id,"relatorio").andExpect(status().isForbidden());
+        command(user(),id,"relatorio").andExpect(status().isForbidden());
         command(owner,Long.MAX_VALUE,"relatorio").andExpect(status().isNotFound());
         mvc.perform(post("/api/vistorias/"+id+"/relatorio")).andExpect(status().isUnauthorized());
         var after=inspections.findById(id).orElseThrow();assertThat(after.getStatus()).isEqualTo(VistoriaStatus.REVISAO_PENDENTE);assertThat(after.getVersion()).isEqualTo(before.getVersion());

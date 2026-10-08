@@ -40,7 +40,7 @@ class AuthSecurityIntegrationTest {
     @Value("${jwt.secret}") String secret;
 
     Usuario user(PerfilEnum role) {
-        return users.saveAndFlush(new Usuario("Conta segurança", UUID.randomUUID() + "@example.test", "hash-de-fixture", role, null));
+        return users.saveAndFlush(new Usuario("Conta segurança", UUID.randomUUID() + "@example.test", "hash-de-fixture", role));
     }
     String token(Usuario user) {
         return jwt.generateToken(user.getEmail(), user.getId(), user.getPerfil().name());
@@ -91,9 +91,9 @@ class AuthSecurityIntegrationTest {
     }
 
     @Test
-    void perfilEngenheiroNaoAcessaListagemDoCliente() throws Exception {
-        var engineer = user(PerfilEnum.ROLE_ENGENHEIRO);
-        protectedGet(token(engineer)).andExpect(status().isForbidden())
+    void jwtComPapelLegadoNaoGanhaPermissao() throws Exception {
+        var client = user(PerfilEnum.ROLE_CLIENTE);
+        protectedGet(jwt.generateToken(client.getEmail(), client.getId(), "ROLE_ENGENHEIRO")).andExpect(status().isForbidden())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.type").value("urn:vistoria:problem:forbidden"))
                 .andExpect(jsonPath("$.title").value("Acesso negado"))

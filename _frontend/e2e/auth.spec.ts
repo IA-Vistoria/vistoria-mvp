@@ -6,7 +6,7 @@ async function cadastrar(request: APIRequestContext, suffix: string | number = c
   const email = `e2e-${suffix}@vistoria.test`;
   const senha = "Senha-e2e-123";
   const response = await request.post("/api/auth/register", {
-    data: { nome: "Cliente E2E", email, senha, perfil: "ROLE_CLIENTE" },
+    data: { nome: "Cliente E2E", email, senha },
   });
   expect(response.status()).toBe(201);
   return { email, senha, session: await response.json() as AuthSession };

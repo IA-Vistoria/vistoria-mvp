@@ -72,9 +72,9 @@ class RevisaoVistoriaIntegrationTest extends RelatorioIntegrationSupport {
         var after=json(read(owner,id));assertThat(after.get("manifestacoes").get(0).get("contexto").asText()).hasSize(1000);
         assertThat(after.get("status").asText()).isEqualTo("RELATORIO_DISPONIVEL");assertThat(after.get("analiseIa")).isEqualTo(v.get("analiseIa"));
     }
-    @Test void estadoDonoPerfilAusenciaEJwtNaoAlteramRevisao() throws Exception {
+    @Test void estadoDonoAusenciaEJwtNaoAlteramRevisao() throws Exception {
         var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();var input=review(v,"CONCORDO",null);
-        edit(user(),id,input).andExpect(status().isForbidden());edit(user(PerfilEnum.ROLE_ENGENHEIRO),id,input).andExpect(status().isForbidden());
+        edit(user(),id,input).andExpect(status().isForbidden());
         edit(owner,Long.MAX_VALUE,input).andExpect(status().isNotFound());
         mvc.perform(put("/api/vistorias/"+id+"/revisao").contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsBytes(input))).andExpect(status().isUnauthorized());
         mutate(id,s->s.setStatus(VistoriaStatus.EM_RASCUNHO));edit(owner,id,input).andExpect(status().isConflict());

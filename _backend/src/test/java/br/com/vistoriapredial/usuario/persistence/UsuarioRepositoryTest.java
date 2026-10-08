@@ -20,7 +20,7 @@ class UsuarioRepositoryTest {
 
     @Test
     void shouldFindUserByEmail() {
-        Usuario user = new Usuario("Test", "test@example.com", "hash", PerfilEnum.ROLE_CLIENTE, null);
+        Usuario user = new Usuario("Test", "test@example.com", "hash", PerfilEnum.ROLE_CLIENTE);
         repository.saveAndFlush(user);
 
         Optional<Usuario> found = repository.findByEmail("test@example.com");
@@ -31,10 +31,10 @@ class UsuarioRepositoryTest {
 
     @Test
     void shouldThrowExceptionWhenSavingDuplicateEmail() {
-        Usuario user1 = new Usuario("Test 1", "duplicate@example.com", "hash", PerfilEnum.ROLE_CLIENTE, null);
+        Usuario user1 = new Usuario("Test 1", "duplicate@example.com", "hash", PerfilEnum.ROLE_CLIENTE);
         repository.saveAndFlush(user1);
 
-        Usuario user2 = new Usuario("Test 2", "duplicate@example.com", "hash2", PerfilEnum.ROLE_ENGENHEIRO, "123");
+        Usuario user2 = new Usuario("Test 2", "duplicate@example.com", "hash2", PerfilEnum.ROLE_CLIENTE);
         
         assertThatThrownBy(() -> repository.saveAndFlush(user2))
                 .isInstanceOf(DataIntegrityViolationException.class);

@@ -9,7 +9,6 @@ export E2E_PORT="${E2E_PORT:-8180}"
 export E2E_BACKEND_IMAGE="${PROJECT}-backend:local"
 export E2E_FRONTEND_IMAGE="${PROJECT}-frontend:local"
 export JWT_SECRET="e2e-only-secret-with-at-least-32-bytes-long"
-export ENGINEER_REGISTRATION_CODE="e2e-code"
 export GOOGLE_CLIENT_ID="${E2E_GOOGLE_CLIENT_ID:-}"
 export OCI_COMPARTMENT_ID=""
 

@@ -30,7 +30,7 @@ class LoginIntegrationTest {
 
     Usuario local() {
         return users.saveAndFlush(new Usuario("Conta local", UUID.randomUUID() + "@example.test",
-                passwords.encode("SenhaDeTeste123!"), PerfilEnum.ROLE_CLIENTE, null));
+                passwords.encode("SenhaDeTeste123!"), PerfilEnum.ROLE_CLIENTE));
     }
 
     ResultActions login(String email, String password) throws Exception {

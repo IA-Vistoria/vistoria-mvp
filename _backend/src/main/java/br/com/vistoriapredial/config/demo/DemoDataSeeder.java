@@ -111,8 +111,7 @@ public class DemoDataSeeder implements ApplicationRunner {
                 DEMO_NOME,
                 DEMO_EMAIL,
                 passwordEncoder.encode(demoSenha),
-                PerfilEnum.ROLE_CLIENTE,
-                null);
+                PerfilEnum.ROLE_CLIENTE);
         return usuarioRepository.save(usuario);
     }
 

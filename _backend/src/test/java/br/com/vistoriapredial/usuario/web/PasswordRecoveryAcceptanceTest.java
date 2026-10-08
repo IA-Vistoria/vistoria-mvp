@@ -66,7 +66,7 @@ class PasswordRecoveryAcceptanceTest {
         doAnswer(invocation -> { deliveredLink.set(invocation.getArgument(1)); return null; })
                 .when(mail).send(anyString(), anyString());
         local = users.saveAndFlush(new Usuario("Recuperação", UUID.randomUUID() + "@example.test",
-                passwords.encode("SenhaAntiga123!"), PerfilEnum.ROLE_CLIENTE, null));
+                passwords.encode("SenhaAntiga123!"), PerfilEnum.ROLE_CLIENTE));
     }
 
     @Test

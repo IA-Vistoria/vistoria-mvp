@@ -1,10 +1,10 @@
 package br.com.vistoriapredial.vistoria.web;
 
-import br.com.vistoriapredial.usuario.domain.PerfilEnum;
 import br.com.vistoriapredial.vistoria.domain.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
@@ -63,20 +63,50 @@ class ConsultaVistoriaIntegrationTest extends VistoriaIntegrationSupport {
                 .andReturn().getResponse();
         assertThat(denied.getContentAsString()).doesNotContain("Rua da fixture", "Sala", "Cozinha", "clienteId");
     }
-    @Test
-    void engenheiroLeSomenteFilaPermitida() throws Exception {
-        var v = create(user()); long id = v.get("id").longValue();
-        mutate(id, stored -> stored.setStatus(VistoriaStatus.AGUARDANDO_ENGENHEIRO));
-        read(user(PerfilEnum.ROLE_ENGENHEIRO), id).andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(id)).andExpect(jsonPath("$.status").value("AGUARDANDO_ENGENHEIRO"));
+    @ParameterizedTest
+    @EnumSource(VistoriaStatus.class)
+    void donoConsultaEmTodosOsEstadosDoMvp(VistoriaStatus state) throws Exception {
+        var owner = user(); long id = create(owner).get("id").longValue();
+        mutate(id, stored -> stored.setStatus(state));
+        read(owner, id).andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.status").value(state.name()));
     }
     @ParameterizedTest
-    @EnumSource(value = VistoriaStatus.class, mode = EnumSource.Mode.EXCLUDE, names = "AGUARDANDO_ENGENHEIRO")
-    void engenheiroForaDaFilaRecebe409SemConteudo(VistoriaStatus state) throws Exception {
-        var v = create(user()); long id = v.get("id").longValue();
+    @EnumSource(VistoriaStatus.class)
+    void outroDonoNaoConsultaEmNenhumEstadoDoMvp(VistoriaStatus state) throws Exception {
+        long id = create(user()).get("id").longValue();
         mutate(id, stored -> stored.setStatus(state));
-        read(user(PerfilEnum.ROLE_ENGENHEIRO), id).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.status").value(409)).andExpect(jsonPath("$.ambientes").doesNotExist());
+        read(user(), id).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.ambientes").doesNotExist());
         assertThat(inspections.findById(id).orElseThrow().getStatus()).isEqualTo(state);
+    }
+    @Test
+    void parecerRemovidoNaoAlteraVistoria() throws Exception {
+        var owner = user(); long id = create(owner).get("id").longValue();
+        mvc.perform(post("/api/vistorias/" + id + "/analisar")
+                        .header("Authorization", bearer(owner))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"parecer\":\"Aprovado\",\"aprovado\":true}"))
+                .andExpect(status().isNotFound());
+        assertThat(inspections.findById(id).orElseThrow().getStatus())
+                .isEqualTo(VistoriaStatus.EM_RASCUNHO);
+    }
+    @Test
+    void filaRemovidaNaoRetornaVistorias() throws Exception {
+        var owner = user(); create(owner);
+        mvc.perform(get("/api/vistorias/pendentes").header("Authorization", bearer(owner)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.content").doesNotExist());
+    }
+    @ParameterizedTest
+    @ValueSource(strings = {"AGUARDANDO_ENGENHEIRO", "DEVOLVIDA_CLIENTE", "CONCLUIDA"})
+    void filtroDeEstadoRetiradoRetorna400(String state) throws Exception {
+        mvc.perform(get("/api/vistorias/minhas").param("status", state)
+                        .header("Authorization", bearer(user())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.content").doesNotExist());
     }
 }

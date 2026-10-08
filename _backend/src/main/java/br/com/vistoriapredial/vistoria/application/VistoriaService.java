@@ -156,7 +156,7 @@ public class VistoriaService {
             MultipartFile file) {
         Vistoria vistoria = buscarPorIdEValidarCliente(vistoriaId, cliente);
         
-        if (vistoria.getStatus() != VistoriaStatus.EM_RASCUNHO && vistoria.getStatus() != VistoriaStatus.DEVOLVIDA_CLIENTE) {
+        if (vistoria.getStatus() != VistoriaStatus.EM_RASCUNHO) {
             throw new StaleInspectionException();
         }
 
@@ -417,13 +417,6 @@ public class VistoriaService {
             return;
         }
 
-        if (usuario.getPerfil() == PerfilEnum.ROLE_ENGENHEIRO) {
-            if (vistoria.getStatus() != VistoriaStatus.AGUARDANDO_ENGENHEIRO) {
-                throw new StaleInspectionException();
-            }
-            return;
-        }
-
         throw new EvidenceAccessDeniedException();
     }
 
@@ -466,18 +459,11 @@ public class VistoriaService {
             return;
         }
 
-        if (usuario.getPerfil() == PerfilEnum.ROLE_ENGENHEIRO) {
-            if (vistoria.getStatus() != VistoriaStatus.AGUARDANDO_ENGENHEIRO) {
-                throw new StaleInspectionException();
-            }
-            return;
-        }
-
         throw new VistoriaAccessDeniedException();
     }
 
     /**
-     * findByCliente/findByStatus não trazem `imagens` junto (ver comentário em
+     * findByCliente/findByClienteAndStatus não trazem `imagens` junto (ver comentário em
      * VistoriaRepository) para não paginar em memória. Busca-se aqui, em uma
      * segunda consulta com IN, apenas as vistorias da página já resolvida —
      * uma consulta extra por página, não uma por vistoria.
@@ -492,60 +478,6 @@ public class VistoriaService {
         vistoriaRepository.findWithAmbientesByIdIn(ids);
         List<Vistoria> comImagens = ids.stream().map(porId::get).toList();
         return new PageImpl<>(comImagens, pagina.getPageable(), pagina.getTotalElements());
-    }
-
-    // Fluxo Engenheiro
-
-    @Transactional(readOnly = true)
-    public Page<Vistoria> listarPendentesEngenharia(Usuario engenheiro, Pageable pageable) {
-        if (engenheiro.getPerfil() != PerfilEnum.ROLE_ENGENHEIRO) {
-            throw new IllegalArgumentException("Somente engenheiros podem listar pendentes");
-        }
-        return comImagensCarregadas(
-                vistoriaRepository.findByStatus(VistoriaStatus.AGUARDANDO_ENGENHEIRO, pageable));
-    }
-
-    @Transactional
-    public Vistoria aprovarVistoria(Long vistoriaId, Usuario engenheiro, String parecer) {
-        if (engenheiro.getPerfil() != PerfilEnum.ROLE_ENGENHEIRO) {
-            throw new IllegalArgumentException("Somente engenheiros podem aprovar vistorias");
-        }
-        
-        Vistoria vistoria = vistoriaRepository.findById(vistoriaId)
-                .orElseThrow(VistoriaNotFoundException::new);
-
-        if (vistoria.getStatus() != VistoriaStatus.AGUARDANDO_ENGENHEIRO) {
-            throw new StaleInspectionException();
-        }
-
-        vistoria.setEngenheiro(engenheiro);
-        vistoria.setParecerEngenheiro(parecer);
-        vistoria.setStatus(VistoriaStatus.CONCLUIDA);
-        vistoria.setDataConclusao(LocalDateTime.now());
-
-        vistoria.getAmbientes().size();
-        return salvarComControleConcorrencia(vistoria);
-    }
-
-    @Transactional
-    public Vistoria devolverAoCliente(Long vistoriaId, Usuario engenheiro, String motivo) {
-        if (engenheiro.getPerfil() != PerfilEnum.ROLE_ENGENHEIRO) {
-            throw new IllegalArgumentException("Somente engenheiros podem devolver vistorias");
-        }
-
-        Vistoria vistoria = vistoriaRepository.findById(vistoriaId)
-                .orElseThrow(VistoriaNotFoundException::new);
-
-        if (vistoria.getStatus() != VistoriaStatus.AGUARDANDO_ENGENHEIRO) {
-            throw new StaleInspectionException();
-        }
-
-        vistoria.setEngenheiro(engenheiro);
-        vistoria.setParecerEngenheiro("Devolvido: " + motivo);
-        vistoria.setStatus(VistoriaStatus.DEVOLVIDA_CLIENTE);
-
-        vistoria.getAmbientes().size();
-        return salvarComControleConcorrencia(vistoria);
     }
 
     private Vistoria salvarComControleConcorrencia(Vistoria vistoria) {

@@ -1,4 +1,4 @@
-export type UserRole = "ROLE_CLIENTE" | "ROLE_ENGENHEIRO";
+export type UserRole = "ROLE_CLIENTE";
 
 export interface AuthSession {
   token: string;
@@ -12,7 +12,6 @@ export const SESSION_KEY = "vistoria.session";
 export const SESSION_EXPIRED_EVENT = "vistoria:session-expired";
 const SESSION_CHANGED_EVENT = "vistoria:session-changed";
 
-const VALID_ROLES = new Set<UserRole>(["ROLE_CLIENTE", "ROLE_ENGENHEIRO"]);
 let cachedValue: string | null | undefined;
 let cachedSession: AuthSession | null = null;
 
@@ -113,7 +112,6 @@ function isAuthSession(value: unknown): value is AuthSession {
     typeof candidate.usuarioId === "number" &&
     Number.isFinite(candidate.usuarioId) &&
     typeof candidate.nome === "string" &&
-    typeof candidate.perfil === "string" &&
-    VALID_ROLES.has(candidate.perfil as UserRole)
+    candidate.perfil === "ROLE_CLIENTE"
   );
 }

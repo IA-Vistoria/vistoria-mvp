@@ -1,5 +1,5 @@
 import { apiFetch } from "@/lib/api";
-import type { AuthSession, UserRole } from "@/lib/auth";
+import type { AuthSession } from "@/lib/auth";
 
 export interface LoginRequest {
   email: string;
@@ -8,9 +8,6 @@ export interface LoginRequest {
 
 export interface RegisterRequest extends LoginRequest {
   nome: string;
-  perfil: UserRole;
-  crea?: string;
-  codigoConvite?: string;
 }
 
 export function login(request: LoginRequest): Promise<AuthSession> {

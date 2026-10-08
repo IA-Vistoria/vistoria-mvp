@@ -36,13 +36,26 @@
 - Decisão: a jornada de aceite fica restrita a cliente, captura, análise IA, verificação, relatório e recuperação de acesso. `AGUARDANDO_ENGENHEIRO`, fila `/api/vistorias/pendentes` e parecer `/api/vistorias/{id}/analisar` são legado mantido por compatibilidade; T25/T26 ficam adiadas e não bloqueiam o aceite da jornada MVP.
 - A decisão não autoriza remoção destrutiva do legado nesta etapa; o código existente continua compilável e classificado no inventário.
 
+### AD-006: Remover o legado de engenharia
+
+- Data: 2026-10-08. Usuário: “acho que é valido remover features legado (como o engenheiro)”; seguir essencialmente o escopo atualizado.
+- Decisão: retirar papel, CREA/convite, fila, parecer e estados profissionais da API/domínio/interface. T25/T26 canceladas; T47 comprova a retirada.
+- Dados: V14 arquiva campos/status antigos em tabelas sem entidade/API, converte estados para a jornada cliente e só depois remove colunas ativas. Conta, dono, fotos e IA original são preservados; recuperação exige migration corretiva e backup.
+- Esta decisão substitui a manutenção por compatibilidade de AD-005.
+
+### AD-007: Publicar após validação integrada
+
+- Data: 2026-10-08. Usuário: “Execute tudo que for necessario pra finalizar o projeto e ao garantir o sucesso, faca o commit e push pro github”.
+- Decisão: concluir o escopo aprovado, validar conjunto e verificador independente, criar commits e push da branch para GitHub, acompanhar CI. Não fazer force-push nem incorporar mudanças alheias.
+- Limites: evidência local/CI e smoke real continuam separados. Não inventar sucesso Google/OCI/câmera física sem execução.
+
 ## Handoff
 
 - **Feature**: `.specs/features/conformidade-aplicacao/spec.md`.
-- **Phase / Task**: Fases1–3 T1–T19 e correçãoT45 e conferência documentalT46 concluídas localmente; T25/T26 explicitamente adiadas como legado fora do aceite do MVP.
+- **Phase / Task**: Fases1–3 T1–T19 e correçãoT45 e conferência documentalT46 concluídas localmente; T25/T26 canceladas; T47 remoção aprovada em andamento.
 - **Completed**: Base T1–T12 f39a28c; fase3 adicionou103 casos backend. Gate final `bash scripts/check-quality.sh`:backend502 total/501aprovados/1skip históricoPostgreSQL, frontend56 por base absoluta e/api, infra14, lint/tipos/build. Evidências e commits em execucao-fase3.md.
 - **In-progress** (file:line): `.specs/features/conformidade-aplicacao/tasks.md`, T20+ restantes. Fase4 em checkout separado base8352042; fase5 conformeAD-002; fases6/7 conformeAD-003, integração pelo orchestrador.
-- **Next step**: Integrar fases predecessoras e as mudanças isoladas em ordem, revisar conflitos e revalidar a jornada cliente; executar T28–T44 aplicáveis e verificador T44 somente após a matriz MVP estar fechada.
+- **Next step**: Concluir T47, revalidar todas as fases já integradas, fechar T42/T43 e executar verificador T44. Após PASS, publicar branch e acompanhar CI conforme AD-007.
 - **Blockers**: Nenhum da fase3. Oracle/E2E/smoke e CI remoto separados/pending. Sinal único de analiseJson null de T17 registrado, não reproduzido posteriormente; não declarada causa nem correção.
 - **Uncommitted files**: Trabalho concorrente AGENTS/CLAUDE/docs preservado fora dos commits.
 - **Branch**: `codex/corrige-cors-producao`.

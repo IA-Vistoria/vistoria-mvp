@@ -336,7 +336,7 @@ class RelatorioPdfServiceTest {
     }
 
     private Usuario clienteDeTeste() {
-        Usuario cliente = new Usuario("Cliente Teste", "cliente@teste.com", "hash", PerfilEnum.ROLE_CLIENTE, null);
+        Usuario cliente = new Usuario("Cliente Teste", "cliente@teste.com", "hash", PerfilEnum.ROLE_CLIENTE);
         ReflectionTestUtils.setField(cliente, "id", 1L);
         return cliente;
     }

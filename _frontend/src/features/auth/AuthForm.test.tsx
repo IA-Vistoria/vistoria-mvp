@@ -52,7 +52,7 @@ describe("AuthForm", () => {
     vi.mocked(getPublicConfig).mockResolvedValue({ demoMode: false });
   });
 
-  it("entra e vai para a home, sem distinção de papel", async () => {
+  it("entra e vai para a home", async () => {
     vi.mocked(login).mockResolvedValue(clientSession);
     const user = userEvent.setup();
     render(<AuthForm mode="login" />);
@@ -65,7 +65,7 @@ describe("AuthForm", () => {
     expect(getSession()?.usuarioId).toBe(1);
   });
 
-  it("sempre envia cadastro público como cliente e segue pro onboarding", async () => {
+  it("envia somente nome, email e senha no cadastro e segue pro onboarding", async () => {
     vi.mocked(register).mockResolvedValue(clientSession);
     const user = userEvent.setup();
     render(<AuthForm mode="register" />);
@@ -79,7 +79,6 @@ describe("AuthForm", () => {
       nome: "Ana Cliente",
       email: "ana@exemplo.com",
       senha: "segredo123",
-      perfil: "ROLE_CLIENTE",
     }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/onboarding"));
   });

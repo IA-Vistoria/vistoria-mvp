@@ -1,6 +1,5 @@
 package br.com.vistoriapredial.vistoria.web;
 
-import br.com.vistoriapredial.usuario.domain.PerfilEnum;
 import br.com.vistoriapredial.vistoria.domain.VistoriaStatus;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -82,14 +81,5 @@ class ConteudoFotoIntegrationTest extends FotosIntegrationSupport {
         var photo = photo("image/jpeg");
         mutate(photo.inspection(), v -> v.getImagens().get(0).setUrl("../../arquivo-externo.jpg"));
         error(httpGet(photo.owner(), photo.path()), 400);
-    }
-    @Test
-    void engenheiroAcessaApenasNaFila() throws Exception {
-        var photo = photo("image/jpeg"); var engineer = user(PerfilEnum.ROLE_ENGENHEIRO);
-        error(httpGet(engineer, photo.path()), 409);
-        mutate(photo.inspection(), v -> v.setStatus(VistoriaStatus.AGUARDANDO_ENGENHEIRO));
-        var response = httpGet(engineer, photo.path());
-        assertThat(response.statusCode()).isEqualTo(200);
-        assertThat(response.body()).isEqualTo(photo.bytes());
     }
 }
