@@ -7,12 +7,15 @@ import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
 import com.google.api.client.http.HttpTransport;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.gson.GsonFactory;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.security.GeneralSecurityException;
+import java.time.Instant;
 import java.util.Collections;
 
 /**
@@ -26,8 +29,10 @@ import java.util.Collections;
 @Component
 public class GoogleIdTokenVerifierAdapter implements GoogleTokenVerifier {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(GoogleIdTokenVerifierAdapter.class);
     private static final String GOOGLE_PUBLIC_CERTS_URL = "https://www.googleapis.com/oauth2/v3/certs";
     private final GoogleIdTokenVerifier verifier;
+    private final String clientIdConfigurado;
 
     @Autowired
     public GoogleIdTokenVerifierAdapter(@Value("${google.oauth.client-id:}") String clientId) {
@@ -39,6 +44,7 @@ public class GoogleIdTokenVerifierAdapter implements GoogleTokenVerifier {
     }
 
     GoogleIdTokenVerifierAdapter(String clientId, HttpTransport transport, String certificatesUrl) {
+        this.clientIdConfigurado = clientId;
         this.verifier = (clientId == null || clientId.isBlank())
                 ? null
                 : new GoogleIdTokenVerifier.Builder(transport, GsonFactory.getDefaultInstance())
@@ -61,6 +67,7 @@ public class GoogleIdTokenVerifierAdapter implements GoogleTokenVerifier {
         }
 
         if (token == null) {
+            logarMotivoProvavelDaRejeicao(idToken);
             throw new InvalidGoogleTokenException("Token do Google inválido ou expirado");
         }
 
@@ -73,5 +80,35 @@ public class GoogleIdTokenVerifierAdapter implements GoogleTokenVerifier {
                 (nome == null || nome.isBlank()) ? payload.getEmail() : nome,
                 Boolean.TRUE.equals(emailVerificado)
         );
+    }
+
+    /**
+     * {@code verifier.verify()} só devolve null ou lança exceção — nunca diz
+     * qual verificação falhou (audiência, issuer, expiração, assinatura).
+     * Pra diagnosticar sem acesso ao Google Cloud Console nem à VM, decodifica
+     * o token de novo (sem validar assinatura — só leitura, nenhuma decisão de
+     * segurança depende disso) e registra os claims relevantes comparados ao
+     * que o servidor espera. Nunca loga o token inteiro nem o e-mail.
+     */
+    private void logarMotivoProvavelDaRejeicao(String idToken) {
+        if (!LOGGER.isWarnEnabled()) {
+            return;
+        }
+        try {
+            GoogleIdToken semAssinaturaValidada =
+                    GoogleIdToken.parse(GsonFactory.getDefaultInstance(), idToken);
+            GoogleIdToken.Payload payload = semAssinaturaValidada.getPayload();
+            long agoraEpochSegundos = Instant.now().getEpochSecond();
+            LOGGER.warn(
+                    "Login Google rejeitado (claims não verificadas, só diagnóstico): "
+                            + "audienceDoToken={} audienceEsperada={} issuer={} "
+                            + "expiraEm={} emitidoEm={} agoraNoServidor={}",
+                    payload.getAudienceAsList(), clientIdConfigurado, payload.getIssuer(),
+                    payload.getExpirationTimeSeconds(), payload.getIssuedAtTimeSeconds(),
+                    agoraEpochSegundos);
+        } catch (IOException | IllegalArgumentException e) {
+            LOGGER.warn("Login Google rejeitado: token nem pôde ser decodificado pra diagnóstico ({})",
+                    e.toString());
+        }
     }
 }
