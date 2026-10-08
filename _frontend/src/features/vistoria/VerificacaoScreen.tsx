@@ -26,6 +26,7 @@ type ChatMessage =
 
 const OPTIONS: { decisao: DecisaoRevisao; label: string; requiresContext: boolean }[] = [
   { decisao: "CONCORDO", label: "Registrar", requiresContext: false },
+  { decisao: "CONTESTO", label: "Contestar", requiresContext: true },
   { decisao: "CONTEXTO_ADICIONAL", label: "Mais contexto", requiresContext: true },
 ];
 
@@ -167,9 +168,10 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
     setBusy(true);
     try {
       await concluirRelatorio(vistoriaId);
-    } catch {
-      // A vistoria já fica disponível assim que a IA termina a análise;
-      // esta chamada só formaliza o estado quando o backend evoluir isso.
+    } catch (reason: unknown) {
+      setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível formalizar o relatório.");
+      setBusy(false);
+      return;
     }
     router.push(`/imovel/${vistoriaId}/relatorio`);
   }
