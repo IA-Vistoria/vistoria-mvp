@@ -1217,9 +1217,9 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tools:** TLC; TDD; TestingLibrary e E2E HTTP real.
 **Done when:**
 
-- [ ] RED no componente mostra retry202 sem nova consulta; botão não mantém usuário numa tela de espera sem consulta.
-- [ ] Depois de retry aceito, nova falha exibe erro/botão e novo resultado REVISAO_PENDENTE navega ao checklist; fluxo mantém as fotos e decisão de submissão parcial.
-- [ ] Vitest nas duas bases, lint/types/build e browser real com retry aprovado; nenhum prazo/assertion antigo enfraquecido.
+- [x] RED no componente mostra retry202 sem nova consulta; botão não mantém usuário numa tela de espera sem consulta.
+- [x] Depois de retry aceito, nova falha exibe erro/botão e novo resultado REVISAO_PENDENTE navega ao checklist; fluxo mantém as fotos e decisão de submissão parcial.
+- [x] Vitest nas duas bases, lint/types/build e browser real com retry aprovado; nenhum prazo/assertion antigo enfraquecido.
 
 **Tests:** GerandoScreen.test.tsx com dois outcomes de retry e extensão da jornada relatorio-falha.spec.ts clicando retry e exigindo nova falha visível após202.
 **Gate:** build — check-quality e check-browser.

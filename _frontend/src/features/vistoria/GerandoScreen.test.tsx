@@ -1,0 +1,59 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { GerandoScreen } from "./GerandoScreen";
+import { buscarVistoria, submeterVistoria } from "./vistoria-service";
+import type { VistoriaResponse, VistoriaStatus } from "./types";
+
+const { router } = vi.hoisted(() => ({ router: { replace: vi.fn() } }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("./vistoria-service", () => ({ buscarVistoria: vi.fn(), submeterVistoria: vi.fn() }));
+
+function resposta(status: VistoriaStatus, version: number): VistoriaResponse {
+  return {
+    id: 10, version, clienteId: 1, status, endereco: "Rua Teste", tipoImovel: "APARTAMENTO",
+    ambientes: [{ id: 5, nome: "Sala", tipo: "SALA", ordem: 0 }],
+    dataCriacao: "2026-10-08T10:00:00", dataConclusao: null, manifestacoes: [],
+    imagens: [{ id: 8, ambienteId: 5, ambienteNome: "Sala", categoria: "VISAO_GERAL",
+      protocoloItem: null, dataUpload: "2026-10-08T10:01:00", conteudoUrl: "/api/imagens/8/conteudo",
+      statusAnalise: status === "REVISAO_PENDENTE" ? "CONCLUIDA" : "FALHOU" }],
+    analiseIa: status === "REVISAO_PENDENTE" ? {
+      version: 2, execucao: { provider: "mock", modelo: "fixture", versaoPrompt: "2",
+        identificadorAnalise: "analise-10", concluidaEm: "2026-10-08T10:02:00" },
+      imagens: [], ambientes: [{ id: 5, nome: "Sala", resultado: "APROVADO", motivoResultado: null }],
+      resultadoGeral: "APROVADO", motivoResultadoGeral: null,
+    } : null,
+  };
+}
+
+describe("GerandoScreen retry", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    router.replace.mockReset();
+    vi.mocked(buscarVistoria).mockReset();
+    vi.mocked(submeterVistoria).mockReset();
+    vi.mocked(submeterVistoria).mockResolvedValue(resposta("AGUARDANDO_IA", 2));
+  });
+  afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); });
+
+  it("exibe a nova falha após reenviar a análise", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValueOnce(resposta("FALHA_IA", 1))
+      .mockResolvedValue(resposta("FALHA_IA", 3));
+    await act(async () => { render(<GerandoScreen vistoriaId={10} />); });
+    expect(screen.getByRole("heading", { name: "Não deu certo desta vez" })).toBeDefined();
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" })); });
+    expect(screen.getByRole("heading", { name: "Não deu certo desta vez" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Tentar novamente" })).toBeDefined();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("avança ao checklist quando a nova análise termina", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValueOnce(resposta("FALHA_IA", 1))
+      .mockResolvedValue(resposta("REVISAO_PENDENTE", 3));
+    await act(async () => { render(<GerandoScreen vistoriaId={10} />); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" })); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(1600); });
+    expect(router.replace).toHaveBeenCalledWith("/imovel/10/checklist");
+    expect(screen.queryByRole("button", { name: "Tentar novamente" })).toBeNull();
+  });
+});
