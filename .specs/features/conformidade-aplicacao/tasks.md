@@ -1264,8 +1264,8 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tools:** TLC; verificador diferente do autor; scratch isolado.
 **Done when:**
 
-- [ ] Fonte/compilação e jornadas passam em gate próprio semflaky; assertions correspondem a QA-31 e licença/proveniência conferidas.
-- [ ] Sensores comportamentais mortos por assertions/compilação, controles restaurados passam e checkout original permanece intacto.
+- [x] Fonte/compilação e jornadas passam em gate próprio semflaky; assertions correspondem a QA-31 e licença/proveniência conferidas.
+- [x] Sensores comportamentais mortos por assertions/compilação, controles restaurados passam e checkout original permanece intacto.
 
 **Tests:** E2E/compilação fria e sensores reais em scratch, sem mock em produção ou relaxamento de assertions.
 **Gate:** build — frontend/infra/browser próprios e compilação fria sem rede.
@@ -1406,7 +1406,7 @@ adiar recuperação, mantendo QA-21/QA-22 como adiados.
 | T67 | verificaçãopersistência | gate próprio e2sensores | gate próprio e2sensores | OK |
 
 | T72 | fontes/build | compilação semrede e fonte real desktop/móvel | compilação semrede e fonte real desktop/móvel | OK |
-| T73 | verificaçãofontes | gate próprio e sensores | gate próprio e sensores | Pendente |
+| T73 | verificaçãofontes | gate próprio e sensores | gate próprio e sensores | OK |
 
 ## Ferramentas e execução por agentes
 

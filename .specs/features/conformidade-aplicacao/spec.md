@@ -184,7 +184,7 @@ uma política de produção nesta proposta.
 | QA-28 | Providers sem associação silenciosa | T51 | T51LOCAL×Google409semJWT/mutação; browser5Googleincluiconflito. |
 | QA-29 | Demo desligada com base persistente | T52 | T52demopersistido401quandooff/dadospreservados/clientefunciona; quality4. |
 | QA-30 | Revogação de links anteriores | T55 | T55linksirmãos/corrida/novolink/outrocliente/V15preservação, H2/Oracle2verdes. |
-| QA-31 | Tipografia e compilação sem rede | T72, T73 | T72 local: Docker frio com RUN sem rede, fonte real no navegador, 15 amostras DOM sem diferença e 64browser/0flaky. T73 independente pendente; execucao-fontes.md. |
+| QA-31 | Tipografia e compilação sem rede | T72, T73 | T72 local: Docker frio com RUN sem rede, fonte real no navegador, 15 amostras DOM sem diferença e 64browser/0flaky. T73 independente PASS local: 65front por base,53infra,64browser/0flaky,5sensores mortos/5controles PASS. CI/main/deploy pendentes; execucao-fontes.md. |
 
 ## Success Criteria
 
