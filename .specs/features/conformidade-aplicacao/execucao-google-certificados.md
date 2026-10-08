@@ -280,3 +280,58 @@ Correção mínima: contador tentativa incrementado após POST aceito e incluíd
 Adequação/reverso: GerandoScreen.test.tsx:44–46 exige heading/botão de falha após retry; :56 exige destino literal /imovel/10/checklist para resultadoREVISAO_PENDENTE. E2E relatorio-falha.spec.ts:52 exige202, :53 permitirParcialtrue, :54 IDs de fotos idênticos, :55–56 nova falha/botão visíveis. Cobrem T71/QA-11/15/16, sem sucesso fictício. Dois casos de componente necessários aos dois outcomes novos; os62casos browser anteriores permanecem, com assertions adicionais no caminho de falha. Não removido/enfraquecido teste ou aumentado timeout.
 
 GREEN: componente2/2; check-quality629backend/628PASS+1skip,65front em12arquivos em cada base,lint/types/build,36infra,exit0; check-browser54+2+6=62PASS/0flaky,exit0, com guard anti-flaky ativo. Provas /tmp/vistoria-t71-component-green.log,quality.log ebrowser.log. T71 concluída localmente; T70fresh e novo CI/main/deploy pendentes. Google humano/SMTP/OCI/celular ainda não atestados.
+
+
+## T70: verificação independente do navegador, gate e retry
+
+**Verdict: PASS local no escopo T68/T69/T71/T70.** Verificador fresh, distinto do autor, em 2026-10-08. HEAD `19f2bd405730f1c93a5f175fb33ddfcf664c2499`, branch `codex/corrige-leitura-retry-h2`, diff de implementação `2e8e271..19f2bd4`; base da PR/main `4626200`. Os três gates próprios passaram, o navegador não teve flaky e os três sensores foram mortos por assertions. Nenhum gap local bloqueante neste recorte. A publicação exige CI do HEAD publicado, CI/main e deploy do SHA exato.
+
+### Outcomes rederivados
+
+Foram lidos o TLC e validate/coding-principles completos, AGENTS aplicáveis, contrato backend, spec, T68/T69/T71/T70 e diff. QA-11 define REVISAO_PENDENTE/FALHA_IA; T71 fixa os outcomes de retry, fotos e decisão parcial; QA-17 exige bloquear a release quando o gate falha. Esta verificação cobre a superfície do diff; não substitui T60/T65/T67 nem afirma nova revisão de todos os 30 QA.
+
+| Critério / requisito | Outcome exigido | Evidência arquivo:linha + assertion | Resultado |
+| --- | --- | --- | --- |
+| T68/QA-11: falha persistida e visível | FALHA_IA na consulta, heading de falha e botão retry | `_frontend/e2e/relatorio-falha.spec.ts:41` toBe("FALHA_IA"); `:45` heading.toBeVisible(); `:46` botão.toBeVisible() | PASS desktop/mobile |
+| T71/QA-11/15/16: novo resultado de falha após retry | Nova falha e ação disponíveis, sem navegar ao checklist | `_frontend/src/features/vistoria/GerandoScreen.test.tsx:45` getByRole(heading).toBeDefined(); `:46` botão.toBeDefined(); `:47` router.replace.not.toHaveBeenCalled(); E2E `relatorio-falha.spec.ts:55`–`:56` toBeVisible() após resposta202 | PASS |
+| T71: novo resultado de sucesso após retry | REVISAO_PENDENTE leva ao checklist da vistoria10 | `GerandoScreen.test.tsx:52` resultadoREVISAO_PENDENTE; `:56` toHaveBeenCalledWith("/imovel/10/checklist"); `:57` botão.toBeNull() | PASS |
+| T71: preservar submissão e fotos | POST202, permitirParcialtrue e IDs de fotos idênticos | `_frontend/e2e/relatorio-falha.spec.ts:52` status.toBe(202); `:53` query.toBe("true"); `:54` imagens.toEqual(fotos) | PASS API/proxy/frontend reais |
+| T69/QA-17: flaky bloqueia release | CLI real: exit1, interromper após uma suíte, salvar logs e limpar stack | `_infra/tests/test_browser_pipeline.py:93` returncode==1; `:94` "1 flaky"; `:96` uma execução; `:97`–`:99` logs/cleanup | PASS; sensor reproduz aprovação indevida |
+| T69: controle estável | exit0 e três configurações, sem logs de falha | `test_browser_pipeline.py:103` returncode==0; `:105` três execuções; `:106` zero logs de erro | PASS |
+| QA-14: regressão Oracle separada de H2 | Integrações/mappings/versionamento aprovados contra OracleFree | `_backend/src/test/java/br/com/vistoriapredial/OracleCompatibilityIT.java:67` CLOB exato; `:75` version.isEqualTo(1L); XML Failsafe: 17/0 falhas/0 erros | PASS local;7 casos Oracle Free |
+| QA-18/19/20 e T70: isolamento/evidência | Zero serviços reais, defeitos detectados, principal preservado, limites explícitos | `docker-compose.e2e.yml:8` provider mock; `scripts/check-browser.sh:11` Google stub; assertions acima, `isolation-pre-append.json`, `cleanup.json` e limites abaixo | PASS local |
+
+T68 altera somente a URL H2 descartável (`docker-compose.e2e.yml:9`). T69 altera somente a invocação do CLI (`scripts/check-browser.sh:31`), preservando retries/configurações/artefatos. T71 acrescenta contador/dependência e reinicia o mesmo effect depois de POST aceito. Nenhuma dependência, migration ou configuração Oracle/produção foi alterada nesse diff. Os 2 testes de componente cobrem os 2 outcomes de retry; o teste novo de infra cobre bloqueio/controle; as assertions E2E adicionais cobrem POST/fotos/decisão/nova falha. Mapeamento reverso completo desses testes a T69/T71 eQA11/15/16/17. Todos os62 casos E2E anteriores permanecem; frontend 63→65, infra 35→36, backend 629 inalterado. Nenhum caso/assertion/prazo/retry/skip foi removido ou enfraquecido.
+
+### Gates próprios e contagens
+
+Scratch criado por `git archive HEAD`, Node clonado APFS dentro da cópia, sem symlink externo para Turbopack, sem stash. Ambiente macOS/Java21.0.12.1/Node24.21.0/npm11.19.0/Docker29.4.0. Único projeto E2E `vistoria-t70-abee2`, porta8298, nunca duas stacks E2E simultâneas; browser com CI=true/retries2 e guard anti-flaky. Evidências preservadas em `/tmp/vistoria-t70-verifier-abee2_fc/`.
+
+| Gate | Resultado próprio | Evidência |
+| --- | --- | --- |
+| `bash scripts/check-quality.sh` | exit0;629 backend:628 PASS/0 falhas/0 erros/1 skip; lint/typegen/tsc/buildPASS;65 Vitest em12 arquivos em cada base;36 infra PASS | `quality.log:3315`, `:3325`, `:3345`, `:3358`, `:3406`; `gate-counts.json` |
+| `_backend/./mvnw -Poracle-it verify` | exit0;629 backend/628 PASS+1 skip;17 Failsafe PASS/0 falhas/0 erros/0 skips | `oracle.log:3309`, `:3733`, `:3738`; `gate-counts.json`, XML em `surefire-reports/` e `failsafe-reports/` |
+| `bash scripts/check-browser.sh` | exit0;54 comuns+2 falha IA+6 Google=62 PASS/0 falhas/0 flaky | `browser.log:275`, `:462`, `:656`; `browser-counts.json`, blobs em `quality-results/`:62onTestEndpassed e62onTestBeginretry0 |
+| Estrutura/diff | validate_spec evalidate_tasks--strict:0 erros/avisos;git diff --check exit0 | `structure-result.json` e `structure-*.log` |
+
+Os 17 Failsafe são8 H2 (ImagemAnalysisAfterCommitIT),7 Oracle Free (OracleCompatibility 3 ePasswordTokenMigration/PasswordRecoveryOracle/LegacyEngineerMigration/FormalizacaoTimestampOracle1 cada) e2 HTTP controlados (OciGenAiHealthHttpIT). Não são17 testes Oracle. Único skip: PostgreSqlMigrationIntegrationTest#shouldApplyAllMigrationsOnEmptyPostgreSqlDatabase, dialeto legado abandonado, preservado da base. Os logs continuam registrando encerramento forçado Surefire após 30s de System.exit(0): `quality.log:3311`, `oracle.log:3305`. BUILD SUCCESS/exit0 comprovam os testes, não shutdown limpo. Aviso não corrigido nem mascarado.
+
+### Sensor de discriminação
+
+Três defeitos independentes, somente em scratch, com restauração dos bytes entre eles. Compilação/setup não contam como mortos. Controles verdes após cada restauração. `sensors-results.json`, `sensors-assertions.json`, logs/diffs individuais e JSON/traces do browser preservam os resultados.
+
+| Mutação | Falha observada | Controle restaurado | Resultado |
+| --- | --- | --- | --- |
+| `GerandoScreen.tsx:82`: retirar setTentativa após retry aceito e manter apenas stoppedRef=false | Vitest 2/2 falham por heading ausente em `GerandoScreen.test.tsx:45` e navegação ausente em`:56`;exit1; `mutant-consulta.log:15`,`:120` | `control-consulta.log`:2/2 PASS,exit0 | Morto |
+| `scripts/check-browser.sh:31`: retirar --fail-on-flaky-tests | CLI real produz 1 flaky, gate retorna0 e executa três suítes; assertion returncode 1 falha em `test_browser_pipeline.py:93`;1 teste/1 falha/0 erros,exit1; `mutant-gate.log:8` | `control-gate.log`:1/1 PASS,exit0, incluindo entrada estável | Morto |
+| `GerandoScreen.tsx:81`: permitirParcial true→false | Frontend compilado/API/proxy reais: POST202 passa, assertion de query true recebe false em `relatorio-falha.spec.ts:53`, desktop+mobile 2 falhas/0 skips/0 flaky/exit1; `mutant-parcial.log:25`,`:59`; JSON/traces | `control-parcial.log` eJSON:2/2 PASS/0 flaky,exit0, fonte original recompilada | Morto |
+
+Sensor leve: 3/3 mortos,0 sobreviventes. O terceiro prova o contrato do flag num consumidor real; a fixture desta jornada já satisfaz completude e não prova, por esse sensor, rejeição de uma vistoria incompleta pelo backend. Nenhum novo sinal de lesson: sem mutante sobrevivente, critério descoberto sem evidência ou desvio de spec no escopo.
+
+### Integridade, qualidade e limites
+
+Antes dos appends,603 arquivos principais mantiveram hashes/porcelain iguais;597 arquivos originais do archive foram restaurados byte a byte. `principal-baseline.json`, `archive-hashes.json` e `isolation-pre-append.json`. Scratch descartado, containers/network/volumes próprios removidos e as duas imagens próprias apagadas; `cleanup.json`. Somente este append e ponteiro final em validation.md autorizados no principal; histórico T60/T65/T67 integralmente preservado. Checagem posterior registra prefixos/hash fora dos dois arquivos em `isolation-post-append.json`. Nenhum commit/push/consulta remota/deploy/Google/OCI/SMTP real.
+
+Qualidade PASS: alterações cirúrgicas, padrões existentes preservados, sem abstração/configurabilidade extra, testes de outcomes ligados à spec e AGENTS/TLC atendidos. T68 não é alteração frontend; T71 corrige separadamente o botão retry. O primeiro flaky CI não clicou retry. O trace CI37813207968 continua evidência histórica: API FALHA_IA/version2 seguida deGETs browser AGUARDANDO_IA/version1,no-store. Cache H2 como causa intermediária permanece inferido;30 PASS local antes e30 depois não são RED local nem prova causal nova. O E2E atual exige estado/UI exatos; não acrescentou assertion literal do campo version nem prova independentemente seu mecanismo de invalidação. A spec não fixa número literal de versão para essa jornada; Oracle version 0→1 é regressão de contrato separada. T56/409 histórico não é encerrado.
+
+PASS local não atesta CI do SHA publicado, merge/main/deploy/readiness nem smoke HTTPS apex/WWW. Google humano fresco após deploy, SMTP/OCI/walletprod/câmera física/fotos reais, branding, adapter ObjectStorage ausente e segurança parcial T42 permanecem limites separados. T70 tem evidência local para seus critérios; o orquestrador mantém atualização de tasks/STATE e publicação fora deste relatório. validate_state é registrado em `validate-state.log`/`validate-state.exit` e não substitui os gates executados.

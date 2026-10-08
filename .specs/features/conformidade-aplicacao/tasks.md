@@ -1233,8 +1233,8 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tools:** TLC; verificador independente quando disponível; scratch isolado.
 **Done when:**
 
-- [ ] Gates próprios completo/Oracle/browser aprovados, semflaky; estado/versão/erro exigidos correspondem à spec; diff fixture/gate limitado e principal preservado.
-- [ ] Sensores de perda de estado e gate que aceita flaky detectados por assertions, controles passam; publicação exige novo CI do HEAD/main e deploy exato.
+- [x] Gates próprios completo/Oracle/browser aprovados, semflaky; estado/versão/erro exigidos correspondem à spec; diff fixture/gate limitado e principal preservado.
+- [x] Sensores de perda de estado e gate que aceita flaky detectados por assertions, controles passam; publicação exige novo CI do HEAD/main e deploy exato.
 
 **Tests:** outcomes E2E, consumidor CLI real e sensores isolados proporcionais à configuração de teste.
 **Gate:** build — check-quality, oracle-it e check-browser em scratch.
