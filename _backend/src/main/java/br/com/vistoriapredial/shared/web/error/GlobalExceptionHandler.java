@@ -20,6 +20,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.hibernate.exception.ConstraintViolationException;
+import java.util.regex.Pattern;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -52,6 +55,10 @@ import java.util.stream.Stream;
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+
+    // H2 informa o índice derivado; Oracle informa a constraint, possivelmente com schema.
+    private static final Pattern EMAIL_CONSTRAINT = Pattern.compile(
+            "(?i)^\"?(?:[a-z0-9_$]+\\.)?uk_tb_usuario_email(?:_index_[0-9]+)?(?:\"|\\s|$)");
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
@@ -373,6 +380,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<ProblemDetail> handleUnexpected(
             Exception exception,
             HttpServletRequest request) {
+        if (exception instanceof DataIntegrityViolationException && emailConstraintViolated(exception)) {
+            return createResponse(HttpStatus.CONFLICT, ProblemTypes.EMAIL_ALREADY_EXISTS,
+                    "E-mail já cadastrado", "Email já cadastrado", URI.create(request.getRequestURI()));
+        }
         LOGGER.error("Erro não tratado ao processar {}", request.getRequestURI(), exception);
 
         return createResponse(
@@ -382,6 +393,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 "Ocorreu um erro interno inesperado.",
                 URI.create(request.getRequestURI())
         );
+    }
+
+    private boolean emailConstraintViolated(Throwable exception) {
+        for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+            if (cause instanceof ConstraintViolationException violation) {
+                String name = violation.getConstraintName();
+                return name != null && EMAIL_CONSTRAINT.matcher(name).find();
+            }
+        }
+        return false;
     }
 
     private ResponseEntity<ProblemDetail> createResponse(
