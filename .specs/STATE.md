@@ -19,9 +19,9 @@
 ## Handoff
 
 - **Feature**: `.specs/features/conformidade-aplicacao/spec.md`.
-- **Phase / Task**: Fase 2 autenticação, T7–T9 concluídas; T10 próxima.
+- **Phase / Task**: Fase 2 autenticação, T7–T10 concluídas; T11 próxima.
 - **Completed**: Fase 1 T1–T6, commits locais até dca6a42. Gate final fase 1: backend 352 total/351 aprovados/1 skip histórico PostgreSQL; frontend 51 aprovados nas duas bases; infra 14; lint/tipos/build aprovados. T7: backend 353 total/352 aprovados/1 skip e frontend 52 nas duas bases.
-- **In-progress** (file:line): `.specs/features/conformidade-aplicacao/tasks.md:250`, T10 Google com dublê somente na porta externa.
+- **In-progress** (file:line): `.specs/features/conformidade-aplicacao/tasks.md:250`, T11 demo com seeder/banco/storage reais.
 - **Next step**: Executar T8–T12 sequencialmente com commits locais por tarefa. Usuário aprovou recuperação, dependências previstas e execução por agentes por fase (AD-001).
 - **Blockers**: Nenhum para fase 2. CI remoto, Oracle T27 e E2E T32+ pendentes. Smoke externo e ações remotas exigem autorização própria.
 - **Uncommitted files**: Alterações concorrentes AGENTS/CLAUDE e docs preservadas fora dos commits da feature. Sem alteração em produção.

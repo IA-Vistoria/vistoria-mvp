@@ -199,3 +199,68 @@ Hipóteses/arquivos antes da alteração: contrato já implementado, ampliar Log
 | Asserções e linhas acima (resultados HTTP, payload e estado) | T9 UI sem sessão fictícia, QA-03/QA-05 | Sim |
 
 Adequação A–D: resultados específicos do contrato, estado/payload efetivos e bordas negativas; testes legados preservados. Convenções: AGENTS raiz/backend/frontend. Sem desvio da spec.
+
+## T10: Google na aplicação
+
+Pré-implementação: somente GoogleLoginIntegrationTest, GoogleUnconfiguredIntegrationTest e artefatos TLC; hipótese de contrato existente, sem mudar produção se resultados forem verdes. Oito cenários: primeira conta GOOGLE/sem senha/ROLE_CLIENTE/dados reais/criadoAgora; JWT cria e consulta vistoria de dono correspondente; repetição mesmoID/uma conta/criadoAgora false; contaLOCAL mantém provider e senha; email não verificado401 sem persistência; token externo inválido401 sem persistência; DTO422; JSON400; sem config401 e config pública vazia. Mock apenas GoogleTokenVerifier (porta externa); adapter real usado para config ausente, sem rede. Focado8 aprovados. Gate full ./mvnw test:381 total/380 aprovados/1 skip; frontend54 aprovados nas duas bases. Nenhuma correção de produção necessária. Google real e assinatura/transporte controlado têm tarefas posteriores, não inferidos desta prova de aplicação.
+
+### Adequação: `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java`
+
+| Critério / AC | Evidência `file:line` e asserção | Resultado |
+| --- | --- | --- |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:52` `var response = login("google-test-token").andExpect(status().isOk())` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:53` `.andExpect(jsonPath("$.criadoAgora").value(true))` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:54` `.andExpect(jsonPath("$.nome").value("Conta Google"))` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:55` `.andExpect(jsonPath("$.perfil").value("ROLE_CLIENTE"))` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:56` `.andExpect(jsonPath("$.tipo").value("Bearer"))` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:57` `.andExpect(jsonPath("$.senha").doesNotExist()).andReturn().getResponse();` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:60` `assertThat(json.get("usuarioId").longValue()).isEqualTo(user.getId());` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:61` `assertThat(user.getNome()).isEqualTo("Conta Google");` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:62` `assertThat(user.getEmail()).isEqualTo(email);` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:63` `assertThat(user.getSenha()).isNull();` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:64` `assertThat(user.getAuthProvider()).isEqualTo(AuthProviderEnum.GOOGLE);` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:65` `assertThat(user.getPerfil()).isEqualTo(PerfilEnum.ROLE_CLIENTE);` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:73` `.andExpect(status().isCreated()).andReturn().getResponse();` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:76` `.andExpect(status().isOk()).andExpect(jsonPath("$.endereco").value("Imóvel Google"));` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:77` `assertThat(inspections.findById(id).orElseThrow().getCliente().getId()).isEqualTo(user.getId());` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:83` `var first = mapper.readTree(login("google-test-token").andExpect(status().isOk()).andReturn().getResponse().getContentAsString());` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:84` `login("google-test-token").andExpect(status().isOk())` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:85` `.andExpect(jsonPath("$.criadoAgora").value(false))` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:86` `.andExpect(jsonPath("$.usuarioId").value(first.get("usuarioId").asLong()));` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:87` `assertThat(users.findAll().stream().filter(u -> u.getEmail().equals(email)).count()).isEqualTo(1);` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:94` `login("google-test-token").andExpect(status().isOk())` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:95` `.andExpect(jsonPath("$.criadoAgora").value(false))` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:96` `.andExpect(jsonPath("$.usuarioId").value(local.getId()))` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:97` `.andExpect(jsonPath("$.nome").value("Conta existente"));` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:99` `assertThat(stored.getSenha()).isEqualTo("hash-local-preservado");` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:100` `assertThat(stored.getAuthProvider()).isEqualTo(AuthProviderEnum.LOCAL);` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:106` `login("google-test-token").andExpect(status().isUnauthorized())` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:107` `.andExpect(jsonPath("$.detail").value("E-mail do Google não verificado"))` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:108` `.andExpect(jsonPath("$.token").doesNotExist());` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:109` `assertThat(users.findByEmail(email)).isEmpty();` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:116` `login("invalid-token").andExpect(status().isUnauthorized())` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:117` `.andExpect(jsonPath("$.detail").value("Token do Google inválido ou expirado"))` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:118` `.andExpect(jsonPath("$.token").doesNotExist());` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:119` `assertThat(users.count()).isEqualTo(before);` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:124` `login("").andExpect(status().isUnprocessableEntity())` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:125` `.andExpect(jsonPath("$.errors[0].pointer").value("#/idToken"));` | Conforme resultado esperado |
+| T10 EP04, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleLoginIntegrationTest.java:131` `.andExpect(status().isBadRequest()).andExpect(jsonPath("$.status").value(400));` | Conforme resultado esperado |
+
+| Mapeamento reverso | Requisito | Manter |
+| --- | --- | --- |
+| Asserções e linhas acima (resultados HTTP, payload e estado) | T10 EP04, QA-01/QA-05/QA-18 | Sim |
+### Adequação: `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleUnconfiguredIntegrationTest.java`
+
+| Critério / AC | Evidência `file:line` e asserção | Resultado |
+| --- | --- | --- |
+| T10 config ausente, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleUnconfiguredIntegrationTest.java:24` `mvc.perform(get("/api/config")).andExpect(status().isOk()).andExpect(jsonPath("$.googleClientId").value(""));` | Conforme resultado esperado |
+| T10 config ausente, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleUnconfiguredIntegrationTest.java:26` `.andExpect(status().isUnauthorized())` | Conforme resultado esperado |
+| T10 config ausente, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleUnconfiguredIntegrationTest.java:27` `.andExpect(jsonPath("$.detail").value("Login com Google não está configurado neste ambiente"))` | Conforme resultado esperado |
+| T10 config ausente, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleUnconfiguredIntegrationTest.java:28` `.andExpect(jsonPath("$.token").doesNotExist());` | Conforme resultado esperado |
+| T10 config ausente, QA-01/QA-05/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/GoogleUnconfiguredIntegrationTest.java:29` `assertThat(users.count()).isZero();` | Conforme resultado esperado |
+
+| Mapeamento reverso | Requisito | Manter |
+| --- | --- | --- |
+| Asserções e linhas acima (resultados HTTP, payload e estado) | T10 config ausente, QA-01/QA-05/QA-18 | Sim |
+
+Adequação A–D: resultados específicos do contrato, estado/payload efetivos e bordas negativas; testes legados preservados. Convenções: AGENTS raiz/backend/frontend. Sem desvio da spec.
