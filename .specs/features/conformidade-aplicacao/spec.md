@@ -124,8 +124,8 @@ uma política de produção nesta proposta.
 
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
-| QA-01 | Inventário | T2, T7–T31 | Pending |
-| QA-02 | Baseline | T1, T2 | T1 concluída; T2 pendente |
+| QA-01 | Inventário | T2, T7–T31 | T2 concluída; demais pendentes |
+| QA-02 | Baseline | T1, T2 | T1/T2 concluídas |
 | QA-03 | Correção com prova | Todas as correções | Pending |
 | QA-04 | CORS | T3, T12 | Pending |
 | QA-05 | Acesso | T8–T11, T33 | Pending |

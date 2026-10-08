@@ -147,9 +147,9 @@ T42 -> T43 -> T44
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [ ] Executar suítes atuais sem alterações; guardar comandos, SHA, contagem, falhas e impedimentos; enumerar cenários de todos os endpoints.
-- [ ] Provar pelo menos 20 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
-- [ ] Gate `diagnóstico` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+- [x] Executar suítes atuais sem alterações; guardar comandos, SHA, contagem, falhas e impedimentos; enumerar cenários de todos os endpoints.
+- [x] Provar pelo menos 20 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [x] Gate `diagnóstico` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 
 **Tests:** revisão de evidências. Camada: documental. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
 **Gate:** diagnóstico

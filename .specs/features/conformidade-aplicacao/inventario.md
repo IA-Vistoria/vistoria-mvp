@@ -95,3 +95,24 @@ inventário inicial, não certificado de aprovação.
 
 Rotas legadas de engenharia continuam no inventário dos endpoints. Não há
 proposta de reconstruir uma interface legada que não existe no Next atual.
+
+## Baseline executada em T2 (2026-10-08)
+
+SHA de entrada: `c21a1dc` (código de produto inalterado desde `2e9229d`).
+Java21.0.12.1/Maven3.9.16, Node24.21.0/npm11.19.0, Docker29.4.0.
+
+| Comando | Resultado real | Exit |
+| --- | --- | --- |
+| `_backend/./mvnw test` | 348 registrados; 347 aprovados; 0 falhas/erros; 1 ignorado histórico PostgreSQL | 0 |
+| `_frontend/npm test -- --reporter=dot` | 43 aprovados, 9 arquivos | 0 |
+| `NEXT_PUBLIC_API_URL=/api npm test -- --reporter=dot` | 42 aprovados, 1 falha Invalid URL em api.test.ts, 9 arquivos | 1 |
+| `npm run lint` | Aprovado | 0 |
+| `npx tsc --noEmit` | Aprovado | 0 |
+| `npm run build` | Compilado Next16.3.8, 14 páginas | 0 |
+
+Os 20 cenários principais estão enumerados em EP01–EP20 acima; cada linha
+contém cenário positivo e bordas. O gate diagnóstico está completo, com RED
+conhecido no helper da base relativa registrado em B02/T4. Isso não aprova
+a release. A suíte atual não comprova Oracle, E2E ou integrações externas
+reais. Nenhum teste foi alterado, excluído ou desabilitado em T2. O único
+ignorado é o teste PostgreSQL já desabilitado antes desta execução.
