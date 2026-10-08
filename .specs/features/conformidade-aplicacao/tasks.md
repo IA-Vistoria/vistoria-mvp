@@ -343,9 +343,9 @@ T42 -> T43 -> T44
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [ ] EP07 reordena atomicamente; duplicados e ambiente com foto seguem contrato; estado e versão conflitantes não deixam grafo parcial; owner validado.
-- [ ] Provar pelo menos 6 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
-- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+- [x] EP07 reordena atomicamente; duplicados e ambiente com foto seguem contrato; estado e versão conflitantes não deixam grafo parcial; owner validado.
+- [x] Provar pelo menos 6 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [x] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 
 **Tests:** unitário + integração HTTP/persistência. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
 **Gate:** full

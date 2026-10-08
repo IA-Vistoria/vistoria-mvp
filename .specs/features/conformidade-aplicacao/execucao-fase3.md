@@ -57,3 +57,57 @@ Gate: focado e `JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Conte
 Adequação A–D: cada cenário do contrato possui resultado específico; estado persistido e leitura posterior onde aplicável; assertions não se limitam a contagem de mocks. Testes necessários ao contrato, convenções AGENTS backend. Nenhum desvio da spec.
 
 Status: T13 concluída localmente; feature/verificador final continuam pendentes.
+
+## T14
+
+Hipótese: edição existente preserva atomicidade. Arquivos: RoteiroVistoriaIntegrationTest,
+DTOs apenas se RED de validação, registros TLC. Sucesso: reorder/rename/add/remove
+persistidos, 422 IDs duplicados/alheios/DTO inválido, 409 foto/estado/versão, 403 owner,
+sem alteração parcial em nenhuma rejeição. Eventos não são simulados nesta tarefa.
+
+RED: focado executou 14 casos, 1 falha `dtoInvalidoNaoAlteraGrafo[nulo]`:
+422 esperado, 500 observado. Causa: `@Valid` não impedia elemento null e
+`toCommand()` desreferenciava o item. Correção mínima: `@NotNull` no elemento
+da lista dos dois DTOs que compartilham esse contrato; caso de criação também
+adicionado. Erro inicial de compilação da fixture usou enum inexistente,
+corrigido para AGUARDANDO_IA, sem alteração de expectativa.
+
+Gate: focado e `JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH ./_backend/mvnw -f _backend/pom.xml test`: 422 total, 421 aprovados, 1 skip histórico PostgreSQL. Sem testes legados alterados/removidos/desabilitados.
+
+| Critério / requisito | Evidência `file:line` + assertion e valor esperado | Coberto |
+| --- | --- | --- |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:34` `var after = json(read(owner, before.get("id").longValue()).andExpect(status().isOk()));` | Sim: valor/estado explícito na assertion |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:35` `assertThat(after.get("ambientes")).isEqualTo(before.get("ambientes"));` | Sim: valor/estado explícito na assertion |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:36` `assertThat(after.get("tipoImovel")).isEqualTo(before.get("tipoImovel"));` | Sim: valor/estado explícito na assertion |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:37` `assertThat(after.get("version")).isEqualTo(before.get("version"));` | Sim: valor/estado explícito na assertion |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:44` `Map.of("tipo", "QUARTO", "nome", "Quarto novo")))).andExpect(status().isOk()));` | Sim: valor/estado explícito na assertion |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:45` `assertThat(edited.get("version").longValue()).isGreaterThan(v.get("version").longValue());` | Sim: valor/estado explícito na assertion |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:46` `var after = json(read(owner, id).andExpect(status().isOk()));` | Sim: valor/estado explícito na assertion |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:47` `assertThat(after.get("tipoImovel").asText()).isEqualTo("CASA");` | Sim: valor/estado explícito na assertion |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:48` `assertThat(after.get("ambientes").size()).isEqualTo(2);` | Sim: valor/estado explícito na assertion |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:49` `assertThat(after.get("ambientes").get(0).get("id").longValue()).isEqualTo(keptId);` | Sim: valor/estado explícito na assertion |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:50` `assertThat(after.get("ambientes").get(0).get("nome").asText()).isEqualTo("Cozinha nova");` | Sim: valor/estado explícito na assertion |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:51` `assertThat(after.get("ambientes").get(0).get("ordem").intValue()).isZero();` | Sim: valor/estado explícito na assertion |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:52` `assertThat(after.get("ambientes").get(1).get("tipo").asText()).isEqualTo("QUARTO");` | Sim: valor/estado explícito na assertion |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:53` `assertThat(after.get("ambientes").get(1).get("nome").asText()).isEqualTo("Quarto novo");` | Sim: valor/estado explícito na assertion |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:54` `assertThat(after.get("ambientes").get(1).get("ordem").intValue()).isEqualTo(1);` | Sim: valor/estado explícito na assertion |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:55` `assertThat(after.get("ambientes").get(1).get("id").longValue()).isNotEqualTo(v.get("ambientes").get(0).get("id").longValue());` | Sim: valor/estado explícito na assertion |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:67` `.andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.status").value(422));` | Sim: valor/estado explícito na assertion |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:83` `edit(owner, v.get("id").longValue(), input).andExpect(status().isUnprocessableEntity());` | Sim: valor/estado explícito na assertion |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:90` `create(user(), input).andExpect(status().isUnprocessableEntity())` | Sim: valor/estado explícito na assertion |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:91` `.andExpect(jsonPath("$.errors[0].pointer").value("#/ambientes/0"));` | Sim: valor/estado explícito na assertion |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:92` `assertThat(inspections.count()).isEqualTo(before);` | Sim: valor/estado explícito na assertion |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:101` `.andExpect(status().isConflict()).andExpect(jsonPath("$.status").value(409));` | Sim: valor/estado explícito na assertion |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:103` `assertThat(inspections.findById(id).orElseThrow().getImagens()).hasSize(1);` | Sim: valor/estado explícito na assertion |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:108` `edit(owner, id, update(v, List.of(item(v.get("ambientes").get(0), "Sala nova")))).andExpect(status().isOk());` | Sim: valor/estado explícito na assertion |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:110` `edit(owner, id, update(v, List.of(item(v.get("ambientes").get(0), "Sobrescrever")))).andExpect(status().isConflict());` | Sim: valor/estado explícito na assertion |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:118` `edit(owner, id, update(v, List.of(item(v.get("ambientes").get(0), "Sala nova")))).andExpect(status().isConflict());` | Sim: valor/estado explícito na assertion |
+| T14 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RoteiroVistoriaIntegrationTest.java:125` `.andExpect(status().isForbidden()).andExpect(jsonPath("$.status").value(403));` | Sim: valor/estado explícito na assertion |
+
+| Mapeamento reverso | Requisito | Manter |
+| --- | --- | --- |
+| Asserções `file:line` da tabela T14, incluindo payload, erros e estado persistido | T14, requisitos da tarefa | Sim |
+
+Adequação A–D: cada cenário do contrato possui resultado específico; estado persistido e leitura posterior onde aplicável; assertions não se limitam a contagem de mocks. Testes necessários ao contrato, convenções AGENTS backend. Nenhum desvio da spec.
+
+Status: T14 concluída localmente; feature/verificador final continuam pendentes.

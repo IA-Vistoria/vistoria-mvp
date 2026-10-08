@@ -19,7 +19,7 @@ public record AtualizarRoteiroRequestDto(
 
         @NotNull(message = "Os ambientes são obrigatórios")
         @Size(min = 1, max = 30, message = "O roteiro deve possuir entre 1 e 30 ambientes")
-        List<@Valid AmbienteRoteiroRequestDto> ambientes
+        List<@NotNull(message = "O ambiente não pode estar vazio") @Valid AmbienteRoteiroRequestDto> ambientes
 ) {
     public AtualizarRoteiroCommand toCommand() {
         return new AtualizarRoteiroCommand(
