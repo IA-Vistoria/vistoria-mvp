@@ -166,7 +166,7 @@ uma política de produção nesta proposta.
 | QA-16 | UI/promessas | T36 | 16páginas classificadas; cartões/recursos ausentes sinalizados. Foco/leitor/câmera físicos não atestados. |
 | QA-17 | CI/release | T6, T44 | BarreiraSHA/checkout/readiness com33infra; CI1falhouTimestamp/CI2fixtureUID e bloquearam; T58infra33Ubuntu e17OracleCI4 passaram; CI4browser52/1fail/1flaky bloqueou. T59local62GREEN;novoCI obrigatório. |
 | QA-18 | Isolamento dos testes | T27–T35, T38–T41 | H2/Oracle/dados/volumes descartáveis; dublês somente nas bordas externas; nenhuminferênciapaga. |
-| QA-19 | Verificação independente | T44 | Verificador fresh ce046c1 PASS local histórico; T60fresh pendente apósT59 porCI4browserFAIL. |
+| QA-19 | Verificação independente | T44 | T60fresh bbcfe98 PASSlocal:30QA,gatepróprio625/63cada/33,sensor5/5mortos,387fontespreservadas;validate_state exit0. |
 | QA-20 | Validação real separada | T43, T44 | RunbookT43 e evidências separamlocal/CI/prod; smokes externospodem permanecer pendentes. |
 | QA-21 | Contrato de recuperação | T37 | Subspec aprovada, endpoints/TTL/hash/proxy/SMTP/limites definidos antes da implementação. |
 | QA-22 | Recuperação completa | T38–T41 | HTTP/JPA/JWT/caixalocal e browser5recuperação; SMTPprod desativado atéconfigurar. |

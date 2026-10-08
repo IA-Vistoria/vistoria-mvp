@@ -1061,8 +1061,8 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tools:** TLC; agente fresh; scratch próprio.
 **Done when:**
 
-- [ ] Agente fresh rederiva30QA com arquivo:linha apósT59, roda gate próprio e5mutações compiláveis auth/CORS/owner/estado/persistência, sem modificar principal.
-- [ ] PASSlocal documentado, validate_state aprovado; CI do últimoHEAD e deploy/UAT separados.
+- [x] Agente fresh rederiva30QA com arquivo:linha apósT59, roda gate próprio e5mutações compiláveis auth/CORS/owner/estado/persistência, sem modificar principal.
+- [x] PASSlocal documentado, validate_state aprovado; CI do últimoHEAD e deploy/UAT separados.
 
 **Tests:** gate integrado próprio e sensor isolado.
 **Gate:** build.

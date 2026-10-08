@@ -64,10 +64,10 @@
 ## Handoff
 
 - **Feature**: `.specs/features/conformidade-aplicacao/spec.md`.
-- **Phase / Task**: fases1–7 integradas;T25/T26 canceladas porAD006. T47–T57 registradas;T58 corrige fixtureLinuxUID preservando uploads0700;T59seleciona alertas próprios noE2E apósCI4FAIL.
-- **Completed**: quality4 backend625/624aprovados/1skip;frontend63 por base;lint/tipos/build;infra33. Oracle3:17IT;browser5:62. T58focado4 e infra33 exit0. T59browser62/0flaky e frontend63cada/lint/tipos/build exit0. Segurança parcial117arquivos/cincoP2/plano.
-- **In-progress**: CI4 passou gates/Oracle e falhou strictmode alertasNextmobile;T59localGREEN,T60fresh pendente. Histórico anterior: CI2HEAD9d532e3 passou backend/frontend e falhou infra por UID de fixture;T58 local verde, novo CI obrigatório. Verificador fresh ce046c1:PASSlocal30QA,gatepróprio625/63cada/33,sensor5/5mortos;validate_state exit0.
-- **Next step**: commitT59;verificadorfreshT60;pushconjunto;CIHEAD e mergePR11/qualidade/deploymain conformeAD008. Não houve merge.
-- **Limitations**: T56ocorrência409 anterior inconclusiva após170casos verdes, em acompanhamento humano. Surefire passa mas avisa encerramento do fork após30s. Google/SMTP/OCI/câmera física produtivos não atestados.
+- **Phase / Task**: todas tarefas locais concluídas;T25/T26 canceladas porAD006;T60fresh final apósT59bbcfe98.
+- **Completed**: gatefreshT60 exit0 backend625/624+1skip,frontend63cadaURL,lint/tipos/build16,infra33. OracleCI4:17ITPASS. BrowserT59:62/0flakyPASS. Verificador30QA+5mutantesmortos+387fontespreservadas;validate_state exit0. Segurança parcial117/552/cincoP2/plano.
+- **In-progress**: CI4 falhou seletoresambíguosNextalertas;T59test-onlycorrigiu3seletores preservando assertions e adicionando mensagem exata. Merge bloqueado aténovoCIHEAD integralmente verde.
+- **Next step**: commitT60documental,pushconjuntoT59/T60,CIHEAD;mergePR11 sem bypass;acompanhar qualidade/deploymain e smokeCORS/contrato no domínio conformeAD008.
+- **Limitations**: T56revisão409 anterior inconclusivo após170repros,acompanhamento humano,sem alegaçãofix. Surefire avisa encerramento dofork30s. Google/SMTP/OCI/câmera física produtivos não atestados;SMTPreal/ObjectStorage/perfil/envioautomático foraescopoentreguelocal.
 - **Uncommitted files**: trabalho alheio AGENTS/CLAUDE/docs preservado fora dos commits.
 - **Branch**: `codex/corrige-cors-producao`.
