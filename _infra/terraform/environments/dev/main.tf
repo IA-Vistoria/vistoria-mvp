@@ -118,3 +118,13 @@ module "budget_enforcer" {
   function_id          = var.budget_enforcer_function_id
   tags                 = var.tags
 }
+
+module "monitoring" {
+  source = "../../modules/monitoring"
+
+  compartment_id = module.iam.compartment_id
+  project_name   = var.project_name
+  alert_email    = var.budget_alert_email
+  instance_id    = module.compute.instance_id
+  tags           = var.tags
+}

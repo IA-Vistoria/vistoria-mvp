@@ -1,7 +1,11 @@
 # Skills do Claude Code (tooling local, symlinks com caminho absoluto da máquina)
 .agents/
 .claude/
-skills-lock.json
+# skills-lock.json NÃO entra aqui: ao contrário de .agents/.claude, não tem
+# caminho de máquina nenhum (só nome/fonte/hash) — é o lockfile reprodutível
+# do skills.sh (tipo package-lock.json), versionado de propósito pra quem
+# clonar o repo rodar `npx skills experimental_install` e pegar as mesmas
+# skills (ver prototipo/v1/GUIA-HANDOFF-DEV.md).
 
 # Cache/estado local de ferramenta de design (mockups, comparação pixel a
 # pixel) — gerado na máquina de quem roda a ferramenta, não é código/docs.

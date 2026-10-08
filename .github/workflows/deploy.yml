@@ -151,3 +151,12 @@ jobs:
 
       - name: Remove imagens antigas sem uso
         run: docker image prune -f
+
+      - name: Remove cache de build antigo
+        # Achado em 2026-10-08: "docker image prune" sozinho nunca limpa o
+        # build cache (camadas intermediarias do "docker compose build").
+        # Isso acumulou 19.8GB em poucos dias de deploy (disco da VM foi de
+        # 50% a 57% de uso sem nenhuma imagem nova de verdade) ate ser
+        # limpo manualmente. --filter until=24h evita derrubar cache que um
+        # deploy consecutivo na mesma hora ainda aproveitaria.
+        run: docker builder prune -f --filter until=24h
