@@ -152,3 +152,5 @@ Gate final local: `bash scripts/check-quality.sh`, exit0. Backend399
 registrados/398aprovados/1skip históricoPostgreSQL; frontend56aprovados
 nas duas bases; lint/tipos/build aprovados; infra14aprovados. Nenhuma
 publicação, deploy, chamada Google/IAreal ou validação Oraclewallet foi feita.
+
+T13: integração real aprovada localmente, 407 total backend/1 skip histórico. Evidência, cenários e assertions em `execucao-fase3.md`, T13; Oracle e E2E não inferidos deste gate.

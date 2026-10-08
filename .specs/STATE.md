@@ -19,10 +19,10 @@
 ## Handoff
 
 - **Feature**: `.specs/features/conformidade-aplicacao/spec.md`.
-- **Phase / Task**: Fases 1 e 2 concluídas localmente (T1–T12); T13 próxima.
-- **Completed**: Fase1 T1–T6 até dca6a42: backend352/351aprovados/1skip, frontend51 nas duas bases, infra14, lint/tipos/build. Fase2 T7–T12: backend399/398aprovados/1skip históricoPostgreSQL, frontend56 nas duas bases, infra14, lint/tipos/build. Corrigidos conflito de email concorrente500→409 e perda do motivo de sessão expirada. Gates atuais registrados em execucao-fase2.md.
-- **In-progress** (file:line): `.specs/features/conformidade-aplicacao/tasks.md:321`, T13 criação de vistoria a iniciar. Fase5 T27–T31 em outro chat/check-out isolado conforme AD-002.
-- **Next step**: Executar fase3 T13–T19, depois fase4; integrar fase5 após T26 e revalidar. Usuário aprovou recuperação, dependências previstas e commits locais por tarefa (AD-001).
-- **Blockers**: Nenhum para fase3. CIremoto/E2ET32+ pendentes. Oracle está em execução separada; nenhuma prova de Oracle inferida de H2. Smoke externo e ações remotas exigem autorização própria.
-- **Uncommitted files**: Alterações concorrentes AGENTS/CLAUDE e docs preservadas fora dos commits da feature. Sem alteração em produção.
-- **Branch**: `codex/corrige-cors-producao`, base inicial `2e9229d`.
+- **Phase / Task**: Fases 1–2 concluídas; fase3 T13–T13 concluídas localmente.
+- **Completed**: Base T1–T12 f39a28c; fase3 backend 407 total/406 aprovados/1 skip histórico PostgreSQL, evidências atuais em execucao-fase3.md.
+- **In-progress** (file:line): `.specs/features/conformidade-aplicacao/tasks.md`, T14 próxima. Fase5 em outro chat isolado conforme AD-002.
+- **Next step**: Executar T14–T19, integrar fase5 após T26, revalidar conjunto.
+- **Blockers**: Nenhum local. Oracle, E2E, CI remoto e smoke externo permanecem separados/pending.
+- **Uncommitted files**: Trabalho concorrente AGENTS/CLAUDE/docs preservado fora do stage.
+- **Branch**: `codex/corrige-cors-producao`.

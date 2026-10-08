@@ -124,9 +124,9 @@ uma política de produção nesta proposta.
 
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
-| QA-01 | Inventário | T2, T7–T31 | T2/T7–T12 concluídas localmente; T13–T31 pendentes |
+| QA-01 | Inventário | T2, T7–T31 | T2/T7–T12 concluídas localmente; T13–T13 concluídas localmente; T14–T31 pendentes |
 | QA-02 | Baseline | T1, T2 | T1/T2 concluídas |
-| QA-03 | Correção com prova | Todas as correções | T3/T4/T5/T8/T12 com RED→GREEN; demais conforme execução |
+| QA-03 | Correção com prova | Todas as correções | T3/T4/T5/T8/T12 com RED→GREEN; fase3 conforme execucao-fase3.md |
 | QA-04 | CORS | T3, T12 | T3/T12 concluídas localmente; implantação real pendente |
 | QA-05 | Acesso | T8–T11, T33 | T8–T11 concluídas localmente com app/banco/JWT reais; T33 pendente |
 | QA-06 | Isolamento | T12, T16, T18, T19, T24, T42 | T12 perfil/owner comprovados; recursos específicos e T42 pendentes |
