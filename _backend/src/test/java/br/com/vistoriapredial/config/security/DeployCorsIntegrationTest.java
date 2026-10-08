@@ -1,6 +1,8 @@
 package br.com.vistoriapredial.config.security;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,29 +25,30 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ContextConfiguration(initializers = DeployCorsIntegrationTest.DeployEnvInitializer.class)
 class DeployCorsIntegrationTest {
-    private static final String ORIGIN = "https://vistoria-app.com";
 
     @Autowired
     private MockMvc mockMvc;
 
-    @Test
-    void origemRealRecebeErroJsonDeCredencialEmVezDeFalhaCors() throws Exception {
-        mockMvc.perform(post("/api/auth/login").header(HttpHeaders.ORIGIN, ORIGIN)
+    @ParameterizedTest
+    @ValueSource(strings = {"https://vistoria-app.com", "https://www.vistoria-app.com"})
+    void origemRealRecebeErroJsonDeCredencialEmVezDeFalhaCors(String origin) throws Exception {
+        mockMvc.perform(post("/api/auth/login").header(HttpHeaders.ORIGIN, origin)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"ausente@example.test\",\"senha\":\"SenhaInvalida123!\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(401))
-                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, ORIGIN));
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, origin));
     }
 
-    @Test
-    void preflightAceitaAuthorizationEContentTypeNaOrigemReal() throws Exception {
-        mockMvc.perform(options("/api/auth/google").header(HttpHeaders.ORIGIN, ORIGIN)
+    @ParameterizedTest
+    @ValueSource(strings = {"https://vistoria-app.com", "https://www.vistoria-app.com"})
+    void preflightAceitaAuthorizationEContentTypeNaOrigemReal(String origin) throws Exception {
+        mockMvc.perform(options("/api/auth/google").header(HttpHeaders.ORIGIN, origin)
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "Authorization,Content-Type"))
                 .andExpect(status().isOk())
-                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, ORIGIN))
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, origin))
                 .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS, "Authorization, Content-Type"));
     }
 
@@ -57,9 +60,10 @@ class DeployCorsIntegrationTest {
                 .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN));
     }
 
-    @Test
-    void origemRealAtravessaCorsMasNaoIgnoraAutenticacao() throws Exception {
-        mockMvc.perform(post("/api/vistorias").header(HttpHeaders.ORIGIN, ORIGIN)
+    @ParameterizedTest
+    @ValueSource(strings = {"https://vistoria-app.com", "https://www.vistoria-app.com"})
+    void origemRealAtravessaCorsMasNaoIgnoraAutenticacao(String origin) throws Exception {
+        mockMvc.perform(post("/api/vistorias").header(HttpHeaders.ORIGIN, origin)
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401));

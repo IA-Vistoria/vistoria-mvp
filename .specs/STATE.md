@@ -64,10 +64,10 @@
 ## Handoff
 
 - **Feature**: `.specs/features/conformidade-aplicacao/spec.md`.
-- **Phase / Task**: todas tarefas locais concluídas;T25/T26 canceladas porAD006;T60fresh final apósT59bbcfe98.
-- **Completed**: gatefreshT60 exit0 backend625/624+1skip,frontend63cadaURL,lint/tipos/build16,infra33. OracleCI4:17ITPASS. BrowserT59:62/0flakyPASS. Verificador30QA+5mutantesmortos+387fontespreservadas;validate_state exit0. Segurança parcial117/552/cincoP2/plano.
-- **In-progress**: CI4 falhou seletoresambíguosNextalertas;T59test-onlycorrigiu3seletores preservando assertions e adicionando mensagem exata. Merge bloqueado aténovoCIHEAD integralmente verde.
-- **Next step**: commitT60documental,pushconjuntoT59/T60,CIHEAD;mergePR11 sem bypass;acompanhar qualidade/deploymain e smokeCORS/contrato no domínio conformeAD008.
-- **Limitations**: T56revisão409 anterior inconclusivo após170repros,acompanhamento humano,sem alegaçãofix. Surefire avisa encerramento dofork30s. Google/SMTP/OCI/câmera física produtivos não atestados;SMTPreal/ObjectStorage/perfil/envioautomático foraescopoentreguelocal.
+- **Phase / Task**: release PR11 concluída; T61/T62 diagnóstico aprovados, T63 certificados corrigidos, T64 WWW aprovada localmente, publicação pendente; T65 verificação independente PASS local. T25/T26 canceladas por AD-006.
+- **Completed**: PR11 merge9e27aed, CI37768230180/main37769744159:625/624+1skip,17Oracle,63front por base,33infra,62browser/0flaky; deploy37771227570 SHA exato. T61/T62:35infra,2mutantes detectados, workflow real37799624451 leu backend/nginx. T63:19Google e626backend/625PASS+1skip. Commits posteriores da main até2e72260 incorporados sem descarte.
+- **In-progress**: T64 defaults apex+WWW, preservação de configuração explícita, CORS focado7PASS e infra35PASS; gate completo do autor aprovado629backend/628PASS+1skip,63front por base,lint/types/build e35infra. Log produtivo confirmou POST Google403 com referrerWWW; preflight externo confirmou WWW403/apex200/terceiro403 antes da correção. T65 fresh após66d25b6 passou: gate próprio completo,5mutantes mortos por assertions/0erros, controles26backend+35infra,602arquivos conferidos; somente2appends documentais autorizados.
+- **Next step**: commit documental T65, push/PR autorizado e CI do HEAD; merge sem bypass, qualidade da main e deploy SHA exato; repetir smoke WWW e tentativa Google humana.
+- **Limitations**: ação Claude3d25153e preservada sem integração; diagnóstico parcial não prova ausência de bug. Console informado usa duas origens autorizadas, mas branding de produção pendente; callback de redirecionamento não é usado pelo fluxo GIS atual. Google real após fix não atestado. SMTP, OCI e câmera física permanecem separados; ObjectStorage fora do escopo entregue. DNS local pode retornar respostas antigas do apex; certificado HTTPS nunca foi ignorado. T56 ocorrência409 anterior inconclusiva permanece em acompanhamento; segurança parcial117/552 com cincoP2, sem ampliar alegação de cobertura.
 - **Uncommitted files**: trabalho alheio AGENTS/CLAUDE/docs preservado fora dos commits.
-- **Branch**: `codex/corrige-cors-producao`.
+- **Branch**: `codex/debug-logs-producao`.

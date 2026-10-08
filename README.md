@@ -21,7 +21,7 @@ mas sua manifestação não sobrescreve o resultado da IA.
 - ✅ **Análise de cada foto assim que é enviada**, não só no envio final da vistoria (2026-10-05/06) — aproveita o tempo que a pessoa gasta fotografando os outros ambientes; status visível por imagem (analisando/concluída/falhou) nas telas de ambientes e de geração do checklist. Ver `docs/architecture/analise-incremental-por-ambiente.md`.
 - ✅ **Modo demo pro pitch** (2026-10-05) — conta `demo@vistoria.app` com o mesmo acesso (e a mesma experiência, incluindo onboarding) de um usuário novo, já com uma vistoria de exemplo; liga/desliga por deploy (`app_demo_mode`). Ver `docs/architecture/modo-demo.md`.
 - ✅ Oracle Autonomous Database ativo em produção, conforme evidência de conexão/Flyway registrada em `.specs/features/conformidade-aplicacao/inventario.md`; H2 é usado localmente e Oracle Free nos testes de dialeto.
-- ✅ Domínio HTTPS via Cloudflare. A correção CORS e a suíte de conformidade estão versionadas; login Google real precisa ser repetido após a release. Recuperação de senha tem limites por email/IP e precisa de SMTP configurado em produção.
+- ✅ Domínio HTTPS via Cloudflare. A suíte de conformidade foi integrada pela PR #11. A revisão seguinte corrigiu o formato dos certificados Google e incluiu WWW no CORS; essas correções têm regressões automatizadas, mas login Google real ainda precisa ser validado após o deploy. Recuperação de senha tem limites por email/IP e precisa de SMTP configurado em produção.
 
 ## Estrutura do repositório
 

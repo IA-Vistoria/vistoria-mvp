@@ -63,4 +63,4 @@ app_demo_password: "VistoriaDemo#2026"
 app_google_client_id: ""
 
 # Origem pública aceita pelo filtro CORS; nunca usar wildcard com credentials.
-app_cors_allowed_origins: "https://vistoria-app.com"
+app_cors_allowed_origins: "https://vistoria-app.com,https://www.vistoria-app.com"

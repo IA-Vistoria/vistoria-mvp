@@ -18,7 +18,7 @@ def env_value(value):
 
 def update(target):
     values = {key: os.environ[key] for key in KEYS if key in os.environ}
-    values['CORS_ALLOWED_ORIGINS'] = values.get('CORS_ALLOWED_ORIGINS') or 'https://vistoria-app.com'
+    values['CORS_ALLOWED_ORIGINS'] = values.get('CORS_ALLOWED_ORIGINS') or 'https://vistoria-app.com,https://www.vistoria-app.com'
     for value in values.values():
         if '\n' in value or '\r' in value or '\0' in value:
             raise ValueError('Variável de deploy deve ocupar uma única linha')
