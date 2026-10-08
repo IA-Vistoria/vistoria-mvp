@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
 import java.security.PrivateKey;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.time.Instant;
@@ -89,6 +91,38 @@ class GoogleIdTokenVerifierAdapterTest {
     }
 
     @Test
+    void rejeitaAssinaturaInvalida() {
+        String token = tokenValido(true, Instant.now().plusSeconds(300), "https://accounts.google.com", CLIENT_ID);
+        int inicioAssinatura = token.lastIndexOf('.') + 1;
+        char primeiroCaractere = token.charAt(inicioAssinatura);
+        char caractereCorrompido = primeiroCaractere == 'A' ? 'B' : 'A';
+        String assinaturaCorrompida = token.substring(0, inicioAssinatura)
+                + caractereCorrompido
+                + token.substring(inicioAssinatura + 1);
+
+        assertThatThrownBy(() -> adapterComCertificadoLocal().verificar(assinaturaCorrompida))
+                .isInstanceOf(InvalidGoogleTokenException.class);
+    }
+
+    @Test
+    void rejeitaKidDesconhecido() {
+        String token = Jwts.builder()
+                .header().keyId("unknown-key").and()
+                .issuer("https://accounts.google.com")
+                .audience().add(CLIENT_ID).and()
+                .subject("fixture-subject")
+                .claim("email", "fixture@example.com")
+                .claim("email_verified", true)
+                .issuedAt(Date.from(Instant.now().minusSeconds(30)))
+                .expiration(Date.from(Instant.now().plusSeconds(300)))
+                .signWith(chaveDesconhecida(), Jwts.SIG.RS256)
+                .compact();
+
+        assertThatThrownBy(() -> adapterComCertificadoLocal().verificar(token))
+                .isInstanceOf(InvalidGoogleTokenException.class);
+    }
+
+    @Test
     void preservaIndicadorDeEmailNaoVerificadoParaQueOCasoSejaRejeitadoPeloServico() {
         GoogleIdTokenVerifierAdapter.GoogleIdentity identidade = adapterComCertificadoLocal()
                 .verificar(tokenValido(false, Instant.now().plusSeconds(300), "https://accounts.google.com", CLIENT_ID));
@@ -142,6 +176,17 @@ class GoogleIdTokenVerifierAdapterTest {
                     new PKCS8EncodedKeySpec(Base64.getDecoder().decode(PRIVATE_KEY)));
         } catch (Exception exception) {
             throw new IllegalStateException("Chave privada sintética inválida", exception);
+        }
+    }
+
+    private PrivateKey chaveDesconhecida() {
+        try {
+            KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+            generator.initialize(2048);
+            KeyPair keyPair = generator.generateKeyPair();
+            return keyPair.getPrivate();
+        } catch (Exception exception) {
+            throw new IllegalStateException("Chave desconhecida sintética inválida", exception);
         }
     }
 

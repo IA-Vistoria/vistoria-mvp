@@ -11,6 +11,7 @@ import br.com.vistoriapredial.vistoria.domain.TipoImovel;
 import br.com.vistoriapredial.vistoria.domain.Vistoria;
 import br.com.vistoriapredial.vistoria.domain.VistoriaStatus;
 import br.com.vistoriapredial.vistoria.domain.StatusAnaliseImagem;
+import br.com.vistoriapredial.vistoria.application.ia.EvidenciaAnaliseIa;
 import br.com.vistoriapredial.vistoria.persistence.ImagemVistoriaRepository;
 import br.com.vistoriapredial.vistoria.persistence.VistoriaRepository;
 import org.junit.jupiter.api.Test;
@@ -155,6 +156,22 @@ class ImagemAnalysisAfterCommitIT {
         assertThat(aguardar(imagem.getId(), StatusAnaliseImagem.CONCLUIDA).getAnaliseJson())
                 .isEqualTo(resultadoJson());
         verify(iaIntegrationService, timeout(5000).times(1)).analisarImagem(anyLong(), any());
+    }
+
+    @Test
+    void recuperaImagemPendenteQuandoEventoPosCommitFoiPerdido() {
+        when(iaIntegrationService.analisarImagem(anyLong(), any())).thenReturn(resultadoJson());
+        ImagemVistoria imagem = criarImagem("uploads/evento-perdido.jpg");
+
+        analysisRecovery.recuperarAnalisesInterrompidas();
+
+        assertThat(aguardar(imagem.getId(), StatusAnaliseImagem.CONCLUIDA).getAnaliseJson())
+                .isEqualTo(resultadoJson());
+        ArgumentCaptor<EvidenciaAnaliseIa> evidencia = ArgumentCaptor.forClass(EvidenciaAnaliseIa.class);
+        verify(iaIntegrationService, timeout(5000).atLeastOnce()).analisarImagem(anyLong(), evidencia.capture());
+        assertThat(evidencia.getAllValues().stream()
+                .filter(item -> item.imagemId().equals(imagem.getId())))
+                .hasSize(1);
     }
 
     private ImagemVistoria criarImagem(String path) {
