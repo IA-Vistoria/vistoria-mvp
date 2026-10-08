@@ -15,7 +15,10 @@ jobs:
     runs-on: self-hosted
     timeout-minutes: 5
     steps:
-      - name: Logs do backend
+      - name: Logs do backend e nginx
         run: |
           cd /opt/vistoria-app
+          echo "=== BACKEND ==="
           docker compose logs backend --tail="${{ github.event.inputs.lines }}" --no-color
+          echo "=== NGINX ==="
+          docker compose logs nginx --tail="${{ github.event.inputs.lines }}" --no-color
