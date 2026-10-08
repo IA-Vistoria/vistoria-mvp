@@ -127,7 +127,7 @@ uma política de produção nesta proposta.
 | QA-01 | Inventário | T2, T7–T31 | T2 concluída; demais pendentes |
 | QA-02 | Baseline | T1, T2 | T1/T2 concluídas |
 | QA-03 | Correção com prova | Todas as correções | Pending |
-| QA-04 | CORS | T3, T12 | Pending |
+| QA-04 | CORS | T3, T12 | T3 concluída localmente; T12 pendente |
 | QA-05 | Acesso | T8–T11, T33 | Pending |
 | QA-06 | Isolamento | T12, T16, T18, T19, T24, T42 | Pending |
 | QA-07 | Cliente HTTP | T4, T34 | Pending |

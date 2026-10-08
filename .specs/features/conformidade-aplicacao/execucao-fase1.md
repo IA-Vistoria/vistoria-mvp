@@ -34,3 +34,34 @@ baseline. Sucesso: contagem/SHA/ambiente/resultados e 20 endpoints classificados
 Adequação: diagnóstico documental/operacional ancorado em QA-01/QA-02;
 nenhum novo teste de conteúdo documental. A falha legítima de URL será
 corrigida em T4, sem reduzir a cobertura.
+
+## T3: CORS corrigido na configuração gerada, gate full aprovado
+
+Arquivos: workflow deploy, script update-deploy-env.py, defaults/env Ansible,
+DeployCorsIntegrationTest e test_deploy_env.py. Sem alterar a política do
+SecurityConfig: a causa era ausência da origem real no .env.
+
+Reprodução anterior: produção retornou 403 plaintext Invalid CORS request
+com Origin real; sem Origin retornou 401 JSON. Novos testes de geração
+falharam antes do script (7 cenários finais). Depois: 7 testes infra aprovados,
+4 testes HTTP novos aprovados e 3 CORS existentes preservados; suíte backend
+352 registrados, 351 aprovados, 0 falhas/erros, 1 skip histórico.
+
+Gate full proporcional: backend completo + env/HTTP reais. Frontend /api
+permanece RED independente conforme T2/T4; não foi marcado como aprovado.
+
+| Critério QA-04 / done-when | file:line + asserção | Resultado da spec |
+| --- | --- | --- |
+| Origem real aceita e erro JSON | DeployCorsIntegrationTest.java:36 `status().isUnauthorized()` e :37 `contentTypeCompatibleWith(APPLICATION_PROBLEM_JSON)` | 401 JSON |
+| Preflight auth/json | DeployCorsIntegrationTest.java:49 `header().string(...,"Authorization, Content-Type")` | Headers aceitos |
+| Origem externa negada | DeployCorsIntegrationTest.java:56 `status().isForbidden()` e :57 `doesNotExist(...)` | 403 sem allow-origin |
+| CORS não bypassa JWT | DeployCorsIntegrationTest.java:64 `status().isUnauthorized()` | 401 |
+| Redeploy idempotente | test_deploy_env.py:37 `assertEqual(first,self.file.read_bytes())` | Bytes iguais |
+| Segredos não gerenciados preservados | test_deploy_env.py:38 `assertIn(b'JWT_SECRET=sentinela-jwt...',first)` e :49 `assertIn('DB_PASSWORD=anterior...')` | Sem sobrescrita indevida |
+| Literal/sem expansão | test_deploy_env.py:72 `assertEqual(result.stdout.rstrip('\n'),self.env['DB_PASSWORD'])` | Senha exata no container descartável |
+| Ansible coerente | test_deploy_env.py:62 `assertIn('CORS_ALLOWED_ORIGINS=https://vistoria-app.com',rendered)` | Mesma origem |
+
+Mapeamento reverso: todas as asserções acima correspondem a QA-04/critério
+de idempotência/preservação de T3; nenhuma prova fora do escopo. Adequação
+aprovada: resultados HTTP reais/bytes/env, não chamadas mock; convenções
+AGENTS backend seguidas. Nenhuma publicação/deploy foi executada.
