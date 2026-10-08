@@ -22,6 +22,7 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
   const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
   const [error, setError] = useState("");
   const [retrying, setRetrying] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
   const stoppedRef = useRef(false);
 
   useEffect(() => {
@@ -65,7 +66,7 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
     return () => {
       stoppedRef.current = true;
     };
-  }, [vistoriaId, router]);
+  }, [vistoriaId, router, tentativa]);
 
   async function tentarNovamente() {
     setRetrying(true);
@@ -78,7 +79,7 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
       // conscientemente pulou — sem isso, o retry falha pra sempre com o
       // mesmo IncompleteInspectionException.
       await submeterVistoria(vistoriaId, true);
-      stoppedRef.current = false;
+      setTentativa((atual) => atual + 1);
       setRetrying(false);
     } catch (reason: unknown) {
       setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível reenviar a vistoria para análise.");

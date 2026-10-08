@@ -6,6 +6,7 @@ services:
     environment:
       JWT_SECRET: e2e-only-secret-with-at-least-32-bytes-long
       APP_IA_PROVIDER: mock
+      DB_URL: jdbc:h2:mem:vistoriapredial;MODE=Oracle;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;OPTIMIZE_REUSE_RESULTS=FALSE
       APP_IA_MOCK_FAIL_ALL: ${APP_IA_MOCK_FAIL_ALL:-false}
       SPRING_PROFILES_ACTIVE: ${E2E_SPRING_PROFILES:-demo,test,e2e}
       SPRING_APPLICATION_JSON: '{"app.password-recovery.mailbox":"/app/e2e-mailbox"}'

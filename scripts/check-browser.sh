@@ -28,7 +28,7 @@ run_suite() {
   (
     cd _frontend
     export PLAYWRIGHT_BLOB_OUTPUT_DIR="$PROJECT_DIR/quality-results/browser-$suite"
-    npx playwright test "$filter" --reporter=list,blob --output="$PROJECT_DIR/quality-results/traces-$suite"
+    npx playwright test "$filter" --reporter=list,blob --output="$PROJECT_DIR/quality-results/traces-$suite" --fail-on-flaky-tests
   )
   bash scripts/e2e-stack.sh down
 }

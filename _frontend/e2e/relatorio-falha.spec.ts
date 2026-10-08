@@ -32,6 +32,7 @@ test("falha da borda IA persiste FALHA_IA e tela não mostra checklist", async (
     },
   });
   expect(upload.status()).toBe(200);
+  const fotos = (await upload.json()).imagens.map((imagem: { id: number }) => imagem.id);
   const submissao = await request.post(`/api/vistorias/${vistoria.id}/submeter`, { headers });
   expect(submissao.status()).toBe(202);
   await expect.poll(async () => {
@@ -41,6 +42,16 @@ test("falha da borda IA persiste FALHA_IA e tela não mostra checklist", async (
   await page.goto("/login");
   await page.evaluate((value) => localStorage.setItem("vistoria.session", JSON.stringify(value)), session);
   await page.goto(`/imovel/${vistoria.id}/gerando`);
+  await expect(page.getByRole("heading", { name: "Não deu certo desta vez" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
+  const reenvio = page.waitForResponse((response) =>
+    response.url().includes(`/api/vistorias/${vistoria.id}/submeter`)
+    && response.request().method() === "POST");
+  await page.getByRole("button", { name: "Tentar novamente" }).click();
+  const respostaReenvio = await reenvio;
+  expect(respostaReenvio.status()).toBe(202);
+  expect(new URL(respostaReenvio.url()).searchParams.get("permitirParcial")).toBe("true");
+  expect((await respostaReenvio.json()).imagens.map((imagem: { id: number }) => imagem.id)).toEqual(fotos);
   await expect(page.getByRole("heading", { name: "Não deu certo desta vez" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
 });
