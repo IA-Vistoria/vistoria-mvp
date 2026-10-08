@@ -206,6 +206,44 @@ ciclos de "ajusta → `git push` → redeploy → testa no celular" (ver
 reescrever o comando toda vez — ver nota sobre `wsl -- bash -lc '...'`
 corrompendo comando multi-linha, no fim deste documento.
 
+## Autonomous Database em produção
+
+Decisão de 2026-10-07: o backend passou a suportar o Oracle Autonomous
+Database real (`_backend/README`/AGENTS.md têm o detalhe técnico). O
+Ansible só sobe a VM com esse banco quando **todos** os `app_db_*` abaixo
+são passados via `-e` — sem eles, fica em H2 (comportamento atual da VM
+até esse deploy acontecer).
+
+```bash
+ansible-playbook -i inventory/dev.ini playbooks/site.yml \
+  -e "app_oracle_wallet_local_dir=/caminho/local/para/wallet-descompactado" \
+  -e "app_db_url=jdbc:oracle:thin:@vistoriadb_high?TNS_ADMIN=/opt/vistoria-app/wallet" \
+  -e "app_db_username=ADMIN" \
+  -e "app_db_password=SENHA_REAL_AQUI" \
+  -e "app_db_driver=oracle.jdbc.OracleDriver" \
+  -e "app_jpa_platform=org.hibernate.dialect.OracleDialect" \
+  -e "app_flyway_locations=classpath:db/migration,classpath:db/migration-oracle"
+```
+
+Pontos de atenção:
+
+- `TNS_ADMIN` na `app_db_url` é sempre `/opt/vistoria-app/wallet` (o
+  destino fixo pra onde o Ansible copia a wallet local) — não o caminho
+  local da sua máquina.
+- `app_oracle_wallet_local_dir` aponta pro diretório **já descompactado**
+  do wallet (não o `.zip`) na máquina que roda o `ansible-playbook`. Só
+  precisa ser passado quando a wallet muda (ex: primeira vez, ou rotação);
+  redeploys de rotina (só código novo) podem omitir essa linha.
+- `app_db_password` nunca deve ir num script versionado nem em
+  `deploy.sh`/`deploy-branch.sh` — passar só interativamente ou via
+  variável de ambiente do shell (`-e "app_db_password=$DB_PASSWORD"`).
+- `FLYWAY_LOCATIONS` tem que incluir `classpath:db/migration-oracle` (não
+  `-h2`) em produção — é isso que faz a migration V12 (única realmente
+  divergente entre os dois bancos) rodar com a sintaxe Oracle certa (ver
+  `_backend/src/main/resources/db/migration-oracle/`).
+- Validado manualmente contra o wallet real em 2026-10-07 (local, fora da
+  VM) — ainda não repetido na própria VM de produção.
+
 ## Ligar/desligar o modo demo pro pitch
 
 Desligado por padrão (`app_demo_mode: false`). No dia do pitch, ligar com:
