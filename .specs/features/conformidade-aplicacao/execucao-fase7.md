@@ -17,16 +17,16 @@ existe no perfil de teste e SMTP de produção continua desativado.
 
 - `python3 /tmp/vistoria-tlc-spec-driven/scripts/validate_spec.py .../spec.md`: 0 erros, 0 avisos.
 - `_backend/./mvnw -q -DskipTests compile`: aprovado.
+- `_backend/./mvnw test`: 431 testes, 0 falhas, 0 erros, 1 skip; BUILD SUCCESS.
 - `_backend/./mvnw -q test -Dtest=UsuarioTest,AuthSecurityIntegrationTest`: contexto H2/Flyway v13 iniciado e testes focados executados; sem chamadas externas.
 - `_frontend/npm ci`: dependências instaladas; auditoria reportou 5 vulnerabilidades preexistentes do lock/dependências.
-- `_frontend/npm run lint`: aprovado.
-- `_frontend/npm run build`: aprovado, incluindo as rotas novas.
+- `_frontend/npm run lint && npm test -- --run && npm run build`: lint aprovado; 9 arquivos e 56 testes Vitest aprovados; build aprovado, incluindo as rotas novas.
 - `_backend/./mvnw -q test -Dtest=PasswordRecoveryAcceptanceTest,AuthControllerTest`: 16 testes,
   16 aprovados, 0 falhas, 0 skips; cobre HTTP/JPA, hash-only, TTL exato, reuso,
   BCrypt, JWT anterior/novo, link fragmento, SMTP indisponível, limite por email/IP
   e reinício de janela, falha de entrega sem enumeração, burst concorrente e dois
   resets concorrentes com exatamente um sucesso.
-- `_frontend/E2E_BASE_URL=http://127.0.0.1:8287 npx playwright test e2e/password-recovery.spec.ts --project=chromium`:
+- No checkout temporário do harness, `E2E_BASE_URL=http://127.0.0.1:8287 npx playwright test e2e/password-recovery.spec.ts --project=chromium`:
   1 teste de navegador aprovado; cadastro real, entrega na caixa local, reset,
   rejeição da senha anterior e login com a nova senha.
 - `_backend/./mvnw -P oracle-it -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false
