@@ -253,4 +253,20 @@ describe("AuthForm", () => {
     expect(getSession()).toEqual(clientSession);
   });
 
+  it.each([401, 500])("não cria sessão nem navega após falha de login %s", async (status) => {
+    vi.mocked(login).mockRejectedValue(new ApiError({
+      type: "urn:vistoria:problem:unauthorized", title: "Falha de acesso", status,
+      detail: "Não foi possível autenticar.",
+    }));
+    const user = userEvent.setup();
+    render(<AuthForm mode="login" />);
+    await user.type(screen.getByLabelText("E-mail"), "cliente@exemplo.com");
+    await user.type(screen.getByLabelText("Senha"), "segredo123");
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Não foi possível autenticar.");
+    expect(getSession()).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+    expect((screen.getByLabelText("Senha") as HTMLInputElement).value).toBe("");
+  });
+
 });

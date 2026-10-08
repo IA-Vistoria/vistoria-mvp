@@ -118,3 +118,84 @@ Plano pré-código: adicionar RegisterIntegrationTest (9 casos) e EmailConstrain
 | Asserções e linhas acima (resultados HTTP, payload e estado) | T8 conflito conhecido e desconhecido, QA-03 | Sim |
 
 Adequação A–D: resultados específicos do contrato, estado/payload efetivos e bordas negativas; testes legados preservados. Convenções: AGENTS raiz/backend/frontend. Sem desvio da spec.
+
+## T9: Login por senha
+
+Hipóteses/arquivos antes da alteração: contrato já implementado, ampliar LoginIntegrationTest e AuthForm.test, sem alterar autenticação se casos esperados forem verdes. Seis cenários backend derivados de EP03: conta LOCAL persistida com BCrypt, JWT consumido e payload correspondente; senha incorreta/ausente/GOOGLE exclusivo 401 sem token; DTO422 com ponteiros; JSON400 seguro. UI: falha401/500 não cria sessão, não navega e limpa senha. Serviços, banco e JWT reais. Focado backend6 e componente18 aprovados; nenhuma correção de produção necessária. Gate full ./mvnw test:373 total/372 aprovados/1 skip histórico; frontend padrão e /api:54 aprovados cada. Testes legados intactos.
+
+### Adequação: `_backend/src/test/java/br/com/vistoriapredial/usuario/web/LoginIntegrationTest.java`
+
+| Critério / AC | Evidência `file:line` e asserção | Resultado |
+| --- | --- | --- |
+| T9 EP03, QA-01/QA-05 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/LoginIntegrationTest.java:44` `var response = login(user.getEmail(), "SenhaDeTeste123!").andExpect(status().isOk())` | Conforme resultado esperado |
+| T9 EP03, QA-01/QA-05 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/LoginIntegrationTest.java:45` `.andExpect(jsonPath("$.usuarioId").value(user.getId()))` | Conforme resultado esperado |
+| T9 EP03, QA-01/QA-05 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/LoginIntegrationTest.java:46` `.andExpect(jsonPath("$.nome").value("Conta local"))` | Conforme resultado esperado |
+| T9 EP03, QA-01/QA-05 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/LoginIntegrationTest.java:47` `.andExpect(jsonPath("$.perfil").value("ROLE_CLIENTE"))` | Conforme resultado esperado |
+| T9 EP03, QA-01/QA-05 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/LoginIntegrationTest.java:48` `.andExpect(jsonPath("$.tipo").value("Bearer"))` | Conforme resultado esperado |
+| T9 EP03, QA-01/QA-05 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/LoginIntegrationTest.java:49` `.andExpect(jsonPath("$.senha").doesNotExist()).andReturn().getResponse();` | Conforme resultado esperado |
+| T9 EP03, QA-01/QA-05 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/LoginIntegrationTest.java:52` `.andExpect(status().isOk()).andExpect(jsonPath("$.content").isEmpty());` | Conforme resultado esperado |
+| T9 EP03, QA-01/QA-05 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/LoginIntegrationTest.java:53` `assertThat(users.findById(user.getId()).orElseThrow().getSenha()).isEqualTo(user.getSenha());` | Conforme resultado esperado |
+| T9 EP03, QA-01/QA-05 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/LoginIntegrationTest.java:59` `login(user.getEmail(), "SenhaIncorreta123!").andExpect(status().isUnauthorized())` | Conforme resultado esperado |
+| T9 EP03, QA-01/QA-05 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/LoginIntegrationTest.java:60` `.andExpect(jsonPath("$.detail").value("Credenciais inválidas"))` | Conforme resultado esperado |
+| T9 EP03, QA-01/QA-05 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/LoginIntegrationTest.java:61` `.andExpect(jsonPath("$.token").doesNotExist());` | Conforme resultado esperado |
+| T9 EP03, QA-01/QA-05 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/LoginIntegrationTest.java:66` `login(UUID.randomUUID() + "@example.test", "SenhaDeTeste123!").andExpect(status().isUnauthorized())` | Conforme resultado esperado |
+| T9 EP03, QA-01/QA-05 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/LoginIntegrationTest.java:67` `.andExpect(jsonPath("$.detail").value("Credenciais inválidas"))` | Conforme resultado esperado |
+| T9 EP03, QA-01/QA-05 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/LoginIntegrationTest.java:68` `.andExpect(jsonPath("$.token").doesNotExist());` | Conforme resultado esperado |
+| T9 EP03, QA-01/QA-05 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/LoginIntegrationTest.java:74` `login(user.getEmail(), "SenhaDeTeste123!").andExpect(status().isUnauthorized())` | Conforme resultado esperado |
+| T9 EP03, QA-01/QA-05 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/LoginIntegrationTest.java:75` `.andExpect(jsonPath("$.detail").value("Credenciais inválidas"))` | Conforme resultado esperado |
+| T9 EP03, QA-01/QA-05 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/LoginIntegrationTest.java:76` `.andExpect(jsonPath("$.token").doesNotExist());` | Conforme resultado esperado |
+| T9 EP03, QA-01/QA-05 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/LoginIntegrationTest.java:77` `assertThat(users.findById(user.getId()).orElseThrow().getSenha()).isNull();` | Conforme resultado esperado |
+| T9 EP03, QA-01/QA-05 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/LoginIntegrationTest.java:82` `login("email-invalido", "").andExpect(status().isUnprocessableEntity())` | Conforme resultado esperado |
+| T9 EP03, QA-01/QA-05 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/LoginIntegrationTest.java:83` `.andExpect(jsonPath("$.errors[0].pointer").value("#/email"))` | Conforme resultado esperado |
+| T9 EP03, QA-01/QA-05 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/LoginIntegrationTest.java:84` `.andExpect(jsonPath("$.errors[1].pointer").value("#/senha"));` | Conforme resultado esperado |
+| T9 EP03, QA-01/QA-05 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/LoginIntegrationTest.java:90` `.andExpect(status().isBadRequest())` | Conforme resultado esperado |
+| T9 EP03, QA-01/QA-05 | `_backend/src/test/java/br/com/vistoriapredial/usuario/web/LoginIntegrationTest.java:91` `.andExpect(jsonPath("$.detail").value("O corpo da requisição contém JSON inválido ou incompatível."));` | Conforme resultado esperado |
+
+| Mapeamento reverso | Requisito | Manter |
+| --- | --- | --- |
+| Asserções e linhas acima (resultados HTTP, payload e estado) | T9 EP03, QA-01/QA-05 | Sim |
+### Adequação: `_frontend/src/features/auth/AuthForm.test.tsx`
+
+| Critério / AC | Evidência `file:line` e asserção | Resultado |
+| --- | --- | --- |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:64` `await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:65` `expect(getSession()?.usuarioId).toBe(1);` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:78` `await waitFor(() => expect(register).toHaveBeenCalledWith({` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:84` `await waitFor(() => expect(replace).toHaveBeenCalledWith("/onboarding"));` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:103` `expect(await screen.findByRole("alert")).toBeDefined();` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:104` `expect(senha.value).toBe("");` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:105` `expect((screen.getByLabelText("Nome completo") as HTMLInputElement).value).toBe("Ana Cliente");` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:106` `expect((screen.getByLabelText("E-mail") as HTMLInputElement).value).toBe("ana@exemplo.com");` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:114` `expect((await screen.findByRole("alert")).textContent).toContain(` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:122` `expect(screen.queryByLabelText("Perfil")).toBeNull();` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:123` `expect(screen.queryByLabelText("CREA")).toBeNull();` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:124` `expect(screen.queryByLabelText("Código de convite")).toBeNull();` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:125` `expect(screen.queryByText(/engenheir/i)).toBeNull();` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:132` `expect(screen.queryByRole("button", { name: "Entrar como demo" })).toBeNull();` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:144` `await waitFor(() => expect(replace).toHaveBeenCalledWith("/onboarding"));` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:145` `expect(getSession()?.usuarioId).toBe(1);` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:152` `expect(screen.queryByRole("button", { name: "Entrar como demo" })).toBeNull();` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:159` `expect(screen.queryByRole("button", { name: "Entrar com o Google" })).toBeNull();` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:171` `expect(loginGoogle).toHaveBeenCalledWith("id-token-google-fake");` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:172` `await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:173` `expect(getSession()?.usuarioId).toBe(1);` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:185` `await waitFor(() => expect(replace).toHaveBeenCalledWith("/onboarding"));` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:204` `expect((await screen.findByRole("alert")).textContent).toContain(` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:207` `expect(replace).not.toHaveBeenCalled();` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:213` `expect(` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:234` `expect((await screen.findByRole("alert")).textContent).toContain(` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:237` `expect((screen.getByLabelText("E-mail") as HTMLInputElement).value).toBe(` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:247` `expect(screen.queryByRole("button", { name: "Entrar como demo" })).toBeNull();` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:248` `expect(screen.queryByRole("button", { name: "Entrar com o Google" })).toBeNull();` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:252` `await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:253` `expect(getSession()).toEqual(clientSession);` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:266` `expect((await screen.findByRole("alert")).textContent).toBe("Não foi possível autenticar.");` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:267` `expect(getSession()).toBeNull();` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:268` `expect(replace).not.toHaveBeenCalled();` | Conforme resultado esperado |
+| T9 UI sem sessão fictícia, QA-03/QA-05 | `_frontend/src/features/auth/AuthForm.test.tsx:269` `expect((screen.getByLabelText("Senha") as HTMLInputElement).value).toBe("");` | Conforme resultado esperado |
+
+| Mapeamento reverso | Requisito | Manter |
+| --- | --- | --- |
+| Asserções e linhas acima (resultados HTTP, payload e estado) | T9 UI sem sessão fictícia, QA-03/QA-05 | Sim |
+
+Adequação A–D: resultados específicos do contrato, estado/payload efetivos e bordas negativas; testes legados preservados. Convenções: AGENTS raiz/backend/frontend. Sem desvio da spec.
