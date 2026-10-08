@@ -162,7 +162,7 @@ verdade pela primeira vez:
   já está correto, não é uma pendência.
 
 Este registro não atesta o estado atual da VM. O domínio esperado pelo
-CORS hoje é `https://vistoria-app.com`; confirmar DNS, certificado e
+CORS do deploy aceita `https://vistoria-app.com` e `https://www.vistoria-app.com`; confirmar DNS, certificado e
 redirecionamento HTTPS no smoke autorizado antes do aceite real.
 
 ## Critério de pronto — todos verificados em 2026-10-04
@@ -278,6 +278,25 @@ O workflow atual atualiza as chaves Google, Oracle e CORS com
 não imprime valores. O Ansible continua sendo alternativa de
 provisionamento completo. A autenticação Google real na VM permanece
 pendente de smoke autorizado, inclusive origem OAuth e email verificado.
+
+O fluxo implementado usa Google Identity Services com callback JavaScript:
+`response.credential` segue para `POST /api/auth/google`. Não utiliza
+redirecionamento `/login/oauth2/code/google` nem segredo OAuth no backend.
+As duas origens HTTPS precisam estar autorizadas no cliente Web do Google
+e no CORS da API. A lista explícita `CORS_ALLOWED_ORIGINS`, quando fornecida,
+prevalece integralmente sobre o default de apex + WWW.
+
+O adapter usa o endpoint de certificados PEM da biblioteca
+`google-api-client` 2.7.0; o endpoint JWKS `/oauth2/v3/certs` é incompatível
+com esse parser. A regressão usa o construtor default e certificados locais,
+sem alterar a URL de produção na fixture. Não registrar claims brutas ou
+credenciais para diagnosticar falhas.
+
+O console informado em 08/10/2026 está em Testando e tem pendências de
+branding para publicação: página inicial, privacidade, termos e propriedade
+do domínio. Isso exige revisão própria; não comprova a causa do erro atual.
+A exceção de usuários de teste para Sign in with Google sem escopos adicionais
+é descrita na [documentação de público](https://support.google.com/cloud/answer/15549945).
 
 ## Ligar/desligar o modo demo pro pitch
 
@@ -427,7 +446,7 @@ privada; não versionar email, token, wallet, senha ou imagem sensível.
 | --- | --- | --- | --- |
 | GitHub Actions | Publicação/merge autorizado, workflow na `main` | Gates do SHA, artefatos e falha deliberada bloqueando deploy | Não executado remotamente |
 | Oracle/wallet na VM | Deploy autorizado; wallet válida, mount `ro`, usuário/URL/driver/Flyway configurados; backup de fotos conferido | Startup/Flyway e criar/ler/atualizar vistoria com usuário de teste | Pendente; validação local anterior não prova VM |
-| Google real | Origem OAuth, client-id e HTTPS configurados; conta de teste autorizada | Login, JWT utilizável e dados da conta correta | Pendente; stub E2E não prova Google |
+| Google real | Origens OAuth, client-id e HTTPS configurados; conta autorizada para o fluxo vigente | Login, JWT utilizável e dados da conta correta | Pendente; stub E2E não prova Google |
 | OCI real | Autorização para inferência/créditos e instance principal configurado | Análise concluída ou falha explícita, achado ligado à imagem | Pendente para esta release; validação histórica não prova novo SHA |
 | SMTP real | Provedor/remetente autorizados; `PASSWORD_RECOVERY_SMTP_ENABLED=true`, host/porta/credenciais no env privado, `PASSWORD_RECOVERY_PUBLIC_URL=https://vistoria-app.com`, STARTTLS/auth ativos e CIDRs exatos do proxy configurados | Solicitação, recebimento apenas pela conta de teste, reset e JWT anterior negado; confirmar dois IPs reais independentes | Pendente; default503, caixa local não prova entrega real |
 | Celular físico | URL HTTPS, consentimento de câmera e imagens de teste | Captura, upload, revisão, reabertura preservando fotos e PDF legível | Pendente; viewport mobile não prova câmera |

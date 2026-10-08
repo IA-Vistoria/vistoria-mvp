@@ -33,3 +33,26 @@ Não atestadoGoogleOAuthreal apósfix, SMTPreal ouinferênciaOCI. Oracleviawalle
 ## Gate T63 do autor
 
 `./mvnw test`:626total/625PASS/1skip histórico/0falhas/0erros,BUILD SUCCESS, `/tmp/vistoria-google-backend-full.log:3307`. TestesGoogle19PASS antesdo gate. Nenhum teste removido; +1regressão do endpointdefault. API/formato/status/guardsemailverificado/LOCAL×Google409 permanecem.
+
+## Gate T64 do autor
+
+Antes da alteração, os testes de defaults falharam nas duas expectativas
+apex + WWW (`/tmp/vistoria-www-env-red.log`:7 testes,2 falhas,0 erros).
+A integração HTTP falhou nos três cenários WWW, com403 em vez de200/401/401
+(`/tmp/vistoria-www-cors-red.log`:7 testes,3 falhas,0 erros). Os controles
+apex e origem externa passaram.
+
+A mudança acrescenta somente WWW aos defaults do gerador de ambiente e
+Ansible. Configuração explícita do operador continua literal e não recebe
+origens adicionais. Não há wildcard nem alteração na autenticação.
+
+GREEN CORS:7 testes,0 falhas/erros/skips (`/tmp/vistoria-www-cors-green.log`).
+Infraestrutura:35 testes aprovados (`/tmp/vistoria-www-infra-green.log`).
+Gate integrado `bash scripts/check-quality.sh`:629 backend,628 aprovados e
+1 skip histórico,0 falhas/erros; lint e tipos aprovados;63 testes frontend
+para cada base de API; build das16 páginas;35 testes infra aprovados.
+Evidência `/tmp/vistoria-google-www-quality.log`; exit0. Nenhum teste removido.
+
+T64 está aprovada localmente. Verificador T65, CI Oracle/browser, merge,
+deploy da nova versão e smoke WWW permanecem pendentes. O teste Google real
+exige uma nova tentativa humana após o deploy; não é inferido destes gates.

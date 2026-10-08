@@ -65,7 +65,7 @@ Como cliente, quero entrar e acessar somente as minhas vistorias.
 
 **Acceptance Criteria:**
 
-1. WHEN a requisição vem de `https://vistoria-app.com` com configuração gerada pelo deploy THEN a API SHALL aceitar seu CORS e devolver o contrato da rota, incluindo `401 application/problem+json` para credencial inválida. **QA-04**
+1. WHEN a requisição vem de `https://vistoria-app.com` ou `https://www.vistoria-app.com` com configuração gerada pelo deploy THEN a API SHALL aceitar seu CORS e devolver o contrato da rota, incluindo `401 application/problem+json` para credencial inválida. **QA-04**
 2. WHEN uma conta válida autentica pelo seu provider (senha local ou Google verificado) THEN a integração SHALL devolver um JWT utilizável em uma rota protegida e dados que correspondem à conta persistida. **QA-05**
 3. IF um cliente tenta acessar vistoria, foto, análise ou PDF de outro cliente THEN a API SHALL negar o acesso com `403` sem retornar conteúdo do recurso. **QA-06**
 4. WHEN o cliente HTTP usa base relativa `/api` e recebe endpoint já prefixado por `/api/` THEN a requisição SHALL alcançar a API sem `TypeError: Invalid URL` e preservar Bearer/bytes do contrato. **QA-07**
@@ -150,8 +150,8 @@ uma política de produção nesta proposta.
 | --- | --- | --- | --- |
 | QA-01 | Inventário | T2, T7–T31 | Inventário atual20rotas/16páginas com assertions e lacunas explícitas; legado removido. inventario.md |
 | QA-02 | Baseline | T1, T2 | Baseline e gates históricos preservados; execução atualquality4/backend625/624+1skip. |
-| QA-03 | Correção com prova | Todas as correções | RED→GREEN nas correções, incluindoT55links/T57Clocknano,T58fixtureUIDLinux eT59seletoresalertasNext. T56diagnóstico inconclusivo preservado, sem atribuir correção. |
-| QA-04 | CORS | T3, T12 | CORS/updater e filtros comprovados localmente; smoke apósdeploypendente. |
+| QA-03 | Correção com prova | Todas as correções | RED→GREEN nas correções, incluindoT55links/T57Clocknano,T58fixtureUIDLinux eT59seletoresalertasNext. T63 certificados e T64 WWW também seguem RED→GREEN. T56diagnóstico inconclusivo preservado, sem atribuir correção. |
+| QA-04 | CORS | T3, T12, T64 | Defaults com apex e WWW; integração HTTP nas duas origens e terceiro rejeitado. Smoke da nova correção após deploy pendente. |
 | QA-05 | Acesso | T8–T11, T33 | App/banco/JWT reais e browser5; Google externo controlado, conta realprod não atestada. |
 | QA-06 | Isolamento | T12, T16, T18, T19, T24, T42 | Owner/recursos negados porHTTP; revisãosegurança parcialT42concluída com cincoP2/plano. |
 | QA-07 | Cliente HTTP | T4, T34 | Bases absoluta e/api63testescada; browser5 compilado/proxy real. |
@@ -160,11 +160,11 @@ uma política de produção nesta proposta.
 | QA-10 | Durabilidade | T5, T32 | Recreate/mount uploads emDockerisolado, infra33. |
 | QA-11 | Análise | T19, T20, T28, T29, T35 | H2/aftercommit/OCItransportcontrolado; browser5sucesso+falhaIA. |
 | QA-12 | Revisão/reabertura | T21, T23, T35 | Revisão/reabertura e browser5verdes; T56ocorrência409anterior causa inconclusiva em acompanhamento. |
-| QA-13 | Relatório | T22, T24, T35 | Formalização/PDF/concorrência eClocknanoT57 RED→GREEN local; CI2backend625 passou; CIHEADnovo pendente. |
+| QA-13 | Relatório | T22, T24, T35 | Formalização/PDF/concorrência eClocknanoT57 RED→GREEN local; CI2backend625 passou; PR11 e qualidade da main9e27aed aprovadas; novo CI das correções Google/WWW pendente. |
 | QA-14 | Oracle | T27 | Oracle3:17 ITs aprovados, V14/V15 e novo contrato de timestamp HTTP/JPA real. |
 | QA-15 | E2E | T32–T35 | Browser5últimogate62/62:54comum+2falhaIA+6Google, sem substituir UAT externa. |
 | QA-16 | UI/promessas | T36 | 16páginas classificadas; cartões/recursos ausentes sinalizados. Foco/leitor/câmera físicos não atestados. |
-| QA-17 | CI/release | T6, T44 | BarreiraSHA/checkout/readiness com33infra; CI1falhouTimestamp/CI2fixtureUID e bloquearam; T58infra33Ubuntu e17OracleCI4 passaram; CI4browser52/1fail/1flaky bloqueou. T59local62GREEN;novoCI obrigatório. |
+| QA-17 | CI/release | T6, T44 | BarreiraSHA/checkout/readiness com33infra; CI1falhouTimestamp/CI2fixtureUID e bloquearam; T58infra33Ubuntu e17OracleCI4 passaram; CI4browser52/1fail/1flaky bloqueou. T59local62GREEN; PR11CI37768230180 e main37769744159 passaram com62browser/0flaky. Novo CI Google/WWW obrigatório. |
 | QA-18 | Isolamento dos testes | T27–T35, T38–T41 | H2/Oracle/dados/volumes descartáveis; dublês somente nas bordas externas; nenhuminferênciapaga. |
 | QA-19 | Verificação independente | T44 | T60fresh bbcfe98 PASSlocal:30QA,gatepróprio625/63cada/33,sensor5/5mortos,387fontespreservadas;validate_state exit0. |
 | QA-20 | Validação real separada | T43, T44 | RunbookT43 e evidências separamlocal/CI/prod; smokes externospodem permanecer pendentes. |

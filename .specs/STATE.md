@@ -64,10 +64,10 @@
 ## Handoff
 
 - **Feature**: `.specs/features/conformidade-aplicacao/spec.md`.
-- **Phase / Task**: releasePR11 concluída; correção operacionalT61/T62 do diagnóstico de logs em execução. T25/T26 canceladas porAD006.
-- **Completed**: PR11merge9e27aed;CI37768230180/main37769744159verde625/624+1skip,17OracleIT,63frontcadaURL,33infra,62browser/0flaky. Deploy37771227570readinessSHAexato;cincoHTTPs aprovados comDNSCloudflare público/certificado válido. T60fresh30QA/5mutantes;segurança parcial117/552/cincoP2/plano.
-- **In-progress**: debug37771788856falhou porDEPLOY_SHA ausente no override;T61selecionaComposebase para leitura. RED2/GREEN2/infra35 do autor aprovados;T62fresh e execução real do ajuste pendentes. Google real aguarda nova tentativa humana;SMTP/OCI/câmera seguem aceite separado.
-- **Next step**: rever independentementeT61,sensorinfra proporcional,pushajuste autorizado;capturarlogs frescos sem expor dados,acompanharCI/gatedeploy;preservar limitaçõesDNSlocal,Google real eT56inconclusivo.
-- **Limitations**: T56revisão409 anterior inconclusivo após170repros,acompanhamento humano,sem alegaçãofix. Surefire avisa encerramento dofork30s. Google/SMTP/OCI/câmera física produtivos não atestados;SMTPreal/ObjectStorage/perfil/envioautomático foraescopoentreguelocal.
+- **Phase / Task**: release PR11 concluída; T61/T62 diagnóstico aprovados, T63 certificados corrigidos, T64 WWW aprovada localmente, publicação pendente; T65 verificação independente pendente. T25/T26 canceladas por AD-006.
+- **Completed**: PR11 merge9e27aed, CI37768230180/main37769744159:625/624+1skip,17Oracle,63front por base,33infra,62browser/0flaky; deploy37771227570 SHA exato. T61/T62:35infra,2mutantes detectados, workflow real37799624451 leu backend/nginx. T63:19Google e626backend/625PASS+1skip. Commits posteriores da main até2e72260 incorporados sem descarte.
+- **In-progress**: T64 defaults apex+WWW, preservação de configuração explícita, CORS focado7PASS e infra35PASS; gate completo do autor aprovado629backend/628PASS+1skip,63front por base,lint/types/build e35infra. Log produtivo confirmou POST Google403 com referrerWWW; preflight externo confirmou WWW403/apex200/terceiro403 antes da correção. T65 ainda precisa rodar após o último commit de implementação.
+- **Next step**: commit T64, verificador fresh com5sensores, push/PR autorizado e CI do HEAD; merge sem bypass, qualidade da main e deploy SHA exato; repetir smoke WWW e tentativa Google humana.
+- **Limitations**: ação Claude3d25153e preservada sem integração; diagnóstico parcial não prova ausência de bug. Console informado usa duas origens autorizadas, mas branding de produção pendente; callback de redirecionamento não é usado pelo fluxo GIS atual. Google real após fix não atestado. SMTP, OCI e câmera física permanecem separados; ObjectStorage fora do escopo entregue. DNS local pode retornar respostas antigas do apex; certificado HTTPS nunca foi ignorado. T56 ocorrência409 anterior inconclusiva permanece em acompanhamento; segurança parcial117/552 com cincoP2, sem ampliar alegação de cobertura.
 - **Uncommitted files**: trabalho alheio AGENTS/CLAUDE/docs preservado fora dos commits.
-- **Branch**: `codex/corrige-cors-producao`.
+- **Branch**: `codex/debug-logs-producao`.

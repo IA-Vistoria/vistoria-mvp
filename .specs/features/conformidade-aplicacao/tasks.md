@@ -1123,9 +1123,10 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tools:** TLC; TDD; Compose/Jinja/MockMvc; smokeOPTIONS autorizado semcredenciais.
 **Done when:**
 
-- [ ] WWWreal403/backendreferrerWWW e controlesapex200/externo403 registrados; REDlocal3casosWWW falham antes de alterar default.
-- [ ] Defaulthelper/Ansible têm exatamenteapex+WWW, semwildcard; varpreenchida é preservada exatamente; backendretorna preflight200, credencialinválida401JSON e recursoanônimo401nasduasorigens.
-- [ ] Infra35 e CORS7/backendintegrado aprovados; versão nova exigeCImainverde/readinessSHA e smokeHTTPSWWW200/422/401, sempresumirGoogleOAuthreal.
+- [x] WWWreal403/backendreferrerWWW e controlesapex200/externo403 registrados; REDlocal3casosWWW falham antes de alterar default.
+- [x] Defaulthelper/Ansible têm exatamenteapex+WWW, semwildcard; varpreenchida é preservada exatamente; backendretorna preflight200, credencialinválida401JSON e recursoanônimo401nasduasorigens.
+- [x] Infra35 e CORS7/backendintegrado aprovados: gate completo629backend/628PASS+1skip,63front por base,lint/types/build e35infra.
+- [ ] Publicação: versão nova exige CI da main verde/readinessSHA e smokeHTTPSWWW200/422/401, sem presumir GoogleOAuthreal.
 
 **Tests:** DeployEnvTest e DeployCorsIntegrationTest; origemexterna403 mantida.
 **Gate:** build — CORSfocado, infra35 e `bash scripts/check-quality.sh`; Oracle/browser noCI.

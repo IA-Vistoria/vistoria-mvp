@@ -26,7 +26,7 @@ class DeployEnvTest(unittest.TestCase):
 
     def test_default_inclui_origem_real_sem_wildcard(self):
         self.run_script()
-        self.assertIn('CORS_ALLOWED_ORIGINS=https://vistoria-app.com\n', self.file.read_text())
+        self.assertIn('CORS_ALLOWED_ORIGINS=https://vistoria-app.com,https://www.vistoria-app.com\n', self.file.read_text())
         self.assertNotIn('CORS_ALLOWED_ORIGINS=*', self.file.read_text())
 
     def test_redeploy_idempotente_preserva_config_nao_gerenciada(self):
@@ -52,6 +52,7 @@ class DeployEnvTest(unittest.TestCase):
         self.env['CORS_ALLOWED_ORIGINS'] = 'https://vistoria-app.com,http://localhost:3000'
         self.run_script()
         self.assertIn('CORS_ALLOWED_ORIGINS=https://vistoria-app.com,http://localhost:3000\n', self.file.read_text())
+        self.assertNotIn('https://www.vistoria-app.com', self.file.read_text())
 
     def test_ansible_env_utiliza_o_mesmo_default_cors(self):
         defaults = yaml.safe_load((ROOT / '_infra/ansible/roles/app/defaults/main.yml').read_text())
@@ -59,7 +60,8 @@ class DeployEnvTest(unittest.TestCase):
             (ROOT / '_infra/ansible/roles/app/templates/.env.j2').read_text())
         defaults['app_jwt_secret'] = 'somente-teste'
         rendered = template.render(**defaults)
-        self.assertIn('CORS_ALLOWED_ORIGINS=https://vistoria-app.com', rendered)
+        cors = next(line for line in rendered.splitlines() if line.startswith('CORS_ALLOWED_ORIGINS='))
+        self.assertEqual(cors, 'CORS_ALLOWED_ORIGINS=https://vistoria-app.com,https://www.vistoria-app.com')
 
     def test_compose_recebe_senha_literal_sem_interpolar(self):
         self.env['DB_PASSWORD'] = "a|b&c$nao-expandir'ultimo"
