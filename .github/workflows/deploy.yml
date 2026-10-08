@@ -26,6 +26,8 @@ jobs:
           sudo -n chown -R "$(whoami)":"$(whoami)" /opt/vistoria-app
 
       - name: Atualiza o codigo-fonte na VM
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           # /opt/vistoria-app/src foi criado pelo Ansible (become: true, dono
@@ -35,8 +37,11 @@ jobs:
           # nao duplica.
           git config --global --add safe.directory /opt/vistoria-app/src
           cd /opt/vistoria-app/src
-          git fetch origin main
-          git reset --hard origin/main
+          # Repo virou privado - fetch anonimo nao autentica mais ("could not
+          # read Username"). Token so entra na URL deste fetch (nunca grava
+          # no remote.origin.url nem em disco), expira com o run.
+          git fetch "https://x-access-token:${GH_TOKEN}@github.com/IA-Vistoria/vistoria-mvp.git" main
+          git reset --hard FETCH_HEAD
 
       - name: Sobe os containers com a imagem nova
         run: |
