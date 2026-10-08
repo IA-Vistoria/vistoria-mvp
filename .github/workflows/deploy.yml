@@ -43,21 +43,67 @@ jobs:
           git fetch "https://x-access-token:${GH_TOKEN}@github.com/IA-Vistoria/vistoria-mvp.git" main
           git reset --hard FETCH_HEAD
 
-      - name: Garante GOOGLE_CLIENT_ID no .env
+      - name: Extrai a wallet da Autonomous Database
         env:
-          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+          ORACLE_WALLET_B64: ${{ secrets.ORACLE_WALLET_B64 }}
         run: |
           set -euo pipefail
-          # .env so e regenerado por um ansible-playbook completo (ninguem
-          # rodou ainda) - esse passo escreve/atualiza so essa linha, sem
-          # mexer no resto do arquivo. Nao e segredo (client-id OAuth e
-          # publico por natureza), por isso vive como repo variable, nao secret.
+          # .env/wallet so sao gerados por um ansible-playbook completo
+          # (ninguem rodou ainda contra a VM real) - esse passo cobre a
+          # wallet, o proximo cobre o .env. Idempotente: sobrescreve sempre
+          # com o conteudo atual do secret.
+          mkdir -p /opt/vistoria-app/wallet
+          echo "$ORACLE_WALLET_B64" | base64 -d | tar xzf - -C /opt/vistoria-app/wallet
+          chmod 700 /opt/vistoria-app/wallet
+          chmod 600 /opt/vistoria-app/wallet/*
+
+      - name: Garante variaveis de ambiente no .env (Google + Oracle)
+        env:
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+          DB_URL: ${{ vars.DB_URL }}
+          DB_USERNAME: ${{ vars.DB_USERNAME }}
+          DB_DRIVER: ${{ vars.DB_DRIVER }}
+          JPA_PLATFORM: ${{ vars.JPA_PLATFORM }}
+          FLYWAY_LOCATIONS: ${{ vars.FLYWAY_LOCATIONS }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # Nao sao segredo (exceto DB_PASSWORD): client-id OAuth e publico
+          # por natureza, o resto e so configuracao de conexao - por isso
+          # vivem como repo variables, nao secrets. Substitui a linha se ja
+          # existir, senao acrescenta - idempotente em qualquer ordem.
           ENV_FILE=/opt/vistoria-app/.env
-          if grep -q '^GOOGLE_CLIENT_ID=' "$ENV_FILE" 2>/dev/null; then
-            sed -i "s|^GOOGLE_CLIENT_ID=.*|GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}|" "$ENV_FILE"
-          else
-            echo "GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}" >> "$ENV_FILE"
-          fi
+          set_env() {
+            local key="$1" value="$2"
+            if grep -q "^${key}=" "$ENV_FILE" 2>/dev/null; then
+              sed -i "s|^${key}=.*|${key}=${value}|" "$ENV_FILE"
+            else
+              echo "${key}=${value}" >> "$ENV_FILE"
+            fi
+          }
+          set_env GOOGLE_CLIENT_ID "$GOOGLE_CLIENT_ID"
+          set_env DB_URL "$DB_URL"
+          set_env DB_USERNAME "$DB_USERNAME"
+          set_env DB_PASSWORD "$DB_PASSWORD"
+          set_env DB_DRIVER "$DB_DRIVER"
+          set_env JPA_PLATFORM "$JPA_PLATFORM"
+          set_env FLYWAY_LOCATIONS "$FLYWAY_LOCATIONS"
+          chmod 600 "$ENV_FILE"
+
+      - name: Garante que o container ve a wallet (volume mount)
+        run: |
+          set -euo pipefail
+          # O docker-compose.yml na VM so e regenerado por um
+          # ansible-playbook completo (mesma historia do .env/wallet acima)
+          # - ate la, esse override cobre o mount sem precisar tocar no
+          # arquivo principal. docker compose le docker-compose.override.yml
+          # automaticamente, sem flag extra.
+          cat > /opt/vistoria-app/docker-compose.override.yml <<'EOF'
+          services:
+            backend:
+              volumes:
+                - /opt/vistoria-app/wallet:/opt/vistoria-app/wallet:ro
+          EOF
 
       - name: Sobe os containers com a imagem nova
         run: |
