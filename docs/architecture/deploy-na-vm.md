@@ -6,10 +6,15 @@ Depois que o Terraform cria a VM, o Ansible entra pra deixá-la pronta pra
 rodar os containers: instala o Docker, sobe o `docker compose` da
 aplicação, e garante que ela reinicia sozinha se a VM reiniciar.
 
-Deploy real feito e validado em 2026-10-04, adiantado em relação ao resto
+Deploy inicial feito e validado em 2026-10-04, adiantado em relação ao resto
 do roadmap (frontend/backend ainda incompletos) porque o pitch do produto
 é em poucos dias e a plateia vai testar pelo próprio celular — precisa de
 URL pública, não dá pra esperar o produto estar 100% pronto.
+
+Os registros de 2026-10-04 a 2026-10-07 abaixo são históricos. A barreira
+de release descrita neste documento foi implementada e testada localmente
+em 2026-10-08. Sua execução no GitHub Actions e na VM ainda está pendente;
+aprovação local não comprova configuração ou disponibilidade de produção.
 
 ## Onde roda
 
@@ -59,7 +64,7 @@ Internet (porta 80) → nginx → frontend:3000 (Next.js)
 backend, o resto vai pro frontend. Só o nginx publica porta no host — as
 portas internas do frontend/backend não são acessíveis de fora.
 
-## Decisões tomadas pra esse primeiro deploy (desvios do plano original)
+## Decisões do primeiro deploy, em 2026-10-04
 
 - **Banco de dados: H2 em memória, não Autonomous Database.** O driver
   Oracle ainda não existe no backend (ver `backend-mvp.md`) — apontar
@@ -144,7 +149,7 @@ verdade pela primeira vez:
    a VM do WSL do zero; não mexe em nada remoto) e confirmando com um
    `curl` de teste antes de tentar o deploy de novo.
 
-## Segurança — pendências conhecidas, ainda não resolvidas
+## Segurança — pendências registradas no primeiro deploy
 
 - **Sem HTTPS**: tráfego em texto puro na porta 80, incluindo senha no
   login. Não dá pra usar Cloudflare (que resolveria isso de graça, modo
@@ -155,6 +160,10 @@ verdade pela primeira vez:
   ninguém trava tentativas repetidas.
 - **NSG libera SSH (22) só pro IP cadastrado em `ssh_allowed_cidr`** — isso
   já está correto, não é uma pendência.
+
+Este registro não atesta o estado atual da VM. O domínio esperado pelo
+CORS hoje é `https://vistoria-app.com`; confirmar DNS, certificado e
+redirecionamento HTTPS no smoke autorizado antes do aceite real.
 
 ## Critério de pronto — todos verificados em 2026-10-04
 
@@ -170,7 +179,14 @@ verdade pela primeira vez:
       direto contra a VM (fora do notebook de desenvolvimento) — fluxo
       completo até a tela de plano funciona de ponta a ponta.
 
-## Como repetir o deploy (ex: depois de novas telas prontas)
+## Provisionamento e recuperação via Ansible
+
+O caminho de release de rotina é o workflow abaixo. Os comandos Ansible
+desta seção alteram o ambiente real e exigem autorização própria. Eles
+não verificam automaticamente a aprovação do SHA no GitHub; para uma
+intervenção manual, registrar o SHA aprovado e conferir o checkout e o
+readiness após a execução. Não usar uma branch mutável como prova de que
+o código implantado foi testado.
 
 De dentro do WSL, com o Ansible instalado. `app_git_repo_url`,
 `app_oci_region`, `app_compartment_ocid` e `app_bucket_name` já são o
@@ -189,9 +205,9 @@ desses defaults pra um deploy pontual (outro fork, outra região, etc.).
 
 ## Deploy de uma branch específica (não `main`)
 
-`app_git_branch` (default `main`, `roles/app/defaults/main.yml:13`) já é
-parametrizável — não precisa mudar nada no Ansible pra testar uma branch
-na própria VM antes de mergear:
+`app_git_branch` (default `main`) já é parametrizável. Testar outra branch
+na VM de produção é uma intervenção manual e exige autorização explícita;
+o workflow automático não aceita esse caminho:
 
 ```bash
 ansible-playbook -i inventory/dev.ini playbooks/site.yml \
@@ -256,9 +272,12 @@ ansible-playbook -i inventory/dev.ini playbooks/site.yml \
   -e "app_google_client_id=SEU_CLIENT_ID.apps.googleusercontent.com"
 ```
 
-O deploy automático via runner (git pull + docker compose) **não**
-regenera o `.env` — só um `ansible-playbook` completo faz isso. Rodar
-esse comando uma vez é o que falta pra ativar o login Google na VM real.
+O workflow atual atualiza as chaves Google, Oracle e CORS com
+`_infra/scripts/update-deploy-env.py`, preservando as outras chaves do
+`.env`. `GOOGLE_CLIENT_ID` vem de uma variável do repositório. O script
+não imprime valores. O Ansible continua sendo alternativa de
+provisionamento completo. A autenticação Google real na VM permanece
+pendente de smoke autorizado, inclusive origem OAuth e email verificado.
 
 ## Ligar/desligar o modo demo pro pitch
 
@@ -297,8 +316,11 @@ Decisão de 2026-10-07: em vez de dar ao GitHub Actions acesso SSH à VM
 (exigiria gerenciar uma chave privada como secret e abrir a porta pra
 IPs do GitHub), a VM roda seu próprio runner do GitHub Actions. O runner
 só puxa trabalho do GitHub (conexão de saída); nada entra na VM de fora
-pra disparar o deploy. Workflow em `.github/workflows/deploy.yml`, dispara
-a cada push/merge na `main`.
+pra disparar o deploy. O workflow `.github/workflows/deploy.yml` espera
+a conclusão bem-sucedida de **Qualidade isolada**, definido em
+`.github/workflows/quality.yml`, para um `push` na `main` do próprio
+repositório. PR, fork, outra branch e gate falho/cancelado não entram no
+runner de produção.
 
 **Setup único na VM** (precisa de quem já tem acesso SSH — ver nota acima
 sobre o grupo `vistoria-mvp-devs` não ter permissão de IAM sobre Compute,
@@ -315,17 +337,113 @@ direto):
    start` no final, em vez de deixar rodando num terminal — assim ele
    sobrevive a reboot e a sessão SSH fechar, igual o `vistoria-app.service`
    já existente.
-3. O runner, uma vez instalado, não precisa de nenhum segredo adicional:
-   ele já roda como o mesmo usuário que tem `/opt/vistoria-app` e acesso
+3. O runner roda como o usuário que tem `/opt/vistoria-app` e acesso
    ao Docker (garantir que esse usuário está no grupo `docker`, ou os
    passos do workflow falham com permissão negada no socket do Docker).
+   O workflow recebe `ORACLE_WALLET_B64` e `DB_PASSWORD` por secrets do
+   GitHub, sem gravá-los no checkout. A wallet, `.env`, uploads e backups
+   continuam fora do repositório.
 
-Depois disso, qualquer merge na `main` dispara o deploy sozinho — sem
-precisar de `ansible-playbook` manual pra atualizações de código. A
-primeira execução completa (`ansible-playbook` com os roles `docker` +
-`app`) continua necessária pra provisionar algo novo na VM (nova variável
-de ambiente, novo serviço, etc.) — o runner só substitui o "git pull +
-docker compose up --build" do dia a dia.
+O provisionamento inicial (`ansible-playbook` com os roles `docker` +
+`app`) continua necessário. Depois dele, uma qualidade aprovada para um
+push na `main` pode iniciar o deploy. Publicar na `main` deve ocorrer
+somente com autorização de release, pois esse workflow altera produção.
+
+### Gates obrigatórios e escolha do commit
+
+O runner `ubuntu-24.04` de qualidade é separado da VM. Ele executa:
+
+1. `scripts/check-quality.sh`: Maven `verify`, lint, tipos, testes frontend
+   nas duas bases de API, build e testes de infraestrutura.
+2. `./mvnw -Poracle-it verify`: migrations e persistência em Oracle Free
+   descartável, com Testcontainers, sem wallet ou banco de produção.
+3. `scripts/check-browser.sh`: 60 execuções Playwright atuais em Chromium
+   desktop/mobile, com frontend compilado, backend e nginx. As configurações
+   comum, falha IA e Google rodam sequencialmente em uma stack própria;
+   IA, Google e email usam bordas locais. O cleanup usa somente o projeto
+   Compose desse run, inclusive em falha.
+
+Qualquer falha interrompe as etapas normais e impede a conclusão `success`.
+Logs, relatórios Maven e blobs/traces do Playwright são publicados no
+artefato `quality-<SHA>` mesmo em falha, com retenção de sete dias.
+Os blobs separados podem ser reunidos com
+`npx playwright merge-reports --reporter=html <diretorio-dos-blobs>` após
+copiar os três `.zip` para um diretório local único.
+
+O deploy usa `workflow_run.head_sha`, pois `github.sha` nesse evento aponta
+para a ponta da branch padrão. `actions/checkout` baixa esse SHA com
+credenciais não persistidas. `checkout-release.sh` confere o HEAD do
+checkout e transfere o objeto Git local para `/opt/vistoria-app/src`.
+Não busca a `main` mais recente. Uma `main` que avance enquanto os gates
+executam não muda o commit compilado por esse deploy. As execuções de deploy
+compartilham uma única fila, sem cancelar uma recriação em andamento.
+Essa fila não garante ordem entre reexecuções manuais de runs antigos;
+conferir o SHA antes de solicitar uma reexecução.
+
+Referência do evento e seu contexto:
+[documentação oficial do GitHub](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run).
+
+### Readiness e SHA observáveis
+
+O override preserva os mounts da wallet e de uploads e acrescenta o label
+`org.opencontainers.image.revision` aos três containers. Após o rebuild e
+recreate, `check-deployment.py` espera os serviços `nginx`, `frontend` e
+`backend` em `running`, todos com o SHA aprovado. Também exige HTTP 200
+com contrato de configuração válido em `/api/config` e HTML em `/login`,
+ambos pelo nginx local. Nenhuma dessas sondas chama inferência ou Google.
+
+O resultado fica em `/opt/vistoria-app/deployment-status.json`: SHA,
+`ready`, horário UTC, estados/revisões dos serviços, códigos HTTP e URL
+do run de qualidade. Uma checagem falha registra `ready: false` e faz o
+workflow falhar; a limpeza de imagens só acontece após readiness aprovado.
+O resumo do Actions registra SHA aprovado, link da qualidade e resultado
+do deploy. Um receipt antigo não comprova o run atual: o campo `sha` deve
+coincidir com o commit esperado e a observação deve ser posterior ao deploy.
+
+Com acesso à VM previamente autorizado, conferir somente metadados públicos:
+
+```bash
+cd /opt/vistoria-app
+cat deployment-status.json
+git -C src rev-parse HEAD
+docker compose ps
+docker inspect --format '{{.State.Status}}|{{index .Config.Labels "org.opencontainers.image.revision"}}' \
+  "$(docker compose ps -q backend)"
+```
+
+Readiness prova startup, revisão declarada e resposta HTTP. Ele não prova
+login Google real, inferência OCI, câmera física ou a durabilidade das fotos
+reais. Se falhar, registrar o SHA/etapa e diagnosticar sem imprimir `.env`,
+`docker inspect` completo, wallet, tokens ou fotos. Não há rollback automático.
+
+### Smoke real, condições e pendências
+
+Executar somente após autorização explícita para o ambiente, contas e
+chamadas externas. Usar uma conta de teste e fotos aprovadas, sem dados de
+clientes. Registrar SHA, data, cenário, resultado e limitações em evidência
+privada; não versionar email, token, wallet, senha ou imagem sensível.
+
+| Cenário | Condição antes de executar | Resultado a registrar | Estado desta entrega |
+| --- | --- | --- | --- |
+| GitHub Actions | Publicação/merge autorizado, workflow na `main` | Gates do SHA, artefatos e falha deliberada bloqueando deploy | Não executado remotamente |
+| Oracle/wallet na VM | Deploy autorizado; wallet válida, mount `ro`, usuário/URL/driver/Flyway configurados; backup de fotos conferido | Startup/Flyway e criar/ler/atualizar vistoria com usuário de teste | Pendente; validação local anterior não prova VM |
+| Google real | Origem OAuth, client-id e HTTPS configurados; conta de teste autorizada | Login, JWT utilizável e dados da conta correta | Pendente; stub E2E não prova Google |
+| OCI real | Autorização para inferência/créditos e instance principal configurado | Análise concluída ou falha explícita, achado ligado à imagem | Pendente para esta release; validação histórica não prova novo SHA |
+| SMTP real | Provedor/remetente autorizados; `PASSWORD_RECOVERY_SMTP_ENABLED=true`, host/porta/credenciais no env privado, `PASSWORD_RECOVERY_PUBLIC_URL=https://vistoria-app.com`, STARTTLS/auth ativos e CIDRs exatos do proxy configurados | Solicitação, recebimento apenas pela conta de teste, reset e JWT anterior negado; confirmar dois IPs reais independentes | Pendente; default503, caixa local não prova entrega real |
+| Celular físico | URL HTTPS, consentimento de câmera e imagens de teste | Captura, upload, revisão, reabertura preservando fotos e PDF legível | Pendente; viewport mobile não prova câmera |
+| Persistência real | Mounts e backup verificados, janela de recriação autorizada | Mesmos bytes recuperáveis antes/depois de recreate | Pendente; não executar `down --volumes` em produção |
+
+Antes de ativar SMTP, configure `PASSWORD_RECOVERY_TRUSTED_PROXY_CIDRS`
+com os saltos imediatos realmente controlados pelo deploy. Lista vazia atrás
+do nginx agrega todas as pessoas no IP do proxy e compartilha sua quota;
+aceitar qualquer CIDR permitiria spoofing. Confira a cadeia Cloudflare/nginx
+com duas origens reais e header forjado. O workflow preserva variáveis manuais
+no `.env`, mas não cria credenciais SMTP nem descobre essa topologia. A conta
+local com email já registrado não recebe associação Google automática: o
+retorno409 orienta senha/recuperação, sem emitir JWT.
+
+Só declarar aceite real depois de completar os cenários autorizados. Se um
+cenário não for autorizado ou estiver bloqueado, mantê-lo como pendência.
 
 ## Persistência de fotos e primeira implantação do bind (2026-10-08)
 

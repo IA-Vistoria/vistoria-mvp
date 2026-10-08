@@ -15,7 +15,9 @@ concurrency:
 jobs:
   quality:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
+    env:
+      COMPOSE_PROJECT_NAME: vistoria-ci-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,6 +45,21 @@ jobs:
           set -euo pipefail
           mkdir -p quality-results
           bash scripts/check-quality.sh 2>&1 | tee quality-results/gate.log
+      - name: Confere migrations e persistencia em Oracle Free isolado
+        run: |
+          set -euo pipefail
+          cd _backend
+          ./mvnw -Poracle-it verify 2>&1 | tee ../quality-results/oracle.log
+      - name: Instala Chromium para desktop e mobile
+        working-directory: _frontend
+        run: npx playwright install --with-deps chromium
+      - name: Confere jornada compilada com proxy e bordas locais
+        run: |
+          set -euo pipefail
+          bash scripts/check-browser.sh 2>&1 | tee quality-results/browser.log
+      - name: Limpa somente a stack E2E deste run
+        if: always()
+        run: bash scripts/e2e-stack.sh down
       - name: Publica evidencias mesmo em falha
         if: always()
         uses: actions/upload-artifact@v4

@@ -607,9 +607,9 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [ ] Tokens/certificados locais provam assinatura, issuer, audience, expiração, email verificado e falta de config; transporte de teste controlado; sem conta/credencial Google real.
-- [ ] Provar pelo menos 7 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
-- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+- [x] Tokens/certificados locais provam assinatura, issuer, audience, expiração, email verificado e falta de config; transporte de teste controlado; sem conta/credencial Google real.
+- [x] Provar pelo menos 7 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [x] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 
 **Tests:** unitário + integração de adapter. Camada: adapter. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
 **Gate:** full
@@ -623,9 +623,9 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [ ] EP20 bean configurado devolve 200 e metadados permitidos; modo sem bean/sem auth tratado conforme contrato; não envia inferência nem expõe chave.
-- [ ] Provar pelo menos 4 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
-- [ ] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+- [x] EP20 bean configurado devolve 200 e metadados permitidos; modo sem bean/sem auth tratado conforme contrato; não envia inferência nem expõe chave.
+- [x] Provar pelo menos 4 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [x] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 
 **Tests:** integração HTTP/configuração. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
 **Gate:** build
@@ -724,8 +724,8 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Done when:**
 
 - [x] Inclusão confirmada; endpoints, provider/remetente, TTL, uso único, conta Google, limites, falha de entrega e JWT antigos definidos em `.specs/features/recuperacao-de-senha/spec.md` antes do código.
-- [ ] Provar pelo menos 1 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
-- [ ] Gate `documental` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+- [x] Provar pelo menos 1 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [x] Gate `documental` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 
 **Tests:** revisão documental e validador TLC. Camada: documental condicional. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
 **Gate:** documental
@@ -740,8 +740,8 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Done when:**
 
 - [x] Sub-spec aprovada; token só hash no banco; expiração via Clock; consumo único concorrente; schema novo em Oracle; migration aplicada não alterada.
-- [ ] Provar pelo menos 5 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
-- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+- [x] Provar pelo menos 5 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [x] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 
 **Tests:** unitário + integração Oracle da nova migration. Camada: recuperação condicional. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
 **Gate:** full
@@ -756,8 +756,8 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Done when:**
 
 - [x] Endpoint de solicitação conforme sub-spec; adapter local restrito a teste e URL pública por configuração. Rate limit email/IP, SMTP indisponível e não enumeração cobertos.
-- [ ] Provar pelo menos 6 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
-- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+- [x] Provar pelo menos 6 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [x] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 
 **Tests:** unitário + integração HTTP/email/persistência. Camada: recuperação condicional. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
 **Gate:** full
@@ -772,8 +772,8 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Done when:**
 
 - [x] Endpoint de reset valida token/nova senha; expiração/reuso negados; BCrypt, revogação por `auth_version` e concorrência cobertos.
-- [ ] Provar pelo menos 6 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
-- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+- [x] Provar pelo menos 6 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [x] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 
 **Tests:** unitário + integração HTTP/persistência. Camada: recuperação condicional. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
 **Gate:** full
@@ -787,9 +787,9 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [ ] Ação acessível e páginas de solicitação/reset implementadas; build compilado com rotas reais. E2E navegador/email local permanece pendente do harness da fase 6.
-- [ ] Provar pelo menos 5 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
-- [ ] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+- [x] Ação acessível e páginas de solicitação/reset implementadas; build compilado com rotas reais. E2E navegador/email local comprovado em browser3 e nos seis cenários de recuperação aprovados no browser4; execução global final ainda exige corrigir o conflito de revisão.
+- [x] Provar pelo menos 5 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [x] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 
 **Tests:** Vitest + E2E navegador/email local. Camada: recuperação condicional. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
 **Gate:** build
@@ -965,9 +965,9 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [ ] Deploy depende dos gates do SHA exato; readiness e SHA implantado observáveis; runbook Google/wallet/OCI/celular com condições de autorização; resultados reais pendentes explicitamente; docs atuais coerentes.
-- [ ] Provar pelo menos 4 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
-- [ ] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+- [x] Deploy depende dos gates do SHA exato; readiness e SHA implantado observáveis; runbook Google/wallet/OCI/celular com condições de autorização; resultados reais pendentes explicitamente; docs atuais coerentes.
+- [x] Provar pelo menos 4 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [x] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 
 **Tests:** integração de pipeline + revisão operacional. Camada: CI e release. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
 **Gate:** build

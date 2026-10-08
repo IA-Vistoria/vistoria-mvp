@@ -1,20 +1,44 @@
 name: Deploy para producao
 
-# Dispara a cada push na main (inclusive merge de PR). Roda num runner
+# Dispara somente depois dos gates do push na main aprovarem o mesmo SHA.
+# Roda num runner
 # self-hosted instalado direto na VM de producao, pra nao precisar de
 # chave SSH nem de permissao de IAM sobre Compute no GitHub Actions — o
 # runner so puxa trabalho do GitHub (conexao de saida), nunca o contrario.
 # Setup do runner: ver docs/architecture/deploy-na-vm.md.
 on:
-  push:
-    branches:
-      - main
+  workflow_run:
+    workflows: [Qualidade isolada]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
 
 jobs:
   deploy:
+    if: >-
+      ${{ github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository }}
     runs-on: self-hosted
     timeout-minutes: 15
+    env:
+      DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
+      DEPLOY_DIR: /opt/vistoria-app
+      QUALITY_RUN_URL: ${{ github.event.workflow_run.html_url }}
     steps:
+      - name: Baixa somente o commit aprovado pelos gates
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
       - name: Corrige dono do diretorio (criado pelo Ansible como root)
         run: |
           set -euo pipefail
@@ -34,22 +58,11 @@ jobs:
           done
 
       - name: Atualiza o codigo-fonte na VM
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          # /opt/vistoria-app/src foi criado pelo Ansible (become: true, dono
-          # root originalmente); o runner self-hosted roda como outro
-          # usuario, e o git recusa operar num repo de dono diferente por
-          # padrao (protecao CVE-2022-24765). Idempotente - repetir --add
-          # nao duplica.
-          git config --global --add safe.directory /opt/vistoria-app/src
-          cd /opt/vistoria-app/src
-          # Repo virou privado - fetch anonimo nao autentica mais ("could not
-          # read Username"). Token so entra na URL deste fetch (nunca grava
-          # no remote.origin.url nem em disco), expira com o run.
-          git fetch "https://x-access-token:${GH_TOKEN}@github.com/IA-Vistoria/vistoria-mvp.git" main
-          git reset --hard FETCH_HEAD
+          # O checkout do Actions autentica sem persistir o token. A VM
+          # recebe o objeto Git local exato, mesmo se main ja avancou.
+          bash "$GITHUB_WORKSPACE/_infra/scripts/checkout-release.sh" "$GITHUB_WORKSPACE" "$DEPLOY_DIR/src" "$DEPLOY_SHA"
 
       - name: Extrai a wallet da Autonomous Database
         env:
@@ -100,7 +113,15 @@ jobs:
           # automaticamente, sem flag extra.
           cat > /opt/vistoria-app/docker-compose.override.yml <<'EOF'
           services:
+            nginx:
+              labels:
+                org.opencontainers.image.revision: ${DEPLOY_SHA:?SHA aprovado ausente}
+            frontend:
+              labels:
+                org.opencontainers.image.revision: ${DEPLOY_SHA:?SHA aprovado ausente}
             backend:
+              labels:
+                org.opencontainers.image.revision: ${DEPLOY_SHA:?SHA aprovado ausente}
               volumes:
                 - /opt/vistoria-app/wallet:/opt/vistoria-app/wallet:ro
                 - /opt/vistoria-app/uploads:/app/uploads
@@ -115,6 +136,18 @@ jobs:
           # codigo), "up -d --build" sozinho as vezes nao recria o container
           # (nada no hash de build mudou) e o valor novo nunca entraria.
           docker compose up -d --build --force-recreate
+
+      - name: Confere readiness e registra o SHA dos containers
+        run: |
+          set -euo pipefail
+          python3 "$DEPLOY_DIR/src/_infra/scripts/check-deployment.py" "$DEPLOY_DIR" "$DEPLOY_SHA"
+
+      - name: Registra resultado publico no resumo da execucao
+        if: always()
+        env:
+          DEPLOY_RESULT: ${{ job.status }}
+        run: |
+          printf 'SHA aprovado: `%s`\n\nQualidade: %s\n\nResultado do deploy: %s\n' "$DEPLOY_SHA" "$QUALITY_RUN_URL" "$DEPLOY_RESULT" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Remove imagens antigas sem uso
         run: docker image prune -f

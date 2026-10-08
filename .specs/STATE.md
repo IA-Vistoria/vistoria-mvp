@@ -49,13 +49,19 @@
 - Decisão: concluir o escopo aprovado, validar conjunto e verificador independente, criar commits e push da branch para GitHub, acompanhar CI. Não fazer force-push nem incorporar mudanças alheias.
 - Limites: evidência local/CI e smoke real continuam separados. Não inventar sucesso Google/OCI/câmera física sem execução.
 
+### AD-008: Mergear a main e acompanhar deploy
+
+- Data: 2026-10-08. Usuário: “Tem que fazer o merge pra main”.
+- Decisão: após gates e verificador, criar PR, observar CI do HEAD, mergear sem bypass e acompanhar qualidade/deploy do SHA main. A autorização inclui deploy automático e migrations versionadas do release.
+- Preservar alterações alheias; sem force-push. Smoke externo Google/SMTP/OCI/celular continua evidência separada, nunca presumido por readiness.
+
 ## Handoff
 
 - **Feature**: `.specs/features/conformidade-aplicacao/spec.md`.
-- **Phase / Task**: Fases1–3 T1–T19 e correçãoT45 e conferência documentalT46 concluídas localmente; T25/T26 canceladas; T47 remoção aprovada em andamento.
-- **Completed**: Base T1–T12 f39a28c; fase3 adicionou103 casos backend. Gate final `bash scripts/check-quality.sh`:backend502 total/501aprovados/1skip históricoPostgreSQL, frontend56 por base absoluta e/api, infra14, lint/tipos/build. Evidências e commits em execucao-fase3.md.
-- **In-progress** (file:line): `.specs/features/conformidade-aplicacao/tasks.md`, T20+ restantes. Fase4 em checkout separado base8352042; fase5 conformeAD-002; fases6/7 conformeAD-003, integração pelo orchestrador.
-- **Next step**: Concluir T47, revalidar todas as fases já integradas, fechar T42/T43 e executar verificador T44. Após PASS, publicar branch e acompanhar CI conforme AD-007.
-- **Blockers**: Nenhum da fase3. Oracle/E2E/smoke e CI remoto separados/pending. Sinal único de analiseJson null de T17 registrado, não reproduzido posteriormente; não declarada causa nem correção.
-- **Uncommitted files**: Trabalho concorrente AGENTS/CLAUDE/docs preservado fora dos commits.
+- **Phase / Task**: fases1–7 integradas e gates backend/Oracle/frontend verdes; T25/T26 canceladas por AD006. T47–T55 e T42 concluídas localmente, T43 barreira local validada.
+- **Completed**: quality3 exit0: backend624/623pass/1skip histórico PostgreSQL, frontend63 por base absoluta e/api, infra33, lint/tipos/build. Oracle2 exit0:624Surefire+16IT. Segurança parcial117arquivos,5P2com plano emseguranca.md; snapshotmutável não certificado integralmente.
+- **In-progress**: browser4 falhou53/54 no segundo envio de contexto de revisão. Diagnóstico isolado pelo agente fase2; nenhuma falha mascarada. VerificadorT44 deve ocorrer após último commit de implementação.
+- **Next step**: corrigir conflito de revisão, browser completo, verificadorTLC/strict, push/PR/CI e mergemain; acompanhar deploy conformeAD008.
+- **Blockers**: conflito browser impede release. Sem smoke produtivo novoGoogle/SMTP/OCI/câmera física. Surefire passa mas avisa encerramento do fork após30s; não é shutdown limpo.
+- **Uncommitted files**: trabalho alheio AGENTS/CLAUDE/docs preservado fora dos commits.
 - **Branch**: `codex/corrige-cors-producao`.
