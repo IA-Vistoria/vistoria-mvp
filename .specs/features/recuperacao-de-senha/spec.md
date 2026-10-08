@@ -19,7 +19,10 @@
 - Cada reset incrementa `auth_version`; o JWT carrega essa versão e tokens
   anteriores deixam de ser aceitos, inclusive em requisições concorrentes.
 - Há limite de solicitação por email e por IP configurável; a implementação
-  local usa janela de 5 solicitações por hora.
+  local usa janela de 5 solicitações por hora. Atrás de proxy, o IP só é
+  resolvido de `X-Forwarded-For` quando o salto imediato pertence a uma lista
+  configurável de CIDRs confiáveis; clientes diretos não podem forjar esse
+  header.
 
 ## Problem Statement
 
