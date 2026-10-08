@@ -1,6 +1,10 @@
 package br.com.vistoriapredial.integration.oci.genai.config;
 
 import br.com.vistoriapredial.config.security.JwtService;
+import br.com.vistoriapredial.usuario.domain.Usuario;
+import br.com.vistoriapredial.usuario.domain.PerfilEnum;
+import br.com.vistoriapredial.usuario.persistence.UsuarioRepository;
+import java.util.UUID;
 import com.oracle.bmc.auth.AbstractAuthenticationDetailsProvider;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -27,6 +31,9 @@ class OciGenAiHealthHttpIT {
     @Autowired
     private JwtService jwtService;
 
+    @Autowired
+    private UsuarioRepository usuarios;
+
     @Test
     void beanConfiguradoRespondePorHttpComAutenticacaoReal() throws Exception {
         mockMvc.perform(get("/api/health/ia")
@@ -44,7 +51,9 @@ class OciGenAiHealthHttpIT {
     }
 
     private String tokenValido() {
-        return jwtService.generateToken("fixture@example.com", 41L, "ROLE_CLIENTE");
+        Usuario usuario = usuarios.saveAndFlush(new Usuario("Health fixture",
+                UUID.randomUUID() + "@example.test", "fixture-hash", PerfilEnum.ROLE_CLIENTE));
+        return jwtService.generateToken(usuario.getEmail(), usuario.getId(), "ROLE_CLIENTE");
     }
 
     @TestConfiguration(proxyBeanMethods = false)

@@ -917,9 +917,9 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tools:** Maven/Failsafe e JWT/banco reais.
 **Done when:**
 
-- [ ] Healthconfigurado recebe200 comJWT assinado para cliente realmente persistido e401 anônimo; payload permanece somente metadados e sem chamadaexterna.
-- [ ] RED15IT/1falha200vs401 documentado; gateOracle completo aprovado sem diminuir/assertionsenfraquecidas em `execucao-integracao-final.md`.
-- [ ] Encerramento e skips descritos com evidência; não tratar aviso Surefire como sucesso de encerramento limpo.
+- [x] Healthconfigurado recebe200 comJWT assinado para cliente realmente persistido e401 anônimo; payload permanece somente metadados e sem chamadaexterna.
+- [x] RED15IT/1falha200vs401 documentado; gateOracle completo aprovado sem diminuir/assertionsenfraquecidas em `execucao-integracao-final.md`.
+- [x] Encerramento e skips descritos com evidência; não tratar aviso Surefire como sucesso de encerramento limpo.
 
 **Tests:** integração HTTP/banco/security e perfilOracle completo.
 **Gate:** build
