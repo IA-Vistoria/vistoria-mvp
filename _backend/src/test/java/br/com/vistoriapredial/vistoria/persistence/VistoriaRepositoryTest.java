@@ -43,7 +43,7 @@ class VistoriaRepositoryTest {
     @Test
     void shouldSaveAdaptiveRouteAndStructuredEvidence() {
         Usuario cliente = usuarioRepository.save(new Usuario(
-                "Cliente", "cliente-roteiro@test.com", "hash", PerfilEnum.ROLE_CLIENTE, null));
+                "Cliente", "cliente-roteiro@test.com", "hash", PerfilEnum.ROLE_CLIENTE));
         Vistoria vistoria = new Vistoria();
         vistoria.setCliente(cliente);
         AmbienteVistoria sala = AmbienteVistoria.criar(TipoAmbiente.SALA, "Sala", 0);
@@ -74,7 +74,7 @@ class VistoriaRepositoryTest {
     @Test
     void shouldPersistRouteReorderingWithoutBreakingUniqueOrderConstraint() {
         Usuario cliente = usuarioRepository.save(new Usuario(
-                "Cliente", "cliente-reordena@test.com", "hash", PerfilEnum.ROLE_CLIENTE, null));
+                "Cliente", "cliente-reordena@test.com", "hash", PerfilEnum.ROLE_CLIENTE));
         Vistoria vistoria = new Vistoria();
         vistoria.setCliente(cliente);
         vistoria.configurarRoteiro(TipoImovel.APARTAMENTO, List.of(
@@ -104,7 +104,7 @@ class VistoriaRepositoryTest {
     @Test
     void shouldSaveVistoriaWithImagens() {
         Usuario cliente = usuarioRepository.save(new Usuario(
-                "Cliente", "cliente-cascade@test.com", "hash", PerfilEnum.ROLE_CLIENTE, null));
+                "Cliente", "cliente-cascade@test.com", "hash", PerfilEnum.ROLE_CLIENTE));
         Vistoria vistoria = new Vistoria();
         vistoria.setCliente(cliente);
         ImagemVistoria imagem = new ImagemVistoria();
@@ -123,10 +123,10 @@ class VistoriaRepositoryTest {
     @Test
     void shouldPaginateByClienteAndByStatusWithoutEagerImagens() {
         Usuario cliente = usuarioRepository.saveAndFlush(new Usuario(
-                "Cliente", "cliente-pagina@test.com", "hash", PerfilEnum.ROLE_CLIENTE, null));
+                "Cliente", "cliente-pagina@test.com", "hash", PerfilEnum.ROLE_CLIENTE));
         Vistoria vistoria = new Vistoria();
         vistoria.setCliente(cliente);
-        vistoria.setStatus(VistoriaStatus.AGUARDANDO_ENGENHEIRO);
+        vistoria.setStatus(VistoriaStatus.AGUARDANDO_IA);
         ImagemVistoria imagem = new ImagemVistoria(
                 vistoria, "uploads/a.jpg", "SALA_PISO", LocalDateTime.now());
         vistoria.getImagens().add(imagem);
@@ -135,7 +135,7 @@ class VistoriaRepositoryTest {
 
         Page<Vistoria> porCliente = vistoriaRepository.findByCliente(cliente, PageRequest.of(0, 10));
         Page<Vistoria> porStatus = vistoriaRepository
-                .findByStatus(VistoriaStatus.AGUARDANDO_ENGENHEIRO, PageRequest.of(0, 10));
+                .findByStatus(VistoriaStatus.AGUARDANDO_IA, PageRequest.of(0, 10));
 
         // Deliberado: sem @EntityGraph aqui (ver VistoriaRepository), então
         // "imagens" não vem carregado por essas duas consultas paginadas.
@@ -148,7 +148,7 @@ class VistoriaRepositoryTest {
     @Test
     void shouldPaginateByClienteAndStatusTogether() {
         Usuario cliente = usuarioRepository.saveAndFlush(new Usuario(
-                "Cliente", "cliente-relatorios@test.com", "hash", PerfilEnum.ROLE_CLIENTE, null));
+                "Cliente", "cliente-relatorios@test.com", "hash", PerfilEnum.ROLE_CLIENTE));
         Vistoria relatorio = new Vistoria();
         relatorio.setCliente(cliente);
         relatorio.setStatus(VistoriaStatus.RELATORIO_DISPONIVEL);
@@ -170,7 +170,7 @@ class VistoriaRepositoryTest {
     @Test
     void shouldLoadImagensEagerlyByIdIn() {
         Usuario cliente = usuarioRepository.saveAndFlush(new Usuario(
-                "Cliente", "cliente-idin@test.com", "hash", PerfilEnum.ROLE_CLIENTE, null));
+                "Cliente", "cliente-idin@test.com", "hash", PerfilEnum.ROLE_CLIENTE));
         Vistoria vistoria = new Vistoria();
         vistoria.setCliente(cliente);
         ImagemVistoria imagem = new ImagemVistoria(
@@ -190,21 +190,21 @@ class VistoriaRepositoryTest {
     @Test
     void shouldRejectStaleConcurrentUpdate() {
         Usuario cliente = usuarioRepository.saveAndFlush(new Usuario(
-                "Cliente", "cliente-concorrencia@test.com", "hash", PerfilEnum.ROLE_CLIENTE, null));
+                "Cliente", "cliente-concorrencia@test.com", "hash", PerfilEnum.ROLE_CLIENTE));
         Vistoria vistoria = new Vistoria();
         vistoria.setCliente(cliente);
-        vistoria.setStatus(VistoriaStatus.AGUARDANDO_ENGENHEIRO);
+        vistoria.setStatus(VistoriaStatus.AGUARDANDO_IA);
         Long id = vistoriaRepository.saveAndFlush(vistoria).getId();
         entityManager.clear();
 
         Vistoria staleCopy = vistoriaRepository.findById(id).orElseThrow();
         entityManager.detach(staleCopy);
         Vistoria current = vistoriaRepository.findById(id).orElseThrow();
-        current.setStatus(VistoriaStatus.CONCLUIDA);
+        current.setStatus(VistoriaStatus.REVISAO_PENDENTE);
         vistoriaRepository.saveAndFlush(current);
         entityManager.clear();
 
-        staleCopy.setStatus(VistoriaStatus.DEVOLVIDA_CLIENTE);
+        staleCopy.setStatus(VistoriaStatus.FALHA_IA);
 
         assertThat(org.assertj.core.api.Assertions.catchThrowable(
                 () -> vistoriaRepository.saveAndFlush(staleCopy)))

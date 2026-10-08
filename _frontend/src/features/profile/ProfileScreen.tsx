@@ -6,10 +6,10 @@ import { TabBar } from "@/components/nav/TabBar";
 import { getSession, removeSession } from "@/lib/auth";
 
 const ROWS = [
-  { t: "Meus imóveis", d: "1 vistoria em andamento" },
-  { t: "Lembretes", d: "Aviso um dia antes da entrega das chaves" },
-  { t: "Prazo de garantia", d: "Acompanhe o que ainda dá para reclamar" },
-  { t: "Ajuda", d: "O que é defeito e o que é acabamento normal" },
+  { t: "Meus imóveis", d: "Consulte suas vistorias pela página inicial" },
+  { t: "Lembretes", d: "Ainda não disponíveis" },
+  { t: "Prazo de garantia", d: "Ainda não disponível" },
+  { t: "Ajuda", d: "Ainda não disponível" },
 ];
 
 export function ProfileScreen() {

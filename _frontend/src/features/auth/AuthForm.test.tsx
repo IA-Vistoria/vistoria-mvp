@@ -52,7 +52,7 @@ describe("AuthForm", () => {
     vi.mocked(getPublicConfig).mockResolvedValue({ demoMode: false });
   });
 
-  it("entra e vai para a home, sem distinção de papel", async () => {
+  it("entra e vai para a home", async () => {
     vi.mocked(login).mockResolvedValue(clientSession);
     const user = userEvent.setup();
     render(<AuthForm mode="login" />);
@@ -65,7 +65,7 @@ describe("AuthForm", () => {
     expect(getSession()?.usuarioId).toBe(1);
   });
 
-  it("sempre envia cadastro público como cliente e segue pro onboarding", async () => {
+  it("envia somente nome, email e senha no cadastro e segue pro onboarding", async () => {
     vi.mocked(register).mockResolvedValue(clientSession);
     const user = userEvent.setup();
     render(<AuthForm mode="register" />);
@@ -79,7 +79,6 @@ describe("AuthForm", () => {
       nome: "Ana Cliente",
       email: "ana@exemplo.com",
       senha: "segredo123",
-      perfil: "ROLE_CLIENTE",
     }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/onboarding"));
   });
@@ -238,4 +237,50 @@ describe("AuthForm", () => {
       "pessoa@exemplo.com",
     );
   });
+  it("mantém login por senha quando a configuração pública falha", async () => {
+    vi.mocked(getPublicConfig).mockRejectedValue(new Error("Configuração indisponível"));
+    vi.mocked(login).mockResolvedValue(clientSession);
+    const user = userEvent.setup();
+    render(<AuthForm mode="login" />);
+    await waitFor(() => expect(getPublicConfig).toHaveBeenCalled());
+    expect(screen.queryByRole("button", { name: "Entrar como demo" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Entrar com o Google" })).toBeNull();
+    await user.type(screen.getByLabelText("E-mail"), "cliente@exemplo.com");
+    await user.type(screen.getByLabelText("Senha"), "segredo123");
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    expect(getSession()).toEqual(clientSession);
+  });
+
+  it.each([401, 500])("não cria sessão nem navega após falha de login %s", async (status) => {
+    vi.mocked(login).mockRejectedValue(new ApiError({
+      type: "urn:vistoria:problem:unauthorized", title: "Falha de acesso", status,
+      detail: "Não foi possível autenticar.",
+    }));
+    const user = userEvent.setup();
+    render(<AuthForm mode="login" />);
+    await user.type(screen.getByLabelText("E-mail"), "cliente@exemplo.com");
+    await user.type(screen.getByLabelText("Senha"), "segredo123");
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Não foi possível autenticar.");
+    expect(getSession()).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+    expect((screen.getByLabelText("Senha") as HTMLInputElement).value).toBe("");
+  });
+
+  it("não cria sessão quando demo está indisponível e permite nova tentativa", async () => {
+    vi.mocked(getPublicConfig).mockResolvedValue({ demoMode: true });
+    vi.mocked(loginDemo).mockRejectedValue(new ApiError({
+      type: "urn:vistoria:problem:unauthorized", title: "Não autenticado", status: 401,
+      detail: "Conta demo ainda não disponível.",
+    }));
+    const user = userEvent.setup();
+    render(<AuthForm mode="login" />);
+    await user.click(await screen.findByRole("button", { name: "Entrar como demo" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Conta demo ainda não disponível.");
+    expect(getSession()).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+    expect((screen.getByRole("button", { name: "Entrar como demo" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
 });

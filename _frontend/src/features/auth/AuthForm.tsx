@@ -105,7 +105,6 @@ export function AuthForm({ mode }: AuthFormProps) {
             nome: nome.trim(),
             email: email.trim(),
             senha,
-            perfil: "ROLE_CLIENTE",
           })
         : await login({ email: email.trim(), senha });
       setSession(session);
@@ -202,7 +201,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
           {!isRegister ? (
             <span style={{ fontSize: 13, fontWeight: 600, color: "var(--primary)", marginTop: 2 }}>
-              Esqueci minha senha
+              <Link href="/recuperar-senha" style={{ color: "inherit" }}>Esqueci minha senha</Link>
             </span>
           ) : null}
         </form>

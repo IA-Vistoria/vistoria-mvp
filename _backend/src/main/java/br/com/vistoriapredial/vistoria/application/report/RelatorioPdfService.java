@@ -1,5 +1,6 @@
 package br.com.vistoriapredial.vistoria.application.report;
 
+import br.com.vistoriapredial.vistoria.application.ImageDimensionGuard;
 import br.com.vistoriapredial.storage.StorageService;
 import br.com.vistoriapredial.storage.StoredFile;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
@@ -99,7 +100,11 @@ public class RelatorioPdfService {
         for (ImagemVistoria imagem : vistoria.getImagens()) {
             try {
                 StoredFile arquivo = storageService.load(imagem.getUrl());
-                byte[] bytes = arquivo.resource().getInputStream().readAllBytes();
+                byte[] bytes;
+                try (var input = arquivo.resource().getInputStream()) {
+                    bytes = input.readAllBytes();
+                }
+                ImageDimensionGuard.validate(bytes);
                 fotos.put(imagem.getId(), ajustarParaCaixa(
                         bytes, arquivo.mediaType().toString(),
                         LARGURA_MAXIMA_FOTO_RELATORIO, ALTURA_MAXIMA_FOTO_RELATORIO));
@@ -208,7 +213,11 @@ public class RelatorioPdfService {
             boolean fotografado = vistoria.imagens().stream()
                     .anyMatch(img -> ambiente.id().equals(img.ambienteId()));
             List<AnaliseVistoria.ImagemAnalise> imagensDoAmbiente = imagensAnalise.stream()
-                    .filter(img -> img.ambiente() != null && ambiente.id().equals(img.ambiente().id()))
+                    .filter(img -> img.ambiente() != null
+                            ? ambiente.id().equals(img.ambiente().id())
+                            : vistoria.imagens().stream().anyMatch(evidencia ->
+                                    img.imagemId().equals(evidencia.id())
+                                            && ambiente.id().equals(evidencia.ambienteId())))
                     .toList();
             boolean temAchado = imagensDoAmbiente.stream().anyMatch(img -> !img.achados().isEmpty());
 
@@ -285,6 +294,11 @@ public class RelatorioPdfService {
         card.append("</div>");
 
         card.append("<p class=\"valor\">").append(escape(achado.descricao())).append("</p>");
+
+        if (achado.recomendacao() != null && !achado.recomendacao().isBlank()) {
+            card.append("<p class=\"label\">Recomendação</p>");
+            card.append("<p class=\"valor\">").append(escape(achado.recomendacao())).append("</p>");
+        }
 
         if (achado.localizacao() != null && !achado.localizacao().isBlank()) {
             card.append("<p class=\"label\">Localização</p>");

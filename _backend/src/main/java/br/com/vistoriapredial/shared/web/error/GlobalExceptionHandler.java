@@ -14,12 +14,14 @@ import br.com.vistoriapredial.vistoria.application.exception.IncompleteReviewExc
 import br.com.vistoriapredial.vistoria.application.exception.InvalidReviewException;
 import br.com.vistoriapredial.vistoria.domain.RoteiroVistoriaConflitoException;
 import br.com.vistoriapredial.vistoria.domain.RoteiroVistoriaInvalidoException;
-import br.com.vistoriapredial.usuario.application.exception.EngineerRegistrationDeniedException;
 import br.com.vistoriapredial.usuario.application.exception.UsuarioConflictException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.hibernate.exception.ConstraintViolationException;
+import java.util.regex.Pattern;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -36,6 +38,7 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.security.authentication.BadCredentialsException;
 import br.com.vistoriapredial.usuario.application.exception.InvalidGoogleTokenException;
+import br.com.vistoriapredial.usuario.application.exception.PasswordRecoveryUnavailableException;
 import org.springframework.security.access.AccessDeniedException;
 
 import java.net.URI;
@@ -53,6 +56,10 @@ import java.util.stream.Stream;
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
+    // H2 informa o índice derivado; Oracle informa a constraint, possivelmente com schema.
+    private static final Pattern EMAIL_CONSTRAINT = Pattern.compile(
+            "(?i)^\"?(?:[a-z0-9_$]+\\.)?uk_tb_usuario_email(?:_index_[0-9]+)?(?:\"|\\s|$)");
+
     private static final Logger LOGGER = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(UsuarioConflictException.class)
@@ -64,19 +71,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 ProblemTypes.EMAIL_ALREADY_EXISTS,
                 "E-mail já cadastrado",
                 exception.getMessage(),
-                URI.create(request.getRequestURI())
-        );
-    }
-
-    @ExceptionHandler(EngineerRegistrationDeniedException.class)
-    public ResponseEntity<ProblemDetail> handleEngineerRegistrationDenied(
-            EngineerRegistrationDeniedException exception,
-            HttpServletRequest request) {
-        return createResponse(
-                HttpStatus.FORBIDDEN,
-                ProblemTypes.FORBIDDEN,
-                "Cadastro profissional não autorizado",
-                "O código de convite profissional é inválido ou não está configurado.",
                 URI.create(request.getRequestURI())
         );
     }
@@ -104,6 +98,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<ProblemDetail> handleStorageException(
             StorageException exception,
             HttpServletRequest request) {
+        if (exception.getCause() instanceof java.io.IOException) {
+            LOGGER.error("Falha de I/O no armazenamento de evidência.", exception);
+            return createResponse(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    ProblemTypes.STORAGE_ERROR,
+                    "Erro de armazenamento",
+                    "Não foi possível acessar o armazenamento da evidência.",
+                    URI.create(request.getRequestURI()));
+        }
         return createResponse(
                 HttpStatus.BAD_REQUEST,
                 ProblemTypes.STORAGE_ERROR,
@@ -373,6 +376,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<ProblemDetail> handleUnexpected(
             Exception exception,
             HttpServletRequest request) {
+        if (exception instanceof DataIntegrityViolationException && emailConstraintViolated(exception)) {
+            return createResponse(HttpStatus.CONFLICT, ProblemTypes.EMAIL_ALREADY_EXISTS,
+                    "E-mail já cadastrado", "Email já cadastrado", URI.create(request.getRequestURI()));
+        }
         LOGGER.error("Erro não tratado ao processar {}", request.getRequestURI(), exception);
 
         return createResponse(
@@ -382,6 +389,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 "Ocorreu um erro interno inesperado.",
                 URI.create(request.getRequestURI())
         );
+    }
+
+    private boolean emailConstraintViolated(Throwable exception) {
+        for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+            if (cause instanceof ConstraintViolationException violation) {
+                String name = violation.getConstraintName();
+                return name != null && EMAIL_CONSTRAINT.matcher(name).find();
+            }
+        }
+        return false;
     }
 
     private ResponseEntity<ProblemDetail> createResponse(
@@ -463,6 +480,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 exception.getMessage(),
                 URI.create(request.getRequestURI())
         );
+    }
+
+    @ExceptionHandler(PasswordRecoveryUnavailableException.class)
+    public ResponseEntity<ProblemDetail> handlePasswordRecoveryUnavailable(
+            PasswordRecoveryUnavailableException exception,
+            HttpServletRequest request) {
+        return createResponse(HttpStatus.SERVICE_UNAVAILABLE, URI.create("urn:vistoria:problem:password-recovery-unavailable"),
+                "Recuperação indisponível", "Não foi possível processar a solicitação agora.",
+                URI.create(request.getRequestURI()));
     }
 
     @ExceptionHandler(AccessDeniedException.class)

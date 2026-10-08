@@ -124,7 +124,9 @@ function resolveEndpoint(endpoint: string): string {
     return endpoint;
   }
   if (endpoint.startsWith("/api/")) {
-    return new URL(endpoint, new URL(BASE_URL).origin).toString();
+    return /^https?:\/\//i.test(BASE_URL)
+      ? new URL(endpoint, new URL(BASE_URL).origin).toString()
+      : endpoint;
   }
   return `${BASE_URL}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
 }

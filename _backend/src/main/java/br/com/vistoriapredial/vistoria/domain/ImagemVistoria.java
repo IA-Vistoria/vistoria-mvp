@@ -166,6 +166,19 @@ public class ImagemVistoria {
         this.statusAnalise = StatusAnaliseImagem.PENDENTE;
     }
 
+    /**
+     * Recupera uma análise que ficou interrompida quando o processo caiu.
+     * O estado não é tratado como sucesso: ele volta a ser pendente para uma
+     * nova reivindicação atômica e nova tentativa do provedor.
+     */
+    public void recuperarAnaliseInterrompida() {
+        if (statusAnalise != StatusAnaliseImagem.PROCESSANDO) {
+            throw new IllegalStateException("A imagem não possui análise interrompida.");
+        }
+        this.analiseJson = null;
+        this.statusAnalise = StatusAnaliseImagem.PENDENTE;
+    }
+
     @PrePersist
     protected void onCreate() {
         this.dataUpload = LocalDateTime.now();

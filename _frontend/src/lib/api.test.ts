@@ -119,3 +119,60 @@ describe("cliente HTTP", () => {
     expect(new Headers(request.headers).get("Authorization")).toBe("Bearer jwt-cliente");
   });
 });
+
+// QA-07: o mesmo contrato precisa funcionar atrás do proxy e em API absoluta.
+describe.each([
+  { base: "/api", prefix: "/api" },
+  { base: "https://api.example.test/api", prefix: "https://api.example.test/api" },
+])("resolução de endpoint com base $base", ({ base, prefix }) => {
+  it.each(["/vistorias/1", "/api/vistorias/1"])("preserva o caminho %s e Bearer", async (endpoint) => {
+    vi.stubEnv("NEXT_PUBLIC_API_URL", base);
+    vi.resetModules();
+    const client = await import("./api");
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{"id":1}', { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    setSession(session);
+
+    expect(await client.apiFetch(endpoint)).toEqual({ id: 1 });
+    expect(fetchMock.mock.calls[0][0]).toBe(`${prefix}/vistorias/1`);
+    expect(new Headers(fetchMock.mock.calls[0][1].headers).get("Authorization")).toBe("Bearer jwt-cliente");
+    vi.unstubAllEnvs();
+  });
+
+  it("envia FormData sem duplicar prefixo nem impor Content-Type", async () => {
+    vi.stubEnv("NEXT_PUBLIC_API_URL", base);
+    vi.resetModules();
+    const client = await import("./api");
+    const body = new FormData();
+    body.append("file", new File(["foto"], "foto.jpg", { type: "image/jpeg" }));
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{"id":1}', { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    setSession(session);
+
+    await client.apiFetch("/api/vistorias/1/imagens", { method: "POST", body });
+
+    expect(fetchMock.mock.calls[0][0]).toBe(`${prefix}/vistorias/1/imagens`);
+    expect(fetchMock.mock.calls[0][1].body).toBe(body);
+    expect(new Headers(fetchMock.mock.calls[0][1].headers).has("Content-Type")).toBe(false);
+    vi.unstubAllEnvs();
+  });
+
+  it("recupera blob com tipo e tamanho dos bytes originais", async () => {
+    vi.stubEnv("NEXT_PUBLIC_API_URL", base);
+    vi.resetModules();
+    const client = await import("./api");
+    const fetchMock = vi.fn().mockResolvedValue(new Response(new Uint8Array([1, 2, 3]), {
+      status: 200, headers: { "Content-Type": "image/jpeg" },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    setSession(session);
+
+    const blob = await client.fetchEvidenceBlob("/api/vistorias/1/imagens/2/conteudo");
+
+    expect(fetchMock.mock.calls[0][0]).toBe(`${prefix}/vistorias/1/imagens/2/conteudo`);
+    expect(blob.type).toBe("image/jpeg");
+    expect(blob.size).toBe(3);
+    expect(new Headers(fetchMock.mock.calls[0][1].headers).get("Authorization")).toBe("Bearer jwt-cliente");
+    vi.unstubAllEnvs();
+  });
+});

@@ -1,5 +1,6 @@
 package br.com.vistoriapredial.vistoria.application.report;
 
+import br.com.vistoriapredial.vistoria.application.ImageMetadataFixtures;
 import br.com.vistoriapredial.storage.StorageService;
 import br.com.vistoriapredial.storage.StoredFile;
 import br.com.vistoriapredial.usuario.domain.PerfilEnum;
@@ -19,6 +20,9 @@ import com.fasterxml.jackson.databind.json.JsonMapper;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.rendering.PDFRenderer;
+import org.apache.pdfbox.text.PDFTextStripper;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
@@ -59,7 +63,7 @@ class RelatorioPdfServiceTest {
     @Test
     void deveGerarPdfValidoComAchadoEFotoEmbutida() {
         Vistoria vistoria = vistoriaComAchado();
-        byte[] fakeJpeg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x00, 0x01, 0x02};
+        byte[] fakeJpeg = ImageMetadataFixtures.tiny("jpg");
         when(storageService.load("uploads/banheiro.webp")).thenReturn(
                 new StoredFile(new ByteArrayResource(fakeJpeg), MediaType.IMAGE_JPEG, fakeJpeg.length));
 
@@ -307,12 +311,55 @@ class RelatorioPdfServiceTest {
         assertThat(assinaturaPdf(pdf)).isEqualTo("%PDF");
     }
 
+    @Test
+    void deveIncluirRecomendacaoDaAnaliseNoTextoDoPdf() throws Exception {
+        try (PDDocument document = Loader.loadPDF(pdfService.gerar(vistoriaComAchado()))) {
+            String text = new PDFTextStripper().getText(document).replaceAll("\\s+", " ");
+            assertThat(text).contains("RECOMENDAÇÃO", "Solicitar avaliação presencial da origem da umidade.");
+        }
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"ausente", "nula"})
+    void recomendacaoLegadaAusenteNaoInventaTexto(String scenario) throws Exception {
+        Vistoria vistoria = vistoriaComAchado();
+        String optional = scenario.equals("nula") ? "\"recommendation\":null," : "";
+        vistoria.setPreLaudoIa("{\"version\":1,\"images\":[{\"storagePath\":\"uploads/banheiro.webp\","
+                + "\"imageQuality\":{\"usable\":true,\"issues\":[]},\"limitations\":[],\"areas\":[{"
+                + optional + "\"description\":\"Achado legado sem recomendação\",\"area\":\"parede\"}]}]}");
+        try (PDDocument document = Loader.loadPDF(pdfService.gerar(vistoria))) {
+            String text = new PDFTextStripper().getText(document);
+            assertThat(text).contains("Achado legado sem recomendação", "1 apontamentos").doesNotContain("RECOMENDAÇÃO", "null", "Sem apontamentos nesta área");
+        }
+    }
+
+    @Test void oversizedLegacyPhotoIsOmittedBeforeDecodeAndStreamIsClosed() throws Exception {
+        byte[] header = ImageMetadataFixtures.pngHeader(5001, 5000);
+        var closed = new java.util.concurrent.atomic.AtomicBoolean();
+        var resource = new ByteArrayResource(header) {
+            @Override public java.io.InputStream getInputStream() {
+                return new java.io.ByteArrayInputStream(header) {
+                    @Override public void close() throws java.io.IOException { closed.set(true); super.close(); }
+                };
+            }
+        };
+        when(storageService.load(any())).thenReturn(new StoredFile(resource, MediaType.IMAGE_PNG, header.length));
+        try (var guard = org.mockito.Mockito.mockStatic(ImageIO.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            guard.when(() -> ImageIO.read(any(java.io.InputStream.class)))
+                    .thenThrow(new AssertionError("Oversized metadata must be rejected BEFORE decoding"));
+            try (var pdf = Loader.loadPDF(pdfService.gerar(vistoriaComAchado()))) {
+                assertThat(new PDFTextStripper().getText(pdf)).contains("Solicitar avaliação presencial");
+                assertThat(pdf.getPages().iterator().next().getResources().getXObjectNames()).isEmpty();
+            }
+        }
+        assertThat(closed).isTrue();
+    }
+
     private String assinaturaPdf(byte[] pdf) {
         return new String(pdf, 0, 4, StandardCharsets.ISO_8859_1);
     }
 
     private Usuario clienteDeTeste() {
-        Usuario cliente = new Usuario("Cliente Teste", "cliente@teste.com", "hash", PerfilEnum.ROLE_CLIENTE, null);
+        Usuario cliente = new Usuario("Cliente Teste", "cliente@teste.com", "hash", PerfilEnum.ROLE_CLIENTE);
         ReflectionTestUtils.setField(cliente, "id", 1L);
         return cliente;
     }

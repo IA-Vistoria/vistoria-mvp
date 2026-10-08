@@ -1,0 +1,42 @@
+package br.com.vistoriapredial.vistoria.web;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@Import(FormalizacaoTimestampIntegrationTest.NanosecondClock.class)
+class FormalizacaoTimestampIntegrationTest extends RelatorioIntegrationSupport {
+    @Test
+    void respostaInicialERepetidaUsamOMesmoInstantePersistido() throws Exception {
+        var owner = user();
+        long id = analyzed(owner).get("id").longValue();
+
+        var first = json(command(owner, id, "relatorio").andExpect(status().isOk()));
+        var persisted = inspections.findById(id).orElseThrow();
+        var repeated = json(command(owner, id, "relatorio").andExpect(status().isOk()));
+
+        assertThat(LocalDateTime.parse(first.get("dataConclusao").textValue()))
+                .isEqualTo(persisted.getDataConclusao());
+        assertThat(repeated).isEqualTo(first);
+        assertThat(inspections.findById(id).orElseThrow().getVersion()).isEqualTo(persisted.getVersion());
+    }
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class NanosecondClock {
+        @Bean
+        @Primary
+        Clock nanosecondClock() {
+            return Clock.fixed(Instant.parse("2026-10-08T09:00:00.402197901Z"), ZoneOffset.UTC);
+        }
+    }
+}

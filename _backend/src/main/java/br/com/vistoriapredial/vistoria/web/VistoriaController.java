@@ -13,7 +13,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -28,6 +27,8 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequestMapping("/api/vistorias")
 public class VistoriaController {
+
+    private static final int TAMANHO_MAXIMO_PAGINA = 2000;
 
     private static final Sort ORDENACAO_VISTORIAS = Sort.by(
             Sort.Order.desc("dataCriacao"),
@@ -79,9 +80,13 @@ public class VistoriaController {
     public ResponseEntity<PaginaResponseDto<VistoriaResponseDto>> listarMinhas(
             Authentication auth,
             @RequestParam(required = false) VistoriaStatus status,
-            @PageableDefault(size = 10) Pageable pageable) {
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        if (page < 0 || size < 1) {
+            throw new IllegalArgumentException("Página deve ser não negativa e tamanho deve ser positivo.");
+        }
         Usuario cliente = getUsuario(auth);
-        Pageable paginacao = paginacaoDeterministica(pageable);
+        Pageable paginacao = PageRequest.of(page, Math.min(size, TAMANHO_MAXIMO_PAGINA), ORDENACAO_VISTORIAS);
         Page<Vistoria> minhas = status == null
                 ? vistoriaService.listarVistoriasCliente(cliente, paginacao)
                 : vistoriaService.listarVistoriasClientePorStatus(cliente, status, paginacao);
@@ -89,7 +94,7 @@ public class VistoriaController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('CLIENTE', 'ENGENHEIRO')")
+    @PreAuthorize("hasRole('CLIENTE')")
     public ResponseEntity<VistoriaResponseDto> buscarVistoria(
             @PathVariable Long id,
             Authentication auth) {
@@ -99,7 +104,7 @@ public class VistoriaController {
     }
 
     @GetMapping("/{id}/relatorio/pdf")
-    @PreAuthorize("hasAnyRole('CLIENTE', 'ENGENHEIRO')")
+    @PreAuthorize("hasRole('CLIENTE')")
     public ResponseEntity<byte[]> baixarRelatorioPdf(
             @PathVariable Long id,
             Authentication auth) {
@@ -171,7 +176,7 @@ public class VistoriaController {
     }
 
     @GetMapping("/{vistoriaId}/imagens/{imagemId}/conteudo")
-    @PreAuthorize("hasAnyRole('CLIENTE', 'ENGENHEIRO')")
+    @PreAuthorize("hasRole('CLIENTE')")
     public ResponseEntity<Resource> buscarEvidencia(
             @PathVariable Long vistoriaId,
             @PathVariable Long imagemId,
@@ -186,7 +191,7 @@ public class VistoriaController {
     }
 
     @GetMapping("/{vistoriaId}/imagens/{imagemId}/analise")
-    @PreAuthorize("hasAnyRole('CLIENTE', 'ENGENHEIRO')")
+    @PreAuthorize("hasRole('CLIENTE')")
     public ResponseEntity<ImagemAnaliseResponseDto> buscarAnaliseImagem(
             @PathVariable Long vistoriaId,
             @PathVariable Long imagemId,
@@ -197,38 +202,4 @@ public class VistoriaController {
         return ResponseEntity.ok(ImagemAnaliseResponseDto.from(resultado));
     }
 
-    // --- Fluxo do Engenheiro ---
-
-    @GetMapping("/pendentes")
-    @PreAuthorize("hasRole('ENGENHEIRO')")
-    public ResponseEntity<PaginaResponseDto<VistoriaResponseDto>> listarPendentes(
-            Authentication auth,
-            @PageableDefault(size = 10) Pageable pageable) {
-        Usuario engenheiro = getUsuario(auth);
-        Page<Vistoria> pendentes = vistoriaService.listarPendentesEngenharia(
-                engenheiro, paginacaoDeterministica(pageable));
-        return ResponseEntity.ok(PaginaResponseDto.from(pendentes, responseMapper::toResponse));
-    }
-
-    @PostMapping("/{id}/analisar")
-    @PreAuthorize("hasRole('ENGENHEIRO')")
-    public ResponseEntity<VistoriaResponseDto> analisarVistoria(
-            @PathVariable Long id,
-            @RequestBody @Valid AprovarVistoriaRequestDto request,
-            Authentication auth) {
-        Usuario engenheiro = getUsuario(auth);
-        
-        Vistoria v;
-        if (request.aprovado()) {
-            v = vistoriaService.aprovarVistoria(id, engenheiro, request.parecer());
-        } else {
-            v = vistoriaService.devolverAoCliente(id, engenheiro, request.parecer());
-        }
-        
-        return ResponseEntity.ok(responseMapper.toResponse(v));
-    }
-
-    private Pageable paginacaoDeterministica(Pageable pageable) {
-        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), ORDENACAO_VISTORIAS);
-    }
 }

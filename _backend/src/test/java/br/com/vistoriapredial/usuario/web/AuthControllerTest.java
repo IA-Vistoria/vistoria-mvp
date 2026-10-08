@@ -9,9 +9,7 @@ import br.com.vistoriapredial.usuario.application.UsuarioService;
 import br.com.vistoriapredial.usuario.application.dto.AuthResponseDto;
 import br.com.vistoriapredial.usuario.application.dto.LoginRequestDto;
 import br.com.vistoriapredial.usuario.application.dto.RegisterRequestDto;
-import br.com.vistoriapredial.usuario.domain.PerfilEnum;
 import br.com.vistoriapredial.usuario.application.exception.UsuarioConflictException;
-import br.com.vistoriapredial.usuario.application.exception.EngineerRegistrationDeniedException;
 import br.com.vistoriapredial.shared.web.error.GlobalExceptionHandler;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
@@ -52,7 +50,7 @@ class AuthControllerTest {
     @DisplayName("Deve retornar 201 ao registrar usuário válido")
     void registerValid() throws Exception {
         RegisterRequestDto req = new RegisterRequestDto(
-                "Nome", "email@ex.com", "senha123", PerfilEnum.ROLE_CLIENTE, null, null);
+                "Nome", "email@ex.com", "senha123");
         AuthResponseDto res = new AuthResponseDto("token", 1L, "Nome", "ROLE_CLIENTE");
 
         when(usuarioService.register(any())).thenReturn(res);
@@ -67,7 +65,7 @@ class AuthControllerTest {
     @Test
     @DisplayName("Deve retornar 422 se os inputs forem inválidos")
     void registerInvalid() throws Exception {
-        RegisterRequestDto req = new RegisterRequestDto("", "invalido", "12", null, null, null);
+        RegisterRequestDto req = new RegisterRequestDto("", "invalido", "12");
 
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -92,7 +90,7 @@ class AuthControllerTest {
     @DisplayName("Deve retornar 409 ProblemDetail para email duplicado")
     void registerDuplicatedEmail() throws Exception {
         RegisterRequestDto req = new RegisterRequestDto(
-                "Nome", "email@ex.com", "senha123", PerfilEnum.ROLE_CLIENTE, null, null);
+                "Nome", "email@ex.com", "senha123");
         when(usuarioService.register(any()))
                 .thenThrow(new UsuarioConflictException("Email já cadastrado"));
 
@@ -126,19 +124,4 @@ class AuthControllerTest {
                 .andExpect(status().isUnauthorized());
     }
 
-    @Test
-    @DisplayName("Deve retornar 403 ProblemDetail para convite profissional inválido")
-    void registerEngineerWithInvalidInvite() throws Exception {
-        RegisterRequestDto req = new RegisterRequestDto(
-                "Engenheira", "engenheira@ex.com", "senha123",
-                PerfilEnum.ROLE_ENGENHEIRO, "CREA123", "invalido");
-        when(usuarioService.register(any())).thenThrow(new EngineerRegistrationDeniedException());
-
-        mockMvc.perform(post("/api/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().isForbidden())
-                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.type").value("urn:vistoria:problem:forbidden"));
-    }
 }

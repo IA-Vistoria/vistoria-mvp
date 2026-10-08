@@ -18,3 +18,11 @@ _backend/.attach_pid*
 # Wallet da Autonomous Database (credenciais/certificados reais) — nunca versionar.
 _backend/wallet/
 Wallet_*.zip
+
+# Evidências locais/CI de qualidade, incluindo logs e traces do navegador.
+/quality-results/
+
+# Caixa de email descartável: links de reset nunca entram em commits.
+/e2e-mailbox/*
+!/e2e-mailbox/.gitkeep
+/_backend/build/mailbox/

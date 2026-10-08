@@ -12,6 +12,8 @@ import br.com.vistoriapredial.usuario.persistence.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -47,7 +49,6 @@ class UsuarioServiceTest {
                 passwordEncoder,
                 jwtService,
                 googleTokenVerifier,
-                "convite-seguro",
                 false);
     }
 
@@ -86,6 +87,25 @@ class UsuarioServiceTest {
     }
 
     @Test
+    @DisplayName("Google não associa conta LOCAL nem emite JWT para email coincidente")
+    void loginComGoogleRecusaContaLocalSemModificarCredenciais() {
+        Usuario local = new Usuario("Nome local", "local@example.test", "hash-local", PerfilEnum.ROLE_CLIENTE);
+        when(googleTokenVerifier.verificar("id-token-valido"))
+                .thenReturn(new GoogleTokenVerifier.GoogleIdentity("local@example.test", "Nome Google", true));
+        when(usuarioRepository.findByEmail("local@example.test")).thenReturn(Optional.of(local));
+
+        var conflict = assertThrows(UsuarioConflictException.class,
+                () -> usuarioService.loginComGoogle("id-token-valido"));
+        assertTrue(conflict.getMessage().contains("recupere o acesso"));
+        assertEquals("Nome local", local.getNome());
+        assertEquals("hash-local", local.getSenha());
+        assertEquals(br.com.vistoriapredial.usuario.domain.AuthProviderEnum.LOCAL, local.getAuthProvider());
+        assertEquals(0L, local.getAuthVersion());
+        verify(usuarioRepository, never()).save(any());
+        verifyNoInteractions(jwtService, passwordEncoder);
+    }
+
+    @Test
     @DisplayName("loginComGoogle rejeita e-mail não verificado pelo Google")
     void loginComGoogleRejeitaEmailNaoVerificado() {
         when(googleTokenVerifier.verificar("id-token-nao-verificado"))
@@ -97,41 +117,30 @@ class UsuarioServiceTest {
     }
 
     @Test
-    @DisplayName("ROLE_CLIENTE anula o CREA")
-    void clienteAnulaCrea() {
+    @DisplayName("Cadastro cria uma conta cliente")
+    void cadastroCriaCliente() {
         RegisterRequestDto request = new RegisterRequestDto(
-                "Nome", "email@ex.com", "123", PerfilEnum.ROLE_CLIENTE, "CREA123", null);
+                "Nome", "email@ex.com", "123");
         
         when(usuarioRepository.findByEmail(any())).thenReturn(Optional.empty());
         when(passwordEncoder.encode(any())).thenReturn("encoded");
         
-        Usuario mockSaved = new Usuario("Nome", "email@ex.com", "encoded", PerfilEnum.ROLE_CLIENTE, null);
+        Usuario mockSaved = new Usuario("Nome", "email@ex.com", "encoded", PerfilEnum.ROLE_CLIENTE);
         when(usuarioRepository.save(any())).thenReturn(mockSaved);
         when(jwtService.generateToken(any(), any(), any())).thenReturn("token");
 
         AuthResponseDto response = usuarioService.register(request);
 
         assertNotNull(response);
-        verify(usuarioRepository).save(argThat(usuario -> usuario.getCrea() == null));
-    }
-
-    @Test
-    @DisplayName("ROLE_ENGENHEIRO sem CREA lança erro")
-    void engenheiroSemCreaLancaErro() {
-        RegisterRequestDto request = new RegisterRequestDto(
-                "Nome", "email@ex.com", "123", PerfilEnum.ROLE_ENGENHEIRO, null, "convite-seguro");
-        
-        when(usuarioRepository.findByEmail(any())).thenReturn(Optional.empty());
-
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> usuarioService.register(request));
-        assertEquals("Engenheiro deve informar o CREA", ex.getMessage());
+        assertEquals("ROLE_CLIENTE", response.perfil());
+        verify(usuarioRepository).save(argThat(usuario -> usuario.getPerfil() == PerfilEnum.ROLE_CLIENTE));
     }
 
     @Test
     @DisplayName("Email duplicado lança UsuarioConflictException")
     void emailDuplicadoLancaConflito() {
         RegisterRequestDto request = new RegisterRequestDto(
-                "Nome", "email@ex.com", "123", PerfilEnum.ROLE_CLIENTE, null, null);
+                "Nome", "email@ex.com", "123");
         
         when(usuarioRepository.findByEmail(any())).thenReturn(Optional.of(mock(Usuario.class)));
 
@@ -139,44 +148,12 @@ class UsuarioServiceTest {
     }
 
     @Test
-    @DisplayName("ROLE_ENGENHEIRO exige código de convite válido")
-    void engenheiroExigeCodigoDeConviteValido() {
-        RegisterRequestDto request = new RegisterRequestDto(
-                "Nome", "email@ex.com", "123456", PerfilEnum.ROLE_ENGENHEIRO,
-                "CREA123", "codigo-invalido");
-
-        when(usuarioRepository.findByEmail(any())).thenReturn(Optional.empty());
-
-        assertThrows(
-                br.com.vistoriapredial.usuario.application.exception.EngineerRegistrationDeniedException.class,
-                () -> usuarioService.register(request));
-        verify(usuarioRepository, never()).save(any());
-    }
-
-    @Test
-    @DisplayName("ROLE_ENGENHEIRO aceita convite configurado")
-    void engenheiroAceitaConviteConfigurado() {
-        RegisterRequestDto request = new RegisterRequestDto(
-                "Nome", "email@ex.com", "123456", PerfilEnum.ROLE_ENGENHEIRO,
-                "CREA123", "convite-seguro");
-        when(usuarioRepository.findByEmail(any())).thenReturn(Optional.empty());
-        when(passwordEncoder.encode(any())).thenReturn("encoded");
-        Usuario saved = new Usuario(
-                "Nome", "email@ex.com", "encoded", PerfilEnum.ROLE_ENGENHEIRO, "CREA123");
-        when(usuarioRepository.save(any())).thenReturn(saved);
-        when(jwtService.generateToken(any(), any(), any())).thenReturn("token");
-
-        assertNotNull(usuarioService.register(request));
-        verify(usuarioRepository).save(any());
-    }
-
-    @Test
     @DisplayName("loginDemo gera token pra conta demo quando o modo demo está ativo")
     void loginDemoGeraTokenQuandoModoAtivo() {
         UsuarioService comDemoAtivo = new UsuarioService(
-                usuarioRepository, passwordEncoder, jwtService, googleTokenVerifier, "convite-seguro", true);
+                usuarioRepository, passwordEncoder, jwtService, googleTokenVerifier, true);
         Usuario demo = new Usuario(
-                "Conta demo", "demo@vistoria.app", "hash", PerfilEnum.ROLE_CLIENTE, null);
+                "Conta demo", "demo@vistoria.app", "hash", PerfilEnum.ROLE_CLIENTE);
         when(usuarioRepository.findByEmail("demo@vistoria.app")).thenReturn(Optional.of(demo));
         when(jwtService.generateToken(any(), any(), any())).thenReturn("token-demo");
 
@@ -200,7 +177,7 @@ class UsuarioServiceTest {
     void loginLocalRecusaContaCriadaViaGoogle() {
         PasswordEncoder encoderReal = new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder();
         UsuarioService comEncoderReal = new UsuarioService(
-                usuarioRepository, encoderReal, jwtService, googleTokenVerifier, "convite-seguro", false);
+                usuarioRepository, encoderReal, jwtService, googleTokenVerifier, false);
         Usuario contaGoogle = Usuario.criarViaGoogle("Via Google", "viagoogle@gmail.com");
         when(usuarioRepository.findByEmail("viagoogle@gmail.com")).thenReturn(Optional.of(contaGoogle));
 
@@ -216,11 +193,31 @@ class UsuarioServiceTest {
     @DisplayName("loginDemo recusa quando a conta demo ainda não foi criada")
     void loginDemoRecusaQuandoContaNaoExiste() {
         UsuarioService comDemoAtivo = new UsuarioService(
-                usuarioRepository, passwordEncoder, jwtService, googleTokenVerifier, "convite-seguro", true);
+                usuarioRepository, passwordEncoder, jwtService, googleTokenVerifier, true);
         when(usuarioRepository.findByEmail("demo@vistoria.app")).thenReturn(Optional.empty());
 
         assertThrows(
                 org.springframework.security.authentication.BadCredentialsException.class,
                 comDemoAtivo::loginDemo);
+    }
+    @ParameterizedTest
+    @ValueSource(strings = {"demo@vistoria.app", "DEMO@VISTORIA.APP", " demo@vistoria.app "})
+    void cadastroNaoCriaContaNemJwtParaEnderecoReservado(String email) {
+        lenient().when(passwordEncoder.encode(any())).thenReturn("hash-fixture");
+        lenient().when(usuarioRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+        assertThrows(UsuarioConflictException.class,
+                () -> usuarioService.register(new RegisterRequestDto("Conta", email, "SenhaTeste123!")));
+        verifyNoInteractions(passwordEncoder, jwtService);
+        verify(usuarioRepository, never()).save(any());
+    }
+    @Test
+    void modoAtivoTambemReservaEnderecoDoCadastroPublico() {
+        var service = new UsuarioService(usuarioRepository, passwordEncoder, jwtService, googleTokenVerifier, true);
+        lenient().when(passwordEncoder.encode(any())).thenReturn("hash-fixture");
+        lenient().when(usuarioRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+        assertThrows(UsuarioConflictException.class,
+                () -> service.register(new RegisterRequestDto("Conta", "DEMO@VISTORIA.APP", "SenhaTeste123!")));
+        verifyNoInteractions(passwordEncoder, jwtService);
+        verify(usuarioRepository, never()).save(any());
     }
 }

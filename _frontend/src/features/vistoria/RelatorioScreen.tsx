@@ -73,15 +73,15 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
     }
   }
 
-  async function enviarConstrutora() {
+  async function formalizarRelatorio() {
     if (enviando || vistoria?.status === "RELATORIO_DISPONIVEL") return;
     setEnviando(true);
     try {
       const atualizado = await concluirRelatorio(vistoriaId);
       setVistoria(atualizado);
-      setToast("Relatório enviado à construtora.");
+      setToast("Relatório formalizado e disponível para baixar.");
     } catch (reason: unknown) {
-      setToast(reason instanceof ApiError ? reason.problem.detail : "Não foi possível enviar o relatório agora.");
+      setToast(reason instanceof ApiError ? reason.problem.detail : "Não foi possível formalizar o relatório agora.");
     } finally {
       setEnviando(false);
       setTimeout(() => setToast(""), 2200);
@@ -107,7 +107,7 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
               ✓
             </div>
             <h1 style={{ marginTop: 14, fontSize: 22, fontWeight: 800, letterSpacing: "-0.025em", lineHeight: 1.18 }}>
-              Vistoria concluída
+              {vistoria.status === "RELATORIO_DISPONIVEL" ? "Relatório formalizado" : "Análise pronta para revisão"}
             </h1>
             <p style={{ marginTop: 8, fontSize: 13.5, lineHeight: 1.55, color: "var(--dark-text-secondary)" }}>
               {vistoria.imagens.length} fotos, {achados.length} apontamentos e {manifestacoesRespondidas} manifestações
@@ -156,11 +156,11 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
       <div className="screen__footer">
         {vistoria.status === "RELATORIO_DISPONIVEL" ? (
           <button className="button button--primary" disabled>
-            Enviado à construtora ✓
+            Relatório formalizado ✓
           </button>
         ) : (
-          <button className="button button--primary" disabled={enviando} onClick={enviarConstrutora}>
-            {enviando ? "Enviando..." : "Enviar à construtora"}
+          <button className="button button--primary" disabled={enviando} onClick={formalizarRelatorio}>
+            {enviando ? "Formalizando..." : "Formalizar relatório"}
           </button>
         )}
         <button className="button button--secondary" onClick={() => router.push("/")}>

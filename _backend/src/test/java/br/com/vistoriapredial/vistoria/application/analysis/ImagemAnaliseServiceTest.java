@@ -60,6 +60,7 @@ class ImagemAnaliseServiceTest {
         service = new ImagemAnaliseService(imagemRepository, iaIntegrationService, objectMapper, transactionTemplate);
         imagem = imagemPendente();
         lenient().when(imagemRepository.findById(20L)).thenReturn(Optional.of(imagem));
+        lenient().when(imagemRepository.reivindicarParaProcessamento(20L)).thenReturn(1);
         lenient().when(imagemRepository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
     }
 

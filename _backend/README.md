@@ -1,39 +1,29 @@
-# Backend — Vistoria (produto real)
+# Backend — Vistoria MVP
 
-Extraído de `app-poc/` (Java/Spring Boot, via `git mv`, ver
-`../docs/spec/joao/extracao-monorepo.md`).
+Java 21/Spring Boot, JWT, login Google, roteiro por ambiente, evidências,
+análise incremental por imagem e relatório em PDF no servidor. A jornada é
+cliente → captura → análise → verificação → relatório formalizado.
 
-## O que já está pronto
+O papel de engenheiro, fila e parecer foram removidos. A migration V14 guarda
+perfil/CREA/vínculo/parecer/status originais em tabelas históricas sem API e
+converte os estados antigos antes de retirar as colunas ativas. Para recuperar
+esse histórico, use backup e migration corretiva; não execute rollback manual
+de schema sem avaliar a versão da aplicação.
 
-- ✅ `OciGenAiIntegrationService` implementado de verdade, usando o SDK
-  oficial da OCI (`com.oracle.bmc.generativeaiinference`), modelo
-  `google.gemini-2.5-flash` (servido pelo catálogo da própria OCI).
-- ✅ Jornada já pivotada pro formato do protótipo — engenharia virou fluxo
-  legado, não orienta mais a jornada principal.
-- ✅ Autenticação JWT, upload por ambiente, contrato de análise v2.
+Oracle Autonomous DB é o alvo de produção, H2 serve ao desenvolvimento e
+Oracle Free/Testcontainers valida migrations e mappings. Fotos usam
+`LocalStorageService` em volume persistente; o adapter Object Storage continua
+pendente. Recuperação usa SMTP configurável, token hash/uso único e revogação
+de JWT por `auth_version`; SMTP de produção precisa ser configurado.
 
-## O que ainda falta
+Leia [`AGENTS.md`](AGENTS.md) antes de alterar o backend e consulte
+[`../.specs/features/conformidade-aplicacao/`](../.specs/features/conformidade-aplicacao/)
+para o escopo, cenários e evidências.
 
-Ver TODO em `../docs/spec/joao/backend-mvp.md`:
-
-- `OciObjectStorageService` — ainda só existe `LocalStorageService`.
-- Trocar PostgreSQL/H2 pelo driver Oracle (Autonomous Database real).
-- Geração de relatório em PDF (hoje só "pronto pra impressão/PDF pelo
-  navegador" — não é gerado no servidor).
-- Decidir o destino do papel de engenheiro no domínio (`Vistoria.engenheiro`,
-  `parecerEngenheiro`, `PerfilEnum`).
-
-## Execução
-
-```powershell
-./mvnw spring-boot:run
+```bash
+./mvnw test
+./mvnw -Poracle-it verify     # Docker e Oracle Free isolado
+./mvnw spring-boot:run       # JWT_SECRET e configuração local necessários
 ```
 
-Ou via Docker (junto com o frontend): `docker compose up` na raiz do repo —
-ver `../docker-compose.yml` e `../.env.example`.
-
-## Onde rodar
-
-Local: `docker compose up` na raiz do repo. Produção: sobe na VM já
-provisionada (`vistoria-mvp-vm`), ao lado de `_frontend/` e de um `nginx` —
-ver `../docs/spec/joao/ansible.md`.
+Deploy e smoke real: [`../docs/architecture/deploy-na-vm.md`](../docs/architecture/deploy-na-vm.md).

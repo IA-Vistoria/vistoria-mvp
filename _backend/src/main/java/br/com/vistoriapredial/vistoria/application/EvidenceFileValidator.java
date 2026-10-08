@@ -29,14 +29,17 @@ public class EvidenceFileValidator {
 
         if (MediaType.IMAGE_JPEG_VALUE.equals(contentType)) {
             requireSignature(content, JPEG_SIGNATURE);
+            ImageDimensionGuard.validate(content);
             return new ValidatedEvidence(".jpg", MediaType.IMAGE_JPEG);
         }
         if (MediaType.IMAGE_PNG_VALUE.equals(contentType)) {
             requireSignature(content, PNG_SIGNATURE);
+            ImageDimensionGuard.validate(content);
             return new ValidatedEvidence(".png", MediaType.IMAGE_PNG);
         }
         if ("image/webp".equals(contentType)) {
             requireWebpSignature(content);
+            ImageDimensionGuard.validate(content);
             return new ValidatedEvidence(".webp", MediaType.parseMediaType("image/webp"));
         }
 

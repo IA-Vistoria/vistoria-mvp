@@ -13,7 +13,7 @@
 	<artifactId>vistoria-predial</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>vistoria-predial</name>
-	<description>Sistema de vistoria predial com geração de pré-laudo por IA Multimodal e homologação de engenheiro civil</description>
+	<description>Sistema de vistoria predial com captura guiada, análise por IA e revisão do cliente</description>
 
 	<properties>
 		<java.version>21</java.version>
@@ -57,6 +57,10 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-security</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
 		</dependency>
 
 		<!-- Flyway core — versão fixada em 10.8.1 (acima da 9.22.3 que o
@@ -194,6 +198,24 @@
 			<artifactId>postgresql</artifactId>
 			<scope>test</scope>
 		</dependency>
+		<dependency>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>oracle-free</artifactId>
+			<version>${testcontainers.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>junit-jupiter</artifactId>
+			<version>${testcontainers.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>com.icegreen</groupId>
+			<artifactId>greenmail-junit5</artifactId>
+			<version>2.1.3</version>
+			<scope>test</scope>
+		</dependency>
 	</dependencies>
 
 	<build>
@@ -204,5 +226,26 @@
 			</plugin>
 		</plugins>
 	</build>
+	<profiles>
+		<profile>
+			<id>oracle-it</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-surefire-plugin</artifactId>
+						<configuration><excludes><exclude>**/*IT.java</exclude></excludes></configuration>
+					</plugin>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-failsafe-plugin</artifactId>
+						<version>3.2.5</version>
+						<configuration><includes><include>**/*IT.java</include></includes></configuration>
+						<executions><execution><goals><goal>integration-test</goal><goal>verify</goal></goals></execution></executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 
 </project>

@@ -4,8 +4,10 @@ import br.com.vistoriapredial.usuario.application.GoogleTokenVerifier;
 import br.com.vistoriapredial.usuario.application.exception.InvalidGoogleTokenException;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
+import com.google.api.client.http.HttpTransport;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.gson.GsonFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -24,13 +26,24 @@ import java.util.Collections;
 @Component
 public class GoogleIdTokenVerifierAdapter implements GoogleTokenVerifier {
 
+    private static final String GOOGLE_PUBLIC_CERTS_URL = "https://www.googleapis.com/oauth2/v3/certs";
     private final GoogleIdTokenVerifier verifier;
 
+    @Autowired
     public GoogleIdTokenVerifierAdapter(@Value("${google.oauth.client-id:}") String clientId) {
+        this(clientId, new NetHttpTransport(), GOOGLE_PUBLIC_CERTS_URL);
+    }
+
+    GoogleIdTokenVerifierAdapter(String clientId, HttpTransport transport) {
+        this(clientId, transport, GOOGLE_PUBLIC_CERTS_URL);
+    }
+
+    GoogleIdTokenVerifierAdapter(String clientId, HttpTransport transport, String certificatesUrl) {
         this.verifier = (clientId == null || clientId.isBlank())
                 ? null
-                : new GoogleIdTokenVerifier.Builder(new NetHttpTransport(), GsonFactory.getDefaultInstance())
+                : new GoogleIdTokenVerifier.Builder(transport, GsonFactory.getDefaultInstance())
                         .setAudience(Collections.singletonList(clientId))
+                        .setPublicCertsEncodedUrl(certificatesUrl)
                         .build();
     }
 

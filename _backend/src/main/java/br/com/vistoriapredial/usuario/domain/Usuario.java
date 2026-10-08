@@ -28,9 +28,6 @@ public class Usuario {
     @Column(nullable = false, length = 20)
     private PerfilEnum perfil;
 
-    @Column(length = 30)
-    private String crea;
-
     @Enumerated(EnumType.STRING)
     @Column(name = "auth_provider", nullable = false, length = 20)
     private AuthProviderEnum authProvider;
@@ -47,6 +44,9 @@ public class Usuario {
     @Column(nullable = false)
     private Long version;
 
+    @Column(name = "auth_version", nullable = false)
+    private Long authVersion = 0L;
+
     protected Usuario() {
         // required by JPA
     }
@@ -54,7 +54,7 @@ public class Usuario {
     /**
      * Conta local, autenticada por e-mail e senha.
      */
-    public Usuario(String nome, String email, String senha, PerfilEnum perfil, String crea) {
+    public Usuario(String nome, String email, String senha, PerfilEnum perfil) {
         if (nome == null || nome.isBlank()) throw new IllegalArgumentException("Nome não pode ser vazio");
         if (email == null || email.isBlank()) throw new IllegalArgumentException("Email não pode ser vazio");
         if (senha == null || senha.isBlank()) throw new IllegalArgumentException("Senha não pode ser vazia");
@@ -64,7 +64,6 @@ public class Usuario {
         this.email = email;
         this.senha = senha;
         this.perfil = perfil;
-        this.crea = crea;
         this.authProvider = AuthProviderEnum.LOCAL;
     }
 
@@ -90,9 +89,10 @@ public class Usuario {
     public String getEmail() { return email; }
     public String getSenha() { return senha; }
     public PerfilEnum getPerfil() { return perfil; }
-    public String getCrea() { return crea; }
     public AuthProviderEnum getAuthProvider() { return authProvider; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public Long getVersion() { return version; }
+    public Long getAuthVersion() { return authVersion; }
+    public void resetarSenha(String novaSenha) { this.senha = novaSenha; this.authVersion = this.authVersion + 1; }
 }

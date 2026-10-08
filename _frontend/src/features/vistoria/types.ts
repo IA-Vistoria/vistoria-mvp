@@ -18,10 +18,7 @@ export type VistoriaStatus =
   | "AGUARDANDO_IA"
   | "FALHA_IA"
   | "REVISAO_PENDENTE"
-  | "RELATORIO_DISPONIVEL"
-  | "AGUARDANDO_ENGENHEIRO"
-  | "CONCLUIDA"
-  | "DEVOLVIDA_CLIENTE";
+  | "RELATORIO_DISPONIVEL";
 
 export type CategoriaEvidencia = "VISAO_GERAL" | "DETALHE";
 

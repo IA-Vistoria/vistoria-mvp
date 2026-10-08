@@ -11,6 +11,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -31,6 +32,9 @@ public class MockIaIntegrationService implements IaIntegrationService {
     private final ObjectMapper objectMapper;
     private final Clock clock;
 
+    @Value("${app.ia.mock.fail-all:false}")
+    private boolean failAll;
+
     public MockIaIntegrationService(
             AnaliseVistoriaDocumentFactory documentFactory,
             ObjectMapper objectMapper,
@@ -45,7 +49,7 @@ public class MockIaIntegrationService implements IaIntegrationService {
         if (solicitacao == null) {
             throw new IllegalArgumentException("A solicitação de análise é obrigatória.");
         }
-        if (solicitacao.evidencias().stream()
+        if (failAll || solicitacao.evidencias().stream()
                 .map(EvidenciaAnaliseIa::storagePath)
                 .anyMatch(path -> path.contains("trigger-fail"))) {
             throw new IllegalStateException("Falha simulada do provedor de IA.");
@@ -72,7 +76,7 @@ public class MockIaIntegrationService implements IaIntegrationService {
         if (vistoriaId == null || evidencia == null) {
             throw new IllegalArgumentException("Vistoria e evidência são obrigatórias.");
         }
-        if (evidencia.storagePath().contains("trigger-fail")) {
+        if (failAll || evidencia.storagePath().contains("trigger-fail")) {
             throw new IllegalStateException("Falha simulada do provedor de IA.");
         }
         ObservacaoImagem observacao = criarCenario(evidencia, (int) (evidencia.imagemId() % 4));

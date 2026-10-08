@@ -26,6 +26,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -53,6 +57,8 @@ import java.util.stream.IntStream;
 
 @Service
 public class VistoriaService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(VistoriaService.class);
 
     private final VistoriaRepository vistoriaRepository;
     private final StorageService storageService;
@@ -150,7 +156,7 @@ public class VistoriaService {
             MultipartFile file) {
         Vistoria vistoria = buscarPorIdEValidarCliente(vistoriaId, cliente);
         
-        if (vistoria.getStatus() != VistoriaStatus.EM_RASCUNHO && vistoria.getStatus() != VistoriaStatus.DEVOLVIDA_CLIENTE) {
+        if (vistoria.getStatus() != VistoriaStatus.EM_RASCUNHO) {
             throw new StaleInspectionException();
         }
 
@@ -184,6 +190,7 @@ public class VistoriaService {
             // tempo que a pessoa gasta fotografando os outros ambientes — veja
             // docs/architecture/analise-incremental-por-ambiente.md.
             eventPublisher.publishEvent(new ImagemEnviadaEvent(novaImagemId));
+            compensarArquivoSeTransacaoNaoConcluir(storedPath, vistoriaId);
             return saved;
         } catch (RuntimeException persistenceFailure) {
             vistoria.getImagens().remove(img);
@@ -197,6 +204,26 @@ public class VistoriaService {
             }
             throw persistenceFailure;
         }
+    }
+
+    private void compensarArquivoSeTransacaoNaoConcluir(String storedPath, Long vistoriaId) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            return;
+        }
+        // O flush não garante commit: a transação externa ainda pode falhar.
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status != STATUS_COMMITTED) {
+                    try {
+                        storageService.delete(storedPath);
+                    } catch (RuntimeException cleanupFailure) {
+                        LOGGER.error("Falha ao compensar arquivo após rollback da vistoria {}.",
+                                vistoriaId, cleanupFailure);
+                    }
+                }
+            }
+        });
     }
 
     private AmbienteVistoria validarAmbiente(
@@ -284,7 +311,9 @@ public class VistoriaService {
         if (vistoria.getStatus() != VistoriaStatus.REVISAO_PENDENTE) {
             throw new StaleInspectionException();
         }
-        vistoria.disponibilizarRelatorio(LocalDateTime.now(clock));
+        // TIMESTAMP usa microssegundos nos schemas H2/Oracle; a primeira
+        // resposta deve ter o mesmo instante que a leitura após o commit.
+        vistoria.disponibilizarRelatorio(LocalDateTime.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MICROS));
         return salvarComControleConcorrencia(vistoria);
     }
 
@@ -390,13 +419,6 @@ public class VistoriaService {
             return;
         }
 
-        if (usuario.getPerfil() == PerfilEnum.ROLE_ENGENHEIRO) {
-            if (vistoria.getStatus() != VistoriaStatus.AGUARDANDO_ENGENHEIRO) {
-                throw new StaleInspectionException();
-            }
-            return;
-        }
-
         throw new EvidenceAccessDeniedException();
     }
 
@@ -439,18 +461,11 @@ public class VistoriaService {
             return;
         }
 
-        if (usuario.getPerfil() == PerfilEnum.ROLE_ENGENHEIRO) {
-            if (vistoria.getStatus() != VistoriaStatus.AGUARDANDO_ENGENHEIRO) {
-                throw new StaleInspectionException();
-            }
-            return;
-        }
-
         throw new VistoriaAccessDeniedException();
     }
 
     /**
-     * findByCliente/findByStatus não trazem `imagens` junto (ver comentário em
+     * findByCliente/findByClienteAndStatus não trazem `imagens` junto (ver comentário em
      * VistoriaRepository) para não paginar em memória. Busca-se aqui, em uma
      * segunda consulta com IN, apenas as vistorias da página já resolvida —
      * uma consulta extra por página, não uma por vistoria.
@@ -465,60 +480,6 @@ public class VistoriaService {
         vistoriaRepository.findWithAmbientesByIdIn(ids);
         List<Vistoria> comImagens = ids.stream().map(porId::get).toList();
         return new PageImpl<>(comImagens, pagina.getPageable(), pagina.getTotalElements());
-    }
-
-    // Fluxo Engenheiro
-
-    @Transactional(readOnly = true)
-    public Page<Vistoria> listarPendentesEngenharia(Usuario engenheiro, Pageable pageable) {
-        if (engenheiro.getPerfil() != PerfilEnum.ROLE_ENGENHEIRO) {
-            throw new IllegalArgumentException("Somente engenheiros podem listar pendentes");
-        }
-        return comImagensCarregadas(
-                vistoriaRepository.findByStatus(VistoriaStatus.AGUARDANDO_ENGENHEIRO, pageable));
-    }
-
-    @Transactional
-    public Vistoria aprovarVistoria(Long vistoriaId, Usuario engenheiro, String parecer) {
-        if (engenheiro.getPerfil() != PerfilEnum.ROLE_ENGENHEIRO) {
-            throw new IllegalArgumentException("Somente engenheiros podem aprovar vistorias");
-        }
-        
-        Vistoria vistoria = vistoriaRepository.findById(vistoriaId)
-                .orElseThrow(VistoriaNotFoundException::new);
-
-        if (vistoria.getStatus() != VistoriaStatus.AGUARDANDO_ENGENHEIRO) {
-            throw new StaleInspectionException();
-        }
-
-        vistoria.setEngenheiro(engenheiro);
-        vistoria.setParecerEngenheiro(parecer);
-        vistoria.setStatus(VistoriaStatus.CONCLUIDA);
-        vistoria.setDataConclusao(LocalDateTime.now());
-
-        vistoria.getAmbientes().size();
-        return salvarComControleConcorrencia(vistoria);
-    }
-
-    @Transactional
-    public Vistoria devolverAoCliente(Long vistoriaId, Usuario engenheiro, String motivo) {
-        if (engenheiro.getPerfil() != PerfilEnum.ROLE_ENGENHEIRO) {
-            throw new IllegalArgumentException("Somente engenheiros podem devolver vistorias");
-        }
-
-        Vistoria vistoria = vistoriaRepository.findById(vistoriaId)
-                .orElseThrow(VistoriaNotFoundException::new);
-
-        if (vistoria.getStatus() != VistoriaStatus.AGUARDANDO_ENGENHEIRO) {
-            throw new StaleInspectionException();
-        }
-
-        vistoria.setEngenheiro(engenheiro);
-        vistoria.setParecerEngenheiro("Devolvido: " + motivo);
-        vistoria.setStatus(VistoriaStatus.DEVOLVIDA_CLIENTE);
-
-        vistoria.getAmbientes().size();
-        return salvarComControleConcorrencia(vistoria);
     }
 
     private Vistoria salvarComControleConcorrencia(Vistoria vistoria) {

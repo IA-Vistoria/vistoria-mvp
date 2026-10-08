@@ -41,7 +41,7 @@ export function PlanoScreen({ vistoriaId }: PlanoScreenProps) {
   }, [vistoriaId]);
 
   function saveForLater() {
-    setToast("Salvo. Aviso você um dia antes");
+    setToast("Vistoria salva. Você pode retomá-la pela página inicial.");
     setTimeout(() => router.push("/"), 1200);
   }
 

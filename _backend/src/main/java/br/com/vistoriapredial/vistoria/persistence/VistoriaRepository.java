@@ -25,6 +25,8 @@ public interface VistoriaRepository extends JpaRepository<Vistoria, Long> {
      */
     Page<Vistoria> findByStatus(VistoriaStatus status, Pageable pageable);
 
+    List<Vistoria> findByStatus(VistoriaStatus status);
+
     Page<Vistoria> findByCliente(Usuario cliente, Pageable pageable);
 
     Page<Vistoria> findByClienteAndStatus(

@@ -7,9 +7,7 @@ import { AsyncState } from "@/components/ui/async-state";
 import { TabBar } from "@/components/nav/TabBar";
 import { ApiError } from "@/lib/api";
 import { listarMinhasVistorias } from "@/features/vistoria/vistoria-service";
-import type { VistoriaResponse, VistoriaStatus } from "@/features/vistoria/types";
-
-const STATUS_CONCLUIDO: VistoriaStatus[] = ["RELATORIO_DISPONIVEL", "CONCLUIDA"];
+import type { VistoriaResponse } from "@/features/vistoria/types";
 
 export function ReportsScreen() {
   const router = useRouter();
@@ -20,7 +18,7 @@ export function ReportsScreen() {
     let active = true;
     listarMinhasVistorias({ size: 20 })
       .then((pagina) => {
-        if (active) setVistorias(pagina.content.filter((v) => STATUS_CONCLUIDO.includes(v.status)));
+        if (active) setVistorias(pagina.content.filter((v) => v.status === "RELATORIO_DISPONIVEL"));
       })
       .catch((reason: unknown) => {
         if (!active) return;
@@ -45,7 +43,7 @@ export function ReportsScreen() {
         <div className="screen__body screen--canvas" style={{ padding: 16, gap: 10, alignItems: "center", justifyContent: "center", textAlign: "center" }}>
           <p style={{ fontSize: 14, fontWeight: 700 }}>Nenhum relatório ainda</p>
           <p style={{ fontSize: 13, lineHeight: 1.55, color: "var(--text-secondary)", maxWidth: 280 }}>
-            Quando você concluir uma vistoria e enviar o relatório à construtora, ele aparece aqui.
+            Quando você formalizar um relatório, ele aparece aqui para baixar e compartilhar.
           </p>
         </div>
       ) : (
@@ -65,8 +63,8 @@ export function ReportsScreen() {
                 <div style={{ fontSize: 13.5, fontWeight: 700 }}>{vistoria.endereco}</div>
                 <div style={{ marginTop: 2, fontSize: 12, color: "var(--text-secondary)" }}>
                   {vistoria.dataConclusao
-                    ? `Concluído em ${new Date(vistoria.dataConclusao).toLocaleDateString("pt-BR")}`
-                    : "Concluído"}
+                    ? `Formalizado em ${new Date(vistoria.dataConclusao).toLocaleDateString("pt-BR")}`
+                    : "Relatório formalizado"}
                 </div>
               </div>
             </button>

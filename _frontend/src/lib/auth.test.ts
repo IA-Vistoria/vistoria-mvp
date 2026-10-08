@@ -39,4 +39,14 @@ describe("sessão autenticada", () => {
     expect(getSession()).toBeNull();
     expect(window.localStorage.getItem(SESSION_KEY)).toBeNull();
   });
+  it("descarta sessão legada de engenheiro persistida no navegador", () => {
+    window.localStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify({ ...validSession, perfil: "ROLE_ENGENHEIRO" }),
+    );
+
+    expect(getSession()).toBeNull();
+    expect(window.localStorage.getItem(SESSION_KEY)).toBeNull();
+  });
+
 });

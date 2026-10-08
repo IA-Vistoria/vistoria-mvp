@@ -6,9 +6,9 @@ import br.com.vistoriapredial.usuario.application.dto.AuthResponseDto;
 import br.com.vistoriapredial.usuario.application.dto.LoginRequestDto;
 import br.com.vistoriapredial.usuario.application.dto.RegisterRequestDto;
 import br.com.vistoriapredial.usuario.application.exception.UsuarioConflictException;
-import br.com.vistoriapredial.usuario.application.exception.EngineerRegistrationDeniedException;
 import br.com.vistoriapredial.usuario.application.exception.InvalidGoogleTokenException;
 import br.com.vistoriapredial.usuario.domain.PerfilEnum;
+import br.com.vistoriapredial.usuario.domain.AuthProviderEnum;
 import br.com.vistoriapredial.usuario.domain.Usuario;
 import br.com.vistoriapredial.usuario.persistence.UsuarioRepository;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -17,9 +17,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-
 @Service
 public class UsuarioService {
 
@@ -27,7 +24,6 @@ public class UsuarioService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final GoogleTokenVerifier googleTokenVerifier;
-    private final String engineerRegistrationCode;
     private final boolean demoModeEnabled;
 
     public UsuarioService(
@@ -35,51 +31,43 @@ public class UsuarioService {
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             GoogleTokenVerifier googleTokenVerifier,
-            @Value("${app.engineer-registration-code:}") String engineerRegistrationCode,
             @Value("${app.demo.mode:false}") boolean demoModeEnabled) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.googleTokenVerifier = googleTokenVerifier;
-        this.engineerRegistrationCode = engineerRegistrationCode;
         this.demoModeEnabled = demoModeEnabled;
     }
 
     @Transactional
     public AuthResponseDto register(RegisterRequestDto request) {
+        if (request.email() != null && DemoDataSeeder.DEMO_EMAIL.equalsIgnoreCase(request.email().trim())) {
+            throw new UsuarioConflictException("Endereço reservado para a conta demo.");
+        }
         if (usuarioRepository.findByEmail(request.email()).isPresent()) {
             throw new UsuarioConflictException("Email já cadastrado");
-        }
-
-        String crea = request.crea();
-        if (request.perfil() == PerfilEnum.ROLE_CLIENTE) {
-            crea = null;
-        } else if (request.perfil() == PerfilEnum.ROLE_ENGENHEIRO) {
-            if (crea == null || crea.isBlank()) {
-                throw new IllegalArgumentException("Engenheiro deve informar o CREA");
-            }
-            if (!codigoConviteValido(request.codigoConvite())) {
-                throw new EngineerRegistrationDeniedException();
-            }
         }
 
         Usuario usuario = new Usuario(
                 request.nome(),
                 request.email(),
                 passwordEncoder.encode(request.senha()),
-                request.perfil(),
-                crea
+                PerfilEnum.ROLE_CLIENTE
         );
 
         usuario = usuarioRepository.save(usuario);
 
-        String token = jwtService.generateToken(usuario.getEmail(), usuario.getId(), usuario.getPerfil().name());
+        String token = generateAuthToken(usuario);
 
         return new AuthResponseDto(token, usuario.getId(), usuario.getNome(), usuario.getPerfil().name());
     }
 
     @Transactional(readOnly = true)
     public AuthResponseDto login(LoginRequestDto request) {
+        if (!demoModeEnabled && request.email() != null
+                && DemoDataSeeder.DEMO_EMAIL.equalsIgnoreCase(request.email().trim())) {
+            throw new BadCredentialsException("Credenciais inválidas");
+        }
         Usuario usuario = usuarioRepository.findByEmail(request.email())
                 .orElseThrow(() -> new BadCredentialsException("Credenciais inválidas"));
 
@@ -87,7 +75,7 @@ public class UsuarioService {
             throw new BadCredentialsException("Credenciais inválidas");
         }
 
-        String token = jwtService.generateToken(usuario.getEmail(), usuario.getId(), usuario.getPerfil().name());
+        String token = generateAuthToken(usuario);
 
         return new AuthResponseDto(token, usuario.getId(), usuario.getNome(), usuario.getPerfil().name());
     }
@@ -95,7 +83,8 @@ public class UsuarioService {
     /**
      * Login/registro via Google: o id_token já chega validado pela porta
      * GoogleTokenVerifier. Cria a conta na primeira vez (perfil cliente,
-     * sem senha local) e reaproveita nas seguintes. O response sinaliza
+     * sem senha local) e reaproveita somente contas GOOGLE nas seguintes.
+     * Email de conta LOCAL não associa providers automaticamente. O response sinaliza
      * a criação pra o front levar a conta nova pro onboarding, igual um
      * cadastro comum.
      */
@@ -108,11 +97,15 @@ public class UsuarioService {
         }
 
         var existente = usuarioRepository.findByEmail(identidade.email());
+        if (existente.isPresent() && existente.get().getAuthProvider() != AuthProviderEnum.GOOGLE) {
+            throw new UsuarioConflictException(
+                    "E-mail já cadastrado com senha. Entre com sua senha ou recupere o acesso.");
+        }
         boolean criadoAgora = existente.isEmpty();
         Usuario usuario = existente.orElseGet(() -> usuarioRepository.save(
                 Usuario.criarViaGoogle(identidade.nome(), identidade.email())));
 
-        String token = jwtService.generateToken(usuario.getEmail(), usuario.getId(), usuario.getPerfil().name());
+        String token = generateAuthToken(usuario);
 
         return new AuthResponseDto(token, "Bearer", usuario.getId(), usuario.getNome(), usuario.getPerfil().name(), criadoAgora);
     }
@@ -125,18 +118,15 @@ public class UsuarioService {
         Usuario usuario = usuarioRepository.findByEmail(DemoDataSeeder.DEMO_EMAIL)
                 .orElseThrow(() -> new BadCredentialsException("Conta demo ainda não disponível."));
 
-        String token = jwtService.generateToken(usuario.getEmail(), usuario.getId(), usuario.getPerfil().name());
+        String token = generateAuthToken(usuario);
 
         return new AuthResponseDto(token, usuario.getId(), usuario.getNome(), usuario.getPerfil().name());
     }
 
-    private boolean codigoConviteValido(String codigoInformado) {
-        if (engineerRegistrationCode == null || engineerRegistrationCode.isBlank()
-                || codigoInformado == null || codigoInformado.isBlank()) {
-            return false;
+    private String generateAuthToken(Usuario usuario) {
+        if (usuario.getAuthVersion() == 0L) {
+            return jwtService.generateToken(usuario.getEmail(), usuario.getId(), usuario.getPerfil().name());
         }
-        return MessageDigest.isEqual(
-                engineerRegistrationCode.getBytes(StandardCharsets.UTF_8),
-                codigoInformado.getBytes(StandardCharsets.UTF_8));
+        return jwtService.generateToken(usuario.getEmail(), usuario.getId(), usuario.getPerfil().name(), usuario.getAuthVersion());
     }
 }

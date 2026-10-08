@@ -8,7 +8,6 @@ import br.com.vistoriapredial.vistoria.application.VistoriaService;
 import br.com.vistoriapredial.vistoria.application.EvidenceContent;
 import br.com.vistoriapredial.vistoria.application.exception.EvidenceAccessDeniedException;
 import br.com.vistoriapredial.vistoria.application.exception.EvidenceNotFoundException;
-import br.com.vistoriapredial.vistoria.application.exception.StaleInspectionException;
 import br.com.vistoriapredial.vistoria.application.exception.InvalidEvidenceException;
 import br.com.vistoriapredial.vistoria.application.exception.IncompleteInspectionException;
 import br.com.vistoriapredial.vistoria.application.command.RegistrarEvidenciaCommand;
@@ -75,18 +74,13 @@ class VistoriaControllerTest {
     private JwtService jwtService;
 
     private Usuario cliente;
-    private Usuario engenheiro;
 
     @BeforeEach
     void setUp() {
-        cliente = new Usuario("Cliente", "client@test.com", "pass", PerfilEnum.ROLE_CLIENTE, null);
+        cliente = new Usuario("Cliente", "client@test.com", "pass", PerfilEnum.ROLE_CLIENTE);
         ReflectionTestUtils.setField(cliente, "id", 1L);
 
-        engenheiro = new Usuario("Eng", "eng@test.com", "pass", PerfilEnum.ROLE_ENGENHEIRO, "1234");
-        ReflectionTestUtils.setField(engenheiro, "id", 2L);
-
         when(usuarioRepository.findByEmail("client@test.com")).thenReturn(Optional.of(cliente));
-        when(usuarioRepository.findByEmail("eng@test.com")).thenReturn(Optional.of(engenheiro));
     }
 
     @Test
@@ -211,9 +205,9 @@ class VistoriaControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "client@test.com", roles = "CLIENTE")
+    @WithMockUser(username = "client@test.com", roles = "OUTRO")
     void shouldReturnProblemDetailWhenRoleHasNoPermission() throws Exception {
-        mockMvc.perform(get("/api/vistorias/pendentes"))
+        mockMvc.perform(get("/api/vistorias/minhas"))
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.type").value("urn:vistoria:problem:forbidden"));
@@ -270,7 +264,7 @@ class VistoriaControllerTest {
     void shouldExposeTypedAiAnalysisWithoutRawPayloadOrStoragePath() throws Exception {
         Vistoria vistoria = new Vistoria();
         vistoria.setCliente(cliente);
-        vistoria.setStatus(VistoriaStatus.CONCLUIDA);
+        vistoria.setStatus(VistoriaStatus.RELATORIO_DISPONIVEL);
         vistoria.setPreLaudoIa("""
                 {"version":1,"images":[{
                   "storagePath":"uploads/foto.jpg",
@@ -401,43 +395,6 @@ class VistoriaControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "eng@test.com", roles = "ENGENHEIRO")
-    void shouldListPendentes() throws Exception {
-        Vistoria v = new Vistoria();
-        v.setCliente(cliente);
-        v.setStatus(VistoriaStatus.AGUARDANDO_ENGENHEIRO);
-        ReflectionTestUtils.setField(v, "id", 10L);
-
-        when(vistoriaService.listarPendentesEngenharia(any(), any()))
-                .thenReturn(new PageImpl<>(List.of(v), PageRequest.of(0, 10), 1));
-
-        mockMvc.perform(get("/api/vistorias/pendentes"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].id").value(10))
-                .andExpect(jsonPath("$.totalElementos").value(1))
-                .andExpect(jsonPath("$.pagina").value(0));
-    }
-
-    @Test
-    @WithMockUser(username = "eng@test.com", roles = "ENGENHEIRO")
-    void shouldFixarOrdenacaoDaFilaMesmoComSortExternoInvalido() throws Exception {
-        when(vistoriaService.listarPendentesEngenharia(any(), any()))
-                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(2, 7), 0));
-
-        mockMvc.perform(get("/api/vistorias/pendentes?page=2&size=7&sort=campoInexistente,asc"))
-                .andExpect(status().isOk());
-
-        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
-        verify(vistoriaService).listarPendentesEngenharia(eq(engenheiro), pageableCaptor.capture());
-        Pageable pageable = pageableCaptor.getValue();
-        assertThat(pageable.getPageNumber()).isEqualTo(2);
-        assertThat(pageable.getPageSize()).isEqualTo(7);
-        assertThat(pageable.getSort()).containsExactly(
-                Sort.Order.desc("dataCriacao"),
-                Sort.Order.desc("id"));
-    }
-
-    @Test
     @WithMockUser(username = "client@test.com", roles = "CLIENTE")
     void shouldListMinhasComPaginacao() throws Exception {
         Vistoria v = new Vistoria();
@@ -533,30 +490,6 @@ class VistoriaControllerTest {
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.type").value("urn:vistoria:problem:forbidden"));
-    }
-
-    @Test
-    @WithMockUser(username = "eng@test.com", roles = "ENGENHEIRO")
-    void shouldAnalisarVistoriaAprovada() throws Exception {
-        Vistoria v = new Vistoria();
-        v.setCliente(cliente);
-        v.setStatus(VistoriaStatus.CONCLUIDA);
-        ReflectionTestUtils.setField(v, "id", 10L);
-
-        when(vistoriaService.aprovarVistoria(eq(10L), any(), eq("Parecer ok"))).thenReturn(v);
-
-        String payload = """
-                {
-                    "parecer": "Parecer ok",
-                    "aprovado": true
-                }
-                """;
-
-        mockMvc.perform(post("/api/vistorias/10/analisar")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(payload))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("CONCLUIDA"));
     }
 
     @Test
@@ -952,22 +885,6 @@ class VistoriaControllerTest {
                 """);
         ReflectionTestUtils.setField(vistoria, "id", 10L);
         return vistoria;
-    }
-
-    @Test
-    @WithMockUser(username = "eng@test.com", roles = "ENGENHEIRO")
-    void shouldReturnConflictWhenEngineerCaseIsStale() throws Exception {
-        when(vistoriaService.aprovarVistoria(eq(10L), any(), eq("Parecer")))
-                .thenThrow(new StaleInspectionException());
-
-        mockMvc.perform(post("/api/vistorias/10/analisar")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"parecer\":\"Parecer\",\"aprovado\":true}"))
-                .andExpect(status().isConflict())
-                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.type").value("urn:vistoria:problem:stale-inspection"))
-                .andExpect(jsonPath("$.detail")
-                        .value("A vistoria já foi processada ou alterada por outra sessão."));
     }
 
 }

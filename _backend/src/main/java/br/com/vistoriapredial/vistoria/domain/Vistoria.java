@@ -31,10 +31,6 @@ public class Vistoria {
     @JoinColumn(name = "cliente_id", nullable = false)
     private Usuario cliente;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "engenheiro_id")
-    private Usuario engenheiro;
-
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private VistoriaStatus status;
@@ -42,10 +38,6 @@ public class Vistoria {
     @Lob
     @Column(columnDefinition = "CLOB")
     private String preLaudoIa;
-
-    @Lob
-    @Column(columnDefinition = "CLOB")
-    private String parecerEngenheiro;
 
     @Lob
     @Column(name = "revisao_usuario", columnDefinition = "CLOB")
@@ -76,12 +68,10 @@ public class Vistoria {
     public Vistoria() {
     }
 
-    public Vistoria(Usuario cliente, Usuario engenheiro, VistoriaStatus status, String preLaudoIa, String parecerEngenheiro, List<ImagemVistoria> imagens, LocalDateTime dataCriacao, LocalDateTime dataConclusao) {
+    public Vistoria(Usuario cliente, VistoriaStatus status, String preLaudoIa, List<ImagemVistoria> imagens, LocalDateTime dataCriacao, LocalDateTime dataConclusao) {
         this.cliente = cliente;
-        this.engenheiro = engenheiro;
         this.status = status;
         this.preLaudoIa = preLaudoIa;
-        this.parecerEngenheiro = parecerEngenheiro;
         this.imagens = imagens;
         this.dataCriacao = dataCriacao;
         this.dataConclusao = dataConclusao;
@@ -107,14 +97,6 @@ public class Vistoria {
         this.cliente = cliente;
     }
 
-    public Usuario getEngenheiro() {
-        return engenheiro;
-    }
-
-    public void setEngenheiro(Usuario engenheiro) {
-        this.engenheiro = engenheiro;
-    }
-
     public VistoriaStatus getStatus() {
         return status;
     }
@@ -129,14 +111,6 @@ public class Vistoria {
 
     public void setPreLaudoIa(String preLaudoIa) {
         this.preLaudoIa = preLaudoIa;
-    }
-
-    public String getParecerEngenheiro() {
-        return parecerEngenheiro;
-    }
-
-    public void setParecerEngenheiro(String parecerEngenheiro) {
-        this.parecerEngenheiro = parecerEngenheiro;
     }
 
     public String getRevisaoUsuario() {

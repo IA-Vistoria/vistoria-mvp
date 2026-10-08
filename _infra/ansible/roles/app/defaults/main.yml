@@ -61,3 +61,6 @@ app_demo_password: "VistoriaDemo#2026"
 # natureza, vai até no HTML do frontend). Vazio = backend sobe normalmente,
 # botão "Continuar com o Google" some sozinho (ver _backend/.../ConfigController).
 app_google_client_id: ""
+
+# Origem pública aceita pelo filtro CORS; nunca usar wildcard com credentials.
+app_cors_allowed_origins: "https://vistoria-app.com"
