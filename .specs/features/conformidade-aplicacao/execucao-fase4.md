@@ -83,3 +83,23 @@ Prefixo `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/Formalizacao
 Adequação A/B/C/D aprovada: assertions verificam transição, data pelo Clock do contrato e todo payload preservado. Todos os testes mapeiam a T22. Nenhum teste preexistente alterado, removido ou ignorado.
 
 Gate T22: `bash scripts/check-quality.sh`, exit 0. Backend 484 total/483 aprovados/1 skip histórico; frontend 56 por base; lint/typegen/tsc/build aprovados; infraestrutura 16 aprovados. Log `/tmp/vistoria-fase4-t22-gate-green.log`.
+
+## T23: reabertura preserva fotos
+
+11 cenários HTTP novos; foco `./mvnw -Dtest=ReaberturaVistoriaIntegrationTest,VistoriaServiceTest,VistoriaAnaliseTest test`: 77 aprovados, zero falhas/erros/skips. Nenhuma mudança de produção.
+
+Prefixo `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ReaberturaVistoriaIntegrationTest.java`.
+
+| Critério / cenário | Evidência, assertion e valor | Reverso |
+| --- | --- | --- |
+| REVISAO_PENDENTE/RELATORIO_DISPONIVEL/FALHA_IA → rascunho | `:28` HTTP200/EM_RASCUNHO; `:29` estado persistido EM_RASCUNHO; `:31` versão +1 | T23 / QA-12, manter |
+| Limpar documentos e cache | `:25` dados anteriores não vazios; `:30` preLaudoIa/revisaoUsuario/dataConclusao null; `:31` manifestações vazias/analiseIa null; `:35` imagem PENDENTE/json null | T23 limpeza prevista, manter |
+| Preservar todos os dados/bytes da foto | `:32` quantidade1; `:33` ID/url iguais; `:34` protocolo/data iguais; `:37` HTTPconteúdo bytes iguais aos anteriores; `:38` chamada IA continua1 | T23 preservação, manter |
+| Cinco estados inelegíveis | `:44` HTTP409; `:45` estado/versão iguais/uma imagem; `:46` ID e bytes iguais | T23 conflitos, manter |
+| Dono/perfil/JWT/ausência | `:50` 403/403; `:51` 404/401; `:52–53` estado/análise/versão preservados | EP15 segurança, manter |
+| Corrida na mesma versão | `:57` `containsExactlyInAnyOrder(200,409)`; `:58` versão +1/rascunho; `:59` IDs exatos; `:60` cache PENDENTE/JSON null/chamadas1 | T23 atomicidade, manter |
+| Captura/reanálise depois de reabrir | `:67` multipart real200; `:70` submissão completa202 e aguarda REVISAO_PENDENTE; `:71` duas fotos/revisão null; `:72` análise nova/dois resultados; `:73` todos caches CONCLUIDA/JSON presentes; `:74` três chamadas (original/nova foto/reanálise antiga) | T23 novo ciclo, manter |
+
+Adequação A/B/C/D aprovada: estado e bytes persistidos por HTTP e storage reais, limpeza comprovada com pré-condições não vazias. Todos os cenários mapeiam a T23. Nenhum teste preexistente alterado, removido ou ignorado.
+
+Gate T23: `bash scripts/check-quality.sh`, exit 0. Backend 495 total/494 aprovados/1 skip histórico; frontend 56 por base; lint/typegen/tsc/build aprovados; infraestrutura 16 aprovados. Log `/tmp/vistoria-fase4-t23-gate.log`.
