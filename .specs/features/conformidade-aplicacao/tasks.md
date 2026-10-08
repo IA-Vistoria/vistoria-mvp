@@ -821,9 +821,9 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tools:** npm audit, advisory oficial, Playwright, TLC.
 **Done when:**
 
-- [ ] Trio Playwright alinhado em 1.55.1 exata; advisory de instalação removido e Chromium compatível instalado sem desabilitar TLS.
-- [ ] npm ci, lint, tipos, duas bases Vitest, build e 62 execuções E2E aprovados; alertas residuais classificados com alcance, responsável e plano.
-- [ ] Adequação e comandos registrados em `execucao-dependencias.md` antes do commit.
+- [x] Trio Playwright alinhado em 1.55.1 exata; advisory de instalação removido e Chromium compatível instalado sem desabilitar TLS.
+- [x] npm ci, lint, tipos, duas bases Vitest, build e 62 execuções E2E aprovados; alertas residuais classificados com alcance, responsável e plano.
+- [x] Adequação e comandos registrados em `execucao-dependencias.md` antes do commit.
 
 **Tests:** suíte frontend, instalação e smoke Chromium, E2E integrado.
 **Gate:** build
