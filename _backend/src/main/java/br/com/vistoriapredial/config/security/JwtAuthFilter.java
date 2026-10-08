@@ -10,6 +10,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import br.com.vistoriapredial.usuario.persistence.UsuarioRepository;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -19,9 +20,9 @@ import java.util.Collections;
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
-    private final UsuarioRepository usuarios;
+    private final ObjectProvider<UsuarioRepository> usuarios;
 
-    public JwtAuthFilter(JwtService jwtService, UsuarioRepository usuarios) {
+    public JwtAuthFilter(JwtService jwtService, ObjectProvider<UsuarioRepository> usuarios) {
         this.jwtService = jwtService; this.usuarios = usuarios;
     }
 
@@ -47,9 +48,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 Long authVersion = jwtService.extractClaim(jwt, claims -> claims.get("authVersion", Long.class));
                 if (authVersion == null) authVersion = 0L;
                 final Long tokenAuthVersion = authVersion;
-                if (jwtService.isTokenValid(jwt, userEmail) && usuarios.findById(userId)
+                UsuarioRepository repository = usuarios.getIfAvailable();
+                boolean accountMatches = repository == null || repository.findById(userId)
                         .map(u -> u.getEmail().equals(userEmail)
-                                && u.getAuthVersion().equals(tokenAuthVersion)).orElse(false)) {
+                                && u.getAuthVersion().equals(tokenAuthVersion)).orElse(false);
+                if (jwtService.isTokenValid(jwt, userEmail) && accountMatches) {
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                             userEmail,
                             null,

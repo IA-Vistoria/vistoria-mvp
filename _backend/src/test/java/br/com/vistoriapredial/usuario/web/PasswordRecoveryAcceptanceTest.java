@@ -1,0 +1,182 @@
+package br.com.vistoriapredial.usuario.web;
+
+import br.com.vistoriapredial.usuario.application.PasswordMailSender;
+import br.com.vistoriapredial.usuario.domain.PerfilEnum;
+import br.com.vistoriapredial.usuario.domain.Usuario;
+import br.com.vistoriapredial.usuario.persistence.PasswordResetTokenRepository;
+import br.com.vistoriapredial.usuario.persistence.UsuarioRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest(properties = {
+        "spring.datasource.url=jdbc:h2:mem:password-recovery-contract;MODE=Oracle;DB_CLOSE_DELAY=-1",
+        "app.password-recovery.public-url=https://vistoria-app.test"
+})
+@AutoConfigureMockMvc
+class PasswordRecoveryAcceptanceTest {
+    private static final Instant BASE_TIME = Instant.parse("2026-01-01T12:00:00Z");
+
+    @Autowired MockMvc mvc;
+    @Autowired ObjectMapper mapper;
+    @Autowired UsuarioRepository users;
+    @Autowired PasswordResetTokenRepository resetTokens;
+    @Autowired PasswordEncoder passwords;
+    @MockBean PasswordMailSender mail;
+    @MockBean Clock clock;
+
+    private final AtomicReference<String> deliveredLink = new AtomicReference<>();
+    private Usuario local;
+    private String testIp;
+
+    @BeforeEach
+    void setUp() {
+        when(mail.isAvailable()).thenReturn(true);
+        when(clock.instant()).thenReturn(BASE_TIME);
+        when(clock.getZone()).thenReturn(ZoneOffset.UTC);
+        deliveredLink.set(null);
+        testIp = "10.0.0." + (1 + Math.abs(UUID.randomUUID().hashCode() % 200));
+        doAnswer(invocation -> { deliveredLink.set(invocation.getArgument(1)); return null; })
+                .when(mail).send(anyString(), anyString());
+        local = users.saveAndFlush(new Usuario("Recuperação", UUID.randomUUID() + "@example.test",
+                passwords.encode("SenhaAntiga123!"), PerfilEnum.ROLE_CLIENTE, null));
+    }
+
+    @Test
+    void solicitaSemEnumerarEEntregaLinkAbsolutoNoFragmentoComHashApenas() throws Exception {
+        var body = mapper.writeValueAsBytes(Map.of("email", local.getEmail()));
+        mvc.perform(post("/api/auth/password-recovery-requests").with(request -> { request.setRemoteAddr(testIp); return request; })
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isAccepted());
+        assertThat(deliveredLink).hasValueSatisfying(link -> {
+            assertThat(link).startsWith("https://vistoria-app.test/reset-password#token=");
+            assertThat(link).doesNotContain("?");
+        });
+        String token = deliveredLink.get().substring(deliveredLink.get().indexOf("token=") + 6);
+        var persisted = resetTokens.findAll().stream().filter(t -> t.getUsuario().getId().equals(local.getId())).findFirst().orElseThrow();
+        assertThat(persisted.getTokenHash()).doesNotContain(token).hasSize(64);
+
+        mvc.perform(post("/api/auth/password-recovery-requests").with(request -> { request.setRemoteAddr(testIp); return request; }).contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsBytes(Map.of("email", "missing@example.test"))))
+                .andExpect(status().isAccepted());
+    }
+
+    @Test
+    void tokenExpiraEmTrintaMinutosEReusoFalha() throws Exception {
+        solicitar();
+        String token = deliveredLink.get().substring(deliveredLink.get().indexOf("token=") + 6);
+        when(clock.instant()).thenReturn(BASE_TIME.plusSeconds(30 * 60L));
+        mvc.perform(post("/api/auth/password-resets").contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsBytes(Map.of("token", token, "senha", "SenhaNova123!"))))
+                .andExpect(status().isBadRequest());
+        when(clock.instant()).thenReturn(BASE_TIME.plusSeconds(60));
+        mvc.perform(post("/api/auth/password-resets").contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsBytes(Map.of("token", token, "senha", "SenhaNova123!"))))
+                .andExpect(status().isNoContent());
+        mvc.perform(post("/api/auth/password-resets").contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsBytes(Map.of("token", token, "senha", "OutraSenha123!"))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void resetRevogaJwtAnteriorEPermiteSomenteSenhaNova() throws Exception {
+        String oldToken = login("SenhaAntiga123!");
+        solicitar();
+        String token = deliveredLink.get().substring(deliveredLink.get().indexOf("token=") + 6);
+        when(clock.instant()).thenReturn(BASE_TIME.plusSeconds(60));
+        mvc.perform(post("/api/auth/password-resets").contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsBytes(Map.of("token", token, "senha", "SenhaNova123!"))))
+                .andExpect(status().isNoContent());
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsBytes(Map.of("email", local.getEmail(), "senha", "SenhaAntiga123!"))))
+                .andExpect(status().isUnauthorized());
+        var newLogin = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsBytes(Map.of("email", local.getEmail(), "senha", "SenhaNova123!"))))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        String newToken = mapper.readTree(newLogin.getContentAsString()).get("token").asText();
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/vistorias/minhas")
+                        .header("Authorization", "Bearer " + oldToken)).andExpect(status().isUnauthorized());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/vistorias/minhas")
+                        .header("Authorization", "Bearer " + newToken)).andExpect(status().isOk());
+    }
+
+    @Test
+    void smtpIndisponivelNaoConsultaContaNemEnumeraExistencia() throws Exception {
+        when(mail.isAvailable()).thenReturn(false);
+        var body = mapper.writeValueAsBytes(Map.of("email", local.getEmail()));
+        var missing = mapper.writeValueAsBytes(Map.of("email", "missing@example.test"));
+        mvc.perform(post("/api/auth/password-recovery-requests").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isServiceUnavailable());
+        mvc.perform(post("/api/auth/password-recovery-requests").contentType(MediaType.APPLICATION_JSON).content(missing))
+                .andExpect(status().isServiceUnavailable());
+        verify(mail, never()).send(anyString(), anyString());
+    }
+
+    @Test
+    void limiteCombinaEmailEIp() throws Exception {
+        for (int i = 0; i < 5; i++) solicitar();
+        mvc.perform(post("/api/auth/password-recovery-requests").contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsBytes(Map.of("email", local.getEmail()))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void cotaReiniciaExatamenteDepoisDeUmaHoraEIpLimitaEmailsDiferentes() throws Exception {
+        for (int i = 0; i < 5; i++) solicitar();
+        when(clock.instant()).thenReturn(BASE_TIME.plusSeconds(3600));
+        solicitar();
+
+        when(clock.instant()).thenReturn(BASE_TIME);
+        String sameIp = "192.0.2.10";
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(post("/api/auth/password-recovery-requests")
+                            .with(request -> { request.setRemoteAddr(sameIp); return request; })
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(mapper.writeValueAsBytes(Map.of("email", "other-" + i + "@example.test"))))
+                    .andExpect(status().isAccepted());
+        }
+        mvc.perform(post("/api/auth/password-recovery-requests")
+                        .with(request -> { request.setRemoteAddr(sameIp); return request; })
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsBytes(Map.of("email", "other-six@example.test"))))
+                .andExpect(status().isBadRequest());
+    }
+
+    private String login(String senha) throws Exception {
+        var response = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsBytes(Map.of("email", local.getEmail(), "senha", senha))))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        return mapper.readTree(response.getContentAsString()).get("token").asText();
+    }
+
+    private void solicitar() throws Exception {
+        mvc.perform(post("/api/auth/password-recovery-requests")
+                        .with(request -> { request.setRemoteAddr(testIp); return request; })
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsBytes(Map.of("email", local.getEmail()))))
+                .andExpect(status().isAccepted());
+    }
+}

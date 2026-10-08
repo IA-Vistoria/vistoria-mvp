@@ -39,6 +39,7 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.security.authentication.BadCredentialsException;
 import br.com.vistoriapredial.usuario.application.exception.InvalidGoogleTokenException;
+import br.com.vistoriapredial.usuario.application.exception.PasswordRecoveryUnavailableException;
 import org.springframework.security.access.AccessDeniedException;
 
 import java.net.URI;
@@ -493,6 +494,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 exception.getMessage(),
                 URI.create(request.getRequestURI())
         );
+    }
+
+    @ExceptionHandler(PasswordRecoveryUnavailableException.class)
+    public ResponseEntity<ProblemDetail> handlePasswordRecoveryUnavailable(
+            PasswordRecoveryUnavailableException exception,
+            HttpServletRequest request) {
+        return createResponse(HttpStatus.SERVICE_UNAVAILABLE, URI.create("urn:vistoria:problem:password-recovery-unavailable"),
+                "Recuperação indisponível", "Não foi possível processar a solicitação agora.",
+                URI.create(request.getRequestURI()));
     }
 
     @ExceptionHandler(AccessDeniedException.class)

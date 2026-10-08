@@ -21,9 +21,17 @@ produção continua desativado.
 - `_frontend/npm ci`: dependências instaladas; auditoria reportou 5 vulnerabilidades preexistentes do lock/dependências.
 - `_frontend/npm run lint`: aprovado.
 - `_frontend/npm run build`: aprovado, incluindo as rotas novas.
+- `_backend/./mvnw -q test -Dtest=PasswordRecoveryAcceptanceTest,AuthControllerTest`: 13 testes,
+  13 aprovados, 0 falhas, 0 skips; cobre HTTP/JPA, hash-only, TTL exato, reuso,
+  BCrypt, JWT anterior/novo, link fragmento, SMTP indisponível, limite por email/IP
+  e reinício de janela.
+- `_backend/./mvnw -P oracle-it -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false
+  -Dit.test=PasswordRecoveryOracleIT -DfailIfNoSpecifiedTests=false verify`: 1 teste
+  Oracle, 1 aprovado, 0 falhas, 0 skips; Flyway executou V13 em Oracle Free 23.5.
 
 ## Limitações
 
-Não executei Oracle isolado, testes específicos de aceitação, concorrência,
-SMTP configurado nem E2E real com navegador + caixa SMTP porque os harnesses
-estão em outros checkouts; T38–T41 permanecem abertas.
+Ainda não executei concorrência real de dois requests, SMTP configurado com caixa
+local do harness, nem E2E real com navegador; T40/T41 permanecem abertas. O
+primeiro OracleIT falhou com ORA-01408 por índice redundante e foi corrigido
+removendo o índice explícito, preservando a constraint `UNIQUE`.

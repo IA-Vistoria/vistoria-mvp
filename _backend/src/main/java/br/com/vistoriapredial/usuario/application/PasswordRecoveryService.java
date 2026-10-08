@@ -1,27 +1,139 @@
 package br.com.vistoriapredial.usuario.application;
+
 import br.com.vistoriapredial.usuario.domain.AuthProviderEnum;
 import br.com.vistoriapredial.usuario.domain.PasswordResetToken;
 import br.com.vistoriapredial.usuario.persistence.PasswordResetTokenRepository;
 import br.com.vistoriapredial.usuario.persistence.UsuarioRepository;
+import br.com.vistoriapredial.usuario.application.exception.PasswordRecoveryUnavailableException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
-import java.security.GeneralSecurityException;
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
-@Service public class PasswordRecoveryService {
- private final UsuarioRepository users; private final PasswordResetTokenRepository tokens; private final PasswordEncoder encoder; private final PasswordMailSender mail; private final Clock clock; private final String publicUrl; private final ConcurrentHashMap<String, AtomicInteger> attempts = new ConcurrentHashMap<>();
- @Autowired public PasswordRecoveryService(UsuarioRepository u,PasswordResetTokenRepository t,PasswordEncoder e,PasswordMailSender m,Clock c,@Value("${app.password-recovery.public-url:http://localhost:3000}") String publicUrl){users=u;tokens=t;encoder=e;mail=m;clock=c;this.publicUrl=publicUrl;}
- @Transactional public void request(String email){String normalized=email.trim().toLowerCase();AtomicInteger count=attempts.computeIfAbsent(normalized,k->new AtomicInteger());if(count.incrementAndGet()>5)throw new IllegalArgumentException("Limite de solicitações excedido");users.findByEmail(normalized).filter(u->u.getAuthProvider()==AuthProviderEnum.LOCAL).ifPresent(u->{byte[] raw=new byte[32];new SecureRandom().nextBytes(raw);String token=Base64.getUrlEncoder().withoutPadding().encodeToString(raw);String hash=hash(token);LocalDateTime now=LocalDateTime.now(clock);tokens.save(new PasswordResetToken(u,hash,now.plusMinutes(30),now));mail.send(u.getEmail(),publicUrl.replaceAll("/$","")+"/reset-password#token="+token);});}
- @Transactional public void reset(String token,String senha){if(token==null||senha==null||senha.length()<8)throw new IllegalArgumentException("Token ou senha inválidos"); var t=tokens.findByTokenHash(hash(token)).orElseThrow(()->new IllegalArgumentException("Token inválido"));LocalDateTime now=LocalDateTime.now(clock);if(t.getUsedAt()!=null||!t.getExpiresAt().isAfter(now))throw new IllegalArgumentException("Token inválido");t.consumir(now);tokens.save(t);if(users.resetarSenhaAtomicamente(t.getUsuario().getId(),encoder.encode(senha),t.getUsuario().getAuthVersion())!=1)throw new IllegalArgumentException("Token inválido");}
- private String hash(String value){try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));}catch(GeneralSecurityException e){throw new IllegalStateException(e);}}
+
+@Service
+public class PasswordRecoveryService {
+    private final UsuarioRepository users;
+    private final PasswordResetTokenRepository tokens;
+    private final PasswordEncoder encoder;
+    private final PasswordMailSender mail;
+    private final Clock clock;
+    private final String publicUrl;
+    private final int rateLimit;
+    private final Duration rateWindow;
+    private final ConcurrentHashMap<String, RateWindow> attempts = new ConcurrentHashMap<>();
+
+    @Autowired
+    public PasswordRecoveryService(
+            UsuarioRepository users,
+            PasswordResetTokenRepository tokens,
+            PasswordEncoder encoder,
+            PasswordMailSender mail,
+            Clock clock,
+            @Value("${app.password-recovery.public-url:http://localhost:3000}") String publicUrl,
+            @Value("${app.password-recovery.rate-limit:5}") int rateLimit,
+            @Value("${app.password-recovery.rate-window:PT1H}") Duration rateWindow) {
+        this.users = users;
+        this.tokens = tokens;
+        this.encoder = encoder;
+        this.mail = mail;
+        this.clock = clock;
+        this.publicUrl = publicUrl;
+        this.rateLimit = rateLimit;
+        this.rateWindow = rateWindow;
+    }
+
+    @Transactional
+    public void request(String email, String ip) {
+        if (!mail.isAvailable()) {
+            throw new PasswordRecoveryUnavailableException();
+        }
+
+        String normalized = email.trim().toLowerCase();
+        if (limited(normalized) || limited("ip:" + ip)) {
+            throw new IllegalArgumentException("Limite de solicitações excedido");
+        }
+
+        users.findByEmail(normalized)
+                .filter(user -> user.getAuthProvider() == AuthProviderEnum.LOCAL)
+                .ifPresent(user -> createAndSendToken(user));
+    }
+
+    private void createAndSendToken(br.com.vistoriapredial.usuario.domain.Usuario user) {
+        byte[] raw = new byte[32];
+        new SecureRandom().nextBytes(raw);
+        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
+        String hash = hash(token);
+        LocalDateTime now = LocalDateTime.now(clock);
+        tokens.save(new PasswordResetToken(user, hash, now.plusMinutes(30), now));
+        String link = publicUrl.replaceAll("/$", "") + "/reset-password#token=" + token;
+        mail.send(user.getEmail(), link);
+    }
+
+    @Transactional
+    public void reset(String token, String senha) {
+        if (token == null || senha == null || senha.length() < 8) {
+            throw new IllegalArgumentException("Token ou senha inválidos");
+        }
+
+        PasswordResetToken resetToken = tokens.findByTokenHash(hash(token))
+                .orElseThrow(() -> new IllegalArgumentException("Token inválido"));
+        LocalDateTime now = LocalDateTime.now(clock);
+        if (resetToken.getUsedAt() != null || !resetToken.getExpiresAt().isAfter(now)) {
+            throw new IllegalArgumentException("Token inválido");
+        }
+
+        resetToken.consumir(now);
+        tokens.save(resetToken);
+        if (users.resetarSenhaAtomicamente(
+                resetToken.getUsuario().getId(),
+                encoder.encode(senha),
+                resetToken.getUsuario().getAuthVersion()) != 1) {
+            throw new IllegalArgumentException("Token inválido");
+        }
+    }
+
+    private boolean limited(String key) {
+        Instant now = clock.instant();
+        synchronized (attempts) {
+            if (attempts.size() > 10_000) {
+                attempts.entrySet().removeIf(entry ->
+                        Duration.between(entry.getValue().startedAt(), now).compareTo(rateWindow) >= 0);
+            }
+            RateWindow current = attempts.get(key);
+            if (current == null || Duration.between(current.startedAt(), now).compareTo(rateWindow) >= 0) {
+                attempts.put(key, new RateWindow(now, 1));
+                return false;
+            }
+            if (current.count() >= rateLimit) {
+                return true;
+            }
+            attempts.put(key, new RateWindow(current.startedAt(), current.count() + 1));
+            return false;
+        }
+    }
+
+    private String hash(String value) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(value.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (GeneralSecurityException exception) {
+            throw new IllegalStateException("SHA-256 indisponível", exception);
+        }
+    }
+
+    private record RateWindow(Instant startedAt, int count) { }
 }
