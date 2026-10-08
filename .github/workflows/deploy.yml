@@ -15,13 +15,24 @@ jobs:
     runs-on: self-hosted
     timeout-minutes: 15
     steps:
+      - name: Corrige dono do diretorio (criado pelo Ansible como root)
+        run: |
+          set -euo pipefail
+          # Idempotente, roda em todo deploy - custo desprezivel (chown
+          # sem mudanca e rapido) e se auto-cura sozinho se algo recriar
+          # o diretorio como root de novo (ex: proximo ansible-playbook
+          # completo). "sudo -n" falha rapido em vez de travar esperando
+          # senha, caso o usuario do runner nao tenha NOPASSWD sudo.
+          sudo -n chown -R "$(whoami)":"$(whoami)" /opt/vistoria-app
+
       - name: Atualiza o codigo-fonte na VM
         run: |
           set -euo pipefail
           # /opt/vistoria-app/src foi criado pelo Ansible (become: true, dono
-          # root); o runner self-hosted roda como outro usuario, e o git
-          # recusa operar num repo de dono diferente por padrao (protecao
-          # CVE-2022-24765). Idempotente - repetir --add nao duplica.
+          # root originalmente); o runner self-hosted roda como outro
+          # usuario, e o git recusa operar num repo de dono diferente por
+          # padrao (protecao CVE-2022-24765). Idempotente - repetir --add
+          # nao duplica.
           git config --global --add safe.directory /opt/vistoria-app/src
           cd /opt/vistoria-app/src
           git fetch origin main
