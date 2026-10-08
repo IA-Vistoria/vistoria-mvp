@@ -5,6 +5,9 @@
 !.env.example
 node_modules
 .next
+playwright-report
+test-results
+e2e
 dist
 *.md
 LICENSE
