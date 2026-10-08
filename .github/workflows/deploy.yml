@@ -43,11 +43,31 @@ jobs:
           git fetch "https://x-access-token:${GH_TOKEN}@github.com/IA-Vistoria/vistoria-mvp.git" main
           git reset --hard FETCH_HEAD
 
+      - name: Garante GOOGLE_CLIENT_ID no .env
+        env:
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+        run: |
+          set -euo pipefail
+          # .env so e regenerado por um ansible-playbook completo (ninguem
+          # rodou ainda) - esse passo escreve/atualiza so essa linha, sem
+          # mexer no resto do arquivo. Nao e segredo (client-id OAuth e
+          # publico por natureza), por isso vive como repo variable, nao secret.
+          ENV_FILE=/opt/vistoria-app/.env
+          if grep -q '^GOOGLE_CLIENT_ID=' "$ENV_FILE" 2>/dev/null; then
+            sed -i "s|^GOOGLE_CLIENT_ID=.*|GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}|" "$ENV_FILE"
+          else
+            echo "GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}" >> "$ENV_FILE"
+          fi
+
       - name: Sobe os containers com a imagem nova
         run: |
           set -euo pipefail
           cd /opt/vistoria-app
-          docker compose up -d --build
+          # --force-recreate: o backend so le o .env na hora que o container
+          # sobe. Se o unico cara que mudou foi o .env (sem mudanca de
+          # codigo), "up -d --build" sozinho as vezes nao recria o container
+          # (nada no hash de build mudou) e o valor novo nunca entraria.
+          docker compose up -d --build --force-recreate
 
       - name: Remove imagens antigas sem uso
         run: docker image prune -f
