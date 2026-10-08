@@ -619,9 +619,9 @@ T42 -> T43 -> T44
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [ ] Com transporte controlado, payload real SDK e associação de imagens corretos; timeout/throttling/JSON/schema/erro permanente seguem estado/limites; zero inferência real.
-- [ ] Provar pelo menos 7 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
-- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+- [x] Com transporte controlado, payload real SDK e associação de imagens corretos; timeout/throttling/JSON/schema/erro permanente seguem estado/limites; zero inferência real.
+- [x] Provar pelo menos 7 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [x] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 
 **Tests:** unitário + integração de adapter. Camada: adapter. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
 **Gate:** full
