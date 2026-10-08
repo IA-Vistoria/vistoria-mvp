@@ -3,8 +3,8 @@
 ## Resultado
 
 T37–T41 parcialmente implementados no worktree isolado. A subespecificação foi validada
-antes do código. O adapter padrão grava uma caixa local descartável; SMTP de
-produção continua desativado.
+antes do código. O adapter SMTP é configurável; a caixa local descartável só
+existe no perfil de teste e SMTP de produção continua desativado.
 
 ## Evidências
 
@@ -21,17 +21,17 @@ produção continua desativado.
 - `_frontend/npm ci`: dependências instaladas; auditoria reportou 5 vulnerabilidades preexistentes do lock/dependências.
 - `_frontend/npm run lint`: aprovado.
 - `_frontend/npm run build`: aprovado, incluindo as rotas novas.
-- `_backend/./mvnw -q test -Dtest=PasswordRecoveryAcceptanceTest,AuthControllerTest`: 13 testes,
-  13 aprovados, 0 falhas, 0 skips; cobre HTTP/JPA, hash-only, TTL exato, reuso,
+- `_backend/./mvnw -q test -Dtest=PasswordRecoveryAcceptanceTest,AuthControllerTest`: 14 testes,
+  14 aprovados, 0 falhas, 0 skips; cobre HTTP/JPA, hash-only, TTL exato, reuso,
   BCrypt, JWT anterior/novo, link fragmento, SMTP indisponível, limite por email/IP
-  e reinício de janela.
+  e reinício de janela, além de dois resets concorrentes com exatamente um sucesso.
 - `_backend/./mvnw -P oracle-it -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false
   -Dit.test=PasswordRecoveryOracleIT -DfailIfNoSpecifiedTests=false verify`: 1 teste
   Oracle, 1 aprovado, 0 falhas, 0 skips; Flyway executou V13 em Oracle Free 23.5.
 
 ## Limitações
 
-Ainda não executei concorrência real de dois requests, SMTP configurado com caixa
-local do harness, nem E2E real com navegador; T40/T41 permanecem abertas. O
+Ainda não executei SMTP configurado com caixa local do harness, nem E2E real com
+navegador; T41 permanece aberta. O
 primeiro OracleIT falhou com ORA-01408 por índice redundante e foi corrigido
 removendo o índice explícito, preservando a constraint `UNIQUE`.

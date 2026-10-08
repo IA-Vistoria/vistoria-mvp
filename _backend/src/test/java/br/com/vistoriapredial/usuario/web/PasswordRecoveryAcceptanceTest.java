@@ -22,6 +22,9 @@ import java.time.ZoneOffset;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -163,6 +166,33 @@ class PasswordRecoveryAcceptanceTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsBytes(Map.of("email", "other-six@example.test"))))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void doisResetsConcorrentesDoMesmoTokenPermitemSomenteUm() throws Exception {
+        solicitar();
+        String token = deliveredLink.get().substring(deliveredLink.get().indexOf("token=") + 6);
+        when(clock.instant()).thenReturn(BASE_TIME.plusSeconds(60));
+        var ready = new CountDownLatch(2);
+        var start = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(2);
+        Future<Integer> first = executor.submit(() -> resetConcurrently(token, ready, start));
+        Future<Integer> second = executor.submit(() -> resetConcurrently(token, ready, start));
+        ready.await();
+        start.countDown();
+        int firstStatus = first.get();
+        int secondStatus = second.get();
+        executor.shutdown();
+        assertThat(java.util.List.of(firstStatus, secondStatus)).containsExactlyInAnyOrder(204, 400);
+    }
+
+    private int resetConcurrently(String token, CountDownLatch ready, CountDownLatch start) throws Exception {
+        ready.countDown();
+        start.await();
+        return mvc.perform(post("/api/auth/password-resets")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsBytes(Map.of("token", token, "senha", "Concorrente123!"))))
+                .andReturn().getResponse().getStatus();
     }
 
     private String login(String senha) throws Exception {
