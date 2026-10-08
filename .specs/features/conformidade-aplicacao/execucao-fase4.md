@@ -44,3 +44,23 @@ Mudança mínima: `scripts/check-quality.sh` executa `npx next typegen` antes de
 | Falha em typegen interrompe testes/build | `:71` `assertEqual(result.returncode, 31)`; `:73` última execução next typegen; `:74` tsc ausente; `:75` testes/build ausentes | T6/QA-17, manter |
 
 Adequação A/B/C/D aprovada: teste executa o script e observa saída/efeitos, sem apenas buscar texto no shell. Tipos são artefatos locais ignorados. Todos os critérios dessa correção têm evidência, sem mudança de produto ou dependências.
+
+## T21: manifestações separadas da IA
+
+17 cenários HTTP novos. Foco `./mvnw -Dtest=RevisaoVistoriaIntegrationTest,RevisaoAchadoStoreTest,VistoriaServiceTest test`: 73 aprovados, zero falhas/erros/skips. Nenhuma mudança de produção. O suporte de corrida aceita requisições PUT e continua com duas transações na mesma versão, filtros/JWT/serviço/JPA reais.
+
+Prefixo `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/RevisaoVistoriaIntegrationTest.java`.
+
+| Critério / cenário | Evidência, assertion e valor | Reverso |
+| --- | --- | --- |
+| Concordar/contestar/contexto persistidos separadamente | `:31` HTTP200; `:33` `getPreLaudoIa()).isEqualTo(original)` e análise DTO igual; `:34` imagem exata/índice 0; `:35` decisão exata/contexto normalizado; `:36` tipoCorrigido null/revisadoEm presente; `:37` leitura após commit igual; `:38` versão +1/REVISAO_PENDENTE | T21 / QA-12, manter |
+| Upsert da mesma manifestação | `:44` tamanho 1 e CONTESTO; `:45` contexto "É uma sombra"; `:46` IA original igual | T21 repetição, manter |
+| Índice e imagem inválidos | `:64` 422 para índice negativo/ausente, 404 para índice inexistente/imagem alheia/inexistente; `:65` IA igual; `:66` revisão null/versão e estado iguais | T21 referências, manter |
+| Contexto >1000, contestação/contexto vazios, decisão legada/ausente | `:64` status exato422/RFC9457; `:65–66` original/revisão/versão/estado preservados | T21 validação, manter |
+| Limite 1000 e concordância sem contexto | `:70–71` HTTP200; `:72` `contexto.hasSize(1000)`; `:73` RELATORIO_DISPONIVEL/IA igual | T21 limite/estados permitidos, manter |
+| Estado/dono/perfil/JWT/ausência | `:77` 403/403; `:78` 404; `:79` 401; `:80` 409; `:81` revisão null | EP13 autorização/estado, manter |
+| Concorrência preserva parecer do usuário | `:86` `containsExactlyInAnyOrder(200,409)`; `:87` versão +1; `:88` uma manifestação; `:89` contexto exato/IA original igual | T21 controle de versão, manter |
+
+Adequação A/B/C/D aprovada: resultado HTTP, documento e grafo persistidos têm assertions por campo; IA original comparada inteira. Todos os cenários mapeiam a T21/QA-12. Nenhum teste existente alterado, removido ou ignorado.
+
+Gate T21: `bash scripts/check-quality.sh`, exit 0. Backend 474 total/473 aprovados/1 skip histórico; frontend 56 por base; lint/typegen/tsc/build aprovados; infraestrutura 16 aprovados. Log `/tmp/vistoria-fase4-t21-gate.log`.

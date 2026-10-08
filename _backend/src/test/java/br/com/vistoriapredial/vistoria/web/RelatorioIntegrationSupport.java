@@ -95,13 +95,16 @@ abstract class RelatorioIntegrationSupport extends VistoriaIntegrationSupport {
         org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(12)).until(condition::getAsBoolean);
     }
     List<Integer> concurrent(Usuario owner, long id, String command) throws Exception {
+        return concurrent(id, () -> command(owner,id,command).andReturn().getResponse().getStatus());
+    }
+    List<Integer> concurrent(long id, Callable<Integer> request) throws Exception {
         var barrier = new CyclicBarrier(2);
         try (var executor = Executors.newFixedThreadPool(2)) {
             Callable<Integer> attempt = () -> new TransactionTemplate(transactions).execute(tx -> {
                 inspections.findById(id).orElseThrow(); // ambas transações observam a mesma versão antes do comando HTTP
                 try {
                     barrier.await(5, TimeUnit.SECONDS);
-                    int httpStatus = command(owner,id,command).andReturn().getResponse().getStatus();
+                    int httpStatus = request.call();
                     if (httpStatus >= 400) tx.setRollbackOnly();
                     return httpStatus;
                 } catch (Exception e) { throw new IllegalStateException(e); }
