@@ -31,3 +31,16 @@ Prefixo de evidência: `_backend/src/test/java/br/com/vistoriapredial/vistoria/w
 | Dono/perfil, ausência e JWT | `:73` HTTP403/403; `:74` HTTP404; `:75` HTTP401; `:76` estado EM_RASCUNHO | EP12 / QA-06, manter |
 
 B: assertions de estado/IDs/payload acompanham as chamadas da IA; contagem não substitui resultado persistido. D: `_backend/AGENTS.md`, `design.md` e matriz de testes seguidos. Todos os cenários mapeiam para T20, sem teste especulativo. Nenhum teste preexistente alterado, removido ou desabilitado.
+
+## Correção ligada a T6: gate em checkout limpo
+
+RED real: `/tmp/vistoria-fase4-t20-gate.log`, oito erros TS2304 de PageProps/LayoutProps no checkout sem `.next`. Regressão do script real com executores controlados: 5 cenários, 2 falhas antes da correção, exit 1 (`42 != 0`, `0 != 31`). Não houve alteração dos testes existentes.
+
+Mudança mínima: `scripts/check-quality.sh` executa `npx next typegen` antes de `npx tsc --noEmit`. Foco: `python3 -m unittest discover -s _infra/tests -p 'test_quality_pipeline.py'`, 5 aprovados, exit 0. Gate: `bash scripts/check-quality.sh`, exit 0; backend 457 total/456 aprovados/1 skip histórico, frontend 56 por base, lint/typegen/tsc/build aprovados, infraestrutura 16 aprovados. Log `/tmp/vistoria-fase4-gate-fix-green.log`.
+
+| Critério | Evidência e valor | Reverso |
+| --- | --- | --- |
+| Checkout sem tipos alcança tsc e restante do gate | `_infra/tests/test_quality_pipeline.py:61` `assertEqual(result.returncode, 0)`; `:62` arquivo de tipos existe; `:64` typegen precede tsc | T6/QA-17, manter |
+| Falha em typegen interrompe testes/build | `:71` `assertEqual(result.returncode, 31)`; `:73` última execução next typegen; `:74` tsc ausente; `:75` testes/build ausentes | T6/QA-17, manter |
+
+Adequação A/B/C/D aprovada: teste executa o script e observa saída/efeitos, sem apenas buscar texto no shell. Tipos são artefatos locais ignorados. Todos os critérios dessa correção têm evidência, sem mudança de produto ou dependências.

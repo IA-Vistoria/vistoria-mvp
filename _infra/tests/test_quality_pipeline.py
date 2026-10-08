@@ -52,6 +52,28 @@ class QualityPipelineTest(unittest.TestCase):
         self.assertIn('npm|run build|/api', lines)
         self.assertTrue(any(line.startswith('python3|-m unittest discover -s _infra/tests') for line in lines))
 
+    def test_checkout_limpo_gera_tipos_antes_de_tsc(self):
+        self.env['QUALITY_TYPES'] = str(self.root / '_frontend/types-generated')
+        npx = self.root / 'bin/npx'
+        npx.write_text('#!/bin/sh\nprintf "%s|%s|%s\\n" npx "$*" "${NEXT_PUBLIC_API_URL:-unset}" >> "$QUALITY_MARKER"\nif [ "$*" = "next typegen" ]; then\n  : > "$QUALITY_TYPES"\nelif [ "$*" = "tsc --noEmit" ] && [ ! -f "$QUALITY_TYPES" ]; then\n  exit 42\nfi\n')
+        npx.chmod(0o755)
+        result = self.execute()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(Path(self.env['QUALITY_TYPES']).exists())
+        lines = self.marker.read_text().splitlines()
+        self.assertLess(lines.index('npx|next typegen|unset'), lines.index('npx|tsc --noEmit|unset'))
+
+    def test_falha_typegen_bloqueia_tsc_testes_e_build(self):
+        npx = self.root / 'bin/npx'
+        npx.write_text('#!/bin/sh\nprintf "%s|%s|%s\\n" npx "$*" "${NEXT_PUBLIC_API_URL:-unset}" >> "$QUALITY_MARKER"\n[ "$*" = "next typegen" ] && exit 31\nexit 0\n')
+        npx.chmod(0o755)
+        result = self.execute()
+        self.assertEqual(result.returncode, 31)
+        lines = self.marker.read_text().splitlines()
+        self.assertEqual(lines[-1], 'npx|next typegen|unset')
+        self.assertNotIn('npx|tsc --noEmit|unset', lines)
+        self.assertFalse(any('npm|test|' in line or 'npm|run build|' in line for line in lines))
+
     def test_workflow_isolado_sem_secrets_e_publica_relatorios_mesmo_em_falha(self):
         path = ROOT / '.github/workflows/quality.yml'
         content = path.read_text()

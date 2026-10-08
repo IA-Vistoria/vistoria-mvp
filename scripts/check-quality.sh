@@ -6,6 +6,7 @@ cd "$PROJECT_DIR/_backend"
 ./mvnw verify
 cd "$PROJECT_DIR/_frontend"
 npm run lint
+npx next typegen
 npx tsc --noEmit
 NEXT_PUBLIC_API_URL=http://localhost:8080/api npm test
 NEXT_PUBLIC_API_URL=/api npm test
