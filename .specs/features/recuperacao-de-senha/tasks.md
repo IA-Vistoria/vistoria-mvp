@@ -33,7 +33,7 @@ Diretrizes: contrato AGENTS fornecido pelo usuário, subspec e testes infra exis
 ### Phase 1: Preparar configuração
 
 ```text
-T1 → T2 → T3
+T1 → T2 → T3 → T4
 ```
 
 ## Task Breakdown
@@ -71,15 +71,28 @@ T1 → T2 → T3
 **Depends on**: T2
 **Requirement**: QA-21/QA-22 e QA-20 (smoke separado).
 **Done when**:
-- [ ] Runbook registra vars/secrets, remetente operacional, OCI/DNS/quota, proxy e smoke humano pendente.
-- [ ] Gate próprio passa; fontes não prometem gratuidade nem endpoint literal validado.
+- [x] Runbook registra vars/secrets, remetente operacional, OCI/DNS/quota, proxy e smoke humano pendente.
+- [x] Gate próprio passa; fontes não prometem gratuidade nem endpoint literal validado.
 **Tests**: none
 **Gate**: Build
 
+### T4: Verificar preparação SMTP independentemente
+
+**What**: Revalidar o diff de preparação e matar falhas de preservação/habilitação/literal em scratch isolado.
+**Where**: `.specs/features/recuperacao-de-senha/validation.md`
+**Depends on**: T3
+**Requirement**: QA-21/QA-22 e QA-20.
+**Done when**:
+- [ ] Verificador diferente do autor executa gate infra próprio (53 testes) e rederiva evidência por critério.
+- [ ] Sensores de apagar SMTP manual com vars ausentes, habilitação incompleta e corrupção de senha literal são mortos; controles passam; checkout autor preservado.
+- [ ] Report registra ausência de Ansible CLI e de prova real OCI/DNS/credenciais/envio, sem declarar SMTP produtivo pronto.
+**Tests**: integration, gate infra e sensores em scratch sem externo.
+**Gate**: Full
+
 ## Diagram-Definition Cross-Check
 
-T1 sem dependência; T2 depende T1; T3 depende T2. Diagrama corresponde.
+T1 sem dependência; T2 depende T1; T3 depende T2; T4 depende T3. Diagrama corresponde.
 
 ## Test Co-location Validation
 
-T1/T2 levam testes de integração no mesmo commit. T3 é documental e usa gate build.
+T1/T2 levam testes de integração no mesmo commit. T3 é documental e usa gate build. T4 executa testes/sensores existentes de forma independente.

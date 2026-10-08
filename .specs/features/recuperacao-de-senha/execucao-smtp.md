@@ -61,3 +61,26 @@ No Ansible a validação ocorre após render do .env e antes de containers:
 configuração inválida permanece no arquivo privado até correção, mas o
 playbook aborta sem recriar os serviços. O helper do workflow valida antes
 de substituir o arquivo. Adequação: PASS local; sem mudança em Java/Compose.
+
+## T3: runbook e gate integrado
+
+`bash scripts/check-quality.sh`, `/tmp/vistoria-smtp-quality.log`, exit0:
+629 backend total/628 aprovados/1 skip histórico/0 falhas/0 erros; lint,
+typegen e tsc aprovados; Vitest65/65 nas bases absoluta e /api; Next build
+aprovado;53/53 infra. Sem testes removidos. Maven verify inclui package;
+não foi executado perfil Oracle, E2E ou smoke externo neste gate.
+
+O skip é `PostgreSqlMigrationIntegrationTest`, dialeto legado abandonado
+preservado da base. O aviso Surefire de encerramento forçado após30s de
+System.exit(0) reapareceu (`quality.log:3311`); BUILD SUCCESS/exit0 provam
+os testes, não shutdown limpo. Não foi mascarado ou corrigido no SMTP.
+
+Runbook foi conferido contra helper, workflow, template e docs oficiais
+Oracle/Cloudflare/Resend consultados em2026-10-08. Fontes estão junto às
+afirmações. Presença de configuração não é prova de autenticação/entrega;
+endpoint São Paulo continua inferido e quota da tenancy inconclusiva.
+Nenhuma conta, credencial ou assinatura foi criada e nenhum email enviado.
+
+T1/T2/T3 concluídas localmente. T4fresh independente permanece pendente e
+registrada em tasks; somente seu gate/sensores/report fecharão preparação.
+A produção SMTP não está atestada por este gate.

@@ -81,3 +81,7 @@ sem hostname ou credenciais utilizáveis por padrão.
 
 Execução: `tasks.md`. T1 comprovou 9 testes focados e 7 regressões do helper.
 Não há evidência de quota OCI, domínio verificado ou entrega real.
+
+T2/T3: encaminhamento e runbook aprovados localmente, com gate completo
+629 backend total/628PASS+1skip,65front por base e53infra. Verificação
+independente T4 ainda pendente; ativação e recebimento real não atestados.
