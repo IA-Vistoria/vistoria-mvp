@@ -949,9 +949,9 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [ ] Codex Security valida JWT, owner, uploads, recuperação se incluída e deploy; achados com reprodução/severidade e sem especulação; correções necessárias viram tarefas individuais antes de release.
-- [ ] Provar pelo menos 4 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
-- [ ] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+- [x] Codex Security valida JWT, owner, uploads, recuperação se incluída e deploy; achados com reprodução/severidade e sem especulação; correções necessárias viram tarefas individuais antes de release.
+- [x] Provar pelo menos 4 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [x] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 
 **Tests:** auditoria read-only + reprodução isolada. Camada: auditoria. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
 **Gate:** build
