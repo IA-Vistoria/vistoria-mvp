@@ -149,6 +149,59 @@ class GoogleIdTokenVerifierAdapterTest {
                 .hasMessageContaining("Falha ao validar token");
     }
 
+
+    @Test
+    void aceitaCertificadosReaisDoEndpointPadraoSemTrocarAUrlNaFixture() {
+        GoogleIdTokenVerifierAdapter adapter = new GoogleIdTokenVerifierAdapter(CLIENT_ID, transporteComFormatosReais());
+        String token = tokenValido(true, Instant.now().plusSeconds(300), "https://accounts.google.com", CLIENT_ID);
+        org.assertj.core.api.Assertions.assertThatCode(() -> adapter.verificar(token)).doesNotThrowAnyException();
+        assertThat(adapter.verificar(token)).isEqualTo(new GoogleIdTokenVerifierAdapter.GoogleIdentity(
+                "fixture@example.com", "Fixture User", true));
+        assertThat(adapter.verificar(token).email()).isEqualTo("fixture@example.com");
+    }
+
+    private MockHttpTransport transporteComFormatosReais() {
+        String pem = "{\"fixture-key\":\"" + CERTIFICATE.replace("\n", "\\n") + "\"}";
+        String jwks = documentoJwksDaMesmaChave();
+        return new MockHttpTransport() {
+            @Override
+            public com.google.api.client.http.LowLevelHttpRequest buildRequest(String method, String url) throws IOException {
+                String body;
+                if ("https://www.googleapis.com/oauth2/v1/certs".equals(url)) {
+                    body = pem;
+                } else if ("https://www.googleapis.com/oauth2/v3/certs".equals(url)) {
+                    body = jwks;
+                } else {
+                    throw new IOException("URL de certificados inesperada na fixture");
+                }
+                return new MockLowLevelHttpRequest(url).setResponse(new MockLowLevelHttpResponse()
+                        .setStatusCode(200).addHeader("Cache-Control", "public, max-age=3600")
+                        .setContent(body.getBytes(StandardCharsets.UTF_8)));
+            }
+        };
+    }
+
+    private String documentoJwksDaMesmaChave() {
+        try {
+            var cert = java.security.cert.CertificateFactory.getInstance("X.509").generateCertificate(
+                    new java.io.ByteArrayInputStream(CERTIFICATE.getBytes(StandardCharsets.UTF_8)));
+            var key = (java.security.interfaces.RSAPublicKey) cert.getPublicKey();
+            var jwk = java.util.Map.of("kty", "RSA", "kid", "fixture-key", "alg", "RS256", "use", "sig",
+                    "n", base64Unsigned(key.getModulus()), "e", base64Unsigned(key.getPublicExponent()));
+            return new com.google.gson.Gson().toJson(java.util.Map.of("keys", java.util.List.of(jwk)));
+        } catch (java.security.cert.CertificateException e) {
+            throw new IllegalStateException("Certificado da fixture inválido", e);
+        }
+    }
+
+    private String base64Unsigned(java.math.BigInteger value) {
+        byte[] bytes = value.toByteArray();
+        if (bytes[0] == 0) {
+            bytes = java.util.Arrays.copyOfRange(bytes, 1, bytes.length);
+        }
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
     private GoogleIdTokenVerifierAdapter adapterComCertificadoLocal() {
         String certsJson = "{\"fixture-key\":\"" + CERTIFICATE.replace("\n", "\\n") + "\"}";
         return new GoogleIdTokenVerifierAdapter(CLIENT_ID, transporte(certsJson, 200),

@@ -4,6 +4,7 @@ import br.com.vistoriapredial.usuario.application.GoogleTokenVerifier;
 import br.com.vistoriapredial.usuario.application.exception.InvalidGoogleTokenException;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
+import com.google.api.client.googleapis.auth.oauth2.GoogleOAuthConstants;
 import com.google.api.client.http.HttpTransport;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.gson.GsonFactory;
@@ -26,7 +27,7 @@ import java.util.Collections;
 @Component
 public class GoogleIdTokenVerifierAdapter implements GoogleTokenVerifier {
 
-    private static final String GOOGLE_PUBLIC_CERTS_URL = "https://www.googleapis.com/oauth2/v3/certs";
+    private static final String GOOGLE_PUBLIC_CERTS_URL = GoogleOAuthConstants.DEFAULT_PUBLIC_CERTS_ENCODED_URL;
     private final GoogleIdTokenVerifier verifier;
 
     @Autowired

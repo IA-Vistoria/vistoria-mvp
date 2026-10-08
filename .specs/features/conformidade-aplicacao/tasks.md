@@ -115,7 +115,7 @@ T37 -> T38 -> T39 -> T40 -> T41
 ### Phase 8: Revisão e release
 
 ```
-T47 -> T48 -> T49 -> T50 -> T51 -> T52 -> T53 -> T54 -> T55 -> T42 -> T43 -> T56 -> T57 -> T58 -> T44 -> T59 -> T60 -> T61 -> T62
+T47 -> T48 -> T49 -> T50 -> T51 -> T52 -> T53 -> T54 -> T55 -> T42 -> T43 -> T56 -> T57 -> T58 -> T44 -> T59 -> T60 -> T61 -> T62 -> T63 -> T64 -> T65
 ```
 
 ## Task Breakdown
@@ -1098,6 +1098,53 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tests:** integração Docker própria e sensor isolado de infraestrutura.
 **Gate:** build — `python3 -m unittest discover -s _infra/tests -v`.
 
+#### T63: Usar o formato de certificados aceito pelo verifier Google
+
+**What:** Corrigir URLdefaultJWKS incompatível comGooglePublicKeysManager2.7.0; validar token assinado usando o endpointdefault e respostas com formatos reais, sem sobrescrever a URL no cenário de aceite.
+**Where:** `_backend/src/` e `execucao-google-certificados.md`.
+**Depends on:** T62
+**Requirement:** QA-03, QA-05, QA-30
+**Tools:** TLC; debugging sistemático; TDD; fonte oficial Google e metadata pública; transporte local controlado.
+**Done when:**
+
+- [x] REDtokenválido falha porX509/JWKS; reprodução isolada demonstra segundo retorno nulo comcachevazio, sem atribuir causa da tentativa real semevidência.
+- [x] URLdefault usa endpointPEM da própria biblioteca; regressão exige identidadeexata em duas verificações; audience/issuer/tempo/assinatura mantêm rejeições.
+- [x] Googlefocado19 e backendcompleto aprovados; nenhum token/email/claimnãoverificada adicionado aos logs; API/status/persistência inalterados.
+
+**Tests:** GoogleIdTokenVerifierAdapterTest, GoogleLoginIntegrationTest, GoogleUnconfiguredIntegrationTest; certificadodefault e cache com chaveslocais, semGoogleOAuthreal.
+**Gate:** build — focadoGoogle e `./mvnw test`.
+
+#### T64: Permitir o hostname WWW servido em produção
+
+**What:** Incluir as duas origensHTTPS explícitas no default de deploy/Ansible; preservar integralmente allowlist explícita do operador e bloquear terceiros.
+**Where:** `_infra/` e contratoHTTP em `_backend/src/test/`.
+**Depends on:** T63
+**Requirement:** QA-03, QA-04, QA-12, QA-17, QA-20
+**Tools:** TLC; TDD; Compose/Jinja/MockMvc; smokeOPTIONS autorizado semcredenciais.
+**Done when:**
+
+- [ ] WWWreal403/backendreferrerWWW e controlesapex200/externo403 registrados; REDlocal3casosWWW falham antes de alterar default.
+- [ ] Defaulthelper/Ansible têm exatamenteapex+WWW, semwildcard; varpreenchida é preservada exatamente; backendretorna preflight200, credencialinválida401JSON e recursoanônimo401nasduasorigens.
+- [ ] Infra35 e CORS7/backendintegrado aprovados; versão nova exigeCImainverde/readinessSHA e smokeHTTPSWWW200/422/401, sempresumirGoogleOAuthreal.
+
+**Tests:** DeployEnvTest e DeployCorsIntegrationTest; origemexterna403 mantida.
+**Gate:** build — CORSfocado, infra35 e `bash scripts/check-quality.sh`; Oracle/browser noCI.
+
+#### T65: Verificar independentemente as correções do login
+
+**What:** Revalidar diff após última implementação, rastrear outcomesGoogle/CORS e sensoresauth, preservando evidências históricas da release e limitações reais.
+**Where:** `execucao-google-certificados.md`.
+**Depends on:** T64
+**Requirement:** QA-01, QA-03, QA-05, QA-19, QA-20, QA-30
+**Tools:** TLC; verificador fresh; scratch próprio.
+**Done when:**
+
+- [ ] Gate próprio completo passa após último commit;5mutações de regressãoGoogleendpoint/audience/issuer/expiração/CORSWWW são detectadas sem alterar principal.
+- [ ] Diff inclui somente fixes e evidências autorizadas; infra/protótipo da main preservados, branchClaude não integrada;UATGoogle/SMTP/OCI separados de mocks/CI.
+
+**Tests:** outcomesprecisos e sensorisolado auth/CORS, sem serviços externos reais.
+**Gate:** build — `bash scripts/check-quality.sh`.
+
 ## Diagram-Definition Cross-Check
 
 A cadeia representa ordem de execução por fase. Dependências entre fases
@@ -1159,6 +1206,9 @@ adiar recuperação, mantendo QA-21/QA-22 como adiados.
 | T60 | T59 | T59 -> T60 | Match |
 | T61 | T60 | T60 -> T61 | Match |
 | T62 | T61 | T61 -> T62 | Match |
+| T63 | T62 | T62 -> T63 | Match |
+| T64 | T63 | T63 -> T64 | Match |
+| T65 | T64 | T64 -> T65 | Match |
 
 ## Test Co-location Validation
 
@@ -1221,6 +1271,9 @@ adiar recuperação, mantendo QA-21/QA-22 como adiados.
 | T60 | verificação | gate próprio e sensor | gate próprio e sensor | OK |
 | T61 | diagnóstico Compose | integração real de configuração/logs | integração real de configuração/logs | OK |
 | T62 | verificação infra | gate próprio e sensor | gate próprio e sensor | OK |
+| T63 | adapterGoogle | assinatura/configdefault e integraçãoHTTP | assinatura/configdefault e integraçãoHTTP | OK |
+| T64 | configuraçãoCORS | .env/Ansible e HTTPMockMvc | .env/Ansible e HTTPMockMvc | OK |
+| T65 | verificaçãoauth | gate próprio e5sensores | gate próprio e5sensores | OK |
 
 ## Ferramentas e execução por agentes
 
