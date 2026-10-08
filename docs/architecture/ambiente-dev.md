@@ -1,5 +1,35 @@
 # Ambiente de desenvolvimento — como cada dev conecta
 
+## Validação automatizada local (2026-10-08)
+
+Os testes de conformidade usam banco e arquivos descartáveis. Não carregam
+wallet, configuração OCI pessoal nem credenciais do ambiente compartilhado.
+A seção histórica de smoke abaixo continua separada e exige autorização.
+
+No macOS Apple Silicon, preparar Java 21 e iniciar o Docker instalado:
+
+```bash
+brew install openjdk@21
+export JAVA_HOME="$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home"
+export PATH="$JAVA_HOME/bin:$PATH"
+orbctl start
+java --version
+docker info
+cd _backend
+./mvnw --version
+./mvnw test
+```
+
+Use `JAVA_HOME`/`PATH` no shell de teste; não é necessário alterar o JDK global
+nem criar symlinks com sudo. No frontend, use `npm ci`, `npm test`,
+`NEXT_PUBLIC_API_URL=/api npm test`, `npm run lint`, `npx tsc --noEmit` e
+`npm run build`. Testes com base `/api` reproduzem a configuração do deploy.
+
+Ambiente comprovado nesta execução: Java OpenJDK 21.0.12.1, Maven Wrapper
+3.9.16, Docker Engine 29.4.0, Node 24.21.0 e npm 11.19.0. Resultados
+da aplicação estão no inventário TLC; disponibilidade do runtime não prova
+que todos os testes do produto passaram.
+
 ## Objetivo
 
 Deixar claro o passo a passo que cada pessoa do time segue para conseguir

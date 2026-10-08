@@ -1,0 +1,960 @@
+# Tarefas de conformidade da aplicação
+
+**Status:** Execução aprovada pelo usuário em 2026-10-08. Tarefas ainda dependem de seus gates.
+**Design:** `design.md`. **Spec:** `spec.md`.
+
+## Execution Protocol
+
+Usar a skill `tlc-spec-driven`, fonte oficial indicada em `plugins.md`, e seu
+fluxo Execute. Se não estiver disponível na próxima sessão, recuperar e ler
+a fonte oficial antes de executar; não fingir ativação de plugin instalado.
+
+O usuário aprovou execução completa, dependências de teste e commits locais,
+e escolheu agentes por fase. Publicação e deploy seguem aprovação específica.
+Por tarefa: critério → reprodução/teste → implementação mínima → gate →
+adequação com evidência → status+commit local, quando autorizados. Nunca
+apagar/desabilitar testes para obter verde. Verificador independente obrigatório
+após o último commit de implementação; falhas geram correções pequenas.
+
+As tarefas podem alterar o componente/endpoint indicado e seus testes/config
+estritamente necessários. `Where` aponta o entregável principal; não omite
+os testes co-localizados nem autoriza refatoração de arquivos vizinhos.
+
+## Test Coverage Matrix
+
+Gerada de `_backend/AGENTS.md`, `_frontend/AGENTS.md`, pom/package/vitest,
+workflows e amostras completas: UsuarioRepositoryTest, LocalStorageServiceTest,
+EvidenceFileValidatorTest, SecurityCorsTest, ConfigEndpointSecurityTest,
+AuthControllerTest, api.test.ts, auth.test.ts, ProtectedArea.test.tsx e dos
+campos relevantes em VistoriaControllerTest/relatório/adapter OCI.
+
+| Code Layer | Required Test Type | Coverage Expectation | Location Pattern | Run Command |
+| --- | --- | --- | --- | --- |
+| Domínio e aplicação | unitário; integração para estado/commit | Critérios e bordas de negócio, resultado/estado em vez de só chamada mock | `_backend/src/test/java/**` | `./mvnw -Dtest=Classe test` em `_backend` |
+| HTTP/security | integração | Cada rota: sucesso, inválido, ausente e acesso negado quando aplicável; app/banco/JWT reais na prova integrada | `_backend/src/test/java/**` | `./mvnw test` |
+| Repository/schema Oracle | integração Oracle | Queries, CRUD, constraints, CLOB/identity/version e Flyway Oracle | `_backend/src/test/java/**/*IT.java` proposto | `./mvnw -Poracle-it verify` proposto em T27 |
+| Storage/config/deploy | integração operacional | Bytes/mounts e env efetivos, idempotência, recreate, falha parcial | testes backend e `_infra/tests/` proposto | comandos concretos definidos em T3/T5; executar em temp/stack própria |
+| Adapter externo | unitário/integrado com transporte controlado | Payload, criptografia e falhas reais do protocolo; sem chamadas pagas/reais | `_backend/src/test/java/**/integration/**` | `./mvnw -Dtest=Classe test` |
+| Frontend | Vitest/Testing Library | Eventos/estado acessível, validação, URL relativa/absoluta, erros e expiração | `_frontend/src/**/*.test.*` | `npm test`, inclusive configuração `/api` |
+| Browser | Playwright E2E | Jornadas e falhas sobre build real sem mockar API própria; traces | `_frontend/e2e/` proposto | `npm run test:e2e` proposto em T32 |
+| CI/release | integração de pipeline | Falha bloqueia deploy do mesmo SHA; logs sem segredo; executor isolado | `.github/workflows/` e fixtures de teste propostas | lint/render/checks e evidência Actions quando publicação autorizada |
+| Operação/documento/auditoria | revisão/checks | Evidência verificável; nenhuma afirmação não executada | docs e artefatos TLC | validators e revisão das fontes; não escrever testes de conteúdo documental |
+
+## Gate Check Commands
+
+Comandos presentes foram conferidos no repo. Comandos com perfil/script novo
+são **propostas**, não funcionalidades já existentes.
+
+| Gate Level | When to Use | Command |
+| --- | --- | --- |
+| diagnóstico | T1/T2: produzir baseline, inclusive falhas conhecidas | `java --version`; `./mvnw test`; `npm test`; `npm run lint`; `npx tsc --noEmit`; `docker info`; guardar exit codes sem transformar falha em aprovação |
+| quick | Unitário/componente | `./mvnw -Dtest=Classe test` ou `npm test -- caminho`; classe/caminho concretos na tarefa antes de escrever código |
+| full | Integração da tarefa | Suíte focada + `./mvnw test`; frontend `npm test` nas bases padrão e `/api`; acrescentar perfil Oracle/E2E quando criados e relevantes |
+| build | Fechamento de fase e código/config sensíveis | `./mvnw verify`; frontend `npm run lint`, `npx tsc --noEmit`, `npm test`, `NEXT_PUBLIC_API_URL=/api npm test`, `npm run build`; Oracle/E2E após T27/T32; checks do pipeline |
+| documental | Fechamento de contrato/auditoria sem implementação | `validate_spec.py`, `validate_tasks.py`, revisão das evidências; não usar scripts como prova de execução de testes do produto |
+
+A baseline diagnóstica pode registrar RED; isso não aprova o produto. Nas
+tarefas de correção, gate não verde interrompe a conclusão e demanda causa
+identificada. Falhas fora da tarefa recebem registro e tarefa própria; não
+se altera um teste legítimo para encobri-las.
+
+Cada tarefa lista um mínimo de **cenários novos ou já existentes a comprovar**.
+Não é meta artificial de métodos: casos parametrizados contam pelo resultado
+real. Antes de executar, fixar os IDs dos cenários e a contagem esperada da
+suíte alvo a partir da baseline. Nenhuma contagem pode cair sem causa e revisão.
+
+## Execution Plan
+
+Fases executadas em ordem. A trilha T37–T41 depende da decisão sobre
+recuperação e da subespecificação aprovada. Se for adiada, sua exclusão é
+registrada e o fechamento segue pelas fases obrigatórias, sem marcá-la pronta.
+Bugs novos viram tarefas atômicas com novos IDs.
+
+### Phase 1: Base e falhas confirmadas
+
+```
+T1 -> T2 -> T3 -> T4 -> T5 -> T6
+```
+
+### Phase 2: Autenticação
+
+```
+T7 -> T8 -> T9 -> T10 -> T11 -> T12
+```
+
+### Phase 3: Imóvel e fotos
+
+```
+T13 -> T14 -> T15 -> T16 -> T17 -> T18 -> T19
+```
+
+### Phase 4: Checklist e relatório
+
+```
+T20 -> T21 -> T22 -> T23 -> T24 -> T25 -> T26
+```
+
+### Phase 5: Oracle e integrações
+
+```
+T27 -> T28 -> T29 -> T30 -> T31
+```
+
+### Phase 6: Jornadas no navegador
+
+```
+T32 -> T33 -> T34 -> T35 -> T36
+```
+
+### Phase 7: Recuperação condicional
+
+```
+T37 -> T38 -> T39 -> T40 -> T41
+```
+
+### Phase 8: Revisão e release
+
+```
+T42 -> T43 -> T44
+```
+
+## Task Breakdown
+
+### Phase 1: Base e falhas confirmadas
+
+#### T1: Restaurar o ambiente local de validação
+
+**What:** Restaurar o ambiente local de validação. Um entregável, com testes necessários no mesmo commit.
+**Where:** `docs/architecture/ambiente-dev.md`
+**Depends on:** None
+**Requirement:** QA-02
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [x] Java 21 e Maven Wrapper respondem; Docker daemon disponível; Node/npm e versões registradas.
+- [x] Provar pelo menos 3 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [x] Gate `diagnóstico` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** checks operacionais. Camada: operacional. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** diagnóstico
+
+#### T2: Registrar baseline e matriz de cenários
+
+**What:** Registrar baseline e matriz de cenários. Um entregável, com testes necessários no mesmo commit.
+**Where:** `inventario.md`
+**Depends on:** T1
+**Requirement:** QA-01, QA-02
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] Executar suítes atuais sem alterações; guardar comandos, SHA, contagem, falhas e impedimentos; enumerar cenários de todos os endpoints.
+- [ ] Provar pelo menos 20 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `diagnóstico` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** revisão de evidências. Camada: documental. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** diagnóstico
+
+#### T3: Corrigir a configuração CORS do deploy
+
+**What:** Corrigir a configuração CORS do deploy. Um entregável, com testes necessários no mesmo commit.
+**Where:** `.github/workflows/deploy.yml`
+**Depends on:** T2
+**Requirement:** QA-03, QA-04
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] Gerar env em diretório temporário; origem real aceita; origem externa rejeitada; redeploy idempotente; Ansible coerente; nenhuma configuração sensível sobrescrita.
+- [ ] Provar pelo menos 7 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** integração/configuração + HTTP. Camada: configuração. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T4: Corrigir resolução de URL com base relativa
+
+**What:** Corrigir resolução de URL com base relativa. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_frontend/src/lib/api.ts`
+**Depends on:** T3
+**Requirement:** QA-03, QA-07
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] Base /api e base absoluta preservam endpoint, Bearer, FormData e blob; caminhos já prefixados não lançam Invalid URL nem duplicam /api.
+- [ ] Provar pelo menos 4 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `quick` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** unitário Vitest. Camada: frontend. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** quick
+
+#### T5: Provar e corrigir durabilidade dos uploads
+
+**What:** Provar e corrigir durabilidade dos uploads. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_infra/ansible/roles/app/templates/docker-compose.yml.j2`
+**Depends on:** T4
+**Requirement:** QA-03, QA-10
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] Ler mounts efetivos sem segredos quando autorizado; stack descartável preserva bytes após recreate; corrigir template/override se comprovado; proteger fotos existentes antes de qualquer deploy.
+- [ ] Provar pelo menos 3 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** integração de containers/configuração. Camada: configuração. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T6: Criar checks de qualidade isolados
+
+**What:** Criar checks de qualidade isolados. Um entregável, com testes necessários no mesmo commit.
+**Where:** `.github/workflows/quality.yml`
+**Depends on:** T5
+**Requirement:** QA-02, QA-17, QA-18
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] Workflow de PR em executor isolado executa suites/build e publica resultados; uma falha intencional em fixture de pipeline produz check vermelho; não acessa wallet/secrets de produção.
+- [ ] Provar pelo menos 2 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** integração de pipeline. Camada: CI. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** build
+
+### Phase 2: Autenticação
+
+#### T7: Validar configuração pública
+
+**What:** Validar configuração pública. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/config/ConfigController.java`
+**Depends on:** T6
+**Requirement:** QA-01, QA-03
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] EP01 retorna 200 sem JWT; demo e Google refletem flags; nenhum campo sensível; falha /config é tratada pela interface.
+- [ ] Provar pelo menos 4 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** integração HTTP e componente. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T8: Validar cadastro e unicidade
+
+**What:** Validar cadastro e unicidade. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/usuario/web/AuthController.java`
+**Depends on:** T7
+**Requirement:** QA-01, QA-03, QA-05
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] EP02 persiste cliente correto, senha BCrypt e JWT utilizável; prova 201, 400, 422, 409, convite/CREA e corrida de email duplicado.
+- [ ] Provar pelo menos 8 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** unitário + integração HTTP/persistência. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T9: Validar login com senha
+
+**What:** Validar login com senha. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/usuario/web/AuthController.java`
+**Depends on:** T8
+**Requirement:** QA-01, QA-03, QA-05
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] EP03 devolve 200 e JWT válido; inválida/ausente/Google exclusivo são 401; DTO e JSON seguem contrato; UI não fabrica sessão.
+- [ ] Provar pelo menos 6 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** unitário + integração HTTP. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T10: Validar login Google na aplicação
+
+**What:** Validar login Google na aplicação. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/usuario/web/AuthController.java`
+**Depends on:** T9
+**Requirement:** QA-01, QA-03, QA-05
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] EP04 usa identidade externa controlada; nova conta persiste, criadoAgora verdadeiro, repetição usa mesmo ID, email não verificado/token inválido/config ausente negados; JWT acessa recurso próprio.
+- [ ] Provar pelo menos 6 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** unitário + integração HTTP/persistência. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T11: Validar demo e flag de produção
+
+**What:** Validar demo e flag de produção. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/usuario/web/AuthController.java`
+**Depends on:** T10
+**Requirement:** QA-01, QA-03, QA-05
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] EP05 ligado entrega conta cliente; desligado ou sem conta responde 401; botão reflete flag; seeder repetido não duplica dados; nenhuma senha no bundle.
+- [ ] Provar pelo menos 5 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** unitário + integração HTTP e componente. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T12: Validar filtros, JWT e contrato de erro
+
+**What:** Validar filtros, JWT e contrato de erro. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/config/security/SecurityConfig.java`
+**Depends on:** T11
+**Requirement:** QA-03, QA-04, QA-06
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] 401 real sem JWT/inválido/expirado; 403 perfil/dono; handlers RFC 9457; preflight POST/PUT e headers; origem externa negada; ausência de segredo em erro/log; sessão expirada na UI.
+- [ ] Provar pelo menos 8 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** unitário + integração HTTP e Vitest. Camada: segurança. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** build
+
+### Phase 3: Imóvel e fotos
+
+#### T13: Validar criação da vistoria
+
+**What:** Validar criação da vistoria. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/vistoria/web/VistoriaController.java`
+**Depends on:** T12
+**Requirement:** QA-01, QA-03, QA-15
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] EP06 persiste dono, endereço, tipo e ambientes com 201; rejeita DTO/JSON inválidos; defaults confirmados por leitura posterior.
+- [ ] Provar pelo menos 5 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** unitário + integração HTTP/persistência. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T14: Validar edição do roteiro
+
+**What:** Validar edição do roteiro. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/vistoria/web/VistoriaController.java`
+**Depends on:** T13
+**Requirement:** QA-01, QA-03, QA-12
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] EP07 reordena atomicamente; duplicados e ambiente com foto seguem contrato; estado e versão conflitantes não deixam grafo parcial; owner validado.
+- [ ] Provar pelo menos 6 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** unitário + integração HTTP/persistência. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T15: Validar listagem do cliente
+
+**What:** Validar listagem do cliente. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/vistoria/web/VistoriaController.java`
+**Depends on:** T14
+**Requirement:** QA-01, QA-03, QA-06
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] EP08 pagina e filtra status com ordem determinística; zero dados de outro cliente; página vazia e parâmetros inválidos conforme contrato.
+- [ ] Provar pelo menos 5 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** integração HTTP/repository. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T16: Validar consulta da vistoria
+
+**What:** Validar consulta da vistoria. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/vistoria/web/VistoriaController.java`
+**Depends on:** T15
+**Requirement:** QA-01, QA-03, QA-06
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] EP09 retorna DTO correto após commit; 404 ausente, 403 alheia; engenheiro só acessa segundo regra; não expõe caminhos ou segredo.
+- [ ] Provar pelo menos 5 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** integração HTTP/persistência. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T17: Validar upload ponta a ponta da API
+
+**What:** Validar upload ponta a ponta da API. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/vistoria/web/VistoriaController.java`
+**Depends on:** T16
+**Requirement:** QA-01, QA-03, QA-08, QA-09
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] EP11 multipart real persiste imagem/ambiente/categoria e bytes; JPEG/PNG/WebP, vazio, MIME falso, limite 7 MiB/+1, ambiente inválido, estado indevido, rollback e clique repetido classificados.
+- [ ] Provar pelo menos 10 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** unitário + integração HTTP/storage/persistência. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T18: Validar recuperação autenticada da foto
+
+**What:** Validar recuperação autenticada da foto. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/vistoria/web/VistoriaController.java`
+**Depends on:** T17
+**Requirement:** QA-01, QA-03, QA-06, QA-08
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] EP16 verifica dono e relação IDs; prova os bytes gravados, MIME, length e cache; arquivo/ID ausente e path traversal tratados.
+- [ ] Provar pelo menos 6 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** unitário + integração HTTP/storage. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T19: Validar consulta da análise por foto
+
+**What:** Validar consulta da análise por foto. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/vistoria/web/VistoriaController.java`
+**Depends on:** T18
+**Requirement:** QA-01, QA-03, QA-06, QA-11
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] EP17 reflete estado persistido pendente/processando/concluída/falha; achado associado à imagem; acesso cruzado e IDs inválidos negados.
+- [ ] Provar pelo menos 6 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** unitário + integração HTTP/persistência. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** build
+
+### Phase 4: Checklist e relatório
+
+#### T20: Validar submissão completa e parcial
+
+**What:** Validar submissão completa e parcial. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/vistoria/web/VistoriaController.java`
+**Depends on:** T19
+**Requirement:** QA-01, QA-03, QA-11
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] EP12 retorna 202; completa/parcial respeitam protocolo; ausência de evidência não vira sucesso; repetição/concorrência não duplica processamento; estado após commit comprovado.
+- [ ] Provar pelo menos 6 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** unitário + integração HTTP/eventos. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T21: Validar manifestações de achados
+
+**What:** Validar manifestações de achados. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/vistoria/web/VistoriaController.java`
+**Depends on:** T20
+**Requirement:** QA-01, QA-03, QA-12
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] EP13 concordar/contestar/contexto persistem separado da IA; índice, imagem, tamanho de contexto, estado e dono validados; original continua igual.
+- [ ] Provar pelo menos 7 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** unitário + integração HTTP/persistência. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T22: Validar formalização do relatório
+
+**What:** Validar formalização do relatório. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/vistoria/web/VistoriaController.java`
+**Depends on:** T21
+**Requirement:** QA-01, QA-03, QA-13
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] EP14 transita REVISAO_PENDENTE para RELATORIO_DISPONIVEL; repetição é idempotente; outros estados retornam conflito sem alteração; data de conclusão conforme contrato.
+- [ ] Provar pelo menos 4 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** unitário + integração HTTP/persistência. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T23: Validar reabertura para novas fotos
+
+**What:** Validar reabertura para novas fotos. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/vistoria/web/VistoriaController.java`
+**Depends on:** T22
+**Requirement:** QA-01, QA-03, QA-12
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] EP15 preserva bytes e registros de fotos; limpa análise/manifestações conforme contrato; retorna rascunho; estados não elegíveis e concorrência rejeitados.
+- [ ] Provar pelo menos 5 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** unitário + integração HTTP/persistência/storage. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T24: Validar download e conteúdo do PDF
+
+**What:** Validar download e conteúdo do PDF. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/vistoria/web/VistoriaController.java`
+**Depends on:** T23
+**Requirement:** QA-01, QA-03, QA-06, QA-13
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] EP10 retorna PDF parsável, Content-Disposition e MIME; texto, ambientes, achados, fotos e recorte/marcação verificados; fallback foto ausente e controle de acesso; inspecionar amostra renderizada.
+- [ ] Provar pelo menos 6 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** unitário de renderização + integração HTTP. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T25: Validar fila de engenharia legada
+
+**What:** Validar fila de engenharia legada. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/vistoria/web/VistoriaController.java`
+**Depends on:** T24
+**Requirement:** QA-01, QA-03, QA-06
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] EP18 lista somente estados/casos elegíveis; pagina estável; cliente não entra; página vazia e regra de engenheiro documentada.
+- [ ] Provar pelo menos 4 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** integração HTTP/repository. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T26: Validar parecer do engenheiro
+
+**What:** Validar parecer do engenheiro. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/vistoria/web/VistoriaController.java`
+**Depends on:** T25
+**Requirement:** QA-01, QA-03, QA-12
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] EP19 aprova ou devolve com parecer/engenheiro e estado persistidos; 422/404/403/409 conforme cenário; conflito não sobrescreve parecer.
+- [ ] Provar pelo menos 6 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** unitário + integração HTTP/persistência. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** build
+
+### Phase 5: Oracle e integrações
+
+#### T27: Criar suíte de compatibilidade Oracle
+
+**What:** Criar suíte de compatibilidade Oracle. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/pom.xml`
+**Depends on:** T26
+**Requirement:** QA-02, QA-14, QA-18
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] Adicionar módulo compatível e perfil oracle-it; schema vazio migra/valida e nova execução é idempotente; JPA CRUD/CLOB/identidade/uniqueness/FKs/version/query testados; nenhuma conexão de produção.
+- [ ] Provar pelo menos 8 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** integração Oracle Testcontainers. Camada: Oracle. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T28: Validar commit, rollback e processamento assíncrono
+
+**What:** Validar commit, rollback e processamento assíncrono. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/vistoria/application/analysis/ImagemAnaliseService.java`
+**Depends on:** T27
+**Requirement:** QA-03, QA-09, QA-11, QA-12
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] Listener executa após commit real e não após rollback; transições/eventos persistem; concorrência não duplica; falha/retry/restart pendente são classificados e corrigidos quando reproduzidos.
+- [ ] Provar pelo menos 6 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** integração de aplicação/eventos/banco. Camada: integração. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T29: Validar adapter OCI e falhas externas
+
+**What:** Validar adapter OCI e falhas externas. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/integration/oci/genai/OciGenAiIntegrationService.java`
+**Depends on:** T28
+**Requirement:** QA-03, QA-11, QA-18
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] Com transporte controlado, payload real SDK e associação de imagens corretos; timeout/throttling/JSON/schema/erro permanente seguem estado/limites; zero inferência real.
+- [ ] Provar pelo menos 7 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** unitário + integração de adapter. Camada: adapter. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T30: Validar criptografia do adapter Google
+
+**What:** Validar criptografia do adapter Google. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/integration/google/GoogleIdTokenVerifierAdapter.java`
+**Depends on:** T29
+**Requirement:** QA-03, QA-05, QA-18
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] Tokens/certificados locais provam assinatura, issuer, audience, expiração, email verificado e falta de config; transporte de teste controlado; sem conta/credencial Google real.
+- [ ] Provar pelo menos 7 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** unitário + integração de adapter. Camada: adapter. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T31: Validar health IA condicional
+
+**What:** Validar health IA condicional. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/integration/oci/genai/config/OciGenAiHealthController.java`
+**Depends on:** T30
+**Requirement:** QA-01, QA-03, QA-18
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] EP20 bean configurado devolve 200 e metadados permitidos; modo sem bean/sem auth tratado conforme contrato; não envia inferência nem expõe chave.
+- [ ] Provar pelo menos 4 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** integração HTTP/configuração. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** build
+
+### Phase 6: Jornadas no navegador
+
+#### T32: Criar stack e harness E2E isolados
+
+**What:** Criar stack e harness E2E isolados. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_frontend/playwright.config.ts`
+**Depends on:** T31
+**Requirement:** QA-10, QA-15, QA-18
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] Adicionar Playwright com versões fixadas; build produção /api; nginx/backend/banco/volumes descartáveis; fixtures por conta; zero interceptação das rotas do app; logs/traces e teardown limitado à stack de teste.
+- [ ] Provar pelo menos 3 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** E2E harness + smoke stack. Camada: E2E infraestrutura. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T33: Validar jornada de acesso e sessão
+
+**What:** Validar jornada de acesso e sessão. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_frontend/e2e/auth.spec.ts`
+**Depends on:** T32
+**Requirement:** QA-05, QA-15, QA-16
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] Cadastro→onboarding→home; login existente; inválido; logout; reload; expiração em rota protegida; Google controlado sem chamar provedor real; duas contas isoladas.
+- [ ] Provar pelo menos 7 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** E2E navegador + componentes afetados. Camada: E2E. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T34: Validar jornada de imóvel e captura
+
+**What:** Validar jornada de imóvel e captura. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_frontend/e2e/captura.spec.ts`
+**Depends on:** T33
+**Requirement:** QA-07, QA-08, QA-15
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] Criar imóvel/roteiro; 3+ ambientes com imagens reais de fixture; preview recupera bytes; reenvio/falha/arquivo inválido; progresso persiste em reload; layout móvel; câmera física fica no UAT.
+- [ ] Provar pelo menos 6 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** E2E navegador + componentes afetados. Camada: E2E. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T35: Validar jornada de análise, revisão e relatório
+
+**What:** Validar jornada de análise, revisão e relatório. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_frontend/e2e/relatorio.spec.ts`
+**Depends on:** T34
+**Requirement:** QA-11, QA-12, QA-13, QA-15
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] Sucesso e falha IA controlados; completo/parcial; revisão concordar/contestar/contexto; reabrir preserva foto; formalizar muda estado; download PDF válido; expiração não vira sucesso.
+- [ ] Provar pelo menos 8 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** E2E navegador + componentes afetados. Camada: E2E. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T36: Conferir todas as páginas e promessas do produto
+
+**What:** Conferir todas as páginas e promessas do produto. Um entregável, com testes necessários no mesmo commit.
+**Where:** `inventario.md`
+**Depends on:** T35
+**Requirement:** QA-01, QA-16
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] Cada uma das 14 páginas e cada ação visível classificados; perfil estático, recuperação e envio construtora explicitados; decisão sobre promessas precede qualquer implementação extra; erros/loading/vazio/teclado verificados.
+- [ ] Provar pelo menos 14 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** exploração dirigida + E2E de navegação. Camada: UI e documental. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** build
+
+### Phase 7: Recuperação condicional
+
+#### T37: Fechar contrato de recuperação de senha
+
+**What:** Fechar contrato de recuperação de senha. Um entregável, com testes necessários no mesmo commit.
+**Where:** `.specs/features/recuperacao-de-senha/spec.md`
+**Depends on:** T36
+**Requirement:** QA-21
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] Somente se inclusão for confirmada: endpoints, provider/remetente, TTL, uso único, conta Google, limites, falha entrega e JWT antigos definidos; sub-spec validada e aprovada antes de código.
+- [ ] Provar pelo menos 1 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `documental` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** revisão documental e validador TLC. Camada: documental condicional. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** documental
+
+#### T38: Implementar persistência do token de recuperação
+
+**What:** Implementar persistência do token de recuperação. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/usuario/application/PasswordRecoveryService.java`
+**Depends on:** T37
+**Requirement:** QA-21, QA-22, QA-18
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] Sub-spec aprovada; token só hash no banco; expiração Clock; consumo único concorrente; schema novo em Oracle; nunca alterar migration aplicada.
+- [ ] Provar pelo menos 5 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** unitário + integração Oracle da nova migration. Camada: recuperação condicional. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T39: Implementar solicitação de recuperação
+
+**What:** Implementar solicitação de recuperação. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/usuario/web/PasswordRecoveryController.java`
+**Depends on:** T38
+**Requirement:** QA-21, QA-22, QA-18
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] Endpoint de solicitação conforme sub-spec; resposta pública indistinguível para contas; limites; email no provider fake/local com link correto; Google exclusivo e falha de entrega tratados.
+- [ ] Provar pelo menos 6 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** unitário + integração HTTP/email/persistência. Camada: recuperação condicional. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T40: Implementar consumo de recuperação
+
+**What:** Implementar consumo de recuperação. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_backend/src/main/java/br/com/vistoriapredial/usuario/web/PasswordRecoveryController.java`
+**Depends on:** T39
+**Requirement:** QA-21, QA-22, QA-18
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] Endpoint de reset valida token/nova senha; expiração/reuso/conflito negados; senha anterior falha/nova funciona; política aprovada de JWT antigos efetivamente testada.
+- [ ] Provar pelo menos 6 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** unitário + integração HTTP/persistência. Camada: recuperação condicional. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** full
+
+#### T41: Implementar jornada de recuperação na interface
+
+**What:** Implementar jornada de recuperação na interface. Um entregável, com testes necessários no mesmo commit.
+**Where:** `_frontend/src/features/auth/PasswordRecoveryScreen.tsx`
+**Depends on:** T40
+**Requirement:** QA-22, QA-15, QA-16
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] Ação Esqueci minha senha tem fluxo acessível; email recebido na caixa de teste abre reset; nova senha permite login; token inválido/expirado/reusado e entrega falha não geram sucesso falso.
+- [ ] Provar pelo menos 5 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** Vitest + E2E navegador/email local. Camada: recuperação condicional. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** build
+
+### Phase 8: Revisão e release
+
+#### T42: Revisar segurança e consolidar achados
+
+**What:** Revisar segurança e consolidar achados. Um entregável, com testes necessários no mesmo commit.
+**Where:** `seguranca.md`
+**Depends on:** T36; T41 somente se recuperação for incluída
+**Requirement:** QA-03, QA-06, QA-18
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] Codex Security valida JWT, owner, uploads, recuperação se incluída e deploy; achados com reprodução/severidade e sem especulação; correções necessárias viram tarefas individuais antes de release.
+- [ ] Provar pelo menos 4 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** auditoria read-only + reprodução isolada. Camada: auditoria. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** build
+
+#### T43: Consolidar barreira de release e runbook real
+
+**What:** Consolidar barreira de release e runbook real. Um entregável, com testes necessários no mesmo commit.
+**Where:** `.github/workflows/deploy.yml`
+**Depends on:** T42
+**Requirement:** QA-17, QA-20
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] Deploy depende dos gates do SHA exato; readiness e SHA implantado observáveis; runbook Google/wallet/OCI/celular com condições de autorização; resultados reais pendentes explicitamente; docs atuais coerentes.
+- [ ] Provar pelo menos 4 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** integração de pipeline + revisão operacional. Camada: CI e release. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** build
+
+#### T44: Executar verificador independente
+
+**What:** Executar verificador independente. Um entregável, com testes necessários no mesmo commit.
+**Where:** `validation.md`
+**Depends on:** T43
+**Requirement:** QA-01, QA-03, QA-19, QA-20
+**Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
+**Done when:**
+
+- [ ] Após último commit de implementação, agente novo verifica ACs com arquivo:linha e roda mutações CORS/owner/persistência/estado em scratch; árvore real preservada; verdict PASS ou gaps; validate_state aprovado só no PASS.
+- [ ] Provar pelo menos 4 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [ ] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+
+**Tests:** verificação independente + discrimination sensor. Camada: verificação. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
+**Gate:** build
+
+## Diagram-Definition Cross-Check
+
+A cadeia representa ordem de execução por fase. Dependências entre fases
+são anteriores; a condicional T41 é removida somente por decisão explícita de
+adiar recuperação, mantendo QA-21/QA-22 como adiados.
+
+| Task | Depends On | Diagram Shows | Status |
+| --- | --- | --- | --- |
+| T1 | None | Entrada inicial | Match |
+| T2 | T1 | T1 -> T2 | Match |
+| T3 | T2 | T2 -> T3 | Match |
+| T4 | T3 | T3 -> T4 | Match |
+| T5 | T4 | T4 -> T5 | Match |
+| T6 | T5 | T5 -> T6 | Match |
+| T7 | T6 | Entrada da fase, depende da anterior | Match |
+| T8 | T7 | T7 -> T8 | Match |
+| T9 | T8 | T8 -> T9 | Match |
+| T10 | T9 | T9 -> T10 | Match |
+| T11 | T10 | T10 -> T11 | Match |
+| T12 | T11 | T11 -> T12 | Match |
+| T13 | T12 | Entrada da fase, depende da anterior | Match |
+| T14 | T13 | T13 -> T14 | Match |
+| T15 | T14 | T14 -> T15 | Match |
+| T16 | T15 | T15 -> T16 | Match |
+| T17 | T16 | T16 -> T17 | Match |
+| T18 | T17 | T17 -> T18 | Match |
+| T19 | T18 | T18 -> T19 | Match |
+| T20 | T19 | Entrada da fase, depende da anterior | Match |
+| T21 | T20 | T20 -> T21 | Match |
+| T22 | T21 | T21 -> T22 | Match |
+| T23 | T22 | T22 -> T23 | Match |
+| T24 | T23 | T23 -> T24 | Match |
+| T25 | T24 | T24 -> T25 | Match |
+| T26 | T25 | T25 -> T26 | Match |
+| T27 | T26 | Entrada da fase, depende da anterior | Match |
+| T28 | T27 | T27 -> T28 | Match |
+| T29 | T28 | T28 -> T29 | Match |
+| T30 | T29 | T29 -> T30 | Match |
+| T31 | T30 | T30 -> T31 | Match |
+| T32 | T31 | Entrada da fase, depende da anterior | Match |
+| T33 | T32 | T32 -> T33 | Match |
+| T34 | T33 | T33 -> T34 | Match |
+| T35 | T34 | T34 -> T35 | Match |
+| T36 | T35 | T35 -> T36 | Match |
+| T37 | T36 | Entrada da fase, depende da anterior | Match |
+| T38 | T37 | T37 -> T38 | Match |
+| T39 | T38 | T38 -> T39 | Match |
+| T40 | T39 | T39 -> T40 | Match |
+| T41 | T40 | T40 -> T41 | Match |
+| T42 | T36; T41 somente se recuperação for incluída | Entrada após T36; T41 condicional | Match |
+| T43 | T42 | T42 -> T43 | Match |
+| T44 | T43 | T43 -> T44 | Match |
+
+## Test Co-location Validation
+
+| Task | Code Layer Created/Modified | Matrix Requires | Task Says | Status |
+| --- | --- | --- | --- | --- |
+| T1 | operacional | checks operacionais | checks operacionais, no entregável | OK |
+| T2 | documental | revisão de evidências | revisão de evidências, no entregável | OK |
+| T3 | configuração | integração/configuração + HTTP | integração/configuração + HTTP, no entregável | OK |
+| T4 | frontend | unitário Vitest | unitário Vitest, no entregável | OK |
+| T5 | configuração | integração de containers/configuração | integração de containers/configuração, no entregável | OK |
+| T6 | CI | integração de pipeline | integração de pipeline, no entregável | OK |
+| T7 | HTTP | integração HTTP e componente | integração HTTP e componente, no entregável | OK |
+| T8 | HTTP | unitário + integração HTTP/persistência | unitário + integração HTTP/persistência, no entregável | OK |
+| T9 | HTTP | unitário + integração HTTP | unitário + integração HTTP, no entregável | OK |
+| T10 | HTTP | unitário + integração HTTP/persistência | unitário + integração HTTP/persistência, no entregável | OK |
+| T11 | HTTP | unitário + integração HTTP e componente | unitário + integração HTTP e componente, no entregável | OK |
+| T12 | segurança | unitário + integração HTTP e Vitest | unitário + integração HTTP e Vitest, no entregável | OK |
+| T13 | HTTP | unitário + integração HTTP/persistência | unitário + integração HTTP/persistência, no entregável | OK |
+| T14 | HTTP | unitário + integração HTTP/persistência | unitário + integração HTTP/persistência, no entregável | OK |
+| T15 | HTTP | integração HTTP/repository | integração HTTP/repository, no entregável | OK |
+| T16 | HTTP | integração HTTP/persistência | integração HTTP/persistência, no entregável | OK |
+| T17 | HTTP | unitário + integração HTTP/storage/persistência | unitário + integração HTTP/storage/persistência, no entregável | OK |
+| T18 | HTTP | unitário + integração HTTP/storage | unitário + integração HTTP/storage, no entregável | OK |
+| T19 | HTTP | unitário + integração HTTP/persistência | unitário + integração HTTP/persistência, no entregável | OK |
+| T20 | HTTP | unitário + integração HTTP/eventos | unitário + integração HTTP/eventos, no entregável | OK |
+| T21 | HTTP | unitário + integração HTTP/persistência | unitário + integração HTTP/persistência, no entregável | OK |
+| T22 | HTTP | unitário + integração HTTP/persistência | unitário + integração HTTP/persistência, no entregável | OK |
+| T23 | HTTP | unitário + integração HTTP/persistência/storage | unitário + integração HTTP/persistência/storage, no entregável | OK |
+| T24 | HTTP | unitário de renderização + integração HTTP | unitário de renderização + integração HTTP, no entregável | OK |
+| T25 | HTTP | integração HTTP/repository | integração HTTP/repository, no entregável | OK |
+| T26 | HTTP | unitário + integração HTTP/persistência | unitário + integração HTTP/persistência, no entregável | OK |
+| T27 | Oracle | integração Oracle Testcontainers | integração Oracle Testcontainers, no entregável | OK |
+| T28 | integração | integração de aplicação/eventos/banco | integração de aplicação/eventos/banco, no entregável | OK |
+| T29 | adapter | unitário + integração de adapter | unitário + integração de adapter, no entregável | OK |
+| T30 | adapter | unitário + integração de adapter | unitário + integração de adapter, no entregável | OK |
+| T31 | HTTP | integração HTTP/configuração | integração HTTP/configuração, no entregável | OK |
+| T32 | E2E infraestrutura | E2E harness + smoke stack | E2E harness + smoke stack, no entregável | OK |
+| T33 | E2E | E2E navegador + componentes afetados | E2E navegador + componentes afetados, no entregável | OK |
+| T34 | E2E | E2E navegador + componentes afetados | E2E navegador + componentes afetados, no entregável | OK |
+| T35 | E2E | E2E navegador + componentes afetados | E2E navegador + componentes afetados, no entregável | OK |
+| T36 | UI e documental | exploração dirigida + E2E de navegação | exploração dirigida + E2E de navegação, no entregável | OK |
+| T37 | documental condicional | revisão documental e validador TLC | revisão documental e validador TLC, no entregável | OK |
+| T38 | recuperação condicional | unitário + integração Oracle da nova migration | unitário + integração Oracle da nova migration, no entregável | OK |
+| T39 | recuperação condicional | unitário + integração HTTP/email/persistência | unitário + integração HTTP/email/persistência, no entregável | OK |
+| T40 | recuperação condicional | unitário + integração HTTP/persistência | unitário + integração HTTP/persistência, no entregável | OK |
+| T41 | recuperação condicional | Vitest + E2E navegador/email local | Vitest + E2E navegador/email local, no entregável | OK |
+| T42 | auditoria | auditoria read-only + reprodução isolada | auditoria read-only + reprodução isolada, no entregável | OK |
+| T43 | CI e release | integração de pipeline + revisão operacional | integração de pipeline + revisão operacional, no entregável | OK |
+| T44 | verificação | verificação independente + discrimination sensor | verificação independente + discrimination sensor, no entregável | OK |
+
+## Ferramentas e execução por agentes
+
+Ferramentas propostas por tarefa estão definidas acima e sujeitas à revisão
+junto com o plano. TLC governa a execução; Superpowers complementa uma
+correção; Context7 confere APIs; Codex Security revisa segurança; GitHub
+guarda resultados. Playwright e Testcontainers são ferramentas do projeto.
+
+Este plano excede oito tarefas. Antes da execução, o TLC exige oferecer
+implementação por lotes de agentes e aguardar escolha do usuário. Esta
+proposta não despacha agentes nem cria chats. Os lotes preservam fases
+inteiras e executam sequencialmente. O verificador final é um agente novo,
+automático conforme a skill, diferente de quem escreveu o código.
+
+Para começar, aprovar escopo/abordagem e decidir recuperação. Decisões de
+provider, custos, runner e operações remotas continuam bloqueios explícitos
+nas tarefas correspondentes. Aprovar planejamento não executa deploy.

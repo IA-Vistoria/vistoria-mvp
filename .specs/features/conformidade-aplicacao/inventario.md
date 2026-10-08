@@ -1,0 +1,97 @@
+# Inventário inicial e evidências
+
+Referência: `origin/main` em `2e9229d539482ce4a54f4457805551d9b6df8815`.
+Data: 2026-10-08. Levantamento estático e execução parcial das suítes existentes.
+Uma linha com teste existente não significa cobertura suficiente ou teste
+aprovado nesta execução.
+
+## Estado verificado
+
+| Item | Resultado | Evidência |
+| --- | --- | --- |
+| Oracle em produção | Confirmado | Actions `37721652554`: conexão `T4CConnection`, Flyway com Oracle, schema 12, 13 migrations validadas. |
+| Login pelo domínio público | Falha confirmada de CORS | Mesma execução: Google, cadastro e login retornam `403`; POST com `Origin: https://vistoria-app.com` reproduziu `Invalid CORS request`. Sem Origin, token inválido devolveu `401` RFC 9457. |
+| Frontend, ambiente padrão | 43 testes aprovados, 9 arquivos | `_frontend`: `npm test -- --reporter=dot`, exit 0. |
+| Frontend, lint | Aprovado | `_frontend`: `npm run lint`, exit 0. |
+| Frontend, TypeScript | Aprovado | `_frontend`: `npx tsc --noEmit`, exit 0. |
+| Frontend, build | Aprovado; 14 páginas compiladas | `_frontend`: `npm run build`, exit 0. Não comprova interação no navegador. |
+| Frontend, suíte completa com `/api` | 42 testes aprovados, 1 falha | `NEXT_PUBLIC_API_URL=/api npm test -- --reporter=dot`, exit 1; mesma falha do helper de blob. |
+| Cliente HTTP com `/api` | 1 falha, 5 aprovados | `NEXT_PUBLIC_API_URL=/api npm test -- src/lib/api.test.ts --reporter=dot`: `Invalid URL` em `api.ts:127`. |
+| Backend | Não executado nesta etapa | Java 21 ausente; Docker instalado, daemon indisponível. |
+| Arquivos Java com testes | 39; 338 anotações de métodos | Contagem estática de `@Test` e `@ParameterizedTest`, sem expandir parâmetros; não é contagem de testes executados. Inclui classe de contexto. |
+| Rotas backend | 20 combinações método/rota | 4 autenticação, 14 vistoria, 1 config, 1 health IA condicional. |
+| Páginas frontend | 14 | Arquivos `page.tsx` em `_frontend/src/app`. |
+| E2E browser | Não encontrado | Sem Playwright/configuração/script E2E no frontend. |
+| Qualidade no CI | Não encontrada nos workflows versionados | `.github/workflows` contém apenas deploy e debug de logs. |
+
+Os testes do frontend na configuração padrão não provaram os caminhos
+alcançados pela configuração relativa do deploy. A falha do helper HTTP não
+é, por si, prova de que toda tela de fotos esteja quebrada: rastrear seus
+chamadores integra a tarefa de correção.
+
+## Achados e hipóteses priorizados
+
+| ID | Prioridade | Tipo | Evidência | Próxima prova |
+| --- | --- | --- | --- | --- |
+| B01 | P0 | Bug reproduzido | CORS rejeita origem real; `SecurityConfig.java:76`, `application.properties:39`, workflow sem `CORS_ALLOWED_ORIGINS` | Teste usando `.env` gerado; nova tentativa real após deploy autorizado. |
+| B02 | P1 | Bug reproduzido em configuração de produção | `_frontend/src/lib/api.ts:127`; teste de blob falha com base `/api` | Testar base relativa, absoluta e endpoint já prefixado; rastrear usos na UI. |
+| R01 | P0 até investigar | Risco de durabilidade | Compose Ansible `:37` monta wallet, não uploads; workflow `:116` recria containers; Dockerfile grava em `/app/uploads` | Ler configuração efetiva da VM e provar persistência por recriação em ambiente isolado. Não foi comprovada perda real de fotos. |
+| G01 | P1 | Funcionalidade ausente | `AuthForm.tsx:204`: “Esqueci minha senha” em span, sem ação; nenhum endpoint de reset | Decidir a entrega de recuperação; especificar e testar antes de implementar. |
+| G02 | P1 | Lacuna de comprovação | `VistoriaControllerTest.java:65` mocka service e repository; `AuthControllerTest.java:45` mocka service e JWT | Acrescentar fluxos HTTP com aplicação, banco e armazenamento reais. |
+| G03 | P1 | Lacuna de dialeto | Teste Postgres desativado; sem equivalente Oracle automatizado | Flyway e JPA em Oracle Free isolado. |
+| G04 | P1 | Lacuna de release | Deploy não executa testes; Dockerfile usa `-DskipTests` | Checks de PR e bloqueio de deploy no commit exato que será implantado. |
+| G05 | P2 | Divergência entre mensagem e efeito | `RelatorioScreen.tsx:76` diz “enviado à construtora”; `VistoriaService.java:279` apenas altera status | Definir se o MVP formaliza localmente ou exige entrega externa; ajustar promessa ou planejar entrega. |
+| G06 | P2 | Elementos sem funcionalidade | `ProfileScreen.tsx:8` e `:58`: lembretes, garantia e ajuda são cartões estáticos | Classificar cada item; implementar somente se entrar no escopo aprovado, caso contrário sinalizar corretamente. |
+| G07 | P2 | Documentação desatualizada | README e deploy ainda afirmam H2, sem domínio/HTTPS e env mantido só por Ansible | Corrigir documentação ao consolidar evidências. |
+
+## Matriz de todos os endpoints
+
+Cobertura atual abaixo identifica o arquivo mais próximo encontrado, sem
+auditoria exaustiva das asserções. Tarefas T7–T31 fecham os cenários faltantes.
+`I` indica integração com app/banco reais; `E` indica jornada no navegador.
+Para toda rota protegida: acrescentar 401 sem JWT, 401 JWT inválido/expirado e
+403 por perfil/dono quando aplicável. Recursos ausentes devem seguir 404.
+
+| ID | Método e rota | Acesso | Sucesso observado no controller | Cenários específicos a provar | Teste existente / tarefa |
+| --- | --- | --- | --- | --- | --- |
+| EP01 | GET `/api/config` | Público | 200 | Google configurado/ausente; demo on/off; somente campos públicos | ConfigEndpointSecurityTest; T7; I/E |
+| EP02 | POST `/api/auth/register` | Público | 201 | Cliente; engenheiro com convite; duplicado 409; DTO 422; JSON 400; senha hash; corrida de unicidade | AuthControllerTest/UsuarioServiceTest; T8; I/E |
+| EP03 | POST `/api/auth/login` | Público | 200 | Senha válida/inválida; usuário ausente; Google sem senha; JWT utilizável | AuthControllerTest/UsuarioServiceTest; T9; I/E |
+| EP04 | POST `/api/auth/google` | Público | 200 | Conta nova/mesma conta; `criadoAgora`; email não verificado; assinatura, audiência, issuer, expiração; config ausente; 401 | UsuarioServiceTest; T10/T30; I/E assistido |
+| EP05 | POST `/api/auth/demo-login` | Público | 200 | Flag ligada/desligada; conta não disponível; 401; nenhum segredo no frontend | AuthControllerTest/DemoDataSeederTest; T11; I/E |
+| EP06 | POST `/api/vistorias` | Cliente | 201 | Endereço/tipo/roteiro válidos; 422; dono correto; defaults persistidos | VistoriaControllerTest; T13; I/E |
+| EP07 | PUT `/api/vistorias/{id}/roteiro` | Cliente dono | 200 | Reordenar; duplicação; remover ambiente com foto; transição indevida/conflito | VistoriaControllerTest/RoteiroVistoriaServiceTest; T14; I/E |
+| EP08 | GET `/api/vistorias/minhas` | Cliente | 200 | Paginação/ordem estáveis; filtro status; nenhuma vistoria de outro cliente | VistoriaControllerTest/VistoriaRepositoryTest; T15; I/E |
+| EP09 | GET `/api/vistorias/{id}` | Cliente/engenheiro autorizado | 200 | Grafo/DTO; 404; ownership; nenhum caminho físico/segredo | VistoriaControllerTest; T16; I/E |
+| EP10 | GET `/api/vistorias/{id}/relatorio/pdf` | Cliente/engenheiro autorizado | 200 PDF | Bytes PDF válidos; Content-Disposition; foto/área; achado/manifestações; foto indisponível; estágios permitidos | RelatorioPdfServiceTest/VistoriaControllerTest; T24; I/E |
+| EP11 | POST `/api/vistorias/{id}/imagens` | Cliente dono | 200 | Multipart real; JPEG/PNG/WebP; MIME/signature; 7 MiB/limite+1; ambiente/categoria; rollback; análise somente após commit | EvidenceFileValidatorTest/VistoriaServiceTest; T17; I/E |
+| EP12 | POST `/api/vistorias/{id}/submeter` | Cliente dono | 202 | Completa/parcial; sem evidência válida; dupla submissão; status persistido; evento após commit | VistoriaControllerTest/VistoriaAnaliseTest; T20; I/E |
+| EP13 | PUT `/api/vistorias/{id}/revisao` | Cliente dono | 200 | Concordar/contestar/contexto; índice/imagem inválidos; contexto excedido; versão; IA original preservada | RevisaoAchadoStoreTest/VistoriaControllerTest; T21; I/E |
+| EP14 | POST `/api/vistorias/{id}/relatorio` | Cliente dono | 200 | REVISAO_PENDENTE → RELATORIO_DISPONIVEL; repetição sem duplicar; estado indevido 409 | VistoriaControllerTest; T22; I/E |
+| EP15 | POST `/api/vistorias/{id}/reabrir` | Cliente dono | 200 | Estado elegível → rascunho; preservar fotos; descartar análise/manifestações conforme contrato; estado inválido 409 | VistoriaControllerTest; T23; I/E |
+| EP16 | GET `/api/vistorias/{vistoriaId}/imagens/{imagemId}/conteudo` | Cliente/engenheiro autorizado | 200 imagem | Relação entre IDs; byte length/MIME/cache; 404 ausente; 403 outro dono; bytes preservados | VistoriaControllerTest/LocalStorageServiceTest; T18; I/E |
+| EP17 | GET `/api/vistorias/{vistoriaId}/imagens/{imagemId}/analise` | Cliente/engenheiro autorizado | 200 | Pendente/processando/concluída/falha; achados seguros; IDs e ownership | ImagemAnaliseServiceTest/VistoriaControllerTest; T19; I/E |
+| EP18 | GET `/api/vistorias/pendentes` | Engenheiro | 200 | Paginação; apenas status esperado; regra de elegibilidade por engenheiro | VistoriaControllerTest; T25; I |
+| EP19 | POST `/api/vistorias/{id}/analisar` | Engenheiro | 200 | Aprovar/devolver; parecer; estado indevido 409; autorização; corrida 409 | VistoriaControllerTest; T26; I |
+| EP20 | GET `/api/health/ia` | Autenticado; bean condicional | 200 | OCI configurado/falta config; sem chamada inferência; indisponível quando não existe bean | OciGenAiHealthControllerTest; T31; I |
+
+OPTIONS/preflight será verificado nas rotas aplicáveis, inclusive POST/PUT e
+Authorization/Content-Type. Métodos incorretos, JSON malformado, validation
+errors e falhas de infraestrutura devem ter classificação consistente. A
+matriz final terá evidência de teste e resultado real por cenário; hoje é
+inventário inicial, não certificado de aprovação.
+
+## Jornada e páginas
+
+| Jornada | Páginas atuais | Validação prevista |
+| --- | --- | --- |
+| Acesso e primeiro uso | `/login`, `/register`, `/onboarding`, `/` | Nova/existente, erros, expiração, reload, demo e sessão Google controlada. |
+| Imóvel e roteiro | `/imovel/novo`, `/imovel/[id]/plano` | Tipos/ambientes; dados persistidos; editar sem perda; botão/navegação coerentes. |
+| Captura | `/imovel/[id]/ambientes`, `/imovel/[id]/captura/[ambienteId]` | Upload, preview, categoria, sugestões, polling, falha/retry; câmera em celular real por UAT. |
+| Análise e revisão | `/imovel/[id]/gerando`, `/imovel/[id]/checklist`, `/imovel/[id]/verificacao` | Estados reais, parcial, manifestações, reabrir; isolamento entre clientes. |
+| Relatório | `/imovel/[id]/relatorio`, `/relatorios` | Download PDF, fotos e achados, estado antes/depois de formalizar e mensagem fiel ao efeito. |
+| Perfil e saída | `/perfil` | Usuário correto, logout, sessão removida, funcionalidades prometidas classificadas. |
+| Recuperação de senha | Sem página/endpoint atual | Trilha condicionada à decisão do usuário, descrita em design/tasks. |
+
+Rotas legadas de engenharia continuam no inventário dos endpoints. Não há
+proposta de reconstruir uma interface legada que não existe no Next atual.
