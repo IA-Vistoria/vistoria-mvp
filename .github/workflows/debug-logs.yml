@@ -1,0 +1,21 @@
+name: Debug - logs do backend
+
+# Dispara so manualmente (gh workflow run), nunca em push. Existe so pra
+# diagnostico pontual via o runner self-hosted - evita precisar de SSH
+# pra ver log da VM. Remover depois de usado, nao e deploy de verdade.
+on:
+  workflow_dispatch:
+    inputs:
+      lines:
+        description: "Quantas linhas de log (do mais recente pra tras)"
+        default: "200"
+
+jobs:
+  logs:
+    runs-on: self-hosted
+    timeout-minutes: 5
+    steps:
+      - name: Logs do backend
+        run: |
+          cd /opt/vistoria-app
+          docker compose logs backend --tail="${{ github.event.inputs.lines }}" --no-color
