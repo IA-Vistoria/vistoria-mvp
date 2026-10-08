@@ -111,3 +111,52 @@ Gate: focado e `JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Conte
 Adequação A–D: cada cenário do contrato possui resultado específico; estado persistido e leitura posterior onde aplicável; assertions não se limitam a contagem de mocks. Testes necessários ao contrato, convenções AGENTS backend. Nenhum desvio da spec.
 
 Status: T14 concluída localmente; feature/verificador final continuam pendentes.
+
+## T15
+
+Hipótese: ordenação fixa por data/id evita empate instável; paginação inválida
+precisa ser rejeitada. Arquivos: ListagemVistoriaIntegrationTest, controller apenas
+se RED e registros TLC. Sucesso: owner/filtro/páginas/total e defaults exatos,
+empate data→id DESC, página vazia, 400 status/page/size inválidos. Parâmetros
+negativos/zero são inválidos, sem adicionar teto arbitrário ao size.
+
+RED: 9 casos, 4 falhas: page/size não numéricos, page=-1 e size=0 retornavam
+200 por normalização silenciosa do resolver Pageable. Correção mínima na
+borda EP08: parâmetros int explícitos com defaults preservados; negativos/zero
+rejeitados com 400 pelo handler existente. Sort continua fixo por dataCriacao/id.
+
+Gate: focado e `JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH ./_backend/mvnw -f _backend/pom.xml test`: 431 total, 430 aprovados, 1 skip histórico PostgreSQL. Sem testes legados alterados/removidos/desabilitados.
+
+| Critério / requisito | Evidência `file:line` + assertion e valor esperado | Coberto |
+| --- | --- | --- |
+| T15 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ListagemVistoriaIntegrationTest.java:39` `var first = json(list(owner, "?page=0&size=2&sort=endereco,asc").andExpect(status().isOk())` | Sim: valor/estado explícito na assertion |
+| T15 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ListagemVistoriaIntegrationTest.java:40` `.andExpect(jsonPath("$.pagina").value(0)).andExpect(jsonPath("$.tamanho").value(2))` | Sim: valor/estado explícito na assertion |
+| T15 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ListagemVistoriaIntegrationTest.java:41` `.andExpect(jsonPath("$.totalElementos").value(3)).andExpect(jsonPath("$.totalPaginas").value(2)));` | Sim: valor/estado explícito na assertion |
+| T15 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ListagemVistoriaIntegrationTest.java:42` `assertThat(first.get("content").get(0).get("id").longValue()).isEqualTo(ownIds.get(2));` | Sim: valor/estado explícito na assertion |
+| T15 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ListagemVistoriaIntegrationTest.java:43` `assertThat(first.get("content").get(1).get("id").longValue()).isEqualTo(ownIds.get(1));` | Sim: valor/estado explícito na assertion |
+| T15 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ListagemVistoriaIntegrationTest.java:44` `var second = json(list(owner, "?page=1&size=2").andExpect(status().isOk()));` | Sim: valor/estado explícito na assertion |
+| T15 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ListagemVistoriaIntegrationTest.java:45` `assertThat(second.get("content").size()).isEqualTo(1);` | Sim: valor/estado explícito na assertion |
+| T15 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ListagemVistoriaIntegrationTest.java:46` `assertThat(second.get("content").get(0).get("id").longValue()).isEqualTo(ownIds.get(0));` | Sim: valor/estado explícito na assertion |
+| T15 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ListagemVistoriaIntegrationTest.java:47` `assertThat(first).isEqualTo(json(list(owner, "?page=0&size=2")));` | Sim: valor/estado explícito na assertion |
+| T15 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ListagemVistoriaIntegrationTest.java:48` `assertThat(first.toString()).doesNotContain("\"id\":" + otherId + ",");` | Sim: valor/estado explícito na assertion |
+| T15 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ListagemVistoriaIntegrationTest.java:49` `assertThat(first.get("content").get(0).get("clienteId").longValue()).isEqualTo(owner.getId());` | Sim: valor/estado explícito na assertion |
+| T15 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ListagemVistoriaIntegrationTest.java:56` `list(owner, "?status=FALHA_IA").andExpect(status().isOk())` | Sim: valor/estado explícito na assertion |
+| T15 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ListagemVistoriaIntegrationTest.java:57` `.andExpect(jsonPath("$.totalElementos").value(1)).andExpect(jsonPath("$.content.length()").value(1))` | Sim: valor/estado explícito na assertion |
+| T15 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ListagemVistoriaIntegrationTest.java:58` `.andExpect(jsonPath("$.content[0].id").value(failed.get("id").longValue()))` | Sim: valor/estado explícito na assertion |
+| T15 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ListagemVistoriaIntegrationTest.java:59` `.andExpect(jsonPath("$.content[0].status").value("FALHA_IA"));` | Sim: valor/estado explícito na assertion |
+| T15 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ListagemVistoriaIntegrationTest.java:60` `list(owner, "?status=EM_RASCUNHO").andExpect(jsonPath("$.content[0].id").value(draft.get("id").longValue()));` | Sim: valor/estado explícito na assertion |
+| T15 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ListagemVistoriaIntegrationTest.java:64` `list(user(), "").andExpect(status().isOk()).andExpect(jsonPath("$.content").isEmpty())` | Sim: valor/estado explícito na assertion |
+| T15 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ListagemVistoriaIntegrationTest.java:65` `.andExpect(jsonPath("$.pagina").value(0)).andExpect(jsonPath("$.tamanho").value(10))` | Sim: valor/estado explícito na assertion |
+| T15 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ListagemVistoriaIntegrationTest.java:66` `.andExpect(jsonPath("$.totalElementos").value(0)).andExpect(jsonPath("$.totalPaginas").value(0));` | Sim: valor/estado explícito na assertion |
+| T15 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ListagemVistoriaIntegrationTest.java:71` `list(owner, "?page=9&size=2").andExpect(status().isOk()).andExpect(jsonPath("$.content").isEmpty())` | Sim: valor/estado explícito na assertion |
+| T15 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ListagemVistoriaIntegrationTest.java:72` `.andExpect(jsonPath("$.pagina").value(9)).andExpect(jsonPath("$.totalElementos").value(1));` | Sim: valor/estado explícito na assertion |
+| T15 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ListagemVistoriaIntegrationTest.java:76` `list(user(), query).andExpect(status().isBadRequest()).andExpect(jsonPath("$.status").value(400))` | Sim: valor/estado explícito na assertion |
+| T15 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/ListagemVistoriaIntegrationTest.java:77` `.andExpect(jsonPath("$.content").doesNotExist());` | Sim: valor/estado explícito na assertion |
+
+| Mapeamento reverso | Requisito | Manter |
+| --- | --- | --- |
+| Asserções `file:line` da tabela T15, incluindo payload, erros e estado persistido | T15, requisitos da tarefa | Sim |
+
+Adequação A–D: cada cenário do contrato possui resultado específico; estado persistido e leitura posterior onde aplicável; assertions não se limitam a contagem de mocks. Testes necessários ao contrato, convenções AGENTS backend. Nenhum desvio da spec.
+
+Status: T15 concluída localmente; feature/verificador final continuam pendentes.

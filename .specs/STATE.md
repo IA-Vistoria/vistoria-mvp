@@ -19,10 +19,10 @@
 ## Handoff
 
 - **Feature**: `.specs/features/conformidade-aplicacao/spec.md`.
-- **Phase / Task**: Fases 1–2 concluídas; fase3 T13–T14 concluídas localmente.
-- **Completed**: Base T1–T12 f39a28c; fase3 backend 422 total/421 aprovados/1 skip histórico PostgreSQL, evidências atuais em execucao-fase3.md.
-- **In-progress** (file:line): `.specs/features/conformidade-aplicacao/tasks.md`, T15 próxima. Fase5 em outro chat isolado conforme AD-002.
-- **Next step**: Executar T15–T19, integrar fase5 após T26, revalidar conjunto.
+- **Phase / Task**: Fases 1–2 concluídas; fase3 T13–T15 concluídas localmente.
+- **Completed**: Base T1–T12 f39a28c; fase3 backend 431 total/430 aprovados/1 skip histórico PostgreSQL, evidências atuais em execucao-fase3.md.
+- **In-progress** (file:line): `.specs/features/conformidade-aplicacao/tasks.md`, T16 próxima. Fase5 em outro chat isolado conforme AD-002.
+- **Next step**: Executar T16–T19, integrar fase5 após T26, revalidar conjunto.
 - **Blockers**: Nenhum local. Oracle, E2E, CI remoto e smoke externo permanecem separados/pending.
 - **Uncommitted files**: Trabalho concorrente AGENTS/CLAUDE/docs preservado fora do stage.
 - **Branch**: `codex/corrige-cors-producao`.

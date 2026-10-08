@@ -359,9 +359,9 @@ T42 -> T43 -> T44
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [ ] EP08 pagina e filtra status com ordem determinística; zero dados de outro cliente; página vazia e parâmetros inválidos conforme contrato.
-- [ ] Provar pelo menos 5 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
-- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+- [x] EP08 pagina e filtra status com ordem determinística; zero dados de outro cliente; página vazia e parâmetros inválidos conforme contrato.
+- [x] Provar pelo menos 5 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [x] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 
 **Tests:** integração HTTP/repository. Camada: HTTP. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
 **Gate:** full

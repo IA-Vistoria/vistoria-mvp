@@ -79,9 +79,13 @@ public class VistoriaController {
     public ResponseEntity<PaginaResponseDto<VistoriaResponseDto>> listarMinhas(
             Authentication auth,
             @RequestParam(required = false) VistoriaStatus status,
-            @PageableDefault(size = 10) Pageable pageable) {
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        if (page < 0 || size < 1) {
+            throw new IllegalArgumentException("Página deve ser não negativa e tamanho deve ser positivo.");
+        }
         Usuario cliente = getUsuario(auth);
-        Pageable paginacao = paginacaoDeterministica(pageable);
+        Pageable paginacao = PageRequest.of(page, size, ORDENACAO_VISTORIAS);
         Page<Vistoria> minhas = status == null
                 ? vistoriaService.listarVistoriasCliente(cliente, paginacao)
                 : vistoriaService.listarVistoriasClientePorStatus(cliente, status, paginacao);

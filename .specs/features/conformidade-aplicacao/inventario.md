@@ -156,3 +156,5 @@ publicação, deploy, chamada Google/IAreal ou validação Oraclewallet foi feit
 T13: integração real aprovada localmente, 407 total backend/1 skip histórico. Evidência, cenários e assertions em `execucao-fase3.md`, T13; Oracle e E2E não inferidos deste gate.
 
 T14: integração real aprovada localmente, 422 total backend/1 skip histórico. Evidência, cenários e assertions em `execucao-fase3.md`, T14; Oracle e E2E não inferidos deste gate.
+
+T15: integração real aprovada localmente, 431 total backend/1 skip histórico. Evidência, cenários e assertions em `execucao-fase3.md`, T15; Oracle e E2E não inferidos deste gate.
