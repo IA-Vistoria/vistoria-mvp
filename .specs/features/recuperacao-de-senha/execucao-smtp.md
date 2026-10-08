@@ -3,7 +3,7 @@
 Base `e29e7086`, branch `codex/prepara-smtp-producao`, checkout isolado.
 Sem produção, envio, credenciais reais, DNS ou instalação de dependências.
 
-## T1: helper
+## T1: helper (linhas no commit dd56a2b)
 
 RED: `/tmp/vistoria-smtp-s1-red.log`, 7 testes/22 assertions falharam por vars
 não encaminhadas e habilitação insegura não bloqueada. RED literal no consumer
@@ -28,3 +28,36 @@ Todos os testes novos se ancoram nos três done-when de T1 e nas condições
 operacionais QA-21/QA-22. Sem mocks do helper/Compose. Consumer `alpine:3.22`
 executa somente env, em network_mode none, com dados descartáveis.
 Adequação: PASS; um deliverable, sem Java/dependência/abstração adicional.
+
+## T2: workflow e Ansible
+
+RED `/tmp/vistoria-smtp-s2-red.log`: 15 testes,31 falhas de assertions
+por wiring inexistente; sem errors. RED check
+`/tmp/vistoria-smtp-s2-check-red.log`: multiline no template não era
+bloqueado. RED literal `/tmp/vistoria-smtp-s2-literal-red.log`: barra final
+ou antes de aspas produzia dotenv inválido no consumer real. GREEN
+`/tmp/vistoria-smtp-s2-green.log`: 17/17. Infra completa
+`/tmp/vistoria-smtp-s2-infra.log`: 53/53, exit0 (36 anteriores +17 novos).
+
+Uma primeira suíte completa detectou b64decode ausente no renderizador Jinja
+de um teste existente. A decodificação foi movida para vars do task Ansible;
+o template consome linhas já decodificadas. Teste existente preservado;
+a nova suíte completa comprova compatibilidade.
+
+| Critério T2 | Evidência/assertion | Resultado |
+| --- | --- | --- |
+| Workflow usa vars/secrets e entrega campos literais | `_infra/tests/test_smtp_deploy.py:162`, `assertEqual(config.get(key), expected)`; secrets diferem deliberadamente de vars públicas | PASS |
+| Ausências workflow preservam manual | `test_smtp_deploy.py:170`, valores iguais no consumer real | PASS |
+| Ansible explícito/preservação | `test_smtp_deploy.py:179`, `:187`, valores iguais no consumer real | PASS |
+| Defaults não enviam | `test_smtp_deploy.py:192`, enabled defaultfalse | PASS |
+| Multiline/incompleto bloqueados | `test_smtp_deploy.py:201`, exit !=0; `:202`, bytes iguais; `:203`, segredo ausente | PASS |
+| Aspas/barra/dólar literais | `test_smtp_deploy.py:210`, `:213`, password exatamente igual | PASS |
+| Slurp privado/template0600/check antes startup | `test_smtp_deploy.py:220`, ordem; `:222`, no_log; `:224`, 0600; `:229`, check antes startup | PASS |
+
+Todos os testes T2 mapeiam ao contrato de encaminhamento/preservação/segredo
+e ativação desabilitada, com consumer real. Não existe Ansible CLI neste host:
+render/vars/check foram exercitados; nenhum playbook remoto foi executado.
+No Ansible a validação ocorre após render do .env e antes de containers:
+configuração inválida permanece no arquivo privado até correção, mas o
+playbook aborta sem recriar os serviços. O helper do workflow valida antes
+de substituir o arquivo. Adequação: PASS local; sem mudança em Java/Compose.

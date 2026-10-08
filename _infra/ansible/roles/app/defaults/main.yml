@@ -64,3 +64,8 @@ app_google_client_id: ""
 
 # Origem pública aceita pelo filtro CORS; nunca usar wildcard com credentials.
 app_cors_allowed_origins: "https://vistoria-app.com,https://www.vistoria-app.com"
+
+# Chaves PASSWORD_RECOVERY_* com os mesmos nomes do backend. Não colocar
+# credenciais aqui: usar arquivo privado/Vault. Vazio preserva SMTP manual;
+# instalação nova continua com o default desabilitado do backend.
+app_password_recovery_env: {}

@@ -58,9 +58,9 @@ T1 → T2 → T3
 **Depends on**: T1
 **Requirement**: QA-21/QA-22.
 **Done when**:
-- [ ] Workflow lê usuário/senha dos secrets e demais parâmetros de vars; campos vazios não apagam manual.
-- [ ] Ansible omite recovery ausente, preserva recovery privado existente e renderiza configuração explícita com quoting literal.
-- [ ] Compose real recebe mesmos valores; não muda backend, portas nem mounts.
+- [x] Workflow lê usuário/senha dos secrets e demais parâmetros de vars; campos vazios não apagam manual.
+- [x] Ansible omite recovery ausente, preserva recovery privado existente e renderiza configuração explícita com quoting literal.
+- [x] Compose real recebe mesmos valores; não muda backend, portas nem mounts.
 **Tests**: integration, `_infra/tests/test_smtp_deploy.py`; arquivos associados defaults/template/tasks Ansible.
 **Gate**: Full
 

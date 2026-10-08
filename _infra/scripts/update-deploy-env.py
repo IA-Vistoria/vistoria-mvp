@@ -33,6 +33,8 @@ def validate_recovery(values):
 def env_value(value):
     if re.fullmatch(r'[A-Za-z0-9_:/.,@?=+%-]*', value):
         return value
+    if '\\' in value:
+        return '"' + value.replace('\\', '\\\\').replace('"', '\\"').replace('$', '$$') + '"'
     return "'" + value.replace("'", "\\'") + "'"
 
 
@@ -51,6 +53,9 @@ def update(target, check_only=False):
     for line in lines:
         key, separator, value = line.partition('=')
         if separator and key in RECOVERY_KEYS:
+            value = value.strip()
+            if value[:1] in ("'", '"') and (len(value) < 2 or value[-1] != value[0]):
+                raise ValueError('Variável de recuperação deve ocupar uma única linha')
             existing[key] = value.strip().strip("'\"")
     validate_recovery({**existing, **values})
     if check_only:

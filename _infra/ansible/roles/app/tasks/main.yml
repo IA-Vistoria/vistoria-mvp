@@ -51,11 +51,38 @@
 
 # Nenhuma chave de API da OCI é escrita aqui — a VM autentica via instance
 # principal (ver docs/spec-backend.md, seção de autenticação).
+- name: Confere se existe configuração privada anterior
+  ansible.builtin.stat:
+    path: "{{ app_deploy_dir }}/.env"
+  register: app_existing_env_stat
+
+- name: Lê configuração privada para preservar SMTP manual
+  ansible.builtin.slurp:
+    src: "{{ app_deploy_dir }}/.env"
+  register: app_existing_env
+  when: app_existing_env_stat.stat.exists
+  no_log: true
+
 - name: Gera o .env a partir do template
+  vars:
+    app_existing_env_lines: "{{ (app_existing_env.content | default('') | b64decode).splitlines() }}"
   ansible.builtin.template:
     src: .env.j2
     dest: "{{ app_deploy_dir }}/.env"
     mode: "0600"
+  no_log: true
+
+- name: Copia validador de configuração de recuperação
+  ansible.builtin.copy:
+    src: "{{ role_path }}/../../../scripts/update-deploy-env.py"
+    dest: "{{ app_deploy_dir }}/update-deploy-env.py"
+    mode: "0700"
+
+- name: Valida SMTP antes de recriar containers
+  ansible.builtin.command:
+    cmd: "python3 {{ app_deploy_dir }}/update-deploy-env.py {{ app_deploy_dir }}/.env --check"
+  changed_when: false
+  no_log: true
 
 - name: Compila backend para conferir o UID do runtime
   ansible.builtin.command:
