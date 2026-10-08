@@ -124,17 +124,17 @@ uma política de produção nesta proposta.
 
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
-| QA-01 | Inventário | T2, T7–T31 | T2/T7–T12 concluídas localmente; T13–T18 concluídas localmente; T19–T31 pendentes |
+| QA-01 | Inventário | T2, T7–T31 | T2/T7–T12 concluídas localmente; T13–T19 concluídas localmente; T20–T31 pendentes |
 | QA-02 | Baseline | T1, T2 | T1/T2 concluídas |
 | QA-03 | Correção com prova | Todas as correções | T3/T4/T5/T8/T12 com RED→GREEN; fase3 conforme execucao-fase3.md |
 | QA-04 | CORS | T3, T12 | T3/T12 concluídas localmente; implantação real pendente |
 | QA-05 | Acesso | T8–T11, T33 | T8–T11 concluídas localmente com app/banco/JWT reais; T33 pendente |
-| QA-06 | Isolamento | T12, T16, T18, T19, T24, T42 | T12 perfil/owner comprovados; recursos específicos e T42 pendentes |
+| QA-06 | Isolamento | T12, T16, T18, T19, T24, T42 | T12/T16/T18/T19 perfil/owner e recursos específicos comprovados localmente; PDF/T42 pendentes |
 | QA-07 | Cliente HTTP | T4, T34 | T4 concluída; T34 pendente |
 | QA-08 | Upload | T17, T18, T34 | T17/T18 HTTP/storage/JPA concluídas localmente; T34 pendente |
 | QA-09 | Compensação | T17, T28 | T17 flush/rollback real comprovados; T28 pendente |
 | QA-10 | Durabilidade | T5, T32 | T5 concluída localmente; T32 pendente |
-| QA-11 | Análise | T19, T20, T28, T29, T35 | Pending |
+| QA-11 | Análise | T19, T20, T28, T29, T35 | T19 análise individual/schema/association/falha comprovados; fluxo completo T20/T28/T29/T35 pendente |
 | QA-12 | Revisão/reabertura | T21, T23, T35 | Pending |
 | QA-13 | Relatório | T22, T24, T35 | Pending |
 | QA-14 | Oracle | T27 | Pending |

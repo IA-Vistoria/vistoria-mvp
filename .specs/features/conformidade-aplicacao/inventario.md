@@ -70,7 +70,7 @@ Para toda rota protegida: acrescentar 401 sem JWT, 401 JWT inválido/expirado e
 | EP14 | POST `/api/vistorias/{id}/relatorio` | Cliente dono | 200 | REVISAO_PENDENTE → RELATORIO_DISPONIVEL; repetição sem duplicar; estado indevido 409 | VistoriaControllerTest; T22; I/E |
 | EP15 | POST `/api/vistorias/{id}/reabrir` | Cliente dono | 200 | Estado elegível → rascunho; preservar fotos; descartar análise/manifestações conforme contrato; estado inválido 409 | VistoriaControllerTest; T23; I/E |
 | EP16 | GET `/api/vistorias/{vistoriaId}/imagens/{imagemId}/conteudo` | Cliente/engenheiro autorizado | 200 imagem | Relação entre IDs; byte length/MIME/cache; 404 ausente; 403 outro dono; bytes preservados | VistoriaControllerTest/LocalStorageServiceTest/ConteudoFotoIntegrationTest; T18 I aprovada; E pendente |
-| EP17 | GET `/api/vistorias/{vistoriaId}/imagens/{imagemId}/analise` | Cliente/engenheiro autorizado | 200 | Pendente/processando/concluída/falha; achados seguros; IDs e ownership | ImagemAnaliseServiceTest/VistoriaControllerTest; T19; I/E |
+| EP17 | GET `/api/vistorias/{vistoriaId}/imagens/{imagemId}/analise` | Cliente/engenheiro autorizado | 200 | Pendente/processando/concluída/falha; achados seguros; IDs e ownership | ImagemAnaliseServiceTest/VistoriaControllerTest/AnaliseFotoIntegrationTest; T19 I aprovada; E pendente |
 | EP18 | GET `/api/vistorias/pendentes` | Engenheiro | 200 | Paginação; apenas status esperado; regra de elegibilidade por engenheiro | VistoriaControllerTest; T25; I |
 | EP19 | POST `/api/vistorias/{id}/analisar` | Engenheiro | 200 | Aprovar/devolver; parecer; estado indevido 409; autorização; corrida 409 | VistoriaControllerTest; T26; I |
 | EP20 | GET `/api/health/ia` | Autenticado; bean condicional | 200 | OCI configurado/falta config; sem chamada inferência; indisponível quando não existe bean | OciGenAiHealthControllerTest; T31; I |
@@ -164,3 +164,5 @@ T16: integração real aprovada localmente, 444 total backend/1 skip histórico.
 T17: integração real aprovada localmente, 467 total backend/1 skip histórico. Evidência, cenários e assertions em `execucao-fase3.md`, T17; Oracle e E2E não inferidos deste gate.
 
 T18: integração real aprovada localmente, 480 total backend/1 skip histórico. Evidência, cenários e assertions em `execucao-fase3.md`, T18; Oracle e E2E não inferidos deste gate.
+
+T19: integração real aprovada localmente, 499 total backend/1 skip histórico. Evidência, cenários e assertions em `execucao-fase3.md`, T19; Oracle e E2E não inferidos deste gate.

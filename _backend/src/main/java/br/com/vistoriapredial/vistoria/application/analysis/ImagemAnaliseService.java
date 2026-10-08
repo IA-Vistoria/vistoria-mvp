@@ -80,7 +80,7 @@ public class ImagemAnaliseService {
             return new ResultadoImagemAnalise(imagem.getStatusAnalise(), null);
         }
         return new ResultadoImagemAnalise(
-                imagem.getStatusAnalise(), deserializar(imagem.getAnaliseJson()));
+                imagem.getStatusAnalise(), validarObservacao(imagem.getAnaliseJson(), imagem.getUrl()));
     }
 
     public record ResultadoImagemAnalise(
@@ -109,7 +109,7 @@ public class ImagemAnaliseService {
             tentativas++;
         }
         if (imagem.getStatusAnalise() == StatusAnaliseImagem.CONCLUIDA) {
-            return deserializar(imagem.getAnaliseJson());
+            return validarObservacao(imagem.getAnaliseJson(), imagem.getUrl());
         }
         throw new IllegalStateException(
                 "A análise da imagem " + imagemId + " não foi concluída a tempo.");
@@ -130,6 +130,7 @@ public class ImagemAnaliseService {
         }
         try {
             String json = iaIntegrationService.analisarImagem(pendente.vistoriaId(), pendente.evidencia());
+            validarObservacao(json, pendente.evidencia().storagePath());
             transactionTemplate.execute(status -> {
                 imagemRepository.findById(imagemId).ifPresent(img -> {
                     img.registrarAnaliseIndividual(json);
@@ -162,6 +163,14 @@ public class ImagemAnaliseService {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Espera pela análise da imagem foi interrompida.", exception);
         }
+    }
+
+    private AnaliseVistoriaDocumentFactory.ObservacaoImagem validarObservacao(String json, String storagePath) {
+        AnaliseVistoriaDocumentFactory.ObservacaoImagem observacao = deserializar(json);
+        if (observacao == null || !java.util.Objects.equals(observacao.storagePath(), storagePath)) {
+            throw new IllegalStateException("O resultado da análise referencia uma evidência diferente.");
+        }
+        return observacao;
     }
 
     private AnaliseVistoriaDocumentFactory.ObservacaoImagem deserializar(String json) {

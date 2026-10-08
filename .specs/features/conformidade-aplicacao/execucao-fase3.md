@@ -345,3 +345,89 @@ Gate: focado e `JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Conte
 Adequação A–D: cada cenário do contrato possui resultado específico; estado persistido e leitura posterior onde aplicável; assertions não se limitam a contagem de mocks. Testes necessários ao contrato, convenções AGENTS backend. Nenhum desvio da spec.
 
 Status: T18 concluída localmente; feature/verificador final continuam pendentes.
+
+## T19
+
+Hipótese: consulta reflete estado da imagem, mas processamento individual não
+valida schema/association antes de concluir. Arquivos: AnaliseFotoIntegrationTest,
+ImagemAnaliseService se RED, registros TLC. Sucesso: PENDENTE/PROCESSANDO/CONCLUIDA/FALHOU
+persistidos e expostos corretamente; payload completo de achado associado à imagem,
+isolamento/IDs/engenheiro e sem sucesso fictício diante de JSON/schema/path/texto
+inválidos ou timeout. Listener AFTER_COMMIT real e porta IA controlada, sem rollback
+automático; latches e deadline para PROCESSANDO. Estado completo da vistoria continua
+em rascunho até submissão, que é T20.
+
+RED: 17 casos, 4 falhas: JSON malformado, schema sem qualidade, caminho de outra
+foto e resumo>2000 eram persistidos CONCLUIDA. Correção mínima: deserializar com
+record canônico (validações existentes) e comparar storagePath com evidência
+antes de registrar sucesso. Consulta e reaproveitamento também validam associação.
+Runtime inválido usa fluxo de falha existente, persistindo FALHOU/json null.
+
+Gate: focado e `JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH bash scripts/check-quality.sh`: 499 total, 498 aprovados, 1 skip histórico PostgreSQL. Sem testes legados alterados/removidos/desabilitados.
+
+| Critério / requisito | Evidência `file:line` + assertion e valor esperado | Coberto |
+| --- | --- | --- |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:34` `assertThat(response.statusCode()).isEqualTo(200);` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:55` `assertThat(response.statusCode()).isEqualTo(200);` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:57` `assertThat(json.get("statusAnalise").asText()).isEqualTo(state);` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:58` `assertThat(json.get("resumoGeral").isNull()).isTrue();` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:59` `assertThat(json.get("achados").size()).isZero();` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:60` `assertThat(images.findById(imageId).orElseThrow().getStatusAnalise().name()).isEqualTo(state);` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:61` `assertThat(images.findById(imageId).orElseThrow().getAnaliseJson()).isNull();` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:75` `assertThat(started.await(10, TimeUnit.SECONDS)).isTrue();` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:77` `assertThat(processing.get("statusAnalise").asText()).isEqualTo("PROCESSANDO");` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:78` `assertThat(processing.get("achados").size()).isZero();` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:79` `assertThat(images.findById(photo.image()).orElseThrow().getStatusAnalise()).isEqualTo(StatusAnaliseImagem.PROCESSANDO);` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:83` `assertThat(response.statusCode()).isEqualTo(200);` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:85` `assertThat(json.get("statusAnalise").asText()).isEqualTo("CONCLUIDA");` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:86` `assertThat(json.get("resumoGeral").asText()).isEqualTo("Fissura da foto " + photo.image());` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:87` `assertThat(json.get("achados").size()).isEqualTo(1);` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:89` `assertThat(finding.get("indice").intValue()).isZero();` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:90` `assertThat(finding.get("tipo").asText()).isEqualTo("FISSURA");` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:91` `assertThat(finding.get("descricao").asText()).isEqualTo("Fissura na parede");` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:92` `assertThat(finding.get("gravidade").asText()).isEqualTo("MEDIA");` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:93` `assertThat(finding.get("confianca").asText()).isEqualTo("ALTA");` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:94` `assertThat(finding.get("localizacao").asText()).isEqualTo("Parede esquerda");` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:95` `assertThat(finding.get("mensagemGuiada").asText()).isEqualTo("Fotografe mais perto");` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:96` `assertThat(finding.get("areaMarcada").get("x").doubleValue()).isEqualTo(0.1);` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:97` `assertThat(finding.get("areaMarcada").get("y").doubleValue()).isEqualTo(0.2);` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:98` `assertThat(finding.get("areaMarcada").get("largura").doubleValue()).isEqualTo(0.3);` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:99` `assertThat(finding.get("areaMarcada").get("altura").doubleValue()).isEqualTo(0.4);` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:101` `assertThat(stored.getStatusAnalise()).isEqualTo(StatusAnaliseImagem.CONCLUIDA);` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:102` `assertThat(mapper.readTree(stored.getAnaliseJson()).get("storagePath").asText()).isEqualTo(stored.getUrl());` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:103` `assertThat(inspections.findById(photo.inspection()).orElseThrow().getStatus()).isEqualTo(VistoriaStatus.EM_RASCUNHO);` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:104` `assertThat(json.toString()).doesNotContain(stored.getUrl(), "hash-fixture", "storagePath");` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:120` `assertThat(stored.getStatusAnalise()).isEqualTo(StatusAnaliseImagem.FALHOU);` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:121` `assertThat(stored.getAnaliseJson()).isNull();` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:123` `assertThat(response.statusCode()).isEqualTo(200);` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:125` `assertThat(json.get("statusAnalise").asText()).isEqualTo("FALHOU");` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:126` `assertThat(json.get("resumoGeral").isNull()).isTrue();` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:127` `assertThat(json.get("achados").size()).isZero();` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:128` `assertThat(inspections.findById(photo.inspection()).orElseThrow().getStatus()).isEqualTo(VistoriaStatus.EM_RASCUNHO);` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:140` `assertThat(response.statusCode()).isEqualTo(500);` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:141` `assertThat(mapper.readTree(response.body()).get("achados")).isNull();` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:142` `assertThat(new String(response.body(), java.nio.charset.StandardCharsets.UTF_8))` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:150` `assertThat(result.get("resumoGeral").asText()).isEqualTo("Fissura da foto " + second.image());` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:151` `assertThat(result.get("resumoGeral").asText()).isNotEqualTo("Fissura da foto " + first.image());` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:157` `assertThat(response.statusCode()).isEqualTo(403);` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:158` `assertThat(mapper.readTree(response.body()).get("achados")).isNull();` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:159` `assertThat(new String(response.body(), java.nio.charset.StandardCharsets.UTF_8)).doesNotContain("Ambiente visível", "resumoGeral");` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:172` `assertThat(response.statusCode()).isEqualTo(status);` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:173` `assertThat(mapper.readTree(response.body()).get("status").intValue()).isEqualTo(status);` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:174` `assertThat(mapper.readTree(response.body()).get("achados")).isNull();` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:179` `assertThat(httpGet(engineer, photo.path()).statusCode()).isEqualTo(409);` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:182` `assertThat(response.statusCode()).isEqualTo(200);` | Sim: valor/estado explícito na assertion |
+| T19 / contrato e ACs indicados na tarefa | `_backend/src/test/java/br/com/vistoriapredial/vistoria/web/AnaliseFotoIntegrationTest.java:183` `assertThat(mapper.readTree(response.body()).get("statusAnalise").asText()).isEqualTo("CONCLUIDA");` | Sim: valor/estado explícito na assertion |
+
+| Mapeamento reverso | Requisito | Manter |
+| --- | --- | --- |
+| Asserções `file:line` da tabela T19, incluindo payload, erros e estado persistido | T19, requisitos da tarefa | Sim |
+
+Adequação A–D: cada cenário do contrato possui resultado específico; estado persistido e leitura posterior onde aplicável; assertions não se limitam a contagem de mocks. Testes necessários ao contrato, convenções AGENTS backend. Nenhum desvio da spec.
+
+Status: T19 concluída localmente; feature/verificador final continuam pendentes.
+
+Focado T19: `./_backend/mvnw -f _backend/pom.xml -Dtest=AnaliseFotoIntegrationTest,ImagemAnaliseServiceTest test` com Java21, 26 aprovados (19 novos+7 existentes).
+Gate build T19: `bash scripts/check-quality.sh`, exit0: backend verify499/498 aprovados/1 skip histórico, frontend56 nas bases absoluta e /api,
+lint, tsc e build aprovados; infra14 aprovados. validate_spec/tasks sem erros.
+Logs de falhas esperadas de I/O/IA/corrupção fazem parte das fixtures, não falhas do gate.
