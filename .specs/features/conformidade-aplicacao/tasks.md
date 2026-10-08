@@ -669,9 +669,9 @@ T42 -> T43 -> T44
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [ ] Adicionar Playwright com versões fixadas; build produção /api; nginx/backend/banco/volumes descartáveis; fixtures por conta; zero interceptação das rotas do app; logs/traces e teardown limitado à stack de teste.
-- [ ] Provar pelo menos 3 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
-- [ ] Gate `full` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+- [x] Adicionar Playwright com versões fixadas; build produção /api; nginx/backend/banco/volumes descartáveis; fixtures por conta; zero interceptação das rotas do app; logs/traces e teardown limitado à stack de teste.
+- [x] Provar pelo menos 3 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [x] Gate `full` concluído; adequação e evidência por critério registradas em `execucao-fase6.md` antes do commit da implementação.
 
 **Tests:** E2E harness + smoke stack. Camada: E2E infraestrutura. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
 **Gate:** full
