@@ -1171,8 +1171,8 @@ esse escopo por remoção e upgrade seguro. Não são testes omitidos para obter
 **Tools:** TLC; verificador fresh; scratch próprio sem stash.
 **Done when:**
 
-- [ ] Gate próprio backend/Oracle passa e assertions exigem FALHOU/JSONnulo e CONCLUIDA/JSONexato, sem alteração de prazo nem configuração produtiva.
-- [ ] Duas mutações comportamentais de estado/JSON são detectadas por assertions, controles passam e principal permanece preservado; publicação continua condicionada ao CI/main/deploy SHA exato.
+- [x] Gate próprio backend/Oracle passa e assertions exigem FALHOU/JSONnulo e CONCLUIDA/JSONexato, sem alteração de prazo nem configuração produtiva.
+- [x] Duas mutações comportamentais de estado/JSON são detectadas por assertions, controles passam e principal permanece preservado; publicação continua condicionada ao CI/main/deploy SHA exato.
 
 **Tests:** oito casos AFTER_COMMIT e dois sensores de persistência em cópia isolada.
 **Gate:** build — `bash scripts/check-quality.sh` e `./mvnw -Poracle-it verify` em scratch.

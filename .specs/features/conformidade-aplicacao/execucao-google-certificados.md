@@ -181,3 +181,66 @@ Mapeamento reverso: todas as assertions acima são necessárias a T66/QA-09; oit
 - ./mvnw -Poracle-it verify: backend629/628PASS+1skip e Failsafe17/17PASS,0falhas/erros/skips,exit0; /tmp/vistoria-t66-oracle.log. Há oito casos H2 e nove outros casos de integração nesse perfil; não tratar17como17testes Oracle de banco.
 - Os gates registram aviso Surefire de encerramento forçado após30s, já observado no baseline. BUILD SUCCESS comprova tests, não shutdown limpo. Caso Oracle de unicidade produz ORA-00001 esperado e assertion passa.
 - gitdiff--check e validators spec/tasks strict:exit0. Adequação acima PASS, contagem preservada. T66 concluída localmente; T67 independente e publicação continuam pendentes.
+
+## T67: verificação independente da observação após commit
+
+**Verdict: PASS local no escopo T66–T67.** Verificador fresh, distinto do autor, em 2026-10-08. HEAD `0071dee4d823ab65557d555248acc690b9199035`, branch `codex/corrige-leitura-retry-h2`, diff `46262001..0071dee4`. Gate próprio completo, perfil de integração e dois sensores comportamentais aprovados. Nenhum gap local bloqueante identificado. T67 atende seus dois critérios de conclusão; publicação continua condicionada aos gates do SHA publicado.
+
+### Escopo e integridade
+
+Foram lidos o contrato TLC completo e suas referências validate/coding-principles, AGENTS aplicáveis, contrato backend, spec e T66/T67. A análise partiu do diff e das assertions, sem herdar o resultado do autor. O diff de código contém somente a URL H2 da classe e a exigência de estado ao terminar o mesmo prazo de5s. Uma comparação automática de4626200 com HEAD confirmou exatamente essas alterações, oito `@Test` antes/depois e nenhuma alteração das demais assertions ou prazos. Não há diff em `_backend/src/main`, frontend ou infra desde66d25b6, último código Google/CORS aprovado. Sem dependência, migration ou configuração produtiva alterada.
+
+A spec registra leitura após commit e falhas/concorrência como bordas; T66 fixa o outcome desta imagem: FALHOU/JSONnulo, seguido por CONCLUIDA/JSONliteral correto após retry. Isso é regressão AFTER_COMMIT vinculada a QA-09, sem confundir o estado da imagem com REVISAO_PENDENTE/FALHA_IA da vistoria inteira em QA-11. O mecanismo interno de cache H2 não foi rederivado neste T67; o diagnóstico anterior permanece uma evidência histórica separada.
+
+### Outcomes rederivados e evidência
+
+| Critério | Outcome exigido | Assertion conferida | Resultado |
+| --- | --- | --- | --- |
+| T66: falha persistida | FALHOU e JSONnulo | `ImagemAnalysisAfterCommitIT.java:116` chama aguardar(FALHOU); `:117` exige isNull(); `:284` só retorna cedo com estado igual e `:287`–`:289` exige isEqualTo(esperado) no timeout | PASS |
+| T66: retry após falha | CONCLUIDA e JSONexato | `ImagemAnalysisAfterCommitIT.java:119`–`:122` publica novo evento em transação e exige isEqualTo(resultadoJson("uploads/retry.jpg")); `:308`–`:310` define storagePath, qualidadeSUFICIENTE, resumook, limitacoes[], orientacaoNovaCapturanull e achados[] | PASS |
+| T66: observação e prazo | Nenhum estado divergente aceito após5s | `ImagemAnalysisAfterCommitIT.java:279` fixa5s; `:282` limpa contexto; `:283` relê repository; `:287`–`:289` exige estado esperado | PASS, sensor de estado detectado pela assertion nova |
+| QA-09/AFTER_COMMIT: rollback | PENDENTE, JSONnulo e zero chamada ao provedor | `ImagemAnalysisAfterCommitIT.java:98` exige after(1000).never(); `:100`–`:103` exige estadoPENDENTE/JSONnulo | PASS, controle completo |
+| QA-19/T67: verificação independente | Falhas de estado e persistência detectadas em scratch | Assertions acima, XML dos dois mutantes com AssertionFailedError/0errors e controles8/8 | PASS |
+| QA-18/QA-20/T67: isolamento e limites | Testes descartáveis, integrações externas controladas; prova local separada do real | `ImagemAnalysisAfterCommitIT.java:46` H2mem e `:71`–`:72` MockBean; Oracle Testcontainers e HTTP controlado no perfil; hashes/porcelain e limites abaixo | PASS local |
+
+Caminho completo das referências abreviadas: `_backend/src/test/java/br/com/vistoriapredial/vistoria/application/analysis/ImagemAnalysisAfterCommitIT.java`.
+
+Mapeamento reverso dos oito casos preservados, todos ligados aos critérios T66/T67 e às bordas AFTER_COMMIT/persistência/concorrência da spec: `:75` commit→JSONexato; `:89` rollback→semprocessamento/PENDENTE/JSONnulo; `:107` falha→retry/JSONexato; `:126` evento duplicado→uma chamada/JSONexato; `:149` dreno não duplica análise ativa/JSONexato; `:181` recuperação após reinício→uma chamada/JSONexato; `:203` recuperação de evento perdido→uma chamada/JSONexato; `:220`101pendências→101conclusões/101chamadas. Nenhum teste textual de configuração adicionado. Nenhum caso, assertion, prazo ou skip foi enfraquecido. As leituras conferem banco real da fixture, com dublê somente no provedor.
+
+### Gates próprios
+
+Ambiente: macOS, Java21.0.12.1, Node24.21.0/npm11.19.0, Docker29.4.0. Scratch criado por `git archive HEAD`, com dependências Node clonadas APFS dentro da cópia, sem symlink externo, sem stash. Evidências próprias preservadas em `/tmp/vistoria-t67-verifier-mf0zy06f/`.
+
+| Comando / camada | Resultado atual | Evidência |
+| --- | --- | --- |
+| `bash scripts/check-quality.sh <scratch>` | exit0;629backend:628PASS/0falhas/0erros/1skip | `gate.log:3315`, BUILD SUCCESS `:3325`; gate-result/counts e XML Surefire |
+| Lint/typegen/tsc/build frontend | PASS, gate continua atéinfra | `gate.log`, sequência completa exit0 |
+| Vitest baseabsoluta e/api |63/63 em11arquivos em cada base, mesmos63casos | `gate.log:3345` e`:3358` |
+| Infra |35/35PASS,0falhas | `gate.log:3406`, OK seguinte |
+| `./mvnw -Poracle-it verify` | exit0;629backend/628PASS+1skip;17Failsafe/17PASS/0falhas/0erros/0skips | `oracle.log:3307`,`:3775`, BUILD SUCCESS`:3780`; XML Failsafe eoracle-counts.json |
+| Estrutura | validate_spec/tasks --strict:0erros/avisos,exit0; gitdiff--check exit0 | `structure-result.json`; validação própria |
+
+Os17Failsafe são oito H2 desta classe, sete contra Oracle Free isolado e dois OciGenAiHealthHTTP com integração controlada. Não são17testes de banco Oracle. Contagens629backend/63frontend/35infra e oito cenários da fixture permanecem iguais à base; não houve remoção. Único skip: PostgreSqlMigrationIntegrationTest#shouldApplyAllMigrationsOnEmptyPostgreSqlDatabase, dialeto legado abandonado, já ignorado na base. Não comprova Oracle.
+
+Os gates ainda registram encerramento forçado Surefire após30s de System.exit(0): `gate.log:3311`, `oracle.log:3303` e`:3771`. Os comandos tiveram BUILD SUCCESS/exit0; isso prova aprovação dos testes, não shutdown limpo. Esse aviso não foi resolvido nem mascarado.
+
+### Sensores de discriminação
+
+Dois defeitos independentes no comportamento de `ImagemVistoria.registrarAnaliseIndividual`, somente em scratch. Teste de cada mutante: `./mvnw -Dtest=ImagemAnalysisAfterCommitIT#permiteRetryPersistidoDepoisDeFalhaDoProvedor test`. Fonte original restaurada byte a byte entre os sensores; recompilação efetiva e XML arquivado. Falhas de compilação/setup não contam como mutante morto.
+
+| Mutação | Outcome observado e assertion | Resultado |
+| --- | --- | --- |
+| Estado, `ImagemVistoria.java:151`: salvar PROCESSANDO em vez deCONCLUIDA, mantendoJSON | Retry falha na assertion nova `ImagemAnalysisAfterCommitIT.java:289`: expectedCONCLUIDA/butwasPROCESSANDO; AssertionFailedError | Morto:1executado/1falha/0erros/0skips,exit1; `mutant-estado.log:131` eXML |
+| JSON, `ImagemVistoria.java:150`: salvarnull em vez doJSON, mantendoCONCLUIDA | Retry chega aCONCLUIDA e falha em `ImagemAnalysisAfterCommitIT.java:122`: JSONliteralexato esperado/butwasnull; AssertionFailedError | Morto:1executado/1falha/0erros/0skips,exit1; `mutant-json.log:130` eXML |
+
+Após cada restauração: `./mvnw -Dtest=ImagemAnalysisAfterCommitIT test`,8/8PASS/0falhas/0erros/0skips,exit0. Provas `control-estado.log:113` e`control-json.log:113`; `sensors-results.json` registra os quatro resultados e mensagens. Sensorleve proporcional à fixture:2/2mortos,0sobreviventes. Não foi usado ensaio intermitente de timing/cache como sensor determinístico. Sem novo sinal de lesson: nenhum mutante sobrevivente, gap de precisão, AC descoberto sem evidência ou desvio de spec neste escopo.
+
+### Isolamento, qualidade e limites
+
+Antes dos appends documentais, os602arquivos do principal mantiveram seus hashes e porcelain idênticos ao baseline. Os596arquivos do archive também foram conferidos restaurados byte a byte, após controles, antes de descartar o scratch. Evidências: principal-baseline.json, archive-hashes.json, isolation-pre-append.json ecleanup.json. Scratch descartado; logs, XML, diffs dos mutantes, runner e metadados permanecem em/tmp. Trabalho alheio AGENTS/CLAUDE/docs preservado. Histórico T60/T65 preservado integralmente; somente este append e um ponteiro ao fim devalidation.md foram autorizados no principal. A verificação final exige prefixos históricos idênticos e hashes intactos fora desses dois arquivos.
+
+Qualidade PASS: mudança mínima, sem abstração/dependência/escopo adicional, padrão existente preservado, assertions de outcomes e diretrizes AGENTS/backend/TLC atendidas. Não houve commit, push, operação remota, deploy ou chamada real Google/OCI/SMTP. E2E de navegador não foi reexecutado neste ajuste de fixture.
+
+PASSlocal não atesta CI do novoSHA nem produção. Falha main37807072605 e deploy37808272839skipped continuam registrados; produção permanece2e72260 conforme o registro anterior, sem nova consulta remota neste T67. CI/main/deploy/readiness do SHAexato, smokeHTTPSapex/WWW e Googlehumano fresco após deploy continuam pendentes. SMTP/OCI/walletprod/câmerafísica/fotosreais, branding e adapterObjectStorage ausente permanecem limites separados. T56intermitência409 e segurança parcialT42 não são encerrados por esta verificação.
+
+Fechamento do orquestrador: agente atingiu limite de uso ao entregar a resposta final, depois de salvar relatório, sensores, controles e cleanup completos. Artefatos próprios confirmam os resultados acima; nenhum gate foi assumido com base apenas no chat. Checagem final de602hashes confirmou mudanças somente nos dois appends autorizados e prefixos históricos íntegros; /tmp/vistoria-t67-verifier-mf0zy06f/isolation-post-append-root.json. validate_state e diffcheck exit0. T67 concluída localmente; CI/release permanecem separados.
