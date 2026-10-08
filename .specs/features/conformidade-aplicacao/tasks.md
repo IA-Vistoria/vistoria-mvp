@@ -309,9 +309,9 @@ T42 -> T43 -> T44
 **Tools:** TLC; Context7 quando API incerta; ferramentas locais. Superpowers debugging/TDD se correção; GitHub para evidência de CI; Codex Security em T42.
 **Done when:**
 
-- [ ] 401 real sem JWT/inválido/expirado; 403 perfil/dono; handlers RFC 9457; preflight POST/PUT e headers; origem externa negada; ausência de segredo em erro/log; sessão expirada na UI.
-- [ ] Provar pelo menos 8 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
-- [ ] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
+- [x] 401 real sem JWT/inválido/expirado; 403 perfil/dono; handlers RFC 9457; preflight POST/PUT e headers; origem externa negada; ausência de segredo em erro/log; sessão expirada na UI.
+- [x] Provar pelo menos 8 cenários/checagens deste contrato; registrar contagem real, comandos e evidência, sem excluir testes válidos.
+- [x] Gate `build` concluído; adequação e evidência por critério registradas antes do commit da implementação.
 
 **Tests:** unitário + integração HTTP e Vitest. Camada: segurança. Reaproveitar cobertura existente; acrescentar o que falta na mesma tarefa.
 **Gate:** build

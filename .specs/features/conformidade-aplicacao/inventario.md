@@ -125,3 +125,30 @@ correções **não foram implantadas na VM**. Backend atualizado:352
 registrados/351 aprovados/1skip histórico. Frontend:51/51 nas duas bases,
 lint/tipos/build aprovados. Infra:14/14. quality.yml está pronto localmente;
 execução Actions e artefatos remotos aguardam publicação autorizada.
+
+## Estado após fase 2 local
+
+T7–T12 comprovaram EP01–EP05 com app/Flyway/H2/JWT reais. Google foi
+substituído somente na porta externa; sem configuração o adapter real nega
+antes de acessar rede. Demo usa seeder e arquivos temporários reais.
+
+| Contrato | Cenários comprovados | Evidência e resultado | Ainda pendente |
+| --- | --- | --- | --- |
+| EP01 | 200 sem JWT, flags, somente campos públicos; UI mantém login quando config falha | PublicConfigIntegrationTest:24–32, ConfigControllerTest, DemoIntegrationTest:55, GoogleUnconfiguredIntegrationTest:24; AuthForm.test.tsx:247–253. Aprovado | E2E T33 |
+| EP02 | Persistência, BCrypt, JWT usável; 201/400/422/409; CREA/convite e corrida com 1 criação+5 conflitos | RegisterIntegrationTest:49–137; EmailConstraintErrorTest:22–34. Aprovado | Oracle T27 e E2E T33 |
+| EP03 | Dados persistidos e JWT usável; senha errada/conta ausente/GOOGLE exclusivo 401; DTO422/JSON400; UI sem sessão fictícia | LoginIntegrationTest:43–91; AuthForm.test.tsx:266–269. Aprovado | E2E T33 |
+| EP04 | Primeira conta, repetição mesmo ID, criadoAgora, local preservado, email não verificado/token inválido/sem config, JWT consulta recurso próprio | GoogleLoginIntegrationTest:52–131; GoogleUnconfiguredIntegrationTest:24–29. Aprovado | Transporte/criptografia T30; Google real autorizado; E2E T33 |
+| EP05 | Flag ligada/desligada, 401 sem conta, botão, seeder idempotente sem duplicar fotos/arquivos; bundle sem senhas conhecidas | DemoIntegrationTest:55–97; DemoDisabledIntegrationTest:24–29; AuthForm.test.tsx:281–284; scan 23 bundles. Aprovado | E2E T33 |
+| Segurança | JWT válido/ausente/malformado/assinatura diferente/expirado, perfil/dono403, RFC9457, POST/PUT preflight, headers, CORS externo negado, logs sem senha/JWTsecret | AuthSecurityIntegrationTest; ProtectedArea.test.tsx:97–102. Aprovado | Isolamento de foto/análise/PDF nas próximas tarefas |
+
+Novos bugs corrigidos com RED→GREEN:
+
+- Cadastro concorrente retornava500 para constraint de email conhecida. Handler
+  traduz somente `uk_tb_usuario_email` para409; desconhecidas permanecem500.
+- Expiração na área protegida perdia `motivo=sessao-expirada` por navegação
+  concorrente entre efeito e handler. O efeito genérico preserva o destino.
+
+Gate final local: `bash scripts/check-quality.sh`, exit0. Backend399
+registrados/398aprovados/1skip históricoPostgreSQL; frontend56aprovados
+nas duas bases; lint/tipos/build aprovados; infra14aprovados. Nenhuma
+publicação, deploy, chamada Google/IAreal ou validação Oraclewallet foi feita.

@@ -361,3 +361,102 @@ Pré-implementação: DemoIntegrationTest, DemoDisabledIntegrationTest, AuthForm
 | Asserções e linhas acima (resultados HTTP, payload e estado) | T11 botão demo e ausência de sessão fictícia, QA-05 | Sim |
 
 Adequação A–D: resultados específicos do contrato, estado/payload efetivos e bordas negativas; testes legados preservados. Convenções: AGENTS raiz/backend/frontend. Sem desvio da spec.
+
+## T12: JWT, filtros, erros e expiração de sessão
+
+Pré-implementação: AuthSecurityIntegrationTest (14cenários), ProtectedArea.test/ProtectedArea.tsx apenas se reproduzida disputa de navegação, inventário/spec/STATE/evidências. Critério: JWTreal válido,ausente,malformado,assinatura errada,expirado; 403perfil/dono e ausência de conteúdo alheio; RFC9457 completo; preflightPOST/PUT e headers;origem externa negada;segredos ausentes corpo/log; UIlimpa sessão/remove conteúdo/anuncia expiração e mantém último destino com motivo. RED npm test -- src/features/auth/ProtectedArea.test.tsx:3passaram/1falhou; último replace era /login, esperado /login?motivo=sessao-expirada. Causa rastreada: efeito de visitante executado após handler de expiração sobrescrevia destino. Fix mínimo: efeito genérico não navega quando notice já representa expiração (deps atualizadas). Backend existente passou sem alteração. GREEN26focados backend (14novos+12existentes), frontend37focados. Gate build completo: JAVA_HOME=Java21 PATH=Java21bin:$PATH bash scripts/check-quality.sh, exit0; ./mvnw verify399 total/398aprovados/0falhas/0erros/1skiphistóricoPostgreSQL; lint/tsc/buildaprovados; frontend56 nas bases absoluta e /api; infra14aprovados. Invocação direta do script deu exit126 por não ser executável, corrigida a forma de invocação com bash sem mudar arquivo. Banco H2isolado/Flyway/JWT/filtros reais; CapturedOutput confirma ausência de valores sensíveis nos erros de credencial. Sem serviços externos reais. Revisão de hooks/aviso aria-live/contratoHTTP seguiu pipelinefrontend com docs Nextlocais; dependências ultrapowers/design não disponíveis, revisão local proporcional sem instalar plugin. E2EbrowserT32+ e OracleT27 não substituídos por esta prova.
+
+### Adequação: `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java`
+
+| Critério / AC | Evidência `file:line` e asserção | Resultado |
+| --- | --- | --- |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:52` `return result.andExpect(status().isUnauthorized())` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:53` `.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:54` `.andExpect(jsonPath("$.type").value("urn:vistoria:problem:unauthorized"))` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:55` `.andExpect(jsonPath("$.title").value("Não autenticado"))` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:56` `.andExpect(jsonPath("$.status").value(401))` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:57` `.andExpect(jsonPath("$.detail").value("Autenticação necessária para acessar este recurso."))` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:58` `.andExpect(jsonPath("$.instance").value(PATH));` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:70` `assertThat(response.getContentAsString()).doesNotContain(token, secret);` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:90` `protectedGet(token(user)).andExpect(status().isOk()).andExpect(jsonPath("$.content").isEmpty());` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:96` `protectedGet(token(engineer)).andExpect(status().isForbidden())` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:97` `.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:98` `.andExpect(jsonPath("$.type").value("urn:vistoria:problem:forbidden"))` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:99` `.andExpect(jsonPath("$.title").value("Acesso negado"))` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:100` `.andExpect(jsonPath("$.status").value(403))` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:101` `.andExpect(jsonPath("$.detail").value("Seu perfil não possui permissão para acessar este recurso."))` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:102` `.andExpect(jsonPath("$.instance").value(PATH));` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:109` `.andExpect(status().isForbidden()).andExpect(jsonPath("$.status").value(403));` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:121` `.andExpect(status().isCreated()).andReturn().getResponse();` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:125` `.andExpect(status().isForbidden())` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:126` `.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:127` `.andExpect(jsonPath("$.type").value("urn:vistoria:problem:forbidden"))` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:128` `.andExpect(jsonPath("$.title").value("Acesso negado"))` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:129` `.andExpect(jsonPath("$.status").value(403))` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:130` `.andExpect(jsonPath("$.detail").value("Você não tem permissão para acessar esta vistoria."))` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:131` `.andExpect(jsonPath("$.instance").value(path)).andReturn().getResponse();` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:132` `assertThat(denied.getContentAsString()).doesNotContain("Endereço privado da fixture", "Sala privada", "token", "senha");` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:141` `.andExpect(status().isOk())` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:142` `.andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, ORIGIN))` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:143` `.andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS, "Authorization, Content-Type"))` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:144` `.andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS, containsString(method)))` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:145` `.andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS, "true"));` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:152` `.andExpect(status().isForbidden())` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:153` `.andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN));` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:159` `.andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, ORIGIN));` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:169` `.andExpect(status().isUnauthorized()).andExpect(jsonPath("$.token").doesNotExist())` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:171` `assertThat(response.getContentAsString()).doesNotContain(sensitivePassword, sensitiveToken, secret);` | Conforme resultado esperado |
+| T12, QA-03/QA-04/QA-06/QA-18 | `_backend/src/test/java/br/com/vistoriapredial/config/security/AuthSecurityIntegrationTest.java:172` `assertThat(output.getAll()).doesNotContain(sensitivePassword, sensitiveToken, secret);` | Conforme resultado esperado |
+
+| Mapeamento reverso | Requisito | Manter |
+| --- | --- | --- |
+| Asserções e linhas acima (resultados HTTP, payload e estado) | T12, QA-03/QA-04/QA-06/QA-18 | Sim |
+### Adequação: `_frontend/src/features/auth/ProtectedArea.test.tsx`
+
+| Critério / AC | Evidência `file:line` e asserção | Resultado |
+| --- | --- | --- |
+| T12 expiração e proteção UI, QA-03/QA-06 | `_frontend/src/features/auth/ProtectedArea.test.tsx:42` `await waitFor(() => expect(replace).toHaveBeenCalledWith("/login"));` | Conforme resultado esperado |
+| T12 expiração e proteção UI, QA-03/QA-06 | `_frontend/src/features/auth/ProtectedArea.test.tsx:43` `expect(screen.queryByText("conteúdo protegido")).toBeNull();` | Conforme resultado esperado |
+| T12 expiração e proteção UI, QA-03/QA-06 | `_frontend/src/features/auth/ProtectedArea.test.tsx:66` `expect(await screen.findByText("conteúdo protegido")).toBeDefined();` | Conforme resultado esperado |
+| T12 expiração e proteção UI, QA-03/QA-06 | `_frontend/src/features/auth/ProtectedArea.test.tsx:67` `expect(replace).not.toHaveBeenCalled();` | Conforme resultado esperado |
+| T12 expiração e proteção UI, QA-03/QA-06 | `_frontend/src/features/auth/ProtectedArea.test.tsx:80` `expect(await screen.findByText("conteúdo protegido")).toBeDefined();` | Conforme resultado esperado |
+| T12 expiração e proteção UI, QA-03/QA-06 | `_frontend/src/features/auth/ProtectedArea.test.tsx:84` `expect(await screen.findByText("Sua sessão expirou. Entre novamente para continuar.")).toBeDefined();` | Conforme resultado esperado |
+| T12 expiração e proteção UI, QA-03/QA-06 | `_frontend/src/features/auth/ProtectedArea.test.tsx:85` `expect(screen.queryByText("conteúdo protegido")).toBeNull();` | Conforme resultado esperado |
+| T12 expiração e proteção UI, QA-03/QA-06 | `_frontend/src/features/auth/ProtectedArea.test.tsx:86` `expect(replace).toHaveBeenCalledWith("/login?motivo=sessao-expirada");` | Conforme resultado esperado |
+| T12 expiração e proteção UI, QA-03/QA-06 | `_frontend/src/features/auth/ProtectedArea.test.tsx:91` `expect(await screen.findByText("conteúdo protegido")).toBeDefined();` | Conforme resultado esperado |
+| T12 expiração e proteção UI, QA-03/QA-06 | `_frontend/src/features/auth/ProtectedArea.test.tsx:97` `await expect(apiFetch("/vistorias/minhas")).rejects.toBeInstanceOf(ApiError);` | Conforme resultado esperado |
+| T12 expiração e proteção UI, QA-03/QA-06 | `_frontend/src/features/auth/ProtectedArea.test.tsx:99` `expect(getSession()).toBeNull();` | Conforme resultado esperado |
+| T12 expiração e proteção UI, QA-03/QA-06 | `_frontend/src/features/auth/ProtectedArea.test.tsx:100` `expect(screen.queryByText("conteúdo protegido")).toBeNull();` | Conforme resultado esperado |
+| T12 expiração e proteção UI, QA-03/QA-06 | `_frontend/src/features/auth/ProtectedArea.test.tsx:101` `expect(screen.getByText("Sua sessão expirou. Entre novamente para continuar.").getAttribute("aria-live")).toBe("assertive");` | Conforme resultado esperado |
+| T12 expiração e proteção UI, QA-03/QA-06 | `_frontend/src/features/auth/ProtectedArea.test.tsx:102` `expect(replace).toHaveBeenLastCalledWith("/login?motivo=sessao-expirada");` | Conforme resultado esperado |
+
+| Mapeamento reverso | Requisito | Manter |
+| --- | --- | --- |
+| Asserções e linhas acima (resultados HTTP, payload e estado) | T12 expiração e proteção UI, QA-03/QA-06 | Sim |
+
+Adequação A–D: resultados específicos do contrato, estado/payload efetivos e bordas negativas; testes legados preservados. Convenções: AGENTS raiz/backend/frontend. Sem desvio da spec.
+
+## Fechamento da fase
+
+T7–T12 concluídas, 47 casos backend e 5 frontend acrescentados, nenhum
+legado excluído/enfraquecido/desabilitado. Fase final/Verifier T44 continuam
+pendentes. Mudanças alheias em AGENTS/CLAUDE/docs preservadas fora do stage.
+
+| Tarefa | Commit local | Gate backend | Gate frontend |
+| --- | --- | --- | --- |
+| T7 | dca1c49 | 353 total, 352 pass, 1 skip | 52 por base |
+| T8 | 3f2eaeb | 367 total, 366 pass, 1 skip | 52 por base |
+| T9 | 403ebaf | 373 total, 372 pass, 1 skip | 54 por base |
+| T10 | 2033d0b | 381 total, 380 pass, 1 skip | 54 por base |
+| T11 | b751536 | 385 total, 384 pass, 1 skip | 55 por base, build e scan 23bundles |
+| T12 | Commit desta seção | 399 total, 398 pass, 1 skip | 56 por base, lint/tipos/build; infra14 |
+
+Bugs de T8 e T12 tiveram reprodução antes da correção. Nos outros contratos,
+novos testes passaram sobre código existente e nenhuma mudança de produção
+foi criada para fabricar um ciclo RED. Evidências/assertions estão nas tabelas
+por tarefa. O prefixo de cada tabela identifica o requisito do resultado; o
+mapeamento reverso mantém somente testes da autenticação/segurança solicitadas.
+
+Limites: H2não provaOracle; transporte Google e OracleT27–T31 rodam na fase5;
+E2Ereal via proxy T32+ ainda pendente; Actionsremoto/smokeGoogle/OCI/wallet e
+produção não executados. Nenhum push/deploy/serviço externo credenciado.

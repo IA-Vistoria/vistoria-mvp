@@ -24,10 +24,10 @@ export function ProtectedArea({ children }: ProtectedAreaProps) {
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    if (hydrated && !session) {
+    if (hydrated && !session && !notice) {
       replace("/login");
     }
-  }, [hydrated, replace, session]);
+  }, [hydrated, notice, replace, session]);
 
   useEffect(() => {
     function handleExpiredSession() {

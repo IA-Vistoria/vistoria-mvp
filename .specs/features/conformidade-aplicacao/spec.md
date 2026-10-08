@@ -124,12 +124,12 @@ uma política de produção nesta proposta.
 
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
-| QA-01 | Inventário | T2, T7–T31 | T2 concluída; demais pendentes |
+| QA-01 | Inventário | T2, T7–T31 | T2/T7–T12 concluídas localmente; T13–T31 pendentes |
 | QA-02 | Baseline | T1, T2 | T1/T2 concluídas |
-| QA-03 | Correção com prova | Todas as correções | Pending |
-| QA-04 | CORS | T3, T12 | T3 concluída localmente; T12 pendente |
-| QA-05 | Acesso | T8–T11, T33 | Pending |
-| QA-06 | Isolamento | T12, T16, T18, T19, T24, T42 | Pending |
+| QA-03 | Correção com prova | Todas as correções | T3/T4/T5/T8/T12 com RED→GREEN; demais conforme execução |
+| QA-04 | CORS | T3, T12 | T3/T12 concluídas localmente; implantação real pendente |
+| QA-05 | Acesso | T8–T11, T33 | T8–T11 concluídas localmente com app/banco/JWT reais; T33 pendente |
+| QA-06 | Isolamento | T12, T16, T18, T19, T24, T42 | T12 perfil/owner comprovados; recursos específicos e T42 pendentes |
 | QA-07 | Cliente HTTP | T4, T34 | T4 concluída; T34 pendente |
 | QA-08 | Upload | T17, T18, T34 | Pending |
 | QA-09 | Compensação | T17, T28 | Pending |

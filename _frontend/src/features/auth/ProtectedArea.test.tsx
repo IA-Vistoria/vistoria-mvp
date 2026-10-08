@@ -7,8 +7,10 @@ import {
   SESSION_KEY,
   SESSION_EXPIRED_EVENT,
   setSession,
+  getSession,
   type AuthSession,
 } from "@/lib/auth";
+import { ApiError, apiFetch } from "@/lib/api";
 import { ProtectedArea } from "./ProtectedArea";
 
 const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
@@ -83,4 +85,21 @@ describe("ProtectedArea", () => {
     expect(screen.queryByText("conteúdo protegido")).toBeNull();
     expect(replace).toHaveBeenCalledWith("/login?motivo=sessao-expirada");
   });
+  it("preserva o motivo de expiração após um 401 do cliente HTTP", async () => {
+    setSession(clientSession);
+    render(<ProtectedArea><span>conteúdo protegido</span></ProtectedArea>);
+    expect(await screen.findByText("conteúdo protegido")).toBeDefined();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      type: "urn:vistoria:problem:unauthorized", title: "Não autenticado", status: 401,
+      detail: "Autenticação necessária para acessar este recurso.",
+    }), { status: 401, headers: { "Content-Type": "application/problem+json" } })));
+    await act(async () => {
+      await expect(apiFetch("/vistorias/minhas")).rejects.toBeInstanceOf(ApiError);
+    });
+    expect(getSession()).toBeNull();
+    expect(screen.queryByText("conteúdo protegido")).toBeNull();
+    expect(screen.getByText("Sua sessão expirou. Entre novamente para continuar.").getAttribute("aria-live")).toBe("assertive");
+    expect(replace).toHaveBeenLastCalledWith("/login?motivo=sessao-expirada");
+  });
+
 });

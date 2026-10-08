@@ -19,10 +19,10 @@
 ## Handoff
 
 - **Feature**: `.specs/features/conformidade-aplicacao/spec.md`.
-- **Phase / Task**: Fase 2 autenticação, T7–T11 concluídas; T12 próxima.
-- **Completed**: Fase 1 T1–T6, commits locais até dca6a42. Gate final fase 1: backend 352 total/351 aprovados/1 skip histórico PostgreSQL; frontend 51 aprovados nas duas bases; infra 14; lint/tipos/build aprovados. T7: backend 353 total/352 aprovados/1 skip e frontend 52 nas duas bases.
-- **In-progress** (file:line): `.specs/features/conformidade-aplicacao/tasks.md:250`, T12 JWT/filtros/owner/CORS/RFC9457 e sessão expirada.
-- **Next step**: Executar T8–T12 sequencialmente com commits locais por tarefa. Usuário aprovou recuperação, dependências previstas e execução por agentes por fase (AD-001).
-- **Blockers**: Nenhum para fase 2. CI remoto, Oracle T27 e E2E T32+ pendentes. Smoke externo e ações remotas exigem autorização própria.
+- **Phase / Task**: Fases 1 e 2 concluídas localmente (T1–T12); T13 próxima.
+- **Completed**: Fase1 T1–T6 até dca6a42: backend352/351aprovados/1skip, frontend51 nas duas bases, infra14, lint/tipos/build. Fase2 T7–T12: backend399/398aprovados/1skip históricoPostgreSQL, frontend56 nas duas bases, infra14, lint/tipos/build. Corrigidos conflito de email concorrente500→409 e perda do motivo de sessão expirada. Gates atuais registrados em execucao-fase2.md.
+- **In-progress** (file:line): `.specs/features/conformidade-aplicacao/tasks.md:321`, T13 criação de vistoria a iniciar. Fase5 T27–T31 em outro chat/check-out isolado conforme AD-002.
+- **Next step**: Executar fase3 T13–T19, depois fase4; integrar fase5 após T26 e revalidar. Usuário aprovou recuperação, dependências previstas e commits locais por tarefa (AD-001).
+- **Blockers**: Nenhum para fase3. CIremoto/E2ET32+ pendentes. Oracle está em execução separada; nenhuma prova de Oracle inferida de H2. Smoke externo e ações remotas exigem autorização própria.
 - **Uncommitted files**: Alterações concorrentes AGENTS/CLAUDE e docs preservadas fora dos commits da feature. Sem alteração em produção.
 - **Branch**: `codex/corrige-cors-producao`, base inicial `2e9229d`.
