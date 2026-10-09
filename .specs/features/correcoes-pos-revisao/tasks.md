@@ -595,9 +595,9 @@ T13 → T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Unit: abrir com 3 fotos e enviar 1 → `buscarEvidenciaUrl` chamado 3 vezes no total e nenhuma vez para o id novo; `URL.createObjectURL` chamado com o arquivo; desmontar revoga as URLs.
-- [ ] E2E (`e2e/captura-downloads.spec.ts`): abrir com 3 e enviar 3 → exatamente 3 downloads de `/conteudo`.
-- [ ] Gate full do front verde.
+- [x] Unit: abrir com 3 fotos e enviar 1 → `buscarEvidenciaUrl` chamado 3 vezes no total e nenhuma vez para o id novo; `URL.createObjectURL` chamado com o arquivo; desmontar revoga as URLs.
+- [x] E2E (`e2e/captura-downloads.spec.ts`): abrir com 3 e enviar 3 → exatamente 3 downloads de `/conteudo`.
+- [x] Gate full do front verde.
 
 **Tests**: e2e
 **Gate**: full

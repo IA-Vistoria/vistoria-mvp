@@ -283,3 +283,23 @@ Check B: asserções sobre estado e valor (status, data, versão, tipo do proble
 **Check C - Necessary**: `:154` → VER-06; `:180-197` → VER-07. Check B: asserções sobre chamadas na fronteira com o navegador (download e `revokeObjectURL`), que é o efeito observável aqui. Check D: `_frontend/AGENTS.md`.
 **Gate build (fim da Fase 3)**: `eslint .`, `next typegen`, `tsc --noEmit`, `vitest run` (25 arquivos, 143 testes, 0 falhas) e `next build` → todos com exit 0, em Node 24, na árvore do commit `0230c8b`. Backend não foi tocado nesta fase; o último `verify` (Fase 2) segue válido.
 **Veredito**: VER-06 e VER-07 cobertos. Fase 3 completa.
+
+---
+
+## T13: Miniaturas sem download repetido e com arquivo local
+
+**Premissas**: miniatura que falhou (`null`) não entra no mapa e volta a ser pedida na próxima confirmação de foto, porque "ainda não tem miniatura carregada" (CAP-01). O código usa `URL.createObjectURL?.(file)`, na convenção do arquivo para o jsdom; sem a função, a foto cai no download normal. A troca de ambiente também limpa o cache, pela dependência `[vistoriaId, ambienteId]` do efeito de limpeza.
+**Arquivos**: `CapturaScreen.tsx` (`miniaturasRef`, `pendentesRef`, efeito de limpeza separado do efeito de download, URL local gravada antes de `setVistoria`); testes `CapturaScreen.test.tsx` (2 novos) e `e2e/captura-downloads.spec.ts` (novo).
+**RED**: unit `expected 'blob:servidor-103' to be 'blob:local-103'` e `revogar … called 3 times` com a tela aberta. E2E `Expected: 3, Received: 18`, a mesma medida da revisão.
+**Gate full**: `vitest run` → 25 arquivos, 145 testes, 0 falhas. Playwright `v1-authenticated-layout` + `verificacao-visibilidade` + `captura-downloads` → 47 aprovados. O E2E novo passou 3 vezes seguidas. ESLint e `tsc --noEmit` limpos.
+
+**Check A - Sufficient**
+
+| Critério | `file:line` + asserção | Resultado da spec | Coberto? |
+| -------- | ---------------------- | ----------------- | -------- |
+| CAP-01 | `CapturaScreen.test.tsx:247` - `buscarEvidenciaUrl` 3 vezes; `e2e/captura-downloads.spec.ts:66` - 3 downloads de `/conteudo` | só fotos sem miniatura | ✅ |
+| CAP-02 | `CapturaScreen.test.tsx:245-248` - `src` = `blob:local-103`, `createObjectURL(File)`, nenhum download do id 103 | arquivo local | ✅ |
+| CAP-04 | `CapturaScreen.test.tsx:255,260` - nada revogado com a tela aberta; ao desmontar, as 4 URLs | todas revogadas ao sair | ✅ |
+
+**Check C - Necessary**: cada asserção mapeia para CAP-01, CAP-02 ou CAP-04. Check B: asserções sobre o `src` exibido, a contagem de requisições reais no navegador e as URLs revogadas. Check D: `_frontend/AGENTS.md` (Playwright com `page.route`).
+**Veredito**: CAP-01, CAP-02 e CAP-04 cobertos.

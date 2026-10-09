@@ -45,6 +45,9 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const chatRef = useRef<HTMLDivElement>(null);
   const mountedRef = useRef(false);
   const scopeRef = useRef(`${vistoriaId}:${ambienteId}`);
+  // Cada miniatura é baixada no máximo uma vez; a foto enviada daqui usa o próprio arquivo.
+  const miniaturasRef = useRef(new Map<number, string>());
+  const pendentesRef = useRef(new Set<number>());
 
   const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
   const [ambiente, setAmbiente] = useState<AmbienteVistoria | null>(null);
@@ -140,27 +143,37 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   }, [vistoriaId, ambienteId, ids, ready, retry]);
 
   useEffect(() => {
+    const criadas = miniaturasRef.current;
+    const pendentes = pendentesRef.current;
+    return () => {
+      criadas.forEach((url) => URL.revokeObjectURL?.(url));
+      criadas.clear();
+      pendentes.clear();
+    };
+  }, [vistoriaId, ambienteId]);
+
+  useEffect(() => {
     if (!ready || !ids) return;
-    let active = true;
-    const urls: string[] = [];
+    const scope = `${vistoriaId}:${ambienteId}`;
+    const ativa = () => mountedRef.current && scopeRef.current === scope;
     ids.split(",").map(Number).forEach((id) => {
+      if (miniaturasRef.current.has(id) || pendentesRef.current.has(id)) return;
+      pendentesRef.current.add(id);
       buscarEvidenciaUrl(vistoriaId, id)
         .then((url) => {
-          if (!active) {
+          pendentesRef.current.delete(id);
+          if (!ativa()) {
             URL.revokeObjectURL?.(url);
             return;
           }
-          urls.push(url);
+          miniaturasRef.current.set(id, url);
           setMiniaturas((current) => ({ ...current, [id]: url }));
         })
         .catch(() => {
-          if (active) setMiniaturas((current) => ({ ...current, [id]: null }));
+          pendentesRef.current.delete(id);
+          if (ativa()) setMiniaturas((current) => ({ ...current, [id]: null }));
         });
     });
-    return () => {
-      active = false;
-      urls.forEach((url) => URL.revokeObjectURL?.(url));
-    };
   }, [vistoriaId, ambienteId, ids, ready]);
 
   useEffect(() => {
@@ -184,8 +197,14 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         const anterior = new Set(current.imagens.map((img) => img.id));
         const result = await enviarImagem(vistoriaId, ambienteId, categoria, file);
         if (!mountedRef.current || scopeRef.current !== scope) return;
-        const nova = result.imagens.some((img) => img.ambienteId === ambienteId && img.categoria === categoria && !anterior.has(img.id));
+        const nova = result.imagens.find((img) => img.ambienteId === ambienteId && img.categoria === categoria && !anterior.has(img.id));
         if (!nova) throw new Error("A API não confirmou a foto enviada.");
+        // Antes de setVistoria: com a miniatura já no mapa, o efeito não baixa essa foto do servidor.
+        const local = URL.createObjectURL?.(file);
+        if (local) {
+          miniaturasRef.current.set(nova.id, local);
+          setMiniaturas((miniaturasAtuais) => ({ ...miniaturasAtuais, [nova.id]: local }));
+        }
         current = result;
         enviados += 1;
         setVistoria(result);

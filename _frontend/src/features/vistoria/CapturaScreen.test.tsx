@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CapturaScreen, POLL_INTERVAL_MS, POLL_TIMEOUT_MS } from "./CapturaScreen";
 import { buscarAnaliseImagem, buscarEvidenciaUrl, buscarVistoria, enviarImagem } from "./vistoria-service";
@@ -206,6 +206,59 @@ describe("CapturaScreen", () => {
     fireEvent.load(foto);
 
     expect(chat.scrollTop).toBe(800);
+  });
+
+  describe("miniaturas", () => {
+    const criar = vi.fn();
+    const revogar = vi.fn();
+    const concluidas = [imagem(100, "CONCLUIDA"), imagem(101, "CONCLUIDA"), imagem(102, "CONCLUIDA")];
+
+    beforeEach(() => {
+      criar.mockReset().mockReturnValue("blob:local-103");
+      revogar.mockReset();
+      Object.defineProperty(URL, "createObjectURL", { configurable: true, writable: true, value: criar });
+      Object.defineProperty(URL, "revokeObjectURL", { configurable: true, writable: true, value: revogar });
+      vi.mocked(buscarVistoria).mockResolvedValue(vistoria(concluidas));
+      vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
+      vi.mocked(buscarEvidenciaUrl).mockImplementation(async (_v, id) => `blob:servidor-${id}`);
+      vi.mocked(enviarImagem).mockResolvedValue(vistoria([...concluidas, imagem(103, "PENDENTE", "DETALHE")]));
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(URL, "createObjectURL");
+      Reflect.deleteProperty(URL, "revokeObjectURL");
+    });
+
+    async function abrirComTresFotos() {
+      const view = render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+      for (const id of [100, 101, 102]) {
+        await within(await screen.findByTestId(`foto-${id}`)).findByRole("img");
+      }
+      return view;
+    }
+
+    it("não baixa de novo as fotos exibidas e mostra a enviada a partir do arquivo local", async () => {
+      await abrirComTresFotos();
+
+      await selecionarFoto();
+
+      const nova = await within(await screen.findByTestId("foto-103")).findByRole("img");
+      expect(nova.getAttribute("src")).toBe("blob:local-103");
+      expect(criar).toHaveBeenCalledWith(expect.any(File));
+      expect(buscarEvidenciaUrl).toHaveBeenCalledTimes(3);
+      expect(buscarEvidenciaUrl).not.toHaveBeenCalledWith(10, 103);
+    });
+
+    it("só revoga as miniaturas quando a pessoa sai da tela", async () => {
+      const { unmount } = await abrirComTresFotos();
+      await selecionarFoto();
+      await within(await screen.findByTestId("foto-103")).findByRole("img");
+      expect(revogar).not.toHaveBeenCalled();
+
+      unmount();
+
+      expect(revogar.mock.calls.map(([url]) => url).sort())
+        .toEqual(["blob:local-103", "blob:servidor-100", "blob:servidor-101", "blob:servidor-102"]);
+    });
   });
 
   it("não mostra a conversa do ambiente anterior durante a troca de rota", async () => {
