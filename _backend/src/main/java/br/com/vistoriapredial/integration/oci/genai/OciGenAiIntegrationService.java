@@ -55,7 +55,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
     // uma aspa que nunca chegou.
     private static final int MAX_OUTPUT_TOKENS = 8192;
     private static final String PROVIDER = "oci";
-    private static final String PROMPT_VERSION = "oci-gemini-evidencia-v2";
+    private static final String PROMPT_VERSION = "oci-gemini-evidencia-v2.1";
     private static final Set<String> SUPPORTED_MEDIA_TYPES = Set.of(
             MediaType.IMAGE_JPEG_VALUE,
             MediaType.IMAGE_PNG_VALUE,
@@ -329,7 +329,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                   "captureGuidance": "orientação pra nova foto se imageQuality for INSUFICIENTE, ou null caso contrário",
                   "findings": [
                     {
-                      "criterion": "critério normativo ou técnico usado",
+                      "criterion": "sinal visual que sustenta o achado, sem citar normas",
                       "area": "parede, piso, teto, porta, janela etc",
                       "category": "tipo do achado: mancha, rachadura, infiltração etc",
                       "description": "o que foi observado",

@@ -229,6 +229,8 @@ class OciGenAiIntegrationServiceTest {
         for (String campo : camposObrigatorios) {
             assertThat(prompt).as("prompt deve citar o campo '%s'", campo).contains(campo);
         }
+        // O prompt proíbe inventar conformidade normativa; o campo não pode pedir norma.
+        assertThat(prompt).doesNotContain("critério normativo").contains("sinal visual");
     }
 
     @Test
@@ -461,7 +463,7 @@ class OciGenAiIntegrationServiceTest {
 
     @Test
     void deveExporVersaoDoPromptUsadaNaAnalise() {
-        assertThat(service.versaoPrompt()).isEqualTo("oci-gemini-evidencia-v2");
+        assertThat(service.versaoPrompt()).isEqualTo("oci-gemini-evidencia-v2.1");
     }
 
     @Test
