@@ -8,6 +8,7 @@ import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
 import { getSession, primeiroNome } from "@/lib/auth";
 import { escolherAchadoGuia } from "./guided-hint";
+import { FormatoNaoSuportadoError, prepararFoto } from "./photo-prep";
 import { respostaDaFoto } from "./photo-reply";
 import { buscarAnaliseImagem, buscarEvidenciaUrl, buscarVistoria, enviarImagem, reanalisarImagem } from "./vistoria-service";
 import type { AmbienteVistoria, CategoriaEvidencia, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
@@ -220,7 +221,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     try {
       for (const [posicao, file] of selecionadas.entries()) {
         const anterior = new Set(current.imagens.map((img) => img.id));
-        const result = await enviarImagem(vistoriaId, ambienteId, categoria, file);
+        const result = await enviarImagem(vistoriaId, ambienteId, categoria, await prepararFoto(file));
         if (!mountedRef.current || scopeRef.current !== scope) return;
         const nova = result.imagens.find((img) => img.ambienteId === ambienteId && img.categoria === categoria && !anterior.has(img.id));
         if (!nova) throw new Error("A API não confirmou a foto enviada.");
@@ -238,7 +239,9 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
       }
     } catch (reason: unknown) {
       if (mountedRef.current && scopeRef.current === scope) {
-        const detalhe = reason instanceof ApiError ? reason.problem.detail : "Não foi possível confirmar o envio. Tente novamente.";
+        const detalhe = reason instanceof ApiError ? reason.problem.detail
+          : reason instanceof FormatoNaoSuportadoError ? reason.message
+          : "Não foi possível confirmar o envio. Tente novamente.";
         setError(enviados ? `${enviados} foto(s) confirmada(s). ${detalhe}` : detalhe);
       }
     } finally {
