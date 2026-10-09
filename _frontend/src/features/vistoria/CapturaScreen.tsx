@@ -9,7 +9,7 @@ import { ApiError } from "@/lib/api";
 import { getSession, primeiroNome } from "@/lib/auth";
 import { escolherAchadoGuia } from "./guided-hint";
 import { respostaDaFoto } from "./photo-reply";
-import { buscarAnaliseImagem, buscarEvidenciaUrl, buscarVistoria, enviarImagem } from "./vistoria-service";
+import { buscarAnaliseImagem, buscarEvidenciaUrl, buscarVistoria, enviarImagem, reanalisarImagem } from "./vistoria-service";
 import type { AmbienteVistoria, CategoriaEvidencia, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
 
 interface CapturaScreenProps {
@@ -189,6 +189,18 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
   }, [analises, consultas, vistoria]);
 
+  async function pedirNovaAnalise(imagemId: number) {
+    try {
+      const pendente = await reanalisarImagem(vistoriaId, imagemId);
+      if (!mountedRef.current) return;
+      terminaisRef.current.delete(imagemId);
+      setAnalises((current) => ({ ...current, [imagemId]: pendente }));
+      setRetry((current) => current + 1);
+    } catch (reason: unknown) {
+      if (mountedRef.current) setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível pedir nova análise.");
+    }
+  }
+
   function manterUltimaOrientacaoVisivel() {
     if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
   }
@@ -311,6 +323,11 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
                 {respostaDaFoto(analise?.statusAnalise ?? foto.statusAnalise, analise)}
               </div>
             )}
+            {(analise?.statusAnalise ?? foto.statusAnalise) === "FALHOU" && consultas[foto.id] !== "erro" ? (
+              <button type="button" className="button button--secondary" onClick={() => { void pedirNovaAnalise(foto.id); }}>
+                Tentar analisar de novo
+              </button>
+            ) : null}
             </Fragment>
           );
         })}

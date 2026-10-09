@@ -190,6 +190,17 @@ public class VistoriaController {
                 .body(content.resource());
     }
 
+    @PostMapping("/{vistoriaId}/imagens/{imagemId}/reanalise")
+    @PreAuthorize("hasRole('CLIENTE')")
+    public ResponseEntity<ImagemAnaliseResponseDto> reanalisarImagem(
+            @PathVariable Long vistoriaId,
+            @PathVariable Long imagemId,
+            Authentication auth) {
+        Usuario usuario = getUsuario(auth);
+        return ResponseEntity.accepted().body(ImagemAnaliseResponseDto.from(
+                vistoriaService.reanalisarImagem(vistoriaId, imagemId, usuario)));
+    }
+
     @GetMapping("/{vistoriaId}/imagens/{imagemId}/analise")
     @PreAuthorize("hasRole('CLIENTE')")
     public ResponseEntity<ImagemAnaliseResponseDto> buscarAnaliseImagem(

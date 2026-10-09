@@ -5,6 +5,7 @@ import br.com.vistoriapredial.storage.StoredFile;
 import br.com.vistoriapredial.usuario.domain.PerfilEnum;
 import br.com.vistoriapredial.usuario.domain.Usuario;
 import br.com.vistoriapredial.vistoria.domain.ImagemVistoria;
+import br.com.vistoriapredial.vistoria.domain.StatusAnaliseImagem;
 import br.com.vistoriapredial.vistoria.domain.AmbienteVistoria;
 import br.com.vistoriapredial.vistoria.domain.CategoriaEvidencia;
 import br.com.vistoriapredial.vistoria.domain.Vistoria;
@@ -44,6 +45,7 @@ import java.util.stream.Collectors;
 import br.com.vistoriapredial.vistoria.application.analysis.VistoriaSubmetidaEvent;
 import br.com.vistoriapredial.vistoria.application.analysis.ImagemAnaliseService;
 import br.com.vistoriapredial.vistoria.application.analysis.ImagemEnviadaEvent;
+import br.com.vistoriapredial.vistoria.application.exception.AnaliseNaoReprocessavelException;
 import br.com.vistoriapredial.vistoria.application.analysis.PreLaudoParser;
 import br.com.vistoriapredial.vistoria.application.exception.InvalidReviewException;
 import br.com.vistoriapredial.vistoria.application.exception.RelatorioNaoFormalizadoException;
@@ -424,6 +426,29 @@ public class VistoriaService {
 
         autorizarLeitura(vistoria, usuario);
         return imagemAnaliseService.consultar(imagem.getId());
+    }
+
+    /**
+     * Nova tentativa de análise de uma foto que falhou, ainda na captura. Volta a foto para PENDENTE e dispara o
+     * mesmo fluxo assíncrono do envio; a reivindicação atômica de {@link ImagemAnaliseService} evita chamada dupla.
+     */
+    @Transactional
+    public ImagemAnaliseService.ResultadoImagemAnalise reanalisarImagem(Long vistoriaId, Long imagemId, Usuario cliente) {
+        Vistoria vistoria = buscarPorIdEValidarCliente(vistoriaId, cliente);
+        if (vistoria.getStatus() != VistoriaStatus.EM_RASCUNHO) {
+            throw new StaleInspectionException();
+        }
+        ImagemVistoria imagem = vistoria.getImagens().stream()
+                .filter(item -> item.getId().equals(imagemId))
+                .findFirst()
+                .orElseThrow(EvidenceNotFoundException::new);
+        if (imagem.getStatusAnalise() != StatusAnaliseImagem.FALHOU) {
+            throw new AnaliseNaoReprocessavelException();
+        }
+        imagem.resetarAnalise();
+        vistoriaRepository.saveAndFlush(vistoria);
+        eventPublisher.publishEvent(new ImagemEnviadaEvent(imagem.getId()));
+        return new ImagemAnaliseService.ResultadoImagemAnalise(StatusAnaliseImagem.PENDENTE, null);
     }
 
     private void autorizarLeitura(Vistoria vistoria, Usuario usuario) {

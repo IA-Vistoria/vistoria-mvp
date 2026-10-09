@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CapturaScreen, POLL_INTERVAL_MS, POLL_TIMEOUT_MS } from "./CapturaScreen";
-import { buscarAnaliseImagem, buscarEvidenciaUrl, buscarVistoria, enviarImagem } from "./vistoria-service";
+import { buscarAnaliseImagem, buscarEvidenciaUrl, buscarVistoria, enviarImagem, reanalisarImagem } from "./vistoria-service";
 import type { AchadoAnaliseImagem, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
 
 const push = vi.fn();
@@ -12,6 +12,7 @@ vi.mock("./vistoria-service", () => ({
   enviarImagem: vi.fn(),
   buscarAnaliseImagem: vi.fn(),
   buscarEvidenciaUrl: vi.fn(),
+  reanalisarImagem: vi.fn(),
 }));
 
 function vistoria(imagens: ImagemVistoria[] = []): VistoriaResponse {
@@ -170,6 +171,20 @@ describe("CapturaScreen", () => {
     } finally {
       if (original) Object.defineProperty(URL, "createObjectURL", original);
     }
+  });
+
+  it("pede nova análise de uma foto que falhou e volta a consultar até concluir", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "FALHOU")]));
+    vi.mocked(buscarAnaliseImagem).mockResolvedValueOnce(analise("FALHOU"))
+      .mockResolvedValue({ ...analise("CONCLUIDA"), resumoGeral: "Agora deu para ver a parede inteira." });
+    vi.mocked(reanalisarImagem).mockResolvedValue(analise("PENDENTE"));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Tentar analisar de novo" }));
+
+    await waitFor(() => expect(reanalisarImagem).toHaveBeenCalledWith(10, 100));
+    await waitFor(() => expect(screen.getByTestId("resposta-100").textContent).toBe("Agora deu para ver a parede inteira."));
+    expect(screen.queryByRole("button", { name: "Tentar analisar de novo" })).toBeNull();
   });
 
   it("chama a pessoa pelo primeiro nome na abertura da captura", async () => {

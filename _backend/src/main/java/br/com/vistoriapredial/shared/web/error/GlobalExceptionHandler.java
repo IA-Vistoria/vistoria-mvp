@@ -12,6 +12,7 @@ import br.com.vistoriapredial.vistoria.application.exception.VistoriaNotFoundExc
 import br.com.vistoriapredial.vistoria.application.exception.FindingNotFoundException;
 import br.com.vistoriapredial.vistoria.application.exception.IncompleteReviewException;
 import br.com.vistoriapredial.vistoria.application.exception.InvalidReviewException;
+import br.com.vistoriapredial.vistoria.application.exception.AnaliseNaoReprocessavelException;
 import br.com.vistoriapredial.vistoria.application.exception.RelatorioNaoFormalizadoException;
 import br.com.vistoriapredial.vistoria.domain.RoteiroVistoriaConflitoException;
 import br.com.vistoriapredial.vistoria.domain.RoteiroVistoriaInvalidoException;
@@ -178,6 +179,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 ProblemTypes.STALE_INSPECTION,
                 "Vistoria desatualizada",
                 "A vistoria já foi processada ou alterada por outra sessão.",
+                URI.create(request.getRequestURI())
+        );
+    }
+
+    @ExceptionHandler(AnaliseNaoReprocessavelException.class)
+    public ResponseEntity<ProblemDetail> handleAnaliseNaoReprocessavel(
+            AnaliseNaoReprocessavelException exception,
+            HttpServletRequest request) {
+        return createResponse(
+                HttpStatus.CONFLICT,
+                ProblemTypes.ANALYSIS_NOT_RETRYABLE,
+                "Análise não pode ser refeita",
+                exception.getMessage(),
                 URI.create(request.getRequestURI())
         );
     }
