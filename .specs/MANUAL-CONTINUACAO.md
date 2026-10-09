@@ -24,6 +24,7 @@ Atualizado em 2026-10-09. Leia este arquivo inteiro antes de mexer no código.
 - [x] F2-1 · `photo-prep.ts` (`prepararFoto`): EXIF aplicado, lado maior ≤ 2048 px, JPEG 0,85 (remove metadados e GPS); formato ilegível mostra "Esse formato não é suportado…". A prévia usa o arquivo original. **Falta:** E2E que compare o tamanho do corpo enviado com o original.
 - [x] PDF · ambiente fotografado sem foto analisada mostra "Fotos ainda sem análise" em vez de "Nada chamou atenção" (`RelatorioPdfService`).
 - [x] F1-7 · `DELETE /api/vistorias/{id}/imagens/{imagemId}` (204; 409 fora de rascunho; 403/404; arquivo apagado só depois do commit) + botão "Remover foto" com confirmação na captura. **Falta:** ação "Substituir" para foto INSUFICIENTE (remover + abrir a câmera).
+- [x] F1-4 (parcial) · `room-checklist.ts`: checklist por `TipoAmbiente` na instrução de detalhes da captura. **Falta:** catálogo no backend (`elementosSugeridos` no DTO), "Falta fotografar…" a partir de `elementosVisiveis` das análises (depende do prompt v3, F1-5) e validação do conteúdo com quem faz vistoria.
 
 ## 3. Próximos itens, em ordem
 

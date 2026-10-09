@@ -10,6 +10,7 @@ import { getSession, primeiroNome } from "@/lib/auth";
 import { escolherAchadoGuia } from "./guided-hint";
 import { FormatoNaoSuportadoError, prepararFoto } from "./photo-prep";
 import { respostaDaFoto } from "./photo-reply";
+import { textoChecklist } from "./room-checklist";
 import { buscarAnaliseImagem, buscarEvidenciaUrl, buscarVistoria, enviarImagem, reanalisarImagem, removerImagem } from "./vistoria-service";
 import type { AmbienteVistoria, CategoriaEvidencia, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
 
@@ -292,7 +293,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const etapa: CategoriaEvidencia = !fotosVisaoGeral.length || refazerFoto ? "VISAO_GERAL" : "DETALHE";
   const instrucao = refazerFoto?.orientacaoNovaCaptura?.trim()
     || achadoGuia?.mensagemGuiada?.trim()
-    || `Agora fotografe os detalhes ${doAmbiente(ambiente.nome)}: cantos, rodapés, tomadas e batentes.`;
+    || `Agora fotografe os detalhes ${doAmbiente(ambiente.nome)}: ${textoChecklist(ambiente.tipo)}.`;
 
   return (
     <main className="screen capture-screen">

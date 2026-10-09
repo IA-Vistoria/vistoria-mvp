@@ -215,6 +215,17 @@ describe("CapturaScreen", () => {
     expect(screen.getByTestId("foto-100")).toBeDefined();
   });
 
+  it("orienta os detalhes com o checklist do tipo do ambiente", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria([imagem(100, "CONCLUIDA")]),
+      ambientes: [{ id: 5, tipo: "BANHEIRO", nome: "Banheiro", ordem: 0 }] });
+    vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+    expect(await screen.findByText(
+      "Agora fotografe os detalhes do banheiro: box e vedação, ralo e caimento do piso, rejunte e revestimento, louças e metais, bancada e cuba, teto e porta.",
+    )).toBeDefined();
+  });
+
   it("chama a pessoa pelo primeiro nome na abertura da captura", async () => {
     window.localStorage.setItem("vistoria.session", JSON.stringify({
       token: "t", tipo: "Bearer", usuarioId: 1, nome: "Maria da Silva", perfil: "ROLE_CLIENTE",
