@@ -230,6 +230,11 @@ public class RelatorioPdfService {
                         "Este ambiente foi deixado de fora desta vistoria — confira pessoalmente no local."));
                 continue;
             }
+            if (imagensDoAmbiente.isEmpty()) {
+                html.append(cardSimples("Fotos ainda sem análise",
+                        "As fotos deste ambiente não foram analisadas — confira pessoalmente no local."));
+                continue;
+            }
             if (!temAchado && todasInsuficientes(imagensDoAmbiente)) {
                 html.append(cardSimples("As fotos deste ambiente não permitiram análise",
                         "A qualidade das fotos não permitiu concluir a análise visual deste ambiente."));

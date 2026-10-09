@@ -368,6 +368,17 @@ class RelatorioPdfServiceTest {
     }
 
     @Test
+    void ambienteFotografadoSemFotoAnalisadaNaoAfirmaAusenciaDeApontamentos() throws Exception {
+        Vistoria vistoria = vistoriaComAchado();
+        vistoria.setPreLaudoIa(null);
+        try (PDDocument document = Loader.loadPDF(pdfService.gerar(vistoria))) {
+            String text = new PDFTextStripper().getText(document).replaceAll("\\s+", " ");
+            assertThat(text).contains("Fotos ainda sem análise")
+                    .doesNotContain("Nada chamou atenção").doesNotContain("Sem apontamentos nesta área");
+        }
+    }
+
+    @Test
     void ambienteComUmaFotoSuficienteEOutraInsuficienteMantemSemApontamentos() throws Exception {
         Vistoria vistoria = vistoriaComAchado();
         ImagemVistoria escura = new ImagemVistoria(vistoria, vistoria.getImagens().get(0).getAmbiente(),

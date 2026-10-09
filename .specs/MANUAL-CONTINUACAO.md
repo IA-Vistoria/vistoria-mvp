@@ -22,6 +22,7 @@ Atualizado em 2026-10-09. Leia este arquivo inteiro antes de mexer no código.
 - [x] F3-3 · prompt focado em entrega de chaves (defeitos de acabamento) e instrução para separar defeito de sujeira de obra, sombra, reflexo e textura; versão `oci-gemini-evidencia-v2.2`.
 - [x] F3-5 · leitura tolerante da resposta da IA: só `imageQuality` e `findings` obrigatórios, campos extras ignorados, padrões para opcionais, sinônimos de escala (MODERADA→MEDIA etc.), achado inválido descartado com log e uma única nova chamada quando o JSON vem quebrado. Testes antigos de "gravidade desconhecida derruba a foto" e "JSON inválido sem nova chamada" atualizados para o comportamento do relatório. **Falta:** contar essas correções em métrica (F3-9).
 - [x] F2-1 · `photo-prep.ts` (`prepararFoto`): EXIF aplicado, lado maior ≤ 2048 px, JPEG 0,85 (remove metadados e GPS); formato ilegível mostra "Esse formato não é suportado…". A prévia usa o arquivo original. **Falta:** E2E que compare o tamanho do corpo enviado com o original.
+- [x] PDF · ambiente fotografado sem foto analisada mostra "Fotos ainda sem análise" em vez de "Nada chamou atenção" (`RelatorioPdfService`).
 
 ## 3. Próximos itens, em ordem
 
@@ -39,7 +40,7 @@ Atualizado em 2026-10-09. Leia este arquivo inteiro antes de mexer no código.
 6. Pendências que dependem de decisão ou acesso:
    - restringir o vínculo Google a `@gmail.com`/`hd` (decisão do dono);
    - avaliação da IA com fotos reais e itens de produção (F5), que exigem credenciais da Oracle e da VM;
-   - o PDF ainda escreve "Nada chamou atenção" para ambiente fotografado sem foto analisada.
+ 
 
 ## 4. Regras do projeto (resumo de `AGENTS.md`, `_backend/AGENTS.md`, `_frontend/AGENTS.md`)
 
