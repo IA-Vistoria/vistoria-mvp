@@ -14,11 +14,11 @@ Escopo médio pela régua da TLC (spec curta, desenho inline, tarefas implícita
 | -------- | ---------------------- | ----------------- | -------- |
 | GLINK-01 | `GoogleLoginIntegrationTest.java:117-118,127` - mesmo `usuarioId`, `criadoAgora == false`, contagem de contas igual | entra na conta, sem criar outra | ✅ |
 | GLINK-02 (senha e provedor) | `GoogleLoginIntegrationTest.java:122-124` - senha nula, GOOGLE, `authVersion == 1`; `UsuarioTest.java:23-25` | senha invalidada, conta GOOGLE | ✅ |
-| GLINK-02 (sessão e senha antigas) | `GoogleLoginIntegrationTest.java:186-190` - JWT do cadastro → 401; login com a senha antiga → 401 sem token | acesso antigo revogado | ✅ |
-| GLINK-03 | `GoogleLoginIntegrationTest.java:120,125,191-194` - nome e perfil preservados; vistoria criada antes acessível pelo JWT Google e com o mesmo dono | dados preservados | ✅ |
-| GLINK-04 | `GoogleLoginIntegrationTest.java:136-142` - 409; conta legada com LOCAL, hash e `auth_version` 0; `UsuarioServiceTest.java:121-127` | 409 sem alterar a conta | ✅ |
-| Edge: login Google repetido | `GoogleLoginIntegrationTest.java:197-200` - mesmo id, JWT Google anterior segue válido, `authVersion` continua 1 | sem nova revogação | ✅ |
-| Edge: recuperação de conta assumida | `GoogleLoginIntegrationTest.java:203-208` - 202 e nenhum envio de e-mail | resposta neutra sem link | ✅ |
+| GLINK-02 (sessão e senha antigas) | `GoogleLoginIntegrationTest.java:185-189` - JWT do cadastro → 401; login com a senha antiga → 401 sem token | acesso antigo revogado | ✅ |
+| GLINK-03 | `GoogleLoginIntegrationTest.java:119,125-126,190-193` - nome e perfil preservados; vistoria criada antes acessível pelo JWT Google e com o mesmo dono | dados preservados | ✅ |
+| GLINK-04 | `GoogleLoginIntegrationTest.java:136-142` - 409; conta legada com LOCAL, hash e `auth_version` 0; `UsuarioServiceTest.java:119-126` | 409 sem alterar a conta | ✅ |
+| Edge: login Google repetido | `GoogleLoginIntegrationTest.java:196-199` - mesmo id, JWT Google anterior segue válido, `authVersion` continua 1 | sem nova revogação | ✅ |
+| Edge: recuperação de conta assumida | `GoogleLoginIntegrationTest.java:202-207` - 202 e nenhum envio de e-mail | resposta neutra sem link | ✅ |
 | Edge: e-mail não verificado | `emailNaoVerificadoRetorna401SemCriarConta` (inalterado) | 401 | ✅ |
 
 **Check C - Necessary**: cada asserção mapeia para GLINK-01 a 04 ou um Edge Case da spec. Check B: asserções sobre estado persistido (senha, provedor, versão), respostas HTTP reais com JWT real e ownership da vistoria. Check D: `_backend/AGENTS.md` §6 (método de intenção no domínio, sem setter) e §12 (Mockito para orquestração, MockMvc + H2 para contrato).
