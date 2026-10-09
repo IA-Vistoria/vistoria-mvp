@@ -110,6 +110,40 @@ describe("VerificacaoScreen", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 
+  it("mostra só o rótulo da opção pré-definida na bolha da pessoa", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado("FISSURA_APARENTE"));
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+    vi.mocked(revisarAchado).mockResolvedValue(vistoria());
+    const user = userEvent.setup();
+    const { container } = render(<VerificacaoScreen vistoriaId={10} />);
+    await screen.findByRole("img", { name: /foto do achado/i });
+
+    await user.click(screen.getByRole("button", { name: "É só na pintura" }));
+
+    await waitFor(() => expect(revisarAchado).toHaveBeenCalledWith(10, {
+      imagemId: 8, indiceAchado: 0, decisao: "CONTEXTO_ADICIONAL", contexto: "A fissura parece estar só na pintura.",
+    }));
+    expect(Array.from(container.querySelectorAll(".chat-bubble--me"), (bolha) => bolha.textContent))
+      .toEqual(["É só na pintura"]);
+  });
+
+  it("mostra rótulo e texto digitado na bolha da pessoa", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado("FISSURA_APARENTE"));
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+    vi.mocked(revisarAchado).mockResolvedValue(vistoria());
+    const user = userEvent.setup();
+    const { container } = render(<VerificacaoScreen vistoriaId={10} />);
+    await screen.findByRole("img", { name: /foto do achado/i });
+
+    await user.click(screen.getByRole("button", { name: "Outra observação" }));
+    await user.type(screen.getByRole("textbox"), "A parede foi pintada semana passada.");
+    await user.click(screen.getByRole("button", { name: "Enviar" }));
+
+    await waitFor(() => expect(revisarAchado).toHaveBeenCalled());
+    expect(Array.from(container.querySelectorAll(".chat-bubble--me"), (bolha) => bolha.textContent))
+      .toEqual(["Outra observação: A parede foi pintada semana passada."]);
+  });
+
   it("mantém opção de contexto adicional delimitado para tipo desconhecido", async () => {
     vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado("TIPO_NOVO"));
     vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");

@@ -221,3 +221,23 @@ Check B: asserções sobre estado e valor (status, data, versão, tipo do proble
 
 **Check C - Necessary**: `:39` (umidade antes de fissura) fixa a ordem de avaliação descrita no design; `:44-45` garante que nenhuma opção sem texto livre manda contexto vazio. As demais mapeiam para VER-03, VER-04, VER-05, VER-08 e VER-09. Check B: asserções sobre as opções devolvidas e o payload enviado à API. Check D: `_frontend/AGENTS.md` (Vitest + Testing Library; lógica pura fora do componente).
 **Veredito**: VER-03 a VER-05, VER-08 e VER-09 cobertos. A VER-10 (bolha) fica na T10.
+
+---
+
+## T10: Bolha da pessoa sem texto duplicado
+
+**Premissas**: o contexto enviado à API não muda: com texto digitado, vai o texto; sem ele, o contexto pré-definido da opção (ou nenhum, no "Confirmo" padrão).
+**Arquivos**: `VerificacaoScreen.tsx` (`enviarDecisao(opcao, textoDigitado?)`); teste `VerificacaoScreen.test.tsx`.
+**RED**: `mostra só o rótulo…` → `Expected "É só na pintura"`, `Received "É só na pintura: A fissura parece estar só na pintura."`. O teste do texto digitado já passava antes: ele protege o formato "rótulo: texto".
+**Gate quick**: `vitest run src/features/vistoria/` → 12 arquivos, 74 testes, 0 falhas. ESLint e `tsc --noEmit` limpos.
+
+**Check A - Sufficient**
+
+| Critério | `file:line` + asserção | Resultado da spec | Coberto? |
+| -------- | ---------------------- | ----------------- | -------- |
+| VER-10 (bolha) | `VerificacaoScreen.test.tsx:127` - bolhas da pessoa `toEqual(["É só na pintura"])` | só o rótulo | ✅ |
+| Done-when: contexto enviado | `VerificacaoScreen.test.tsx:123-125` - `revisarAchado` com o contexto pré-definido | contexto preservado | ✅ |
+| Done-when: texto livre | `VerificacaoScreen.test.tsx:144` - `toEqual(["Outra observação: A parede foi pintada semana passada."])` | "rótulo: texto" | ✅ |
+
+**Check C - Necessary**: `:127` → VER-10; `:123-125` e `:144` → itens "Done when" da T10. Check B: asserções no texto renderizado e no payload. Check D: `_frontend/AGENTS.md`.
+**Veredito**: VER-10 coberto.

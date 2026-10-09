@@ -7,7 +7,7 @@ import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
 import { buscarEvidenciaUrl, buscarVistoria, revisarAchado } from "./vistoria-service";
-import type { AchadoIa, AreaMarcada, DecisaoRevisao, VistoriaResponse } from "./types";
+import type { AchadoIa, AreaMarcada, VistoriaResponse } from "./types";
 import { DEFAULT_OPTIONS, opcoesParaAchado, type GuidedOption } from "./verification-options";
 
 interface VerificacaoScreenProps {
@@ -129,17 +129,19 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
   const concluido = pendentes.length === 0 || index >= pendentes.length;
   const opcoes = atual ? opcoesParaAchado(atual.achado) : DEFAULT_OPTIONS;
 
-  async function enviarDecisao(decisao: DecisaoRevisao, label: string, texto?: string) {
+  // O contexto pré-definido vai para a API, mas a bolha mostra só o que a pessoa escolheu ou escreveu.
+  async function enviarDecisao(opcao: GuidedOption, textoDigitado?: string) {
     if (!atual || busy || photoStatus !== "ready") return;
     setBusy(true);
     setError("");
-    setMessages((current) => [...current, { k: "me", text: texto ? `${label}: ${texto}` : label }, { k: "typing" }]);
+    const bolha = textoDigitado ? `${opcao.label}: ${textoDigitado}` : opcao.label;
+    setMessages((current) => [...current, { k: "me", text: bolha }, { k: "typing" }]);
     try {
       await revisarAchado(vistoriaId, {
         imagemId: atual.imagemId,
         indiceAchado: atual.achado.indice,
-        decisao,
-        contexto: texto,
+        decisao: opcao.decisao,
+        contexto: textoDigitado ?? opcao.contexto,
       });
       setTimeout(() => {
         setMessages((current) => current.filter((m) => m.k !== "typing"));
@@ -302,7 +304,7 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
                   type="button"
                   className="chip"
                   disabled={photoStatus !== "ready"}
-                  onClick={() => (option.requiresContext ? setAwaitingContext(option) : enviarDecisao(option.decisao, option.label, option.contexto))}
+                  onClick={() => (option.requiresContext ? setAwaitingContext(option) : enviarDecisao(option))}
                 >
                   {option.label}
                 </button>
@@ -324,7 +326,7 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
                 className="button button--primary"
                 disabled={!contexto.trim() || busy || photoStatus !== "ready"}
                 onClick={() => {
-                  enviarDecisao(awaitingContext.decisao, awaitingContext.label, contexto.trim());
+                  enviarDecisao(awaitingContext, contexto.trim());
                 }}
               >
                 Enviar

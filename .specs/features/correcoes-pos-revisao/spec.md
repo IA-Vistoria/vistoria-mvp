@@ -238,7 +238,7 @@ A revisão de 09/10/2026 reproduziu defeitos que prejudicam a conversa guiada e 
 | VER-07 | P2: Foto baixada uma vez (AC2) | Design | Pending |
 | VER-08 | P3: Textos da verificação (AC1) | T9 | Implementing |
 | VER-09 | P3: Textos da verificação (AC2) | T9 | Implementing |
-| VER-10 | P3: Textos da verificação (AC3) | Design | Pending |
+| VER-10 | P3: Textos da verificação (AC3) | T10 | Implementing |
 | CAP-01 | P1: Captura sem downloads repetidos (AC1) | Design | Pending |
 | CAP-02 | P1: Captura sem downloads repetidos (AC2) | Design | Pending |
 | CAP-03 | P1: Captura sem downloads repetidos (AC3) | Design | Pending |

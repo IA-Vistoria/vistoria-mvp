@@ -520,8 +520,8 @@ T13 → T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Unit: opção pré-definida → bolha igual ao rótulo e `contexto` enviado igual ao pré-definido; texto livre → bolha "rótulo: texto".
-- [ ] Gate quick verde.
+- [x] Unit: opção pré-definida → bolha igual ao rótulo e `contexto` enviado igual ao pré-definido; texto livre → bolha "rótulo: texto".
+- [x] Gate quick verde.
 
 **Tests**: unit
 **Gate**: quick
