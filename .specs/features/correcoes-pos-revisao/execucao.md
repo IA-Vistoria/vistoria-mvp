@@ -281,4 +281,5 @@ Check B: asserções sobre estado e valor (status, data, versão, tipo do proble
 | VER-07 (resposta tardia) | `VerificacaoScreen.test.tsx:197` - `revoke("blob:foto-tardia")` | nenhuma URL esquecida | ✅ |
 
 **Check C - Necessary**: `:154` → VER-06; `:180-197` → VER-07. Check B: asserções sobre chamadas na fronteira com o navegador (download e `revokeObjectURL`), que é o efeito observável aqui. Check D: `_frontend/AGENTS.md`.
+**Gate build (fim da Fase 3)**: `eslint .`, `next typegen`, `tsc --noEmit`, `vitest run` (25 arquivos, 143 testes, 0 falhas) e `next build` → todos com exit 0, em Node 24, na árvore do commit `0230c8b`. Backend não foi tocado nesta fase; o último `verify` (Fase 2) segue válido.
 **Veredito**: VER-06 e VER-07 cobertos. Fase 3 completa.
