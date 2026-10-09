@@ -6,6 +6,7 @@ import { ArrowLeft, CheckCircle2, FileText } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
+import { formatarDataVistoria } from "@/lib/date-time";
 import { baixarRelatorioPdf, buscarVistoria, concluirRelatorio } from "./vistoria-service";
 import type { VistoriaResponse } from "./types";
 
@@ -113,7 +114,7 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
           <div>
             <h1>{pronto ? "Relatório pronto" : "Relatório ainda não formalizado"}</h1>
             <p>{vistoria.endereco}</p>
-            <span>{new Date(vistoria.dataCriacao).toLocaleDateString("pt-BR")}</span>
+            <span>{formatarDataVistoria(vistoria.dataCriacao)}</span>
           </div>
         </section>
 

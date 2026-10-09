@@ -26,7 +26,7 @@ test("as 14 páginas atuais têm estado navegável e promessas honestas", async 
     ["/perfil", /Perfil/, "perfil"],
     ["/relatorios", /Nenhum relatório ainda/, "relatórios vazios"],
     ["/imovel/novo", /Nova vistoria/, "novo imóvel"],
-    [`/imovel/${vistoria.id}/plano`, /Com suas respostas, montei uma lista/, "plano"],
+    [`/imovel/${vistoria.id}/plano`, /Comecei com .* ambientes/, "plano"],
     [`/imovel/${vistoria.id}/ambientes`, /Etapa 1 de 4/, "ambientes"],
     [`/imovel/${vistoria.id}/captura/${vistoria.ambientes[0].id}`, /Comece pela visão geral/, "captura"],
   ] as const;

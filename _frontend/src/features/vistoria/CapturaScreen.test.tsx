@@ -95,6 +95,34 @@ describe("CapturaScreen", () => {
     expect(screen.queryByText(achado.mensagemGuiada!)).toBeNull();
   });
 
+  it("orienta refazer foto insuficiente em vez de pedir detalhes genéricos", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "CONCLUIDA")]));
+    vi.mocked(buscarAnaliseImagem).mockResolvedValue({
+      ...analise("CONCLUIDA"),
+      qualidade: "INSUFICIENTE",
+      orientacaoNovaCaptura: "Refaça a visão geral com iluminação uniforme.",
+    } as ImagemAnaliseResponse);
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+    expect(await screen.findByText("Refaça a visão geral com iluminação uniforme.")).toBeDefined();
+    expect(screen.queryByText(/Agora fotografe os detalhes/)).toBeNull();
+    expect(screen.getByRole("button", { name: /Refazer visão geral/ })).toBeDefined();
+    vi.mocked(enviarImagem).mockResolvedValue(vistoria([imagem(100, "CONCLUIDA"), imagem(101, "PENDENTE")]));
+    await selecionarFoto();
+    expect(enviarImagem).toHaveBeenCalledWith(10, 5, "VISAO_GERAL", expect.any(File));
+  });
+
+  it("usa o maior ID de visão geral após reload mesmo quando a API devolve fotos fora de ordem", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(102, "CONCLUIDA"), imagem(101, "CONCLUIDA")]));
+    vi.mocked(buscarAnaliseImagem).mockImplementation(async (_v, id) => id === 101
+      ? { ...analise("CONCLUIDA"), qualidade: "INSUFICIENTE", orientacaoNovaCaptura: "Refaça a visão geral." }
+      : { ...analise("CONCLUIDA"), qualidade: "SUFICIENTE", orientacaoNovaCaptura: null });
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    await waitFor(() => expect(buscarAnaliseImagem).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Tirar fotos de detalhe" })).toBeDefined());
+    expect(screen.queryByText("Refaça a visão geral.")).toBeNull();
+  });
+
   it("mostra erro recuperável de consulta sem inventar conclusão", async () => {
     vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100)]));
     vi.mocked(buscarAnaliseImagem).mockRejectedValue(new Error("rede"));
@@ -163,6 +191,21 @@ describe("CapturaScreen", () => {
     expect(await within(await screen.findByTestId("foto-100")).findByRole("img", { name: /Foto 1 da sala/ })).toBeDefined();
     expect(within(screen.getByTestId("foto-101")).getByText("Imagem indisponível")).toBeDefined();
     expect(within(screen.getByTestId("foto-101")).getByText("Análise falhou")).toBeDefined();
+  });
+
+  it("mantém a última orientação no fim do chat quando a miniatura carrega depois", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "CONCLUIDA")]));
+    vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA", [achado]));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    const foto = await within(await screen.findByTestId("foto-100")).findByRole("img");
+    await screen.findByText(achado.mensagemGuiada!);
+    const chat = foto.closest(".chat") as HTMLDivElement;
+    Object.defineProperty(chat, "scrollHeight", { configurable: true, value: 800 });
+    chat.scrollTop = 0;
+
+    fireEvent.load(foto);
+
+    expect(chat.scrollTop).toBe(800);
   });
 
   it("não mostra a conversa do ambiente anterior durante a troca de rota", async () => {

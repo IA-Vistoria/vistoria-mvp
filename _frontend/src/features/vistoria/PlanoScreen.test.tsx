@@ -44,7 +44,7 @@ describe("PlanoScreen", () => {
     render(<PlanoScreen vistoriaId={10} />);
 
     expect(await screen.findByRole("heading", { name: "Plano da vistoria" })).toBeDefined();
-    expect(screen.getByText(/montei uma lista com 2 ambientes/)).toBeDefined();
+    expect(screen.getByText(/comecei com 2 ambientes/i)).toBeDefined();
     expect(screen.getByRole("button", { name: "Adicionar ambiente" })).toBeDefined();
     await user.click(screen.getByRole("button", { name: "Adicionar Varanda" }));
     await user.click(screen.getByRole("button", { name: "Remover Sala" }));
@@ -78,6 +78,54 @@ describe("PlanoScreen", () => {
         { id: 5, tipo: "SALA", nome: "Sala" },
         { id: 6, tipo: "QUARTO", nome: "Quarto" },
         { tipo: "OUTRO", nome: "Escritório" },
+      ],
+    }));
+  });
+
+  it("oferece quartos e banheiros no editor e numera ambientes repetidos", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue({
+      ...vistoria(),
+      ambientes: [
+        ...vistoria().ambientes,
+        { id: 7, tipo: "BANHEIRO", nome: "Banheiro", ordem: 2 },
+      ],
+    });
+    const user = userEvent.setup();
+    render(<PlanoScreen vistoriaId={10} />);
+    await screen.findByRole("button", { name: "Adicionar ambiente" });
+
+    await user.click(screen.getByRole("button", { name: "Adicionar Quarto" }));
+    await user.click(screen.getByRole("button", { name: "Adicionar Banheiro" }));
+
+    expect(screen.getByDisplayValue("Quarto 2")).toBeDefined();
+    expect(screen.getByDisplayValue("Banheiro 2")).toBeDefined();
+    await user.click(screen.getByRole("button", { name: "Começar vistoria com 5 ambientes" }));
+    expect(atualizarRoteiro).toHaveBeenCalledWith(10, expect.objectContaining({
+      ambientes: expect.arrayContaining([
+        { tipo: "QUARTO", nome: "Quarto 2" },
+        { tipo: "BANHEIRO", nome: "Banheiro 2" },
+      ]),
+    }));
+  });
+
+  it("oferece tipos corretos de sala, cozinha e escritório também para imóvel comercial", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue({
+      ...vistoria(), tipoImovel: "COMERCIAL",
+      ambientes: [{ id: 5, tipo: "OUTRO", nome: "Ambiente principal", ordem: 0 }],
+    });
+    const user = userEvent.setup();
+    render(<PlanoScreen vistoriaId={10} />);
+    await screen.findByRole("button", { name: "Adicionar ambiente" });
+    await user.click(screen.getByRole("button", { name: "Adicionar Sala" }));
+    await user.click(screen.getByRole("button", { name: "Adicionar Cozinha" }));
+    await user.click(screen.getByRole("button", { name: "Adicionar Escritório" }));
+    await user.click(screen.getByRole("button", { name: "Começar vistoria com 4 ambientes" }));
+    expect(atualizarRoteiro).toHaveBeenCalledWith(10, expect.objectContaining({
+      ambientes: [
+        { id: 5, tipo: "OUTRO", nome: "Ambiente principal" },
+        { tipo: "SALA", nome: "Sala" },
+        { tipo: "COZINHA", nome: "Cozinha" },
+        { tipo: "ESCRITORIO", nome: "Escritório" },
       ],
     }));
   });

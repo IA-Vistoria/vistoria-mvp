@@ -16,7 +16,15 @@ const PREP = [
   { t: "Alguém para acompanhar", d: "Uma segunda pessoa abre torneiras e portas enquanto você fotografa." },
 ];
 
-const QUICK_ROOMS: Array<{ tipo: TipoAmbiente; nome: string }> = [
+const QUICK_ROOMS: Array<{ tipo: TipoAmbiente; nome: string; repetivel?: boolean }> = [
+  { tipo: "SALA", nome: "Sala" },
+  { tipo: "COZINHA", nome: "Cozinha" },
+  { tipo: "ESCRITORIO", nome: "Escritório" },
+  { tipo: "QUARTO", nome: "Quarto", repetivel: true },
+  { tipo: "BANHEIRO", nome: "Banheiro", repetivel: true },
+  { tipo: "QUARTO", nome: "Suíte", repetivel: true },
+  { tipo: "AREA_SERVICO", nome: "Área de serviço" },
+  { tipo: "VARANDA", nome: "Sacada" },
   { tipo: "VARANDA", nome: "Varanda" },
   { tipo: "BANHEIRO", nome: "Lavabo" },
   { tipo: "QUARTO", nome: "Closet" },
@@ -60,10 +68,17 @@ export function PlanoScreen({ vistoriaId }: PlanoScreenProps) {
     setAmbientes((current) => current.map((ambiente, currentIndex) => currentIndex === index ? { ...ambiente, nome } : ambiente));
   }
 
-  function adicionarAmbiente(room: AmbienteRoteiro) {
-    const alreadyExists = !!room.nome.trim() && ambientes.some((ambiente) => ambiente.nome.trim().toLocaleLowerCase() === room.nome.trim().toLocaleLowerCase());
-    if (alreadyExists || ambientes.length >= 30) return;
-    setAmbientes((current) => [...current, room]);
+  function adicionarAmbiente(room: AmbienteRoteiro, repetivel = false) {
+    if (ambientes.length >= 30) return;
+    const nomes = new Set(ambientes.map((ambiente) => ambiente.nome.trim().toLocaleLowerCase()));
+    let nome = room.nome.trim();
+    if (nome && nomes.has(nome.toLocaleLowerCase())) {
+      if (!repetivel) return;
+      let numero = 2;
+      while (nomes.has(`${nome} ${numero}`.toLocaleLowerCase())) numero += 1;
+      nome = `${nome} ${numero}`;
+    }
+    setAmbientes((current) => [...current, { ...room, nome }]);
   }
 
   function removerAmbiente(index: number) {
@@ -140,7 +155,7 @@ export function PlanoScreen({ vistoriaId }: PlanoScreenProps) {
 
         <div className="plan-screen__assistant" aria-label="Orientação para o roteiro">
           <span className="plan-screen__assistant-avatar" aria-hidden="true" />
-          <p>Com suas respostas, montei uma lista com {ambientes.length} {ambientes.length === 1 ? "ambiente" : "ambientes"}. Confira se está certa: você pode tirar, renomear ou adicionar.</p>
+          <p>Comecei com {ambientes.length} {ambientes.length === 1 ? "ambiente" : "ambientes"} para ajudar. Confira a lista: você pode tirar, renomear ou adicionar os cômodos do seu imóvel.</p>
         </div>
 
         <section className="room-editor" aria-labelledby="room-editor-title">
@@ -187,8 +202,8 @@ export function PlanoScreen({ vistoriaId }: PlanoScreenProps) {
                 key={room.nome}
                 type="button"
                 aria-label={`Adicionar ${room.nome}`}
-                onClick={() => adicionarAmbiente(room)}
-                disabled={ambientes.some((ambiente) => ambiente.nome.toLocaleLowerCase() === room.nome.toLocaleLowerCase()) || ambientes.length >= 30}
+                onClick={() => adicionarAmbiente(room, room.repetivel)}
+                disabled={ambientes.length >= 30 || (!room.repetivel && ambientes.some((ambiente) => ambiente.nome.toLocaleLowerCase() === room.nome.toLocaleLowerCase()))}
               >
                 <Plus size={15} aria-hidden="true" />
                 {room.nome}

@@ -34,6 +34,13 @@ describe("RelatorioScreen", () => {
     expect(screen.getByText("foto")).toBeDefined();
   });
 
+  it("mostra o dia local quando a criação UTC ocorreu logo após a meia-noite", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria(), dataCriacao: "2026-10-09T00:03:48" });
+    render(<RelatorioScreen vistoriaId={10} />);
+    expect(await screen.findByText("08/10/2026")).toBeDefined();
+    expect(screen.queryByText("09/10/2026")).toBeNull();
+  });
+
   it("não anuncia PDF pronto antes da formalização e só oferece download depois", async () => {
     const user = userEvent.setup();
     vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria(), status: "REVISAO_PENDENTE", dataConclusao: null });

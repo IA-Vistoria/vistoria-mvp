@@ -7,6 +7,13 @@ Router nem o serviço HTTP. Referência visual é `prototipo/v1/`; estado e
 permissões vêm da API real. O HTML navegável é uma demonstração com dados e
 ações simulados, não um contrato funcional a copiar literalmente.
 
+O pedido de 2026-10-08 elimina a seleção duplicada de cômodos na tela 07.
+Por exigir ao menos um ambiente no `POST /vistorias`, a criação envia um
+roteiro inicial simples; só a tela 08 o apresenta e edita. Apartamento/casa
+começam com sala, cozinha, quarto, banheiro e hall; outros tipos começam
+com um ambiente principal. Os atalhos da tela 08 incluem os tipos comuns e
+numeram quartos/banheiros repetidos. Nenhuma rota ou migration muda.
+
 ## Partes independentes
 
 1. **Shell e assets.** Usar logos/avatar V1 no app; manter `screen__body`
@@ -14,9 +21,9 @@ ações simulados, não um contrato funcional a copiar literalmente.
    recortados por `overflow:hidden`. Cada tela decide seu conteúdo; tokens
    continuam centralizados em `globals.css`.
 2. **Cadastro e roteiro.** A criação conserva `endereco`, `tipoImovel` e
-   `ambientes`. Roteiro mantém `PUT /api/vistorias/{id}/roteiro`; texto de
-   orientação distingue lista gerada pelas respostas do usuário de lista
-   extraída de documento (a segunda não existe ainda).
+   `ambientes`, mas os últimos não são escolhidos na tela 07. Roteiro mantém
+   `PUT /api/vistorias/{id}/roteiro`; o texto explica que a lista é inicial,
+   não gerada por respostas do usuário nem extraída de documento.
 3. **Ambientes.** Derivar percentual de fotos de visão geral existentes;
    status de análise por foto apenas quando disponível. O card do V1 não
    recebe altura menor que seu conteúdo. Anel é posicionado dentro do card.
@@ -31,6 +38,16 @@ ações simulados, não um contrato funcional a copiar literalmente.
    perguntas e opções estruturadas. Escolhas persistem via
    `PUT /api/vistorias/{id}/revisao` com `CONCORDO`, `CONTESTO` ou
    `CONTEXTO_ADICIONAL`; texto contextual acompanha a decisão.
+6. **Qualidade e visibilidade.** O DTO aditivo da análise por imagem expõe
+   qualidade e `orientacaoNovaCaptura` já produzidas pela IA. A captura usa
+   a orientação de refazer só quando a evidência for insuficiente; o
+   carregamento tardio da miniatura reposiciona o fim da conversa.
+7. **Datas.** A criação agora preenche `LocalDateTime` com o `Clock` UTC do
+   serviço; o callback JPA usa UTC como fallback e não sobrescreve o valor
+   já informado. Interpretar os valores novos como UTC e converter para
+   `America/Sao_Paulo` na UI e no PDF. Registros anteriores sem offset são
+   ambíguos se foram gravados sob uma JVM em outro fuso; não regravá-los
+   automaticamente.
 
 ## Compatibilidade e estados
 

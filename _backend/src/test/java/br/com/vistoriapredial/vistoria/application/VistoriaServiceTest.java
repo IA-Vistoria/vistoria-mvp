@@ -63,6 +63,7 @@ import br.com.vistoriapredial.vistoria.domain.TipoAmbiente;
 import br.com.vistoriapredial.vistoria.domain.TipoImovel;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import java.time.Clock;
+import java.time.LocalDateTime;
 import java.time.Instant;
 import java.time.ZoneOffset;
 
@@ -127,6 +128,7 @@ class VistoriaServiceTest {
         assertEquals(cliente, result.getCliente());
         assertEquals(VistoriaStatus.EM_RASCUNHO, result.getStatus());
         assertEquals("Endereço Teste", result.getEndereco());
+        assertThat(result.getDataCriacao()).isEqualTo(LocalDateTime.parse("2026-09-30T12:00:00"));
         assertThat(result.getAmbientes()).hasSize(1);
     }
 

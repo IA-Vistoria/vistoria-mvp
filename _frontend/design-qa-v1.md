@@ -13,7 +13,7 @@ Conferência do frontend real contra `prototipo/v1/`, usando o `GUIA-HANDOFF-DEV
 | 01 — login | `AuthForm` | superfície clara, campos arredondados, CTA teal e separador do Google |
 | 02–04 — onboarding | `OnboardingScreen` | três estados claros, arte CSS responsiva, pular e avanço preservados |
 | 05–06 — início | `HomeScreen` | estado vazio em lavanda, CTA de nova vistoria e histórico em cards |
-| 07 — nova vistoria | `ImovelNovoScreen` | ficha em uma etapa, contadores, opcionais e memorial futuro sinalizado |
+| 07 — nova vistoria | `ImovelNovoScreen` | ficha sem escolha duplicada de cômodos; memorial futuro sinalizado |
 | 08 — revisar ambientes | `PlanoScreen` | lista editável, adicionar/renomear/remover, persistência via `PUT /roteiro` |
 | 09 — fotografar ambientes | `AmbientesScreen` | card de progresso teal, etapas, percentual e grade de ambientes |
 | 10 — captura | `CapturaScreen` | conversa guiada, evidências enviadas, input nativo de câmera/galeria |
@@ -66,7 +66,7 @@ Naquela rodada, os fluxos que dependem de API ainda eram cobertos apenas pelos
 E2E existentes. A rodada final abaixo acrescentou backend local `demo`/`mock`
 e stacks E2E isoladas; não foram simulados resultados de produção.
 
-## Reavaliação após defeitos encontrados na V1 (em andamento)
+## Reavaliação após defeitos encontrados na V1
 
 Referência: `prototipo/v1/telas/01-login.png` a `17-relatorio.png` e HTML navegável. O contorno de telefone dos PNGs não integra a interface web. Esta medição usa sessão sintética autenticada, sem chamar IA, OCI ou produção.
 
@@ -102,20 +102,21 @@ são comparados sem a moldura ilustrativa do telefone.
 | 11–12 | O HTML ilustrativo supõe flash, enquadramento e qualidade automática que a API do navegador/backend atual não garante; o produto usa câmera nativa com `capture=environment` e galeria sem `capture`. | Contrato de input em teste unitário; sem declaração falsa de “luz boa” ou disparo automático. |
 | 13 | Card de análise ganhou anel e hierarquia V1; percentual vem das imagens `CONCLUIDA`, erro não mostra 100%. | E2E de estado processando em 3 larguras e teste de falha. |
 | 14 e 16 | Hero com anel pendente/check, contagem por `manifestacoes` e decisão visível no item; só formaliza após revisão. | E2E de pendente/conferido e endereço longo em 3 larguras; teste unitário de formalização. |
-| 15 | Foto autenticada, área marcada quando existente, mensagem contextual e três decisões estruturadas; imagem indisponível bloqueia resposta e permite retry. | E2E de foto/opções em 3 larguras e testes de `VerificacaoScreen`. |
+| 15 | Foto autenticada, área marcada quando existente, mensagem contextual e escolhas específicas para umidade/fissura sobre três decisões persistidas; imagem indisponível bloqueia resposta e permite retry. | E2E de foto/opções em 3 larguras e testes de `VerificacaoScreen`. |
 | 17 | Apontamentos em cartões com localização e decisão, PDF habilitado só após formalização; contestação legada não aparece como confirmação. | E2E de relatório em 3 larguras, teste unitário e fluxo de PDF real. |
 
 ### Diferenças intencionais ainda abertas
 
 - Agendamento, leitura de memorial/planta e envio à construtora exigem contratos
   de backend novos; a V1 os ilustra, mas o app não os declara operacionais.
-- Flash, zoom, avaliação de qualidade e overlay de câmera nativos dependem de
-  suporte real do dispositivo/browser e de análise não disponível neste fluxo.
+- Flash, zoom e overlay de câmera nativos dependem do dispositivo/browser.
+  A qualidade exposta pela API pode guiar recaptura, mas a prévia demo não
+  interpreta os pixels da foto; avaliação real depende do provedor de IA.
 - A referência 15 desenha perguntas livres/específicas por defeito; o backend
   atual persiste exatamente três decisões (`CONCORDO`, `CONTESTO`,
-  `CONTEXTO_ADICIONAL`). A personalização usa somente `mensagemGuiada`,
-  `localizacao` e `areaMarcada` da análise, sem criar chat livre nem resposta
-  fictícia.
+  `CONTEXTO_ADICIONAL`). Agora umidade/fissura usam escolhas específicas e
+  texto de contexto persistido; tipos desconhecidos preservam o fallback.
+  Não há chat livre nem a sequência simulada de vários defeitos numa foto.
 - Este QA não é aceite pixel a pixel das 17 telas: 11–12 não podem ser
   reproduzidas no desktop, e estados de autenticação/câmera de provedores
   externos ainda dependem de revisão visual independente no dispositivo final.
@@ -146,3 +147,67 @@ produção, OCI ou conta Google real foi usado. O subchat solicitado para uma
 revisão visual independente adicional encerrou por limite de uso, sem parecer;
 o aceite final no dispositivo físico permanece aberto. Não houve push,
 merge ou deploy nesta rodada.
+
+## Revisão final da duplicação e da conversa — 2026-10-08
+
+O pedido posterior do usuário prevalece sobre a composição literal da tela 07:
+os controles de cômodos foram retirados do cadastro. A criação envia o menor
+roteiro inicial compatível com o contrato atual e leva à tela 08, o único editor
+de ambientes. A tela 08 agora oferece atalhos para quartos, banheiros, suíte,
+área de serviço e sacada, com nomes únicos ao repetir cômodos. O memorial
+continua desabilitado e não há promessa de leitura automática.
+
+O GET da análise individual agora devolve `qualidade` e
+`orientacaoNovaCaptura` já produzidas no backend. Se a última visão geral for
+insuficiente, a conversa prioriza essa instrução e o próximo envio é de
+`VISAO_GERAL`, não de `DETALHE`. Depois de uma foto suficiente, a ação volta
+para detalhes. A miniatura carregada tardiamente reposiciona a orientação
+final. Em 15, respostas para umidade/fissura são específicas mas continuam
+limitadas às decisões existentes; nenhum chat livre foi introduzido. Datas
+UTC sem offset são apresentadas no fuso de São Paulo, inclusive no PDF.
+
+Validação desta revisão, na worktree `codex/v1-fidelidade-visual`:
+
+- Frontend: `npm run lint` e `npm run build` passaram; `npm test` passou com
+  123 testes em 24 arquivos.
+- Backend: `./mvnw test` passou com 633 testes, 0 falhas/erros, 1 ignorado.
+- E2E principal com frontend/backend empacotados e IA demo: 146/146 passaram
+  em Chromium desktop e móvel. A recaptura foi testada fim a fim, inclusive
+  o retorno ao botão de detalhe após a foto suficiente. Mais 2/2 cenários
+  focados de imóvel comercial passaram nos dois perfis.
+- Capturas reproduzíveis das telas 07, 08, 10 e 15 em 390/768/1440 px foram
+  inspecionadas contra os PNGs de `prototipo/v1/telas/`. Os 12 cenários de
+  layout passaram; 08 com 30 ambientes permitiu alcançar o último campo,
+  sem corte ou overflow horizontal.
+
+Diferenças honestas que permanecem: a prévia `localhost:8180` usa
+`MockIaIntegrationService`, que gera cenários predefinidos conforme o ID da
+foto e **não interpreta os pixels**. Portanto, a personalização da interface
+e a persistência estruturada estão comprovadas, mas o conteúdo de IA real
+e sua qualidade variam apenas quando houver provedor real configurado e
+testado separadamente. As telas 11–12 seguem dependentes da câmera física;
+agendamento, leitura de memorial e envio externo não têm backend nesta V1.
+O teste local não equivale a homologação em produção ou aceite pixel a pixel.
+Nenhum push, merge ou deploy de produção foi feito nesta revisão; somente a
+prévia local `localhost:8180` foi reconstruída.
+
+Uma revisão independente do diff identificou quatro lacunas, tratadas antes
+do fechamento desta rodada:
+
+- “Contestar com motivo” permite texto próprio para umidade/fissura e grava
+  `CONTESTO`, distinto de “Outra observação” (`CONTEXTO_ADICIONAL`). O E2E
+  confirma a persistência real sem introduzir chat livre.
+- A decisão de recaptura usa o maior ID de foto de visão geral, pois a ordem
+  do array da API não é garantida. Teste com fotos invertidas cobre reload.
+- Sala, cozinha e escritório receberam atalhos tipados no editor. Testes de
+  componente e E2E comercial verificam o payload efetivamente salvo.
+- A criação passou a preencher o horário a partir do `Clock` UTC; o callback
+  JPA preserva esse valor e usa UTC quando não houver data. Testes com fuso
+  da JVM diferente e relógio fixo cobrem a origem. O frontend/PDF convertem
+  apenas na apresentação.
+
+Registros legados de `dataCriacao` são uma limitação real: antes desta revisão,
+o callback JPA usava o fuso padrão da JVM e serializava sem offset. Não é
+possível distinguir retroativamente uma linha antiga local de uma UTC pelo
+valor isolado. Nenhum dado antigo foi regravado ou migrado nesta rodada;
+validar/migrar históricos exigirá inventário de ambiente e decisão separada.

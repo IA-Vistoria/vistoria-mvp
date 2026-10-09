@@ -74,6 +74,21 @@ class RelatorioPdfServiceTest {
     }
 
     @Test
+    void deveMostrarDiaLocalDeSaoPauloNoPdfQuandoDataUtcViraDia() throws Exception {
+        Vistoria vistoria = vistoriaComAchado();
+        vistoria.setDataCriacao(LocalDateTime.of(2026, 10, 9, 0, 3, 48));
+        vistoria.setDataConclusao(LocalDateTime.of(2026, 10, 9, 0, 7, 0));
+        byte[] foto = ImageMetadataFixtures.tiny("jpg");
+        when(storageService.load("uploads/banheiro.webp")).thenReturn(
+                new StoredFile(new ByteArrayResource(foto), MediaType.IMAGE_JPEG, foto.length));
+
+        try (PDDocument document = Loader.loadPDF(pdfService.gerar(vistoria))) {
+            String texto = new PDFTextStripper().getText(document);
+            assertThat(texto).contains("08/10/2026").doesNotContain("09/10/2026");
+        }
+    }
+
+    @Test
     void deveCentralizarRecorteQuadradoNaAreaMarcadaSemCortarApontamento() {
         // Decisão de produto (depois de ver um relatório real): a foto do
         // achado virou um recorte QUADRADO centralizado na área apontada —

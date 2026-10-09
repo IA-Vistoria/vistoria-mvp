@@ -19,13 +19,13 @@ function vistoria(): VistoriaResponse {
   };
 }
 
-function vistoriaComAchado(): VistoriaResponse {
+function vistoriaComAchado(tipo = "OUTRO"): VistoriaResponse {
   const result = vistoria();
   result.analiseIa!.imagens = [{
     imagemId: 8, storagePath: null, identificadorAnalise: null,
     ambiente: { id: 5, nome: "Sala", categoria: "VISAO_GERAL" }, resumoGeral: null,
     limitacoes: [], orientacaoNovaCaptura: null, qualidade: null,
-    achados: [{ indice: 0, criterio: null, area: "Mancha", tipo: "UMIDADE", descricao: "Parede da janela",
+    achados: [{ indice: 0, criterio: null, area: "Mancha", tipo, descricao: "Parede da janela",
       evidencia: "visível", impacto: null, gravidade: "MEDIA", gravidadeNormalizada: "MEDIA",
       confianca: "ALTA", confiancaNormalizada: "ALTA", recomendacao: "Conferir",
       localizacao: "Parede da janela", mensagemGuiada: "Confira a mancha na parede.",
@@ -88,5 +88,53 @@ describe("VerificacaoScreen", () => {
       imagemId: 8, indiceAchado: 0, decisao, contexto,
     }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/imovel/10/checklist"), { timeout: 2000 });
+  });
+
+  it.each([
+    ["UMIDADE_OU_MOFO_APARENTE", "Só escurecida", "CONTEXTO_ADICIONAL", "Está escurecida, mas não úmida ao toque."],
+    ["FISSURA_APARENTE", "Já existia", "CONTEXTO_ADICIONAL", "A fissura já existia antes."],
+    ["FISSURA_APARENTE", "Não é fissura", "CONTESTO", "Não é uma fissura."],
+  ])("oferece resposta estruturada para %s e persiste %s", async (tipo, label, decisao, contexto) => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado(tipo));
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+    vi.mocked(revisarAchado).mockResolvedValue(vistoria());
+    const user = userEvent.setup();
+    render(<VerificacaoScreen vistoriaId={10} />);
+    await screen.findByRole("img", { name: /foto do achado/i });
+
+    await user.click(screen.getByRole("button", { name: label }));
+
+    await waitFor(() => expect(revisarAchado).toHaveBeenCalledWith(10, {
+      imagemId: 8, indiceAchado: 0, decisao, contexto,
+    }));
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("mantém opção de contexto adicional delimitado para tipo desconhecido", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado("TIPO_NOVO"));
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+    render(<VerificacaoScreen vistoriaId={10} />);
+    await screen.findByRole("img", { name: /foto do achado/i });
+    expect(screen.getByRole("button", { name: "Registrar" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Contestar" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Mais contexto" })).toBeDefined();
+  });
+
+  it.each(["UMIDADE_OU_MOFO_APARENTE", "FISSURA_APARENTE"])("permite contestação com motivo próprio para %s", async (tipo) => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado(tipo));
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+    vi.mocked(revisarAchado).mockResolvedValue(vistoria());
+    const user = userEvent.setup();
+    render(<VerificacaoScreen vistoriaId={10} />);
+    await screen.findByRole("img", { name: /foto do achado/i });
+
+    await user.click(screen.getByRole("button", { name: "Contestar com motivo" }));
+    await user.type(screen.getByRole("textbox"), "A foto mostra tinta, não o defeito indicado.");
+    await user.click(screen.getByRole("button", { name: "Enviar" }));
+
+    await waitFor(() => expect(revisarAchado).toHaveBeenCalledWith(10, {
+      imagemId: 8, indiceAchado: 0, decisao: "CONTESTO",
+      contexto: "A foto mostra tinta, não o defeito indicado.",
+    }));
   });
 });

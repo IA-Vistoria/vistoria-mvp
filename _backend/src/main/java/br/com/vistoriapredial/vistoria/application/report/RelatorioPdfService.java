@@ -27,6 +27,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.Base64;
 import java.util.LinkedHashMap;
@@ -44,6 +46,7 @@ public class RelatorioPdfService {
 
     private static final DateTimeFormatter DATA_HORA =
             DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm");
+    private static final ZoneId FUSO_VISTORIA = ZoneId.of("America/Sao_Paulo");
 
     private final VistoriaResponseMapper responseMapper;
     private final StorageService storageService;
@@ -565,7 +568,8 @@ public class RelatorioPdfService {
     }
 
     private String formatar(LocalDateTime data) {
-        return data == null ? "" : data.format(DATA_HORA);
+        return data == null ? "" : data.atOffset(ZoneOffset.UTC)
+                .atZoneSameInstant(FUSO_VISTORIA).format(DATA_HORA);
     }
 
     private String escape(String texto) {

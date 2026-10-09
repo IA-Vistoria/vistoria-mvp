@@ -7,6 +7,27 @@ no aplicativo real, sem regressão da jornada cliente → fotos → análise →
 revisão → PDF. A conversa é personalizada por ambiente, foto e achados da
 análise, mas permanece estruturada; não é chat livre.
 
+## Ajustes solicitados após a auditoria de 2026-10-08
+
+A solicitação atual prevalece sobre a composição literal da tela 07 do
+protótipo: o cadastro do imóvel não deve oferecer uma segunda seleção de
+cômodos. Ele coleta endereço e tipo, cria um roteiro inicial válido para o
+contrato existente e leva ao plano (08), que passa a ser o único lugar para
+adicionar, nomear e remover ambientes. Os atalhos do plano devem cobrir
+quartos, banheiros e os demais ambientes comuns sem inventar leitura de
+memorial.
+
+Na captura, uma orientação contextual disponível deve permanecer visível
+depois que a miniatura carregar. Quando a análise por imagem indicar
+qualidade insuficiente e trouxer `orientacaoNovaCaptura`, a instrução de
+refazer a foto tem prioridade sobre a orientação genérica de detalhes.
+Na verificação, tipos de achado conhecidos recebem respostas estruturadas
+específicas, mapeadas para as decisões e o campo `contexto` já persistidos;
+outros tipos conservam o fallback seguro. Não há chat livre.
+
+Datas UTC sem offset devolvidas pelo backend devem ser exibidas no horário
+de São Paulo nas telas e no PDF, sem alterar timestamps persistidos.
+
 Esta feature usa os contratos HTTP existentes. Não inventa leitura de
 memorial, diagnóstico de qualidade, envio de e-mail ou disponibilidade de
 flash/zoom quando o dispositivo ou backend não fornecerem esses recursos.
@@ -38,7 +59,8 @@ As capacidades novas são entregas separadas na sequência do V1 operacional.
       etapas e ação visíveis e navegáveis em celular, sem colisão com a grade.
 - [x] Os assets de marca e avatar da IA do V1 são usados onde a referência os
       prevê; os estados de erro, vazio e carregamento mantêm a mesma linguagem.
-- [x] A rota de cadastro (07) respeita a composição do V1 sem afirmar que
+- [x] A rota de cadastro (07) coleta os dados do imóvel sem selecionar
+      cômodos; o roteiro (08) concentra a seleção e não afirma que um
       memorial/planta foi lido enquanto o upload não estiver operacional.
 
 ### Conversa estruturada
@@ -74,7 +96,9 @@ As capacidades novas são entregas separadas na sequência do V1 operacional.
 ## Não objetivos desta feature
 
 - Chat livre ou geração de respostas após cada texto do usuário.
-- Trocar endpoints, DTOs, modelo de autenticação ou migrations nesta fatia.
+- Trocar endpoints, quebrar campos existentes dos DTOs, alterar autenticação
+  ou criar migrations nesta fatia. Os dois campos aditivos da análise por
+  imagem são a exceção prevista no desenho desta revisão.
 - Simular recursos do protótipo que só alternam estado local: leitura de
   memorial, agendamento, e-mail à construtora, microfone, câmera com flash,
   zoom ou disparo automático sem capacidade real.

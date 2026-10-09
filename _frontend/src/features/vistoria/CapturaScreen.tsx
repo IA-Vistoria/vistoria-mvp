@@ -91,7 +91,6 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const ids = fotos.map((img) => img.id).join(",");
   const fotosVisaoGeral = fotos.filter((img) => img.categoria === "VISAO_GERAL");
   const fotosDetalhe = fotos.filter((img) => img.categoria === "DETALHE");
-  const etapa: CategoriaEvidencia = fotosVisaoGeral.length ? "DETALHE" : "VISAO_GERAL";
   const ready = vistoria?.id === vistoriaId && ambiente?.id === ambienteId;
 
   useEffect(() => {
@@ -168,6 +167,10 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
   }, [analises, consultas, vistoria]);
 
+  function manterUltimaOrientacaoVisivel() {
+    if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
+  }
+
   async function onFilesSelected(files: FileList | null) {
     if (!files?.length || !ambiente || !vistoria) return;
     const scope = scopeRef.current;
@@ -214,7 +217,15 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     .filter((a): a is ImagemAnaliseResponse => a?.statusAnalise === "CONCLUIDA")
     .map((a) => ({ ...a, achados: a.achados.filter((achado) => achado.mensagemGuiada?.trim()) }));
   const achadoGuia = escolherAchadoGuia(concluidas);
-  const instrucao = achadoGuia?.mensagemGuiada?.trim()
+  const ultimaVisaoGeral = fotosVisaoGeral.reduce<ImagemVistoria | undefined>(
+    (ultima, foto) => !ultima || foto.id > ultima.id ? foto : ultima, undefined);
+  const ultimaAnalise = ultimaVisaoGeral ? analises[ultimaVisaoGeral.id] : undefined;
+  const refazerFoto = ultimaAnalise?.statusAnalise === "CONCLUIDA"
+    && ultimaAnalise.qualidade === "INSUFICIENTE"
+    && ultimaAnalise.orientacaoNovaCaptura?.trim() ? ultimaAnalise : undefined;
+  const etapa: CategoriaEvidencia = !fotosVisaoGeral.length || refazerFoto ? "VISAO_GERAL" : "DETALHE";
+  const instrucao = refazerFoto?.orientacaoNovaCaptura?.trim()
+    || achadoGuia?.mensagemGuiada?.trim()
     || `Agora fotografe os detalhes ${doAmbiente(ambiente.nome)}: cantos, rodapés, tomadas e batentes.`;
 
   return (
@@ -243,7 +254,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
               {miniatura === undefined ? <span>Carregando imagem…</span>
                 : miniatura === null ? <span>Imagem indisponível</span>
                 // eslint-disable-next-line @next/next/no-img-element
-                : <img src={miniatura} alt={`Foto ${index + 1} ${doAmbiente(ambiente.nome)}`} style={{ width: "100%", maxHeight: 180, objectFit: "cover", borderRadius: 10 }} />}
+                : <img src={miniatura} alt={`Foto ${index + 1} ${doAmbiente(ambiente.nome)}`} onLoad={manterUltimaOrientacaoVisivel} style={{ width: "100%", maxHeight: 180, objectFit: "cover", borderRadius: 10 }} />}
               <span>Foto {index + 1} · {foto.categoria === "VISAO_GERAL" ? "Visão geral" : "Detalhe"}</span>
               <span role="status">{textoStatus(foto, analises[foto.id], consultas[foto.id])}</span>
               {consultas[foto.id] ? (
@@ -275,7 +286,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
           <>
             <button className="button button--primary" onClick={() => cameraInputRef.current?.click()}>
               <Camera size={20} aria-hidden="true" />
-              {etapa === "VISAO_GERAL" ? "Tirar fotos da visão geral" : "Tirar fotos de detalhe"}
+              {refazerFoto ? "Refazer visão geral" : etapa === "VISAO_GERAL" ? "Tirar fotos da visão geral" : "Tirar fotos de detalhe"}
             </button>
             <button className="capture-screen__gallery" onClick={() => galleryInputRef.current?.click()}>
               Escolher da galeria

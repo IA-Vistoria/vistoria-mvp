@@ -102,6 +102,7 @@ public class VistoriaService {
         vistoria.setCliente(cliente);
         vistoria.setEndereco(command.endereco());
         vistoria.setStatus(VistoriaStatus.EM_RASCUNHO);
+        vistoria.setDataCriacao(LocalDateTime.now(clock));
         vistoria.configurarRoteiro(
                 command.tipoImovel(),
                 IntStream.range(0, command.ambientes().size())

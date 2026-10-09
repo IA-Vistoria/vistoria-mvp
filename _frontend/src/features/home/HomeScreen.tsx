@@ -9,6 +9,7 @@ import { BrandMark } from "@/components/brand/BrandMark";
 import { TabBar } from "@/components/nav/TabBar";
 import { ApiError } from "@/lib/api";
 import { getSession } from "@/lib/auth";
+import { formatarDataVistoria } from "@/lib/date-time";
 import { listarMinhasVistorias } from "@/features/vistoria/vistoria-service";
 import type { VistoriaResponse } from "@/features/vistoria/types";
 
@@ -149,7 +150,7 @@ export function HomeScreen() {
                 <span className="home-inspection-card__report-icon"><FileText size={22} aria-hidden="true" /></span>
                 <span className="home-inspection-card__details">
                   <strong>{vistoria.endereco}</strong>
-                  <small>{vistoria.dataConclusao ? `Formalizado em ${new Date(vistoria.dataConclusao).toLocaleDateString("pt-BR")}` : "Relatório formalizado"}</small>
+                  <small>{vistoria.dataConclusao ? `Formalizado em ${formatarDataVistoria(vistoria.dataConclusao)}` : "Relatório formalizado"}</small>
                 </span>
               </button>
             ))}

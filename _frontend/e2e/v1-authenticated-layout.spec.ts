@@ -180,7 +180,8 @@ for (const viewport of widths) {
       await expect(page.getByRole("heading", { name: "Nova vistoria" })).toBeVisible();
       await expect(page.getByText("Carla Dias")).toBeVisible();
       await captureQa(page, "07-cadastro-topo", viewport.width);
-      const action = page.getByRole("button", { name: "Criar vistoria" });
+      await expect(page.getByText("Planta", { exact: true })).toHaveCount(0);
+      const action = page.getByRole("button", { name: "Montar plano da vistoria" });
       await action.scrollIntoViewIfNeeded();
       await expect(action).toBeInViewport();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
@@ -201,6 +202,32 @@ for (const viewport of widths) {
       await expect(last).toBeInViewport();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
       await captureQa(page, "08-roteiro", viewport.width);
+    });
+
+    test("orientações do roteiro acompanham a coluna dos ambientes", async ({ page }) => {
+      await openInspection(page, "plano", 5);
+      const editor = page.locator(".room-editor");
+      await expect(editor).toBeVisible();
+      await page.locator(".plan-screen__prep summary").click();
+      await expect(page.getByText("Celular carregado e com espaço")).toBeVisible();
+
+      const aligned = await page.locator(".plan-screen__body").evaluate((body) => {
+        const editorRect = body.querySelector(".room-editor")!.getBoundingClientRect();
+        return [".plan-screen__hint", ".plan-screen__prep", ".plan-screen__warning", ".plan-screen__save-link"]
+          .map((selector) => {
+            const rect = body.querySelector(selector)!.getBoundingClientRect();
+            return Math.abs(rect.left - editorRect.left) <= 1 && Math.abs(rect.right - editorRect.right) <= 1;
+          });
+      });
+      expect(aligned).toEqual([true, true, true, true]);
+      const warning = page.locator(".plan-screen__warning");
+      await warning.scrollIntoViewIfNeeded();
+      await expect(warning).toBeInViewport();
+      const save = page.getByRole("button", { name: "Salvar e sair" });
+      await save.scrollIntoViewIfNeeded();
+      await expect(save).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+      await captureQa(page, "08-roteiro-orientacoes", viewport.width);
     });
 
     test("card de progresso contém anel, etapas e ação sem recorte", async ({ page }) => {
@@ -264,11 +291,11 @@ for (const viewport of widths) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
     });
 
-    test("verificação mostra foto e três escolhas estruturadas", async ({ page }) => {
+    test("verificação mostra foto e escolhas estruturadas para umidade", async ({ page }) => {
       await openGuidedState(page, "verificacao");
       await expect(page.getByText("Na sala, aproxime a câmera da mancha ao lado da janela.")).toBeVisible();
       await expect(page.getByRole("img", { name: "Foto do achado em verificação" })).toBeVisible();
-      for (const choice of ["Registrar", "Contestar", "Mais contexto"]) {
+      for (const choice of ["Está úmida", "Só escurecida", "Não é mancha", "Outra observação"]) {
         await expect(page.getByRole("button", { name: choice })).toBeEnabled();
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);

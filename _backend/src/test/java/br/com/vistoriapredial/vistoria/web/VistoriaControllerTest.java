@@ -574,6 +574,28 @@ class VistoriaControllerTest {
 
     @Test
     @WithMockUser(username = "client@test.com", roles = "CLIENTE")
+    void shouldReturnRetakeGuidanceWhenImageQualityIsInsufficient() throws Exception {
+        var observacao = new AnaliseVistoriaDocumentFactory.ObservacaoImagem(
+                "uploads/a.jpg",
+                AnaliseVistoria.QualidadeEvidencia.INSUFICIENTE,
+                "A foto não permite avaliar a superfície.",
+                List.of(),
+                "Refaça a visão geral com iluminação uniforme.",
+                List.of());
+        when(vistoriaService.buscarAnaliseImagem(10L, 20L, cliente))
+                .thenReturn(new ImagemAnaliseService.ResultadoImagemAnalise(
+                        StatusAnaliseImagem.CONCLUIDA, observacao));
+
+        mockMvc.perform(get("/api/vistorias/10/imagens/20/analise"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.qualidade").value("INSUFICIENTE"))
+                .andExpect(jsonPath("$.orientacaoNovaCaptura")
+                        .value("Refaça a visão geral com iluminação uniforme."))
+                .andExpect(jsonPath("$.achados").isEmpty());
+    }
+
+    @Test
+    @WithMockUser(username = "client@test.com", roles = "CLIENTE")
     void shouldReturnEmptyFindingsWhileImageAnalysisIsStillProcessing() throws Exception {
         when(vistoriaService.buscarAnaliseImagem(10L, 20L, cliente))
                 .thenReturn(new ImagemAnaliseService.ResultadoImagemAnalise(
@@ -583,6 +605,8 @@ class VistoriaControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.statusAnalise").value("PROCESSANDO"))
                 .andExpect(jsonPath("$.resumoGeral").doesNotExist())
+                .andExpect(jsonPath("$.qualidade").doesNotExist())
+                .andExpect(jsonPath("$.orientacaoNovaCaptura").doesNotExist())
                 .andExpect(jsonPath("$.achados").isEmpty());
     }
 

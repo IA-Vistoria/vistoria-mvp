@@ -25,11 +25,41 @@ type ChatMessage =
   | { k: "typing" }
   | { k: "photo"; url: string; localizacao: string | null; areaMarcada: AreaMarcada | null };
 
-const OPTIONS: { decisao: DecisaoRevisao; label: string; requiresContext: boolean }[] = [
+interface GuidedOption {
+  decisao: DecisaoRevisao;
+  label: string;
+  requiresContext?: boolean;
+  contexto?: string;
+}
+
+const DEFAULT_OPTIONS: GuidedOption[] = [
   { decisao: "CONCORDO", label: "Registrar", requiresContext: false },
   { decisao: "CONTESTO", label: "Contestar", requiresContext: true },
   { decisao: "CONTEXTO_ADICIONAL", label: "Mais contexto", requiresContext: true },
 ];
+
+function opcoesParaAchado(achado: AchadoIa): GuidedOption[] {
+  const tipo = achado.tipo.toLocaleUpperCase();
+  if (/UMIDADE|MOFO|INFILTRACAO/.test(tipo)) {
+    return [
+      { decisao: "CONCORDO", label: "Está úmida", contexto: "Está úmida ao toque." },
+      { decisao: "CONTEXTO_ADICIONAL", label: "Só escurecida", contexto: "Está escurecida, mas não úmida ao toque." },
+      { decisao: "CONTESTO", label: "Não é mancha", contexto: "Não é uma mancha." },
+      { decisao: "CONTESTO", label: "Contestar com motivo", requiresContext: true },
+      { decisao: "CONTEXTO_ADICIONAL", label: "Outra observação", requiresContext: true },
+    ];
+  }
+  if (/FISSURA|TRINCA/.test(tipo)) {
+    return [
+      { decisao: "CONTEXTO_ADICIONAL", label: "Já existia", contexto: "A fissura já existia antes." },
+      { decisao: "CONCORDO", label: "Aumentou", contexto: "A fissura aumentou nas últimas semanas." },
+      { decisao: "CONTESTO", label: "Não é fissura", contexto: "Não é uma fissura." },
+      { decisao: "CONTESTO", label: "Contestar com motivo", requiresContext: true },
+      { decisao: "CONTEXTO_ADICIONAL", label: "Outra observação", requiresContext: true },
+    ];
+  }
+  return DEFAULT_OPTIONS;
+}
 
 export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
   const router = useRouter();
@@ -44,7 +74,7 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
   // "terminei esse cômodo" antes de seguir pro próximo, em vez de tudo correr
   // junto no mesmo chat contínuo.
   const [transicaoAmbiente, setTransicaoAmbiente] = useState<{ concluido: string; proximo: string } | null>(null);
-  const [awaitingContext, setAwaitingContext] = useState<DecisaoRevisao | null>(null);
+  const [awaitingContext, setAwaitingContext] = useState<GuidedOption | null>(null);
   const [contexto, setContexto] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -132,6 +162,7 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
 
   const atual = pendentes[index];
   const concluido = pendentes.length === 0 || index >= pendentes.length;
+  const opcoes = atual ? opcoesParaAchado(atual.achado) : DEFAULT_OPTIONS;
 
   async function enviarDecisao(decisao: DecisaoRevisao, label: string, texto?: string) {
     if (!atual || busy || photoStatus !== "ready") return;
@@ -300,13 +331,13 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
 
           {!busy && !awaitingContext ? (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 2 }}>
-              {OPTIONS.map((option) => (
+              {opcoes.map((option) => (
                 <button
-                  key={option.decisao}
+                  key={option.label}
                   type="button"
                   className="chip"
                   disabled={photoStatus !== "ready"}
-                  onClick={() => (option.requiresContext ? setAwaitingContext(option.decisao) : enviarDecisao(option.decisao, option.label))}
+                  onClick={() => (option.requiresContext ? setAwaitingContext(option) : enviarDecisao(option.decisao, option.label, option.contexto))}
                 >
                   {option.label}
                 </button>
@@ -328,8 +359,7 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
                 className="button button--primary"
                 disabled={!contexto.trim() || busy || photoStatus !== "ready"}
                 onClick={() => {
-                  const label = OPTIONS.find((o) => o.decisao === awaitingContext)?.label ?? "";
-                  enviarDecisao(awaitingContext, label, contexto.trim());
+                  enviarDecisao(awaitingContext.decisao, awaitingContext.label, contexto.trim());
                 }}
               >
                 Enviar

@@ -25,7 +25,7 @@ describe("ImovelNovoScreen", () => {
     vi.mocked(criarVistoria).mockResolvedValue({ id: 21 } as VistoriaResponse);
   });
 
-  it("reúne imóvel, cliente e planta numa única folha V1 sem prometer funções ausentes", async () => {
+  it("coleta só dados do imóvel e deixa os ambientes para o plano", async () => {
     render(<ImovelNovoScreen />);
 
     expect(screen.getByRole("main").classList.contains("new-inspection")).toBe(true);
@@ -33,20 +33,42 @@ describe("ImovelNovoScreen", () => {
     expect(screen.getByLabelText("Imóvel")).toBeDefined();
     expect(screen.getByText("Carla Dias")).toBeDefined();
     expect(screen.getByText(/leitura automática do memorial ainda está em construção/i)).toBeDefined();
-    expect(screen.getByRole("button", { name: "Criar vistoria" })).toHaveProperty("disabled", true);
+    expect(screen.queryByRole("button", { name: "Aumentar quartos" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Sacada" })).toBeNull();
+    expect(screen.queryByText("Planta")).toBeNull();
+    expect(screen.getByRole("button", { name: "Montar plano da vistoria" })).toHaveProperty("disabled", true);
     expect(screen.queryByRole("button", { name: "Continuar" })).toBeNull();
   });
 
-  it("cria a vistoria pela API atual e abre o roteiro editável", async () => {
+  it("cria apartamento com roteiro inicial enxuto e abre o editor único", async () => {
     const user = userEvent.setup();
     render(<ImovelNovoScreen />);
 
     await user.type(screen.getByLabelText("Imóvel"), "Rua A, 10");
-    await user.click(screen.getByRole("button", { name: "Criar vistoria" }));
+    await user.click(screen.getByRole("button", { name: "Montar plano da vistoria" }));
     expect(criarVistoria).toHaveBeenCalledWith({
       endereco: "Rua A, 10", tipoImovel: "APARTAMENTO",
-      ambientes: expect.arrayContaining([{ tipo: "SALA", nome: "Sala" }, { tipo: "COZINHA", nome: "Cozinha" }]),
+      ambientes: [
+        { tipo: "SALA", nome: "Sala" },
+        { tipo: "COZINHA", nome: "Cozinha" },
+        { tipo: "QUARTO", nome: "Quarto" },
+        { tipo: "BANHEIRO", nome: "Banheiro" },
+        { tipo: "ENTRADA", nome: "Hall de entrada" },
+      ],
     });
     expect(push).toHaveBeenCalledWith("/imovel/21/plano");
+  });
+
+  it("não impõe quartos e cozinha a um imóvel comercial", async () => {
+    const user = userEvent.setup();
+    render(<ImovelNovoScreen />);
+    await user.type(screen.getByLabelText("Imóvel"), "Loja Central");
+    await user.selectOptions(screen.getByLabelText("Tipo de imóvel"), "COMERCIAL");
+    await user.click(screen.getByRole("button", { name: "Montar plano da vistoria" }));
+
+    expect(criarVistoria).toHaveBeenCalledWith({
+      endereco: "Loja Central", tipoImovel: "COMERCIAL",
+      ambientes: [{ tipo: "OUTRO", nome: "Ambiente principal" }],
+    });
   });
 });

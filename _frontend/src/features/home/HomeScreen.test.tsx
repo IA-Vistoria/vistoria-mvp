@@ -86,4 +86,13 @@ describe("HomeScreen", () => {
     expect(screen.queryByRole("button", { name: /Apto 704/ })).toBeNull();
     expect(screen.queryByText(/Agendadas/)).toBeNull();
   });
+
+  it("mostra a data local de formalização na lista inicial", async () => {
+    vi.mocked(listarMinhasVistorias).mockResolvedValue({
+      content: [{ ...vistoria([]), status: "RELATORIO_DISPONIVEL", dataConclusao: "2026-10-09T00:03:48" }],
+      pagina: 0, tamanho: 10, totalElementos: 1, totalPaginas: 1,
+    });
+    render(<HomeScreen />);
+    expect(await screen.findByText("Formalizado em 08/10/2026")).toBeDefined();
+  });
 });

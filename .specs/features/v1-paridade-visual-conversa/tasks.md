@@ -19,3 +19,21 @@
 
 As capacidades simuladas pelo protótipo que exigem backend novo serão
 especificadas em entregas seguintes, não marcadas como prontas aqui.
+
+## Correções após auditoria e pedido de 2026-10-08
+
+- [x] T8 — Remover contadores/chips de cômodos da criação; iniciar roteiro
+      válido e concentrar edição/atalhos no plano, com teste unitário e E2E.
+- [x] T9 — Expor qualidade/orientação por imagem no DTO aditivo e mostrar
+      recaptura contextual na captura; testar contrato e interface.
+- [x] T10 — Manter a última orientação visível após carregamento tardio da
+      miniatura, com regressão de layout/comportamento.
+- [x] T11 — Oferecer respostas estruturadas específicas para umidade/fissura,
+      preservando as três decisões e fallback para tipos desconhecidos.
+- [x] T12 — Corrigir interpretação de timestamps UTC na UI e no PDF, com
+      teste na virada do dia local.
+- [x] T13 — Repetir gates backend/frontend, fluxo E2E e comparação visual
+      móvel; documentar o que segue dependente de dispositivo/serviço real.
+- [x] T14 — Fechar achados da revisão independente: contestação com motivo,
+      recaptura ordenada por ID, UTC na origem da criação e tipos comuns no
+      editor; repetir testes focados e gates completos.
