@@ -54,7 +54,8 @@ def probe(url, api=False):
 
 
 def uploads_writable(directory):
-    script = ('set -eu; dir="${STORAGE_UPLOAD_DIR:-/app/uploads}"; '
+    script = ('set -eu; dir="${STORAGE_UPLOAD_DIR-}"; '
+              'test "$dir" = /app/uploads; '
               'probe="$(mktemp "$dir/.deploy-write-check.XXXXXX")"; '
               'trap \'rm -f "$probe"\' EXIT; '
               'printf x > "$probe"; test -s "$probe"')
