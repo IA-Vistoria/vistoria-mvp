@@ -151,8 +151,25 @@ describe("CapturaScreen", () => {
       : analise("PROCESSANDO"));
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
-    expect(await screen.findByTestId("resposta-100")).toHaveProperty("textContent", "Parede e piso visíveis, sem manchas.");
+    await waitFor(() => expect(screen.getByTestId("resposta-100").textContent).toBe("Parede e piso visíveis, sem manchas."));
     expect(screen.getByTestId("resposta-101").textContent).toBe("Estou analisando esta foto…");
+  });
+
+  it("mostra a foto escolhida e responde antes de a API confirmar o envio", async () => {
+    const original = Object.getOwnPropertyDescriptor(URL, "createObjectURL");
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, writable: true, value: vi.fn(() => "blob:local-nova") });
+    try {
+      vi.mocked(enviarImagem).mockImplementationOnce(() => new Promise(() => {}));
+      render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+      await screen.findByText(/Comece pela visão geral/);
+
+      await selecionarFoto();
+
+      expect((await screen.findByRole("img", { name: "Foto sendo enviada" })).getAttribute("src")).toBe("blob:local-nova");
+      expect(screen.getByText("Recebi a foto. Estou enviando…")).toBeDefined();
+    } finally {
+      if (original) Object.defineProperty(URL, "createObjectURL", original);
+    }
   });
 
   it("chama a pessoa pelo primeiro nome na abertura da captura", async () => {

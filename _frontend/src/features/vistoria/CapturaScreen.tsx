@@ -59,6 +59,8 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const [analises, setAnalises] = useState<Record<number, ImagemAnaliseResponse>>({});
   const [consultas, setConsultas] = useState<Record<number, Consulta>>({});
   const [miniaturas, setMiniaturas] = useState<Record<number, string | null>>({});
+  // Prévias das fotos escolhidas que a API ainda não confirmou.
+  const [enviando, setEnviando] = useState<(string | null)[]>([]);
   const [retry, setRetry] = useState(0);
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState<{ scope: string; message: string } | null>(null);
@@ -199,19 +201,25 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     let enviados = 0;
     setBusy(true);
     setError("");
+    const selecionadas = Array.from(files);
+    const previas = selecionadas.map((file) => URL.createObjectURL?.(file) ?? null);
+    const confirmadas = new Set<string>();
+    setEnviando(previas);
     try {
-      for (const file of Array.from(files)) {
+      for (const [posicao, file] of selecionadas.entries()) {
         const anterior = new Set(current.imagens.map((img) => img.id));
         const result = await enviarImagem(vistoriaId, ambienteId, categoria, file);
         if (!mountedRef.current || scopeRef.current !== scope) return;
         const nova = result.imagens.find((img) => img.ambienteId === ambienteId && img.categoria === categoria && !anterior.has(img.id));
         if (!nova) throw new Error("A API não confirmou a foto enviada.");
         // Antes de setVistoria: com a miniatura já no mapa, o efeito não baixa essa foto do servidor.
-        const local = URL.createObjectURL?.(file);
+        const local = previas[posicao];
         if (local) {
+          confirmadas.add(local);
           miniaturasRef.current.set(nova.id, local);
           setMiniaturas((miniaturasAtuais) => ({ ...miniaturasAtuais, [nova.id]: local }));
         }
+        setEnviando(previas.slice(posicao + 1));
         current = result;
         enviados += 1;
         setVistoria(result);
@@ -222,6 +230,8 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         setError(enviados ? `${enviados} foto(s) confirmada(s). ${detalhe}` : detalhe);
       }
     } finally {
+      previas.forEach((url) => { if (url && !confirmadas.has(url)) URL.revokeObjectURL?.(url); });
+      if (mountedRef.current) setEnviando([]);
       if (mountedRef.current && scopeRef.current === scope) setBusy(false);
       if (cameraInputRef.current) cameraInputRef.current.value = "";
       if (galleryInputRef.current) galleryInputRef.current.value = "";
@@ -304,6 +314,17 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
             </Fragment>
           );
         })}
+        {enviando.map((url, posicao) => (
+          <div key={`enviando-${posicao}`} className="chat-bubble chat-bubble--me">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {url ? <img src={url} alt="Foto sendo enviada" style={{ width: "100%", maxHeight: 180, objectFit: "cover", borderRadius: 10, opacity: 0.7 }} /> : <span>Foto escolhida</span>}
+          </div>
+        ))}
+        {enviando.length ? (
+          <div className="chat-bubble chat-bubble--ai">
+            {enviando.length === 1 ? "Recebi a foto. Estou enviando…" : `Recebi ${enviando.length} fotos. Estou enviando…`}
+          </div>
+        ) : null}
         {fotosVisaoGeral.length ? (
           <div className="chat-bubble chat-bubble--ai">{instrucao}</div>
         ) : null}

@@ -17,6 +17,7 @@ Atualizado em 2026-10-09. Leia este arquivo inteiro antes de mexer no código.
 ## 2. Progresso após o manual
 
 - [x] F1-1 · `photo-reply.ts` (`respostaDaFoto`) + bolha `resposta-{id}` embaixo de cada foto em `CapturaScreen.tsx`; chat com `aria-live="polite"`.
+- [x] F1-3 · prévia local + bolha "Recebi a foto. Estou enviando…" antes da confirmação (`enviando` em `CapturaScreen.tsx`); a mesma URL vira a miniatura, sem download.
 
 ## 3. Próximos itens, em ordem
 
