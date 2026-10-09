@@ -72,7 +72,7 @@ public class UsuarioService {
                 && DemoDataSeeder.DEMO_EMAIL.equalsIgnoreCase(request.email().trim())) {
             throw new BadCredentialsException("Credenciais inválidas");
         }
-        Usuario usuario = usuarioRepository.findByEmail(request.email())
+        Usuario usuario = buscaPorEmail.buscar(request.email())
                 .orElseThrow(() -> new BadCredentialsException("Credenciais inválidas"));
 
         if (!passwordEncoder.matches(request.senha(), usuario.getSenha())) {

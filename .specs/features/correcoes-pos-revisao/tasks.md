@@ -220,9 +220,9 @@ T13 → T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Integração: conta antiga "Fulano@Gmail.com" entra com "fulano@gmail.com" e o JWT funciona em rota protegida.
-- [ ] Integração: duas contas antigas "A@x.com" e "a@X.com": login com "a@x.com" (sem exata) → 401; login com "A@x.com" → conta exata.
-- [ ] Gate full do backend verde.
+- [x] Integração: conta antiga "Fulano@Gmail.com" entra com "fulano@gmail.com" e o JWT funciona em rota protegida.
+- [x] Integração: duas contas antigas "A@x.com" e "a@X.com": login com "a@x.com" (sem exata) → 401; login com "A@x.com" → conta exata.
+- [x] Gate full do backend verde.
 
 **Tests**: integration
 **Gate**: full

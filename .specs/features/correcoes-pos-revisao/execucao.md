@@ -130,3 +130,24 @@ Check B: asserções sobre estado e valor (status, data, versão, tipo do proble
 
 **Check C - Necessary**: `:96` → EMAIL-01; `:105-106` → EMAIL-02; login e recuperação com espaços → edge case "espaços nas pontas" da spec. Check B: asserções sobre o valor gravado no banco e sobre a conta autenticada, não sobre chamadas internas (o `verify` da recuperação observa a fronteira de saída, o envio). Check D: `_backend/AGENTS.md` §12 (MockMvc + H2 para contrato HTTP).
 **Veredito**: EMAIL-01 e EMAIL-02 cobertos; o edge case de espaços está coberto nos três fluxos.
+
+---
+
+## T6: Login sem diferenciar maiúsculas
+
+**Premissas**: o subject do JWT continua sendo o e-mail gravado (`usuario.getEmail()`), então a conta antiga com maiúsculas segue autenticando nas rotas protegidas sem mudança no filtro.
+**Arquivos**: `UsuarioService.java` (`login` usa `buscaPorEmail.buscar`); teste `LoginIntegrationTest`.
+**RED**: `contaAntigaComMaiusculasEntraComEmailEmMinusculas` → `Status expected:<200> but was:<401>`. `duasContasAntigasEquivalentesSoEntramPeloEmailExato` já passava antes (o login era só exato). Ele protege a EMAIL-06 contra quem trocasse a busca por "primeiro equivalente": nesse caso o login ambíguo devolveria 200 e o teste falharia na linha 82.
+**Gate full**: `mvn -o -B test` → 654 testes, 0 falhas, 0 erros, 1 ignorado (+2).
+
+**Check A - Sufficient**
+
+| Critério | `file:line` + asserção | Resultado da spec | Coberto? |
+| -------- | ---------------------- | ----------------- | -------- |
+| EMAIL-03 | `LoginIntegrationTest.java:69` - `$.usuarioId == antiga.getId()` com "fulano.…@gmail.com" contra "Fulano.…@Gmail.com" | autentica a conta antiga | ✅ |
+| EMAIL-03 (JWT usável) | `LoginIntegrationTest.java:72` - `GET /api/vistorias/minhas` → `isOk()` | sessão válida | ✅ |
+| EMAIL-06 (sem exata → inválida) | `LoginIntegrationTest.java:82-84` - 401, `Credenciais inválidas`, sem token | credencial inválida | ✅ |
+| EMAIL-06 (exata vence) | `LoginIntegrationTest.java:86` - `$.usuarioId == maiuscula.getId()` | conta exata | ✅ |
+
+**Check C - Necessary**: `:69-72` → EMAIL-03; `:82-86` → EMAIL-06. Check B: asserções sobre a conta autenticada (id) e sobre a rota protegida, não sobre chamadas. Check D: `_backend/AGENTS.md` §12.
+**Veredito**: EMAIL-03 e EMAIL-06 cobertos no login; a recuperação (EMAIL-04, EMAIL-06) fica na T8.
