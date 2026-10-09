@@ -1,6 +1,8 @@
 # vinculo-google-seguro: relatório de validação
 
-## Validation: vinculo-google-seguro - PASS ✅ (rodada 2 do autor; rodada 1 do verificador independente: FAIL, 1 mutante sobrevivente)
+## Validation: vinculo-google-seguro - PASS ✅
+
+_Rodada 1 (verificador independente): FAIL, 1 mutante sobrevivente. Rodada 2 (autor, enxuta): PASS. Ver seção final._
 
 **Motivo principal**: o mutante M7 sobreviveu. Se a checagem de `email_verified` fosse movida para depois do caminho de conta existente, uma identidade Google **não verificada** assumiria a conta LOCAL (senha anulada, provedor trocado) e nenhum teste falharia. O Edge Case 1 da spec ("401 sem alterar nenhuma conta") só é testado com e-mail sem conta. O código atual está correto; falta a prova.
 
@@ -102,7 +104,7 @@ Worktree descartável em `scratchpad/wt` (HEAD `da47f83`). Testes alvo: `Usuario
 | M10 | `UsuarioService.java:111-114` | JWT gerado com a `authVersion` antiga, antes do vínculo | ✅ Killed (`GoogleLoginIntegrationTest:192` 200→401) |
 
 **Sensor depth**: P0-full (auth), 10 mutações manuais cobrindo todos os ramos novos.
-**Result**: rodada 1 9/10 killed (FAIL); rodada 2 M7 killed pelo teste novo → 10/10 - PASS ✅
+**Result**: rodada 1 com 9/10 mortos e 1 sobrevivente; rodada 2 M7 killed pelo teste novo → 10/10 - PASS ✅
 **Isolamento**: `git status --porcelain` do repositório real vazio antes e depois; worktree removida (`git worktree list` só mostra o repositório principal).
 
 ---
