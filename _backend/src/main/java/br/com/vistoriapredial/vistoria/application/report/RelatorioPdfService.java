@@ -209,6 +209,7 @@ public class RelatorioPdfService {
                     .append(formatar(vistoria.dataConclusao()));
         }
         html.append("<br/><strong>Status</strong> ").append(escape(rotuloStatus(vistoria.status())));
+        html.append(resumoVerificacao(vistoria.manifestacoes(), totalAchados));
         html.append("</div>");
 
         for (AmbienteVistoriaResponseDto ambiente : vistoria.ambientes()) {
@@ -580,6 +581,24 @@ public class RelatorioPdfService {
             case MEDIA -> "Checar";
             case ALTA, CRITICA -> "Atenção";
         };
+    }
+
+    /** Mostra quanto da análise a pessoa conferiu, para o leitor saber o que foi validado no local. */
+    private String resumoVerificacao(List<RevisaoAchado> manifestacoes, int totalAchados) {
+        if (totalAchados == 0) return "";
+        StringBuilder resumo = new StringBuilder("<br/><strong>Verificação</strong> ")
+                .append(Math.min(manifestacoes.size(), totalAchados)).append(" de ").append(totalAchados)
+                .append(totalAchados == 1 ? " apontamento respondido" : " apontamentos respondidos");
+        Map<DecisaoRevisao, Long> porDecisao = new java.util.EnumMap<>(DecisaoRevisao.class);
+        manifestacoes.forEach(revisao -> porDecisao.merge(revisao.decisao(), 1L, Long::sum));
+        if (!porDecisao.isEmpty()) {
+            resumo.append(" (");
+            resumo.append(String.join(" · ", porDecisao.entrySet().stream()
+                    .map(entrada -> escape(labelDecisao(entrada.getKey())) + ": " + entrada.getValue())
+                    .toList()));
+            resumo.append(")");
+        }
+        return resumo.toString();
     }
 
     private String labelDecisao(DecisaoRevisao decisao) {

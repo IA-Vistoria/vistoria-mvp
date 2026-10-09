@@ -7,6 +7,8 @@ import br.com.vistoriapredial.usuario.domain.PerfilEnum;
 import br.com.vistoriapredial.usuario.domain.Usuario;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
 import br.com.vistoriapredial.vistoria.application.analysis.PreLaudoParser;
+import br.com.vistoriapredial.vistoria.application.review.RevisaoAchado;
+import br.com.vistoriapredial.vistoria.application.review.DecisaoRevisao;
 import br.com.vistoriapredial.vistoria.application.review.RevisaoAchadoStore;
 import br.com.vistoriapredial.vistoria.domain.AmbienteVistoria;
 import br.com.vistoriapredial.vistoria.domain.CategoriaEvidencia;
@@ -339,6 +341,25 @@ class RelatorioPdfServiceTest {
         try (PDDocument document = Loader.loadPDF(pdfService.gerar(vistoriaComAchado()))) {
             String text = new PDFTextStripper().getText(document).replaceAll("\\s+", " ");
             assertThat(text).contains("Confiança da IA: alta");
+        }
+    }
+
+    @Test
+    void deveResumirAVerificacaoFeitaPeloCliente() throws Exception {
+        Vistoria vistoria = vistoriaComAchado();
+        vistoria.setRevisaoUsuario(new RevisaoAchadoStore(JsonMapper.builder().findAndAddModules().build()).upsert(null, new RevisaoAchado(
+                31L, 0, DecisaoRevisao.CONTESTO, "É sombra.", null, java.time.Instant.parse("2026-10-01T10:00:00Z"))));
+        try (PDDocument document = Loader.loadPDF(pdfService.gerar(vistoria))) {
+            String text = new PDFTextStripper().getText(document).replaceAll("\\s+", " ");
+            assertThat(text).contains("Verificação", "1 de 1 apontamento respondido (Contestado: 1)");
+        }
+    }
+
+    @Test
+    void semRespostaOResumoMostraZeroApontamentosRespondidos() throws Exception {
+        try (PDDocument document = Loader.loadPDF(pdfService.gerar(vistoriaComAchado()))) {
+            String text = new PDFTextStripper().getText(document).replaceAll("\\s+", " ");
+            assertThat(text).contains("Verificação", "0 de 1 apontamento respondido");
         }
     }
 
