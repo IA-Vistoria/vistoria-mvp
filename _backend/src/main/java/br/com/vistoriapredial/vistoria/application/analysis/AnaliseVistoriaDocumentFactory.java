@@ -218,8 +218,16 @@ public class AnaliseVistoriaDocumentFactory {
             String resumo,
             List<String> limitacoes,
             String orientacaoNovaCaptura,
-            List<ObservacaoAchado> achados) {
+            List<ObservacaoAchado> achados,
+            String respostaConversa) {
 
+        /** Observação sem resposta conversacional (prompt v2 e anteriores). */
+        public ObservacaoImagem(String storagePath, AnaliseVistoria.QualidadeEvidencia qualidade, String resumo,
+                List<String> limitacoes, String orientacaoNovaCaptura, List<ObservacaoAchado> achados) {
+            this(storagePath, qualidade, resumo, limitacoes, orientacaoNovaCaptura, achados, null);
+        }
+
+        @com.fasterxml.jackson.annotation.JsonCreator
         public ObservacaoImagem {
             storagePath = requiredText(storagePath, "O caminho da observação é obrigatório.");
             if (qualidade == null) {

@@ -196,7 +196,8 @@ public class VistoriaAnalysisProcessor {
                 ambiente.getNome(),
                 imagem.getCategoria(),
                 imagem.getUrl(),
-                contentType(imagem.getUrl()));
+                contentType(imagem.getUrl()),
+                ambiente.getTipo());
     }
 
     private String contentType(String storagePath) {

@@ -9,6 +9,7 @@ import br.com.vistoriapredial.vistoria.application.analysis.ResultadoAnaliseCalc
 import br.com.vistoriapredial.vistoria.application.ia.EvidenciaAnaliseIa;
 import br.com.vistoriapredial.vistoria.application.ia.SolicitacaoAnaliseIa;
 import br.com.vistoriapredial.vistoria.domain.CategoriaEvidencia;
+import br.com.vistoriapredial.vistoria.domain.TipoAmbiente;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.oracle.bmc.generativeaiinference.model.ChatContent;
@@ -490,6 +491,23 @@ class OciGenAiIntegrationServiceTest {
     }
 
     @Test
+    void deveEnviarOTipoDoAmbienteEGuardarARespostaConversacional() throws Exception {
+        prepararResposta("""
+                {"imageQuality":"SUFICIENTE","summary":"Box e piso visíveis.","limitations":[],
+                 "captureGuidance":null,"findings":[],
+                 "reply":"O box e o piso aparecem bem. Agora fotografe o ralo de perto."}
+                """);
+
+        String json = service.analisarImagem(77L, new EvidenciaAnaliseIa(1L, 10L, "Banheiro social",
+                CategoriaEvidencia.VISAO_GERAL, "uploads/sala.jpg", "image/jpeg", TipoAmbiente.BANHEIRO));
+
+        String prompt = textoDa(chatClient.ultimaRequisicao());
+        assertThat(prompt).contains("Tipo do ambiente: BANHEIRO").contains("\"reply\"");
+        assertThat(objectMapper.readTree(json).path("respostaConversa").textValue())
+                .isEqualTo("O box e o piso aparecem bem. Agora fotografe o ralo de perto.");
+    }
+
+    @Test
     void deveClassificarFalhaNaAnaliseDeUmaUnicaImagem() {
         armazenar("uploads/sala.jpg", MediaType.IMAGE_JPEG, new byte[]{1});
         chatClient.falhar(excecaoOci(503, false));
@@ -502,7 +520,7 @@ class OciGenAiIntegrationServiceTest {
 
     @Test
     void deveExporVersaoDoPromptUsadaNaAnalise() {
-        assertThat(service.versaoPrompt()).isEqualTo("oci-gemini-evidencia-v2.2");
+        assertThat(service.versaoPrompt()).isEqualTo("oci-gemini-evidencia-v3");
     }
 
     @Test

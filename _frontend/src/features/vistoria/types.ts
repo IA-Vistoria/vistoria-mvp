@@ -116,6 +116,8 @@ export interface ImagemAnaliseResponse {
   qualidade?: "SUFICIENTE" | "INSUFICIENTE" | null;
   orientacaoNovaCaptura?: string | null;
   achados: AchadoAnaliseImagem[];
+  /** Resposta curta da IA para a pessoa (prompt v3); ausente em análises antigas. */
+  respostaConversa?: string | null;
 }
 
 export interface QualidadeImagem {

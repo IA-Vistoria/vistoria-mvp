@@ -15,6 +15,9 @@ export function respostaDaFoto(status: StatusAnaliseImagem, analise: ImagemAnali
       ? `Essa ficou difícil de analisar: ${orientacao}`
       : "Essa ficou difícil de analisar. Tente de novo com mais luz e enquadrando a área inteira.";
   }
+  // A resposta conversacional do prompt v3 já segue a regra de só citar problema com confiança MEDIA ou ALTA.
+  const conversa = analise?.respostaConversa?.trim();
+  if (conversa) return conversa;
   if (analise?.achados.some((achado) => achado.confianca === "BAIXA")) return NEUTRA;
   return analise?.resumoGeral?.trim() || NEUTRA;
 }

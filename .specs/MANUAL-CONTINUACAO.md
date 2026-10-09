@@ -25,6 +25,7 @@ Atualizado em 2026-10-09. Leia este arquivo inteiro antes de mexer no código.
 - [x] PDF · ambiente fotografado sem foto analisada mostra "Fotos ainda sem análise" em vez de "Nada chamou atenção" (`RelatorioPdfService`).
 - [x] F1-7 · `DELETE /api/vistorias/{id}/imagens/{imagemId}` (204; 409 fora de rascunho; 403/404; arquivo apagado só depois do commit) + botão "Remover foto" com confirmação na captura. **Falta:** ação "Substituir" para foto INSUFICIENTE (remover + abrir a câmera).
 - [x] F1-4 (parcial) · `room-checklist.ts`: checklist por `TipoAmbiente` na instrução de detalhes da captura. **Falta:** catálogo no backend (`elementosSugeridos` no DTO), "Falta fotografar…" a partir de `elementosVisiveis` das análises (depende do prompt v3, F1-5) e validação do conteúdo com quem faz vistoria.
+- [x] F1-5 (núcleo) · prompt `oci-gemini-evidencia-v3`: recebe "Tipo do ambiente" (novo campo opcional `tipoAmbiente` em `EvidenciaAnaliseIa`) e pede `reply` (≤ 180 caracteres, para a pessoa, só cita problema com confiança MEDIA/ALTA); gravado como `respostaConversa` em `ObservacaoImagem`, exposto em `ImagemAnaliseResponseDto` e preferido pela bolha da captura; IA simulada da demo também responde. **Falta:** `visibleElements`, `jaFotografados`, `observacoesAnteriores`, `tipoImovel` e o nome do ambiente delimitado como dado no prompt.
 
 ## 3. Próximos itens, em ordem
 

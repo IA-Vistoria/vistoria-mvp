@@ -57,7 +57,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
     // uma aspa que nunca chegou.
     private static final int MAX_OUTPUT_TOKENS = 8192;
     private static final String PROVIDER = "oci";
-    private static final String PROMPT_VERSION = "oci-gemini-evidencia-v2.2";
+    private static final String PROMPT_VERSION = "oci-gemini-evidencia-v3";
     private static final Set<String> SUPPORTED_MEDIA_TYPES = Set.of(
             MediaType.IMAGE_JPEG_VALUE,
             MediaType.IMAGE_PNG_VALUE,
@@ -288,7 +288,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
         String prompt = """
                 Analise a evidência fotográfica de uma vistoria predial.
                 Vistoria: %d
-                Ambiente: %s
+                Ambiente: %s%s
                 Categoria: %s
                 Descreva somente elementos visualmente sustentados pela imagem, em português.
                 Para cada achado, explique o que foi observado, onde, o critério visual,
@@ -330,6 +330,10 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 ver se aquilo já existia antes). Nunca repita a recomendação técnica nem o
                 impacto nessa mensagem.
 
+                Escreva também "reply": até 180 caracteres, para a pessoa que tirou a foto, em
+                tom de conversa e sem jargão. Diga o que aparece NESTA foto e sugira UMA próxima
+                foto ou ação. Só mencione um problema se a confiança dele for "MEDIA" ou "ALTA".
+
                 Inclua também "boundingBox": um retângulo aproximado de onde o achado está
                 NESTA imagem, em coordenadas normalizadas de 0 a 1 (0,0 é o canto superior
                 esquerdo da foto, 1,1 é o canto inferior direito), com "x" e "y" sendo o
@@ -348,6 +352,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                   "summary": "resumo geral da imagem em uma ou duas frases",
                   "limitations": ["limitações da análise, pode ser uma lista vazia"],
                   "captureGuidance": "orientação pra nova foto se imageQuality for INSUFICIENTE, ou null caso contrário",
+                  "reply": "resposta curta e conversacional sobre esta foto, com uma próxima ação",
                   "findings": [
                     {
                       "criterion": "sinal visual que sustenta o achado, sem citar normas",
@@ -368,6 +373,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 """.formatted(
                 vistoriaId,
                 evidencia.ambienteNome(),
+                evidencia.tipoAmbiente() == null ? "" : "\n                Tipo do ambiente: " + evidencia.tipoAmbiente().name(),
                 evidencia.categoria().name());
         String dataUri = "data:" + imagem.mediaType() + ";base64,"
                 + Base64.getEncoder().encodeToString(imagem.bytes());
@@ -427,7 +433,8 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                     model.summary() == null || model.summary().isBlank() ? "Imagem analisada." : model.summary(),
                     model.limitations() == null ? List.of() : model.limitations(),
                     model.captureGuidance(),
-                    findings);
+                    findings,
+                    model.reply() == null || model.reply().isBlank() ? null : model.reply().strip());
         } catch (OciGenAiIntegrationException exception) {
             throw exception;
         } catch (IOException | IllegalArgumentException | NullPointerException exception) {
@@ -584,7 +591,8 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
             String summary,
             List<String> limitations,
             String captureGuidance,
-            List<ModelFinding> findings) {
+            List<ModelFinding> findings,
+            String reply) {
     }
 
     private record ModelFinding(

@@ -34,6 +34,11 @@ describe("respostaDaFoto", () => {
     expect(respostaDaFoto("FALHOU", analise({ statusAnalise: "FALHOU" }))).toBe("Não consegui analisar esta foto agora.");
   });
 
+  it("prefere a resposta conversacional da IA ao resumo técnico", () => {
+    expect(respostaDaFoto("CONCLUIDA", analise({ respostaConversa: "O box aparece bem. Agora fotografe o ralo." })))
+      .toBe("O box aparece bem. Agora fotografe o ralo.");
+  });
+
   it("usa texto neutro quando a IA não devolveu resumo", () => {
     expect(respostaDaFoto("CONCLUIDA", analise({ resumoGeral: null }))).toBe("Analisei esta foto.");
   });

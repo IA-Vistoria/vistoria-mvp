@@ -150,6 +150,19 @@ class AnaliseFotoIntegrationTest extends FotosIntegrationSupport {
         assertThat(result.get("resumoGeral").asText()).isNotEqualTo("Fissura da foto " + first.image());
     }
     @Test
+    void consultaDevolveARespostaConversacionalDaFoto() throws Exception {
+        doAnswer(invocation -> mapper.writeValueAsString(new ObservacaoImagem(
+                ((EvidenciaAnaliseIa) invocation.getArgument(1)).storagePath(), AnaliseVistoria.QualidadeEvidencia.SUFICIENTE,
+                "Ambiente visível", List.of(), null, List.of(), "A parede aparece inteira e sem manchas.")))
+                .when(ia).analisarImagem(any(), any());
+        var photo = uploadPhoto(user()); finishAsyncBeforeCleanup();
+
+        var json = mapper.readTree(httpGet(photo.owner(), photo.path()).body());
+
+        assertThat(json.get("respostaConversa").asText()).isEqualTo("A parede aparece inteira e sem manchas.");
+    }
+
+    @Test
     void acessoDeOutroDonoRetorna403SemAchados() throws Exception {
         var photo = uploadPhoto(user()); finishAsyncBeforeCleanup();
         var response = httpGet(user(), photo.path());

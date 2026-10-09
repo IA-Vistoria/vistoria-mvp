@@ -133,7 +133,8 @@ public class MockIaIntegrationService implements IaIntegrationService {
                         "Parede principal do ambiente (simulação)",
                         "Identifiquei uma possível mancha de umidade na parede (simulação). Pode tocar a região "
                                 + "pra sentir se está úmida, ou passar a lanterna rente à parede pra ver melhor o relevo?",
-                        new AnaliseVistoria.AreaMarcada(0.30, 0.35, 0.40, 0.30))));
+                        new AnaliseVistoria.AreaMarcada(0.30, 0.35, 0.40, 0.30))),
+                "Vi uma mancha escura na parede (simulação). Toque nela para sentir se está úmida e fotografe de perto.");
     }
 
     private ObservacaoImagem cenarioFissura(EvidenciaAnaliseIa evidencia) {
@@ -157,7 +158,8 @@ public class MockIaIntegrationService implements IaIntegrationService {
                         "Encontro entre parede e teto (simulação)",
                         "Notei uma linha fina no encontro entre parede e teto (simulação), parecendo uma fissura. "
                                 + "Dá pra ver se ela já existia antes ou se aumentou nas últimas semanas?",
-                        new AnaliseVistoria.AreaMarcada(0.15, 0.05, 0.55, 0.12))));
+                        new AnaliseVistoria.AreaMarcada(0.15, 0.05, 0.55, 0.12))),
+                "Notei uma linha fina perto do teto (simulação). Fotografe de perto com a lanterna de lado.");
     }
 
     private ObservacaoImagem cenarioSemAchados(EvidenciaAnaliseIa evidencia) {
@@ -168,7 +170,8 @@ public class MockIaIntegrationService implements IaIntegrationService {
                         + " foi classificada sem indícios visuais aparentes.",
                 List.of(LIMITACAO_DEMO),
                 null,
-                List.of());
+                List.of(),
+                "Essa parte parece em ordem (simulação). Agora fotografe os detalhes, como rodapés e tomadas.");
     }
 
     private ObservacaoImagem cenarioInconclusivo(EvidenciaAnaliseIa evidencia) {

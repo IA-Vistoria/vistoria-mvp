@@ -19,7 +19,8 @@ public record ImagemAnaliseResponseDto(
         String resumoGeral,
         AnaliseVistoria.QualidadeEvidencia qualidade,
         String orientacaoNovaCaptura,
-        List<AchadoResponseDto> achados
+        List<AchadoResponseDto> achados,
+        String respostaConversa
 ) {
 
     public record AchadoResponseDto(
@@ -45,14 +46,14 @@ public record ImagemAnaliseResponseDto(
     public static ImagemAnaliseResponseDto from(ResultadoImagemAnalise resultado) {
         AnaliseVistoriaDocumentFactory.ObservacaoImagem observacao = resultado.observacao();
         if (observacao == null) {
-            return new ImagemAnaliseResponseDto(resultado.status(), null, null, null, List.of());
+            return new ImagemAnaliseResponseDto(resultado.status(), null, null, null, List.of(), null);
         }
         List<AnaliseVistoriaDocumentFactory.ObservacaoAchado> fonte = observacao.achados();
         List<AchadoResponseDto> achados = IntStream.range(0, fonte.size())
                 .mapToObj(indice -> toAchadoDto(indice, fonte.get(indice)))
                 .toList();
         return new ImagemAnaliseResponseDto(resultado.status(), observacao.resumo(),
-                observacao.qualidade(), observacao.orientacaoNovaCaptura(), achados);
+                observacao.qualidade(), observacao.orientacaoNovaCaptura(), achados, observacao.respostaConversa());
     }
 
     private static AchadoResponseDto toAchadoDto(
