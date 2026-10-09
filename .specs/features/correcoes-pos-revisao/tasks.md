@@ -116,10 +116,10 @@ T13 → T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Integração: todo estado diferente de RELATORIO_DISPONIVEL → 409 `application/problem+json` (substitui `clientePodeObterDocumentoNosEstadosPermitidosAtuais`, autorizado).
-- [ ] Integração: formalizado → 200 PDF; outro usuário → 403, inexistente → 404, sem JWT → 401.
-- [ ] Testes de download respondem e formalizam no arranjo.
-- [ ] Gate full do backend verde.
+- [x] Integração: todo estado diferente de RELATORIO_DISPONIVEL → 409 `application/problem+json` (substitui `clientePodeObterDocumentoNosEstadosPermitidosAtuais`, autorizado).
+- [x] Integração: formalizado → 200 PDF; outro usuário → 403, inexistente → 404, sem JWT → 401.
+- [x] Testes de download respondem e formalizam no arranjo.
+- [x] Gate full do backend verde.
 
 **Tests**: integration
 **Gate**: full

@@ -12,6 +12,7 @@ import br.com.vistoriapredial.vistoria.application.exception.VistoriaNotFoundExc
 import br.com.vistoriapredial.vistoria.application.exception.FindingNotFoundException;
 import br.com.vistoriapredial.vistoria.application.exception.IncompleteReviewException;
 import br.com.vistoriapredial.vistoria.application.exception.InvalidReviewException;
+import br.com.vistoriapredial.vistoria.application.exception.RelatorioNaoFormalizadoException;
 import br.com.vistoriapredial.vistoria.domain.RoteiroVistoriaConflitoException;
 import br.com.vistoriapredial.vistoria.domain.RoteiroVistoriaInvalidoException;
 import br.com.vistoriapredial.usuario.application.exception.UsuarioConflictException;
@@ -177,6 +178,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 ProblemTypes.STALE_INSPECTION,
                 "Vistoria desatualizada",
                 "A vistoria já foi processada ou alterada por outra sessão.",
+                URI.create(request.getRequestURI())
+        );
+    }
+
+    @ExceptionHandler(RelatorioNaoFormalizadoException.class)
+    public ResponseEntity<ProblemDetail> handleRelatorioNaoFormalizado(
+            RelatorioNaoFormalizadoException exception,
+            HttpServletRequest request) {
+        return createResponse(
+                HttpStatus.CONFLICT,
+                ProblemTypes.REPORT_NOT_FORMALIZED,
+                "Relatório não formalizado",
+                exception.getMessage(),
                 URI.create(request.getRequestURI())
         );
     }

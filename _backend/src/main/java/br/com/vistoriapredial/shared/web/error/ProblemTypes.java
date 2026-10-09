@@ -41,6 +41,8 @@ public final class ProblemTypes {
             URI.create("urn:vistoria:problem:finding-not-found");
     public static final URI INCOMPLETE_REVIEW =
             URI.create("urn:vistoria:problem:incomplete-review");
+    public static final URI REPORT_NOT_FORMALIZED =
+            URI.create("urn:vistoria:problem:report-not-formalized");
     public static final URI INVALID_REVIEW =
             URI.create("urn:vistoria:problem:invalid-review");
     public static final URI INVALID_ROUTE =

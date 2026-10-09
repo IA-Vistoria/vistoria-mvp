@@ -40,3 +40,25 @@ Execução inline, aprovada em 2026-10-09 (skill `tlc-spec-driven` 3.3.0, só TL
 
 Check B: asserções sobre estado e valor (status, data, versão, tipo do problema), não só sobre chamadas. Check D: `_backend/AGENTS.md` §12 seguido (unit Mockito para orquestração, MockMvc para contrato HTTP).
 **Veredito**: critérios cobertos com evidência; resultados da spec conferidos; nenhum teste fora da spec.
+
+---
+
+## T2: Recusar PDF fora de RELATORIO_DISPONIVEL
+
+**Premissas**: a autorização (403/404/401) vem antes da guarda de status, porque `buscarVistoria` autoriza primeiro.
+**Arquivos**: `VistoriaService.java` (guarda), `RelatorioNaoFormalizadoException.java` (novo), `ProblemTypes.java`, `GlobalExceptionHandler.java`; teste `DownloadRelatorioIntegrationTest`.
+**RED**: 4 falhas esperadas (`Status expected:<409> but was:<200>`, um por estado não formalizado).
+**Gate full**: `mvn -o -B test` → 638 testes, 0 falhas, 0 erros, 1 ignorado. A redução de 1 vem da troca autorizada: `clientePodeObterDocumentoNosEstadosPermitidosAtuais` rodava os 5 estados; o novo teste roda os 4 não formalizados. O caso formalizado segue coberto em `:52`.
+**Testes alterados**: arranjo de `fotoIndisponivelPreservaTextoSemInventarFigura` e `achadoLegadoUsaAmbienteDaFotoSemInventarRecomendacao` passa a responder e formalizar antes do download; asserções inalteradas.
+
+**Check A - Sufficient**
+
+| Critério | `file:line` + asserção | Resultado da spec | Coberto? |
+| -------- | ---------------------- | ----------------- | -------- |
+| PDF-01 (409 fora do estado) | `DownloadRelatorioIntegrationTest.java:96` - `status().isConflict()` para EM_RASCUNHO, AGUARDANDO_IA, FALHA_IA, REVISAO_PENDENTE | 409 | ✅ |
+| PDF-01 (problem+json) | `DownloadRelatorioIntegrationTest.java:97-98` - `APPLICATION_PROBLEM_JSON`, `$.type == urn:vistoria:problem:report-not-formalized` | problem+json, sem documento | ✅ |
+| PDF-01 (formalizado gera PDF) | `DownloadRelatorioIntegrationTest.java:52` - `status().isOk()` + `contentType(APPLICATION_PDF)` | documento | ✅ |
+| Edge: 403/404/401 | `DownloadRelatorioIntegrationTest.java:118-122` | autorização mantida | ✅ |
+
+**Check C - Necessary**: as asserções de `:96-98` mapeiam para PDF-01; o restante é arranjo. Check B: asserções no status e no tipo do problema. Check D: `_backend/AGENTS.md` §9 (RFC 9457) seguido.
+**Veredito**: PDF-01 coberto com evidência; nenhum teste fora da spec.

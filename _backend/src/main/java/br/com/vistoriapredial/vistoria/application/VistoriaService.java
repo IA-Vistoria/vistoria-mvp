@@ -46,6 +46,7 @@ import br.com.vistoriapredial.vistoria.application.analysis.ImagemAnaliseService
 import br.com.vistoriapredial.vistoria.application.analysis.ImagemEnviadaEvent;
 import br.com.vistoriapredial.vistoria.application.analysis.PreLaudoParser;
 import br.com.vistoriapredial.vistoria.application.exception.InvalidReviewException;
+import br.com.vistoriapredial.vistoria.application.exception.RelatorioNaoFormalizadoException;
 import br.com.vistoriapredial.vistoria.application.exception.IncompleteReviewException;
 import br.com.vistoriapredial.vistoria.application.review.DecisaoRevisao;
 import br.com.vistoriapredial.vistoria.application.review.RevisaoAchado;
@@ -459,6 +460,9 @@ public class VistoriaService {
     @Transactional(readOnly = true)
     public byte[] gerarRelatorioPdf(Long vistoriaId, Usuario usuario) {
         Vistoria vistoria = buscarVistoria(vistoriaId, usuario);
+        if (vistoria.getStatus() != VistoriaStatus.RELATORIO_DISPONIVEL) {
+            throw new RelatorioNaoFormalizadoException();
+        }
         return relatorioPdfService.gerar(vistoria);
     }
 
