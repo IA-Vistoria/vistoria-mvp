@@ -255,9 +255,9 @@ A revisão de 09/10/2026 reproduziu defeitos que prejudicam a conversa guiada e 
 | EMAIL-04 | P1: E-mail sem maiúsculas (AC4) | T8 | Implementing |
 | EMAIL-05 | P1: E-mail sem maiúsculas (AC5) | T7 | Implementing |
 | EMAIL-06 | P1: E-mail sem maiúsculas (AC6) | T4, T6, T8 | Implementing |
-| REL-01 | P2: Relatórios completos (AC1) | Design | Pending |
-| REL-02 | P2: Relatórios completos (AC2) | Design | Pending |
-| REL-03 | P2: Relatórios completos (AC3) | Design | Pending |
+| REL-01 | P2: Relatórios completos (AC1) | T15 | Implementing |
+| REL-02 | P2: Relatórios completos (AC2) | T15 | Implementing |
+| REL-03 | P2: Relatórios completos (AC3) | T15 | Implementing |
 | PRIV-01 | P2: Aviso de câmera (AC1) | Design | Pending |
 
 **Coverage:** 30 total, 0 mapped to tasks, 30 unmapped ⚠️ (mapeamento na fase Tasks)

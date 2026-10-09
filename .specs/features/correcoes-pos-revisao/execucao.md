@@ -323,3 +323,24 @@ Check B: asserções sobre estado e valor (status, data, versão, tipo do proble
 
 **Check C - Necessary**: `:222-223` e `:76,85` → CAP-03. Check B: contagem de chamadas na fronteira de rede, que é o efeito observável. Check D: `_frontend/AGENTS.md`.
 **Veredito**: CAP-03 coberto.
+
+---
+
+## T15: Relatórios só formalizados e paginados
+
+**Premissas**: o filtro de status já existia no endpoint (`GET /vistorias/minhas?status=`) e em `listarMinhasVistorias`, então a mudança fica só na tela; o filtro local por status saiu por ser redundante. Falha ao carregar a página seguinte mostra um aviso inline e mantém a lista e o botão, em vez de trocar a tela inteira pelo erro (sem essa tratativa, a promessa rejeitada ficaria sem captura).
+**Arquivos**: `ReportsScreen.tsx`; teste `ReportsScreen.test.tsx` (3 novos).
+**RED**: `expected "vi.fn()" to be called with arguments` (pedido sem status) e `Unable to find … "Carregar mais"` nos outros dois.
+**Gate quick**: `vitest run src/features/reports/` → 6 testes, 0 falhas. ESLint e `tsc --noEmit` limpos.
+
+**Check A - Sufficient**
+
+| Critério | `file:line` + asserção | Resultado da spec | Coberto? |
+| -------- | ---------------------- | ----------------- | -------- |
+| REL-01 | `ReportsScreen.test.tsx:82` - `{ status: "RELATORIO_DISPONIVEL", page: 0, size: 20 }` | só formalizados, 20 por página | ✅ |
+| REL-02 | `ReportsScreen.test.tsx:83` (sem botão com 1 página), `:99` (botão some na última página), `:114` (botão presente com próxima página) | botão só com próxima página | ✅ |
+| REL-03 | `ReportsScreen.test.tsx:97-98` - página 1 pedida; lista `Rua 21, Rua 22, Rua 23` sem repetir a 22 | acrescenta sem repetir | ✅ |
+| Falha na página seguinte | `ReportsScreen.test.tsx:112-114` - aviso, lista mantida, botão disponível | lista preservada | ✅ |
+
+**Check C - Necessary**: `:82-99` → REL-01 a REL-03; `:112-114` cobre a tratativa de erro adicionada nesta tarefa. Check B: asserções sobre o pedido à API e a lista renderizada. Check D: `_frontend/AGENTS.md`.
+**Veredito**: REL-01 a REL-03 cobertos.

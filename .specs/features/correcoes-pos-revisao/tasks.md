@@ -645,8 +645,8 @@ T13 → T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Unit: primeira chamada com `{ status: "RELATORIO_DISPONIVEL", page: 0, size: 20 }`; botão só quando há próxima página; tocar acrescenta a página 1 sem repetir ids.
-- [ ] Gate quick verde.
+- [x] Unit: primeira chamada com `{ status: "RELATORIO_DISPONIVEL", page: 0, size: 20 }`; botão só quando há próxima página; tocar acrescenta a página 1 sem repetir ids.
+- [x] Gate quick verde.
 
 **Tests**: unit
 **Gate**: quick
