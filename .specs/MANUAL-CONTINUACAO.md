@@ -23,6 +23,7 @@ Atualizado em 2026-10-09. Leia este arquivo inteiro antes de mexer no código.
 - [x] F3-5 · leitura tolerante da resposta da IA: só `imageQuality` e `findings` obrigatórios, campos extras ignorados, padrões para opcionais, sinônimos de escala (MODERADA→MEDIA etc.), achado inválido descartado com log e uma única nova chamada quando o JSON vem quebrado. Testes antigos de "gravidade desconhecida derruba a foto" e "JSON inválido sem nova chamada" atualizados para o comportamento do relatório. **Falta:** contar essas correções em métrica (F3-9).
 - [x] F2-1 · `photo-prep.ts` (`prepararFoto`): EXIF aplicado, lado maior ≤ 2048 px, JPEG 0,85 (remove metadados e GPS); formato ilegível mostra "Esse formato não é suportado…". A prévia usa o arquivo original. **Falta:** E2E que compare o tamanho do corpo enviado com o original.
 - [x] PDF · ambiente fotografado sem foto analisada mostra "Fotos ainda sem análise" em vez de "Nada chamou atenção" (`RelatorioPdfService`).
+- [x] F1-7 · `DELETE /api/vistorias/{id}/imagens/{imagemId}` (204; 409 fora de rascunho; 403/404; arquivo apagado só depois do commit) + botão "Remover foto" com confirmação na captura. **Falta:** ação "Substituir" para foto INSUFICIENTE (remover + abrir a câmera).
 
 ## 3. Próximos itens, em ordem
 

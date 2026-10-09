@@ -10,7 +10,7 @@ import { getSession, primeiroNome } from "@/lib/auth";
 import { escolherAchadoGuia } from "./guided-hint";
 import { FormatoNaoSuportadoError, prepararFoto } from "./photo-prep";
 import { respostaDaFoto } from "./photo-reply";
-import { buscarAnaliseImagem, buscarEvidenciaUrl, buscarVistoria, enviarImagem, reanalisarImagem } from "./vistoria-service";
+import { buscarAnaliseImagem, buscarEvidenciaUrl, buscarVistoria, enviarImagem, reanalisarImagem, removerImagem } from "./vistoria-service";
 import type { AmbienteVistoria, CategoriaEvidencia, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
 
 interface CapturaScreenProps {
@@ -190,6 +190,21 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
   }, [analises, consultas, vistoria]);
 
+  async function removerFoto(imagemId: number) {
+    if (!window.confirm("Remover esta foto da vistoria?")) return;
+    try {
+      await removerImagem(vistoriaId, imagemId);
+      if (!mountedRef.current) return;
+      const url = miniaturasRef.current.get(imagemId);
+      if (url) URL.revokeObjectURL?.(url);
+      miniaturasRef.current.delete(imagemId);
+      terminaisRef.current.delete(imagemId);
+      setVistoria((atual) => atual && { ...atual, imagens: atual.imagens.filter((img) => img.id !== imagemId) });
+    } catch (reason: unknown) {
+      if (mountedRef.current) setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível remover a foto.");
+    }
+  }
+
   async function pedirNovaAnalise(imagemId: number) {
     try {
       const pendente = await reanalisarImagem(vistoriaId, imagemId);
@@ -309,6 +324,9 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
                 // eslint-disable-next-line @next/next/no-img-element
                 : <img src={miniatura} alt={`Foto ${index + 1} ${doAmbiente(ambiente.nome)}`} onLoad={manterUltimaOrientacaoVisivel} style={{ width: "100%", maxHeight: 180, objectFit: "cover", borderRadius: 10 }} />}
               <span>Foto {index + 1} · {foto.categoria === "VISAO_GERAL" ? "Visão geral" : "Detalhe"}</span>
+              <button type="button" className="button button--ghost" disabled={busy} onClick={() => { void removerFoto(foto.id); }}>
+                Remover foto
+              </button>
               <span role="status">{textoStatus(foto, analises[foto.id], consultas[foto.id])}</span>
               {consultas[foto.id] ? (
                 <button type="button" className="button button--secondary" onClick={() => {

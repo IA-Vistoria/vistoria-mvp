@@ -190,6 +190,16 @@ public class VistoriaController {
                 .body(content.resource());
     }
 
+    @DeleteMapping("/{vistoriaId}/imagens/{imagemId}")
+    @PreAuthorize("hasRole('CLIENTE')")
+    public ResponseEntity<Void> removerImagem(
+            @PathVariable Long vistoriaId,
+            @PathVariable Long imagemId,
+            Authentication auth) {
+        vistoriaService.removerImagem(vistoriaId, imagemId, getUsuario(auth));
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/{vistoriaId}/imagens/{imagemId}/reanalise")
     @PreAuthorize("hasRole('CLIENTE')")
     public ResponseEntity<ImagemAnaliseResponseDto> reanalisarImagem(

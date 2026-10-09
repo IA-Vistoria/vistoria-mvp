@@ -211,6 +211,32 @@ public class VistoriaService {
         }
     }
 
+    /** Remove uma foto ainda na captura; o arquivo só é apagado depois do commit, para um rollback não perder a foto. */
+    @Transactional
+    public void removerImagem(Long vistoriaId, Long imagemId, Usuario cliente) {
+        Vistoria vistoria = buscarPorIdEValidarCliente(vistoriaId, cliente);
+        if (vistoria.getStatus() != VistoriaStatus.EM_RASCUNHO) {
+            throw new StaleInspectionException();
+        }
+        ImagemVistoria imagem = vistoria.getImagens().stream()
+                .filter(item -> item.getId().equals(imagemId))
+                .findFirst()
+                .orElseThrow(EvidenceNotFoundException::new);
+        String storedPath = imagem.getUrl();
+        vistoria.getImagens().remove(imagem);
+        vistoriaRepository.saveAndFlush(vistoria);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    storageService.delete(storedPath);
+                } catch (RuntimeException cleanupFailure) {
+                    LOGGER.error("Falha ao apagar o arquivo da foto removida da vistoria {}.", vistoriaId, cleanupFailure);
+                }
+            }
+        });
+    }
+
     private void compensarArquivoSeTransacaoNaoConcluir(String storedPath, Long vistoriaId) {
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
             return;
