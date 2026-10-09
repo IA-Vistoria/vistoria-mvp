@@ -546,7 +546,7 @@ T13 → T14 → T15 → T16
 
 - [x] Unit: antes do `load` o contêiner da foto tem `min-height: 200px`; o evento `load` ajusta `scrollTop` do chat para `scrollHeight`.
 - [x] E2E (`e2e/verificacao-visibilidade.spec.ts`, 390×844, foto atrasada 1 s): após responder o item 1, o primeiro botão do item 2 fica dentro da área visível do chat.
-- [ ] Gate full do front verde.
+- [x] Gate full do front verde.
 
 **Tests**: e2e
 **Gate**: full
