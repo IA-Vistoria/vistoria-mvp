@@ -144,6 +144,17 @@ describe("CapturaScreen", () => {
     expect(screen.getByRole("button", { name: /Tirar fotos de detalhe/ })).toBeDefined();
   }, POLL_TIMEOUT_MS + 4000);
 
+  it("responde embaixo de cada foto com o resumo da análise", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "CONCLUIDA"), imagem(101, "PROCESSANDO", "DETALHE")]));
+    vi.mocked(buscarAnaliseImagem).mockImplementation(async (_v, id) => id === 100
+      ? { ...analise("CONCLUIDA"), resumoGeral: "Parede e piso visíveis, sem manchas.", qualidade: "SUFICIENTE" }
+      : analise("PROCESSANDO"));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+    expect(await screen.findByTestId("resposta-100")).toHaveProperty("textContent", "Parede e piso visíveis, sem manchas.");
+    expect(screen.getByTestId("resposta-101").textContent).toBe("Estou analisando esta foto…");
+  });
+
   it("chama a pessoa pelo primeiro nome na abertura da captura", async () => {
     window.localStorage.setItem("vistoria.session", JSON.stringify({
       token: "t", tipo: "Bearer", usuarioId: 1, nome: "Maria da Silva", perfil: "ROLE_CLIENTE",

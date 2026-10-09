@@ -1,13 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Camera } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
 import { getSession, primeiroNome } from "@/lib/auth";
 import { escolherAchadoGuia } from "./guided-hint";
+import { respostaDaFoto } from "./photo-reply";
 import { buscarAnaliseImagem, buscarEvidenciaUrl, buscarVistoria, enviarImagem } from "./vistoria-service";
 import type { AmbienteVistoria, CategoriaEvidencia, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
 
@@ -266,7 +267,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         <span className="badge badge--info">{pct}%</span>
       </header>
 
-      <div ref={chatRef} className="chat">
+      <div ref={chatRef} className="chat" aria-live="polite">
         <div className="chat-bubble chat-bubble--ai">
           {fotosVisaoGeral.length
             ? `Você pode continuar fotografando ${artigo(ambiente.nome)} enquanto as análises são consultadas.`
@@ -274,8 +275,10 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         </div>
         {fotos.map((foto, index) => {
           const miniatura = miniaturas[foto.id];
+          const analise = analises[foto.id];
           return (
-            <div key={foto.id} data-testid={`foto-${foto.id}`} className="chat-bubble chat-bubble--me" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <Fragment key={foto.id}>
+            <div data-testid={`foto-${foto.id}`} className="chat-bubble chat-bubble--me" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {miniatura === undefined ? <span>Carregando imagem…</span>
                 : miniatura === null ? <span>Imagem indisponível</span>
                 // eslint-disable-next-line @next/next/no-img-element
@@ -293,6 +296,12 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
                 }}>Tentar consultar novamente</button>
               ) : null}
             </div>
+            {consultas[foto.id] === "erro" ? null : (
+              <div data-testid={`resposta-${foto.id}`} className="chat-bubble chat-bubble--ai">
+                {respostaDaFoto(analise?.statusAnalise ?? foto.statusAnalise, analise)}
+              </div>
+            )}
+            </Fragment>
           );
         })}
         {fotosVisaoGeral.length ? (

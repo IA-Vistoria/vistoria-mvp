@@ -14,7 +14,11 @@ Atualizado em 2026-10-09. Leia este arquivo inteiro antes de mexer no código.
     - helper `primeiroNome` em `_frontend/src/lib/auth.ts`, usado na abertura da captura.
 - Relatório completo de melhorias, com o que fazer, onde e critério de aceite: `.specs/relatorio-melhorias-2026-10-09.md`. A Fase 0 está feita; as demais estão pendentes.
 
-## 2. Próximos itens, em ordem
+## 2. Progresso após o manual
+
+- [x] F1-1 · `photo-reply.ts` (`respostaDaFoto`) + bolha `resposta-{id}` embaixo de cada foto em `CapturaScreen.tsx`; chat com `aria-live="polite"`.
+
+## 3. Próximos itens, em ordem
 
 1. **F1-1** · resposta da IA embaixo de cada foto na captura (`_frontend/src/features/vistoria/CapturaScreen.tsx`).
    - O dado já vem de `GET /api/vistorias/{id}/imagens/{imagemId}/analise`: `resumoGeral`, `qualidade`, `orientacaoNovaCaptura`, `achados`.
@@ -32,7 +36,7 @@ Atualizado em 2026-10-09. Leia este arquivo inteiro antes de mexer no código.
    - avaliação da IA com fotos reais e itens de produção (F5), que exigem credenciais da Oracle e da VM;
    - o PDF ainda escreve "Nada chamou atenção" para ambiente fotografado sem foto analisada.
 
-## 3. Regras do projeto (resumo de `AGENTS.md`, `_backend/AGENTS.md`, `_frontend/AGENTS.md`)
+## 4. Regras do projeto (resumo de `AGENTS.md`, `_backend/AGENTS.md`, `_frontend/AGENTS.md`)
 
 - Português em código, commits e docs. Conventional Commits no imperativo, por exemplo `feat(captura): …`, com no máximo 72 caracteres.
 - Um commit por mudança lógica. Testes antes da correção: reproduza a falha (RED) e depois prove a correção (GREEN).
@@ -41,7 +45,7 @@ Atualizado em 2026-10-09. Leia este arquivo inteiro antes de mexer no código.
 - Erros HTTP seguem RFC 9457 (`ProblemDetail`). Para cada tela nova, rode lint, typecheck, Vitest e build.
 - Para mudança grande, siga a skill TLC spec-driven: `.specs/features/<feature>/spec.md` → `tasks.md` → execução → `validation.md`.
 
-## 4. Como rodar
+## 5. Como rodar
 
 - Backend (Java 21):
   - `cd _backend && ./mvnw test`. Se o wrapper não baixar, use `mvn`.
@@ -51,7 +55,7 @@ Atualizado em 2026-10-09. Leia este arquivo inteiro antes de mexer no código.
 - E2E com API simulada (`e2e/v1-authenticated-layout`, `verificacao-visibilidade`, `captura-downloads`): `npm run build && npx next start -p 8180`, depois `E2E_BASE_URL=http://127.0.0.1:8180 npx playwright test <spec>`.
 - E2E com backend real: `scripts/check-browser.sh`, que precisa de Docker. No CI roda sozinho.
 
-## 5. Armadilhas já encontradas
+## 6. Armadilhas já encontradas
 
 - O teste de navegador da rolagem da verificação só pega o defeito com mensagens de tamanho real (ancoragem de rolagem do Chromium).
 - Na captura, enviar várias fotos seguidas reconsulta de forma legítima a análise que ainda não terminou. Testes de contagem devem esperar cada análise concluir.
