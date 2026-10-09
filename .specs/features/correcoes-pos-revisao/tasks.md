@@ -255,6 +255,204 @@ T13 → T14 → T15 → T16
 
 ---
 
+### Phase 3: Front da verificação
+
+```
+T9 → T10 → T11 → T12
+```
+
+### Phase 4: Front da captura, relatórios e aviso
+
+```
+T13 → T14 → T15 → T16
+```
+
+---
+
+## Task Breakdown
+
+### Phase 1: Backend do relatório
+
+#### T1: Exigir manifestação em todos os apontamentos ao formalizar
+
+**What**: `concluirRelatorio` lança `IncompleteReviewException` quando algum par (imagem, índice) da análise não tem `RevisaoAchado`; helper `reviewAll` nos testes que formalizam.
+**Where**: `_backend/src/main/java/br/com/vistoriapredial/vistoria/application/VistoriaService.java`
+**Depends on**: None
+**Reuses**: `PreLaudoParser.parse`, `RevisaoAchadoStore.read`, `RevisaoAchado.matches`, `IncompleteReviewException`
+**Requirement**: FORM-01, FORM-02, FORM-03
+
+**Tools**:
+
+- MCP: NONE
+- Skill: `tlc-spec-driven`
+
+**Done when**:
+
+- [x] Unit: pendência → `IncompleteReviewException` sem `saveAndFlush`; tudo respondido → RELATORIO_DISPONIVEL; sem apontamentos → RELATORIO_DISPONIVEL. O teste "legacy sem manifestação" foi substituído (autorizado).
+- [x] Integração: POST com pendência → 409 `INCOMPLETE_REVIEW`, status, versão e data de conclusão inalterados; após responder → 200.
+- [x] Testes que formalizam passam a chamar `reviewAll` no arranjo, sem mudar asserções.
+- [x] Gate full do backend verde; contagem de testes não diminui.
+
+**Tests**: integration
+**Gate**: full
+**Commit**: `fix(relatorio): exija resposta em todos os apontamentos ao formalizar`
+
+---
+
+#### T2: Recusar PDF fora de RELATORIO_DISPONIVEL
+
+**What**: Guarda de status em `gerarRelatorioPdf` com a nova `RelatorioNaoFormalizadoException` (409 `report-not-formalized` no `GlobalExceptionHandler`).
+**Where**: `_backend/src/main/java/br/com/vistoriapredial/vistoria/application/VistoriaService.java`
+**Depends on**: T1
+**Reuses**: padrão dos handlers 409 e `ProblemTypes`
+**Requirement**: PDF-01
+
+**Tools**:
+
+- MCP: NONE
+- Skill: `tlc-spec-driven`
+
+**Done when**:
+
+- [x] Integração: todo estado diferente de RELATORIO_DISPONIVEL → 409 `application/problem+json` (substitui `clientePodeObterDocumentoNosEstadosPermitidosAtuais`, autorizado).
+- [x] Integração: formalizado → 200 PDF; outro usuário → 403, inexistente → 404, sem JWT → 401.
+- [x] Testes de download respondem e formalizam no arranjo.
+- [x] Gate full do backend verde.
+
+**Tests**: integration
+**Gate**: full
+**Commit**: `fix(relatorio): recuse PDF de vistoria não formalizada`
+
+---
+
+#### T3: Rótulo de status e ambiente sem análise suficiente no PDF
+
+**What**: `rotuloStatus` amigável e mensagem "As fotos deste ambiente não permitiram análise" quando todas as fotos analisadas do ambiente são insuficientes.
+**Where**: `_backend/src/main/java/br/com/vistoriapredial/vistoria/application/report/RelatorioPdfService.java`
+**Depends on**: T2
+**Reuses**: `cardSimples`, `AnaliseVistoria.QualidadeImagem`
+**Requirement**: PDF-02, PDF-03
+
+**Tools**:
+
+- MCP: NONE
+- Skill: `tlc-spec-driven`
+
+**Done when**:
+
+- [x] Unit: PDF de vistoria formalizada contém "Relatório formalizado" e não contém "RELATORIO_DISPONIVEL".
+- [x] Unit: ambiente com fotos INSUFICIENTE (v2) e `utilizavel=false` (v1) → mensagem nova, sem "Sem apontamentos nesta área"; ambiente com foto suficiente sem achado mantém o texto atual.
+- [x] Asserção do status cru em `DownloadRelatorioIntegrationTest` trocada pelo rótulo (autorizado).
+- [x] Gate full do backend verde.
+
+**Tests**: unit
+**Gate**: full
+**Commit**: `fix(relatorio): mostre status legível e ambiente sem análise no PDF`
+
+---
+
+### Phase 2: Backend do e-mail
+
+#### T4: Busca de usuário por e-mail equivalente
+
+**What**: `BuscaUsuarioPorEmail` (exata primeiro, depois equivalente único, `normalizar`) e `findByEmailIgnoreCase` no repository.
+**Where**: `_backend/src/main/java/br/com/vistoriapredial/usuario/application/BuscaUsuarioPorEmail.java`
+**Depends on**: None
+**Reuses**: `UsuarioRepository.findByEmail`
+**Requirement**: EMAIL-03, EMAIL-06
+
+**Tools**:
+
+- MCP: NONE
+- Skill: `tlc-spec-driven`
+
+**Done when**:
+
+- [x] Unit: exata vence; equivalente único encontrado; dois equivalentes sem exata → vazio; espaços nas pontas ignorados; `normalizar(" Fulano@Gmail.COM ")` = `fulano@gmail.com`.
+- [x] Repository: `findByEmailIgnoreCase` encontra "Fulano@Gmail.com" por "fulano@gmail.com".
+- [x] Gate quick verde.
+
+**Tests**: unit
+**Gate**: quick
+**Commit**: `feat(usuario): busque conta por e-mail sem diferenciar maiúsculas`
+
+---
+
+#### T5: Cadastro grava e-mail normalizado e recusa equivalente
+
+**What**: `register` grava o e-mail normalizado e responde 409 para equivalente; records de cadastro, login e recuperação aplicam `strip()` no e-mail.
+**Where**: `_backend/src/main/java/br/com/vistoriapredial/usuario/application/UsuarioService.java`
+**Depends on**: T4
+**Reuses**: `UsuarioConflictException`, handler 409 existente
+**Requirement**: EMAIL-01, EMAIL-02
+
+**Tools**:
+
+- MCP: NONE
+- Skill: `tlc-spec-driven`
+
+**Done when**:
+
+- [x] Integração: cadastro com " Fulano@Gmail.com " grava `fulano@gmail.com` e devolve 201.
+- [x] Integração: cadastro de "FULANO@gmail.com" depois de "fulano@gmail.com" → 409, sem segunda conta.
+- [x] Gate full do backend verde.
+
+**Tests**: integration
+**Gate**: full
+**Commit**: `fix(usuario): normalize o e-mail no cadastro`
+
+---
+
+#### T6: Login sem diferenciar maiúsculas
+
+**What**: `login` usa `BuscaUsuarioPorEmail.buscar`.
+**Where**: `_backend/src/main/java/br/com/vistoriapredial/usuario/application/UsuarioService.java`
+**Depends on**: T5
+**Reuses**: `BuscaUsuarioPorEmail`
+**Requirement**: EMAIL-03, EMAIL-06
+
+**Tools**:
+
+- MCP: NONE
+- Skill: `tlc-spec-driven`
+
+**Done when**:
+
+- [x] Integração: conta antiga "Fulano@Gmail.com" entra com "fulano@gmail.com" e o JWT funciona em rota protegida.
+- [x] Integração: duas contas antigas "A@x.com" e "a@X.com": login com "a@x.com" (sem exata) → 401; login com "A@x.com" → conta exata.
+- [x] Gate full do backend verde.
+
+**Tests**: integration
+**Gate**: full
+**Commit**: `fix(usuario): aceite login com e-mail em qualquer caixa`
+
+---
+
+#### T7: Login Google detecta conta LOCAL equivalente
+
+**What**: `loginComGoogle` usa exata, depois equivalentes: qualquer LOCAL → 409; um GOOGLE → reaproveita; nenhum → cria com e-mail normalizado.
+**Where**: `_backend/src/main/java/br/com/vistoriapredial/usuario/application/UsuarioService.java`
+**Depends on**: T6
+**Reuses**: `BuscaUsuarioPorEmail`, `GoogleTokenVerifier`
+**Requirement**: EMAIL-05
+
+**Tools**:
+
+- MCP: NONE
+- Skill: `tlc-spec-driven`
+
+**Done when**:
+
+- [x] Integração: Google com "fulano@gmail.com" e conta LOCAL "Fulano@Gmail.com" → 409, sem conta nova.
+- [x] Integração: conta GOOGLE criada é reaproveitada no segundo login mesmo com o e-mail em outra caixa.
+- [x] Gate full do backend verde.
+
+**Tests**: integration
+**Gate**: full
+**Commit**: `fix(usuario): detecte conta local equivalente no login Google`
+
+---
+
 #### T8: Recuperação de senha encontra conta equivalente
 
 **What**: `PasswordRecoveryDelivery` usa `BuscaUsuarioPorEmail.buscar`; `PasswordRecoveryService` entrega o e-mail só com trim e mantém o minúsculo como chave do limite.

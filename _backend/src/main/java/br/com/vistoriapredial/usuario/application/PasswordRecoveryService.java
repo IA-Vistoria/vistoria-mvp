@@ -68,7 +68,9 @@ public class PasswordRecoveryService {
             throw new PasswordRecoveryUnavailableException();
         }
 
-        String normalized = email.trim().toLowerCase();
+        // A busca da conta recebe o e-mail como digitado: a correspondência exata vence os equivalentes.
+        String digitado = email.strip();
+        String normalized = BuscaUsuarioPorEmail.normalizar(email);
         if (limited(normalized) || limited("ip:" + ip)) {
             throw new IllegalArgumentException("Limite de solicitações excedido");
         }
@@ -77,7 +79,7 @@ public class PasswordRecoveryService {
         try {
             deliveryExecutor.execute(() -> {
                 try {
-                    delivery.deliver(normalized);
+                    delivery.deliver(digitado);
                 } catch (RuntimeException failure) {
                     log.warn("Falha ao processar recuperação de senha");
                 }

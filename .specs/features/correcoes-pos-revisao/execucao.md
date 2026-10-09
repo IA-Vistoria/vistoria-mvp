@@ -173,3 +173,26 @@ Check B: asserções sobre estado e valor (status, data, versão, tipo do proble
 
 **Check C - Necessary**: `:134-138` e `UsuarioServiceTest:119-121` → EMAIL-05; `:149-152` → itens "Done when" da T7. Check B: asserções sobre contas persistidas (contagem, provedor, e-mail) e sobre o id devolvido. Check D: `_backend/AGENTS.md` §12.
 **Veredito**: EMAIL-05 coberto nos caminhos de equivalente único e ambíguo.
+
+---
+
+## T8: Recuperação de senha encontra conta equivalente
+
+**Premissas**: o serviço entrega à fila o e-mail só com `strip`, para a busca exata reconhecer o que foi digitado (EMAIL-06). A chave do limite segue em minúsculas, agora com `Locale.ROOT` via `BuscaUsuarioPorEmail.normalizar`. A resposta HTTP não muda: 202 vazio para qualquer caso.
+**Arquivos**: `PasswordRecoveryService.java`, `PasswordRecoveryDelivery.java` (troca `UsuarioRepository` por `BuscaUsuarioPorEmail`); teste `PasswordRecoveryAcceptanceTest`.
+**RED**: os dois testes novos estouraram `ConditionTimeout` em `aguardarEntrega` (nenhum link entregue): conta antiga pedida em minúsculas e pedido pelo e-mail exato "A.…@x.com", que o serviço convertia para "a.…@x.com". A parte ambígua do segundo teste (sem link) já passava e serve de guarda.
+**Gate full**: `mvn -o -B test` → 659 testes, 0 falhas, 0 erros, 1 ignorado (+2). `PasswordRecoveryAcceptanceTest` 16/16 e `PasswordRecoveryQueueTest` 2/2.
+**Gate build (fim da Fase 2)**: `mvn -o -B -DskipTests verify` → exit 0, jar gerado, logo depois da suíte completa na mesma árvore. Front não foi tocado nesta fase.
+
+**Check A - Sufficient**
+
+| Critério | `file:line` + asserção | Resultado da spec | Coberto? |
+| -------- | ---------------------- | ----------------- | -------- |
+| EMAIL-04 (link para a conta) | `PasswordRecoveryAcceptanceTest.java:123` - `verify(mail).send(eq(antiga.getEmail()), anyString())` | link para a conta LOCAL | ✅ |
+| EMAIL-04 (reset funciona) | `PasswordRecoveryAcceptanceTest.java:124-125` - reset 204 e `passwords.matches("SenhaNova123!", …)` | senha trocada | ✅ |
+| EMAIL-06 (ambíguo: 202 sem link) | `PasswordRecoveryAcceptanceTest.java:135-140` - 202 com corpo vazio, `never().send`, nenhum token das duas contas | sem link | ✅ |
+| EMAIL-06 (exata vence) | `PasswordRecoveryAcceptanceTest.java:145-147` - envio para "A.…@x.com"; token só dessa conta | link da conta exata | ✅ |
+| Regressão: resposta neutra e limite | `solicitaSemEnumerar…`, `limiteCombinaEmailEIp`, `burstConcorrente…` (inalterados) | 202 neutro, limite por e-mail e IP | ✅ |
+
+**Check C - Necessary**: `:123-125` → EMAIL-04; `:135-147` → EMAIL-06. Check B: asserções sobre o destinatário real (fronteira SMTP), os tokens persistidos e a senha gravada. Check D: `_backend/AGENTS.md` §12.
+**Veredito**: EMAIL-04 e EMAIL-06 cobertos na recuperação. Fase 2 completa.

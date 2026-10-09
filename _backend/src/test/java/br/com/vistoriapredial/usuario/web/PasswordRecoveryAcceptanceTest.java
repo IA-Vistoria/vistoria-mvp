@@ -113,6 +113,41 @@ class PasswordRecoveryAcceptanceTest {
     }
 
     @Test
+    void contaAntigaComMaiusculasRecebeLinkPedidoEmMinusculas() throws Exception {
+        String sufixo = UUID.randomUUID().toString();
+        Usuario antiga = users.saveAndFlush(new Usuario("Conta antiga", "Fulano." + sufixo + "@Gmail.com",
+                passwords.encode("SenhaAntiga123!"), PerfilEnum.ROLE_CLIENTE));
+        solicitarSemExporResultado("fulano." + sufixo + "@gmail.com", testIp).andExpect(status().isAccepted());
+        aguardarEntrega();
+        aguardarFilaDrenar();
+        verify(mail).send(eq(antiga.getEmail()), anyString());
+        reset(deliveredLink.get().split("token=")[1], "SenhaNova123!").andExpect(status().isNoContent());
+        assertThat(passwords.matches("SenhaNova123!", users.findById(antiga.getId()).orElseThrow().getSenha())).isTrue();
+    }
+
+    @Test
+    void contasAntigasEquivalentesSoRecebemLinkPeloEmailExato() throws Exception {
+        String sufixo = UUID.randomUUID().toString();
+        Usuario maiuscula = users.saveAndFlush(new Usuario("Maiúscula", "A." + sufixo + "@x.com",
+                passwords.encode("SenhaAntiga123!"), PerfilEnum.ROLE_CLIENTE));
+        Usuario dominio = users.saveAndFlush(new Usuario("Domínio", "a." + sufixo + "@X.com",
+                passwords.encode("SenhaAntiga123!"), PerfilEnum.ROLE_CLIENTE));
+        solicitarSemExporResultado("a." + sufixo + "@x.com", testIp).andExpect(status().isAccepted())
+                .andExpect(result -> assertThat(result.getResponse().getContentAsString()).isEmpty());
+        aguardarFilaDrenar();
+        verify(mail, never()).send(anyString(), anyString());
+        assertThat(resetTokens.findAll().stream().map(t -> t.getUsuario().getId()))
+                .doesNotContain(maiuscula.getId(), dominio.getId());
+
+        solicitarSemExporResultado("A." + sufixo + "@x.com", testIp).andExpect(status().isAccepted());
+        aguardarEntrega();
+        aguardarFilaDrenar();
+        verify(mail).send(eq(maiuscula.getEmail()), anyString());
+        assertThat(resetTokens.findAll().stream().map(t -> t.getUsuario().getId()))
+                .contains(maiuscula.getId()).doesNotContain(dominio.getId());
+    }
+
+    @Test
     void tokenExpiraEmTrintaMinutosEReusoFalha() throws Exception {
         solicitar();
         String token = deliveredLink.get().substring(deliveredLink.get().indexOf("token=") + 6);
