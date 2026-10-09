@@ -142,10 +142,10 @@ T13 → T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Unit: PDF de vistoria formalizada contém "Relatório formalizado" e não contém "RELATORIO_DISPONIVEL".
-- [ ] Unit: ambiente com fotos INSUFICIENTE (v2) e `utilizavel=false` (v1) → mensagem nova, sem "Sem apontamentos nesta área"; ambiente com foto suficiente sem achado mantém o texto atual.
-- [ ] Asserção do status cru em `DownloadRelatorioIntegrationTest` trocada pelo rótulo (autorizado).
-- [ ] Gate full do backend verde.
+- [x] Unit: PDF de vistoria formalizada contém "Relatório formalizado" e não contém "RELATORIO_DISPONIVEL".
+- [x] Unit: ambiente com fotos INSUFICIENTE (v2) e `utilizavel=false` (v1) → mensagem nova, sem "Sem apontamentos nesta área"; ambiente com foto suficiente sem achado mantém o texto atual.
+- [x] Asserção do status cru em `DownloadRelatorioIntegrationTest` trocada pelo rótulo (autorizado).
+- [x] Gate full do backend verde.
 
 **Tests**: unit
 **Gate**: full

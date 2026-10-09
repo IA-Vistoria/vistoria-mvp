@@ -55,7 +55,7 @@ class DownloadRelatorioIntegrationTest extends RelatorioIntegrationSupport {
         try(var pdf=Loader.loadPDF(bytes)) {
             assertThat(pdf.getNumberOfPages()).isPositive();
             assertThat(text(pdf)).contains("Rua da fixture, 123","SALA","COZINHA","Linha fina no revestimento","Topo da parede","Checar",
-                    "RELATORIO_DISPONIVEL","Contexto da foto original","Contestado","Solicitar avaliação presencial");
+                    "Relatório formalizado","Contexto da foto original","Contestado","Solicitar avaliação presencial");
             var embedded=images(pdf);assertThat(embedded).hasSize(1);var crop=embedded.get(0);
             assertThat(crop.getWidth()).isEqualTo(crop.getHeight());
             assertThat(pixels(crop,new Color(230,120,20),45)).as("achado laranja próximo ao topo preservado no recorte").isGreaterThan(30);

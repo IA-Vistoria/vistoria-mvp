@@ -9,6 +9,7 @@ import br.com.vistoriapredial.vistoria.application.review.RevisaoAchado;
 import br.com.vistoriapredial.vistoria.domain.ImagemVistoria;
 import br.com.vistoriapredial.vistoria.domain.TipoImovel;
 import br.com.vistoriapredial.vistoria.domain.Vistoria;
+import br.com.vistoriapredial.vistoria.domain.VistoriaStatus;
 import br.com.vistoriapredial.vistoria.web.AmbienteVistoriaResponseDto;
 import br.com.vistoriapredial.vistoria.web.VistoriaResponseDto;
 import br.com.vistoriapredial.vistoria.web.VistoriaResponseMapper;
@@ -207,7 +208,7 @@ public class RelatorioPdfService {
             html.append(" · <strong>Concluída/enviada em</strong> ")
                     .append(formatar(vistoria.dataConclusao()));
         }
-        html.append("<br/><strong>Status</strong> ").append(escape(vistoria.status().name()));
+        html.append("<br/><strong>Status</strong> ").append(escape(rotuloStatus(vistoria.status())));
         html.append("</div>");
 
         for (AmbienteVistoriaResponseDto ambiente : vistoria.ambientes()) {
@@ -227,6 +228,11 @@ public class RelatorioPdfService {
             if (!fotografado) {
                 html.append(cardSimples("Ainda não fotografado",
                         "Este ambiente foi deixado de fora desta vistoria — confira pessoalmente no local."));
+                continue;
+            }
+            if (!temAchado && todasInsuficientes(imagensDoAmbiente)) {
+                html.append(cardSimples("As fotos deste ambiente não permitiram análise",
+                        "A qualidade das fotos não permitiu concluir a análise visual deste ambiente."));
                 continue;
             }
             if (!temAchado) {
@@ -252,6 +258,23 @@ public class RelatorioPdfService {
                 """);
         html.append("</body></html>");
         return html.toString();
+    }
+
+    private static String rotuloStatus(VistoriaStatus status) {
+        return switch (status) {
+            case EM_RASCUNHO -> "Em rascunho";
+            case AGUARDANDO_IA -> "Em análise";
+            case FALHA_IA -> "Falha na análise";
+            case REVISAO_PENDENTE -> "Em revisão";
+            case RELATORIO_DISPONIVEL -> "Relatório formalizado";
+        };
+    }
+
+    // Análise v1 só informa "utilizavel"; a v2 informa o nível.
+    private static boolean todasInsuficientes(List<AnaliseVistoria.ImagemAnalise> imagens) {
+        return !imagens.isEmpty() && imagens.stream().allMatch(imagem -> imagem.qualidade() != null
+                && (imagem.qualidade().nivel() == AnaliseVistoria.QualidadeEvidencia.INSUFICIENTE
+                    || (imagem.qualidade().nivel() == null && Boolean.FALSE.equals(imagem.qualidade().utilizavel()))));
     }
 
     private String cardSimples(String titulo, String descricao) {

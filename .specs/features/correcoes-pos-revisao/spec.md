@@ -244,8 +244,8 @@ A revisão de 09/10/2026 reproduziu defeitos que prejudicam a conversa guiada e 
 | CAP-03 | P1: Captura sem downloads repetidos (AC3) | Design | Pending |
 | CAP-04 | P1: Captura sem downloads repetidos (AC4) | Design | Pending |
 | PDF-01 | P1: PDF só formalizado (AC1) | T2 | Implementing |
-| PDF-02 | P1: PDF só formalizado (AC2) | Design | Pending |
-| PDF-03 | P1: PDF só formalizado (AC3) | Design | Pending |
+| PDF-02 | P1: PDF só formalizado (AC2) | T3 | Implementing |
+| PDF-03 | P1: PDF só formalizado (AC3) | T3 | Implementing |
 | FORM-01 | P1: Formalização completa (AC1) | T1 | Implementing |
 | FORM-02 | P1: Formalização completa (AC2) | T1 | Implementing |
 | FORM-03 | P1: Formalização completa (AC3) | T1 | Implementing |

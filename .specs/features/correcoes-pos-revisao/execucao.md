@@ -62,3 +62,25 @@ Check B: asserções sobre estado e valor (status, data, versão, tipo do proble
 
 **Check C - Necessary**: as asserções de `:96-98` mapeiam para PDF-01; o restante é arranjo. Check B: asserções no status e no tipo do problema. Check D: `_backend/AGENTS.md` §9 (RFC 9457) seguido.
 **Veredito**: PDF-01 coberto com evidência; nenhum teste fora da spec.
+
+---
+
+## T3: Rótulo de status e ambiente sem análise suficiente no PDF
+
+**Premissas**: na análise v1, a qualidade só traz `utilizavel`; insuficiente = `nivel == INSUFICIENTE` ou (`nivel == null` e `utilizavel == false`). O parser exige resultado coerente, então os fixtures declaram INCONCLUSIVO para fotos insuficientes e APROVADO para foto suficiente sem achados.
+**Arquivos**: `RelatorioPdfService.java`; testes `RelatorioPdfServiceTest` e a asserção de rótulo em `DownloadRelatorioIntegrationTest:58` (troca autorizada).
+**RED**: 3 falhas esperadas (rótulo e os dois formatos de foto insuficiente); o controle "foto suficiente sem achado" já passava.
+**Gate full**: `mvn -o -B test` → 642 testes, 0 falhas, 0 erros, 1 ignorado (+4).
+**Gate build (fim da Fase 1)**: `mvn -B -DskipTests verify` → exit 0, `vistoria-predial-0.0.1-SNAPSHOT.jar` gerado; suíte completa rodada logo antes na mesma árvore. Front não foi tocado nesta fase.
+
+**Check A - Sufficient**
+
+| Critério | `file:line` + asserção | Resultado da spec | Coberto? |
+| -------- | ---------------------- | ----------------- | -------- |
+| PDF-02 | `RelatorioPdfServiceTest.java:341` - `contains("Relatório formalizado").doesNotContain("RELATORIO_DISPONIVEL")` | rótulo sem enum | ✅ |
+| PDF-02 (HTTP) | `DownloadRelatorioIntegrationTest.java:58` - `contains(... "Relatório formalizado" ...)` | rótulo no PDF baixado | ✅ |
+| PDF-03 (v2 e v1) | `RelatorioPdfServiceTest.java:354-355` - `contains("As fotos deste ambiente não permitiram análise").doesNotContain("Sem apontamentos nesta área")` | mensagem nova | ✅ |
+| Done-when: foto suficiente sem achado mantém texto | `RelatorioPdfServiceTest.java:365-366` | texto atual | ✅ |
+
+**Check C - Necessary**: `:341` → PDF-02; `:354-355` → PDF-03; `:365-366` → critério "Done when" da T3. Check B: asserções sobre o texto extraído do PDF real. Check D: `_backend/AGENTS.md` §12.
+**Veredito**: PDF-02 e PDF-03 cobertos; nenhum teste fora da spec.
