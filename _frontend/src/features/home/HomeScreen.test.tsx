@@ -10,7 +10,8 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
 }));
 
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/lib/auth", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth")>()),
   getSession: () => ({ nome: "Marcelo", perfil: "ROLE_CLIENTE" }),
 }));
 

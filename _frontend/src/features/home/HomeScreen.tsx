@@ -8,7 +8,7 @@ import { AsyncState } from "@/components/ui/async-state";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { TabBar } from "@/components/nav/TabBar";
 import { ApiError } from "@/lib/api";
-import { getSession } from "@/lib/auth";
+import { getSession, primeiroNome } from "@/lib/auth";
 import { formatarDataVistoria } from "@/lib/date-time";
 import { listarMinhasVistorias } from "@/features/vistoria/vistoria-service";
 import type { VistoriaResponse } from "@/features/vistoria/types";
@@ -52,7 +52,7 @@ function percentualReal(vistoria: VistoriaResponse): number {
 export function HomeScreen() {
   const router = useRouter();
   const session = getSession();
-  const primeiroNome = session?.nome?.trim().split(/\s+/)[0] || "você";
+  const nome = primeiroNome(session) ?? "você";
   const [vistorias, setVistorias] = useState<VistoriaResponse[] | null>(null);
   const [view, setView] = useState<"ativas" | "concluidas">("ativas");
   const [erro, setErro] = useState("");
@@ -83,11 +83,11 @@ export function HomeScreen() {
       <div className="home-header__top">
         <BrandMark size="sm" withName={false} />
         <span className="home-header__avatar" aria-label={`Perfil de ${session?.nome ?? "usuário"}`}>
-          {primeiroNome.charAt(0).toUpperCase()}
+          {nome.charAt(0).toUpperCase()}
         </span>
       </div>
       <div className="home-header__greeting">
-        <h1>Oi, {primeiroNome}</h1>
+        <h1>Oi, {nome}</h1>
         <p>{subtitle}</p>
       </div>
     </header>

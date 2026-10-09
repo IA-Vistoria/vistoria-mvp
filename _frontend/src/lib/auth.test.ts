@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   SESSION_KEY,
   getSession,
+  primeiroNome,
   setSession,
   type AuthSession,
 } from "./auth";
@@ -49,4 +50,19 @@ describe("sessão autenticada", () => {
     expect(window.localStorage.getItem(SESSION_KEY)).toBeNull();
   });
 
+});
+
+describe("primeiroNome", () => {
+  it.each([
+    ["Maria da Silva", "Maria"],
+    ["  João  ", "João"],
+    ["", null],
+    ["   ", null],
+  ])("extrai o primeiro nome de %j", (nome, esperado) => {
+    expect(primeiroNome({ nome })).toBe(esperado);
+  });
+
+  it("devolve null sem sessão", () => {
+    expect(primeiroNome(null)).toBeNull();
+  });
 });

@@ -144,6 +144,15 @@ describe("CapturaScreen", () => {
     expect(screen.getByRole("button", { name: /Tirar fotos de detalhe/ })).toBeDefined();
   }, POLL_TIMEOUT_MS + 4000);
 
+  it("chama a pessoa pelo primeiro nome na abertura da captura", async () => {
+    window.localStorage.setItem("vistoria.session", JSON.stringify({
+      token: "t", tipo: "Bearer", usuarioId: 1, nome: "Maria da Silva", perfil: "ROLE_CLIENTE",
+    }));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+    expect(await screen.findByText(/^Maria, vamos fotografar a sala\. Comece pela visão geral/)).toBeDefined();
+  });
+
   it("só mostra foto enviada após o retorno conter seu ID e libera o detalhe imediatamente", async () => {
     vi.mocked(enviarImagem).mockResolvedValue(vistoria([imagem(100)]));
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);

@@ -6,6 +6,7 @@ import { ArrowLeft, Camera } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
+import { getSession, primeiroNome } from "@/lib/auth";
 import { escolherAchadoGuia } from "./guided-hint";
 import { buscarAnaliseImagem, buscarEvidenciaUrl, buscarVistoria, enviarImagem } from "./vistoria-service";
 import type { AmbienteVistoria, CategoriaEvidencia, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
@@ -40,6 +41,7 @@ function textoStatus(imagem: ImagemVistoria, analise?: ImagemAnaliseResponse, co
 
 export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const router = useRouter();
+  const nome = primeiroNome(getSession());
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const chatRef = useRef<HTMLDivElement>(null);
@@ -268,7 +270,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         <div className="chat-bubble chat-bubble--ai">
           {fotosVisaoGeral.length
             ? `Você pode continuar fotografando ${artigo(ambiente.nome)} enquanto as análises são consultadas.`
-            : `Vamos fotografar ${artigo(ambiente.nome)}. Comece pela visão geral: fotografe cada parede inteira, o piso e o teto.`}
+            : `${nome ? `${nome}, vamos` : "Vamos"} fotografar ${artigo(ambiente.nome)}. Comece pela visão geral: fotografe cada parede inteira, o piso e o teto.`}
         </div>
         {fotos.map((foto, index) => {
           const miniatura = miniaturas[foto.id];

@@ -115,3 +115,8 @@ function isAuthSession(value: unknown): value is AuthSession {
     candidate.perfil === "ROLE_CLIENTE"
   );
 }
+
+/** Primeiro nome para textos fixos da conversa; o nome nunca vai para a IA. */
+export function primeiroNome(session: Pick<AuthSession, "nome"> | null): string | null {
+  return session?.nome?.trim().split(/\s+/)[0] || null;
+}
