@@ -105,6 +105,9 @@ public class UsuarioService {
         }
 
         String email = BuscaUsuarioPorEmail.normalizar(identidade.email());
+        if (DemoDataSeeder.DEMO_EMAIL.equals(email)) {
+            throw new UsuarioConflictException("Endereço reservado para a conta demo.");
+        }
         Optional<Usuario> mesmoEmail = usuarioRepository.findByEmail(email);
         if (mesmoEmail.isPresent()) {
             Usuario usuario = mesmoEmail.get();

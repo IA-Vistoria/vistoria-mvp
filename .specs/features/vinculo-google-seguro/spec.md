@@ -45,7 +45,7 @@ Quem se cadastra com e-mail e senha e depois toca "Entrar com Google" usando o m
 1. WHEN o login Google traz e-mail verificado igual ao e-mail gravado de uma conta LOCAL THEN o sistema SHALL autenticar essa conta, devolvendo o mesmo `usuarioId` e `criadoAgora = false`, sem criar conta.
 2. WHEN essa conta LOCAL é assumida pelo login Google THEN o sistema SHALL invalidar a senha anterior, revogar os JWT emitidos antes e passar a conta para o provedor GOOGLE.
 3. WHEN essa conta LOCAL é assumida pelo login Google THEN o sistema SHALL preservar nome, perfil e as vistorias da conta.
-4. IF o e-mail do Google só coincide com o de uma conta LOCAL sem diferenciar maiúsculas THEN o sistema SHALL responder 409 sem alterar a conta.
+4. IF o e-mail do Google só coincide com o de uma conta LOCAL sem diferenciar maiúsculas THEN o sistema SHALL responder 409 `application/problem+json` com o detalhe "E-mail já cadastrado com senha. Entre com sua senha ou recupere o acesso." sem alterar a conta.
 
 **Independent Test**: Integração com Google simulado: cadastro com senha, login Google com o mesmo e-mail (200, mesmo id), senha e JWT antigos recusados, vistoria preservada; conta legada com maiúscula segue 409.
 
@@ -55,6 +55,7 @@ Quem se cadastra com e-mail e senha e depois toca "Entrar com Google" usando o m
 
 - IF o Google informa e-mail não verificado THEN o sistema SHALL manter 401 sem alterar nenhuma conta.
 - WHEN a conta já é GOOGLE THEN o sistema SHALL manter o login atual, sem nova revogação de sessões.
+- IF o e-mail do Google é o endereço reservado da conta demo THEN o sistema SHALL responder 409 sem criar nem alterar conta.
 - WHEN uma conta assumida pede recuperação de senha THEN o sistema SHALL manter a resposta neutra 202 sem gerar link, como para qualquer conta GOOGLE.
 
 ## Implicit Requirements Sweep
@@ -77,10 +78,10 @@ Quem se cadastra com e-mail e senha e depois toca "Entrar com Google" usando o m
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| GLINK-01 | P1: Entrar com Google na conta cadastrada (AC1) | Execute | Implementing |
-| GLINK-02 | P1: Entrar com Google na conta cadastrada (AC2) | Execute | Implementing |
-| GLINK-03 | P1: Entrar com Google na conta cadastrada (AC3) | Execute | Implementing |
-| GLINK-04 | P1: Entrar com Google na conta cadastrada (AC4) | Execute | Implementing |
+| GLINK-01 | P1: Entrar com Google na conta cadastrada (AC1) | Execute | Verified |
+| GLINK-02 | P1: Entrar com Google na conta cadastrada (AC2) | Execute | Verified |
+| GLINK-03 | P1: Entrar com Google na conta cadastrada (AC3) | Execute | Verified |
+| GLINK-04 | P1: Entrar com Google na conta cadastrada (AC4) | Execute | Verified |
 
 **Coverage:** 4 total, 4 mapped to Execute, 0 unmapped.
 

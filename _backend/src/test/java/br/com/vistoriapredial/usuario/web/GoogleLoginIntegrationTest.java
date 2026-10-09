@@ -135,6 +135,8 @@ class GoogleLoginIntegrationTest {
         identity("fulano." + sufixo + "@gmail.com");
         long before = users.count();
         login("google-test-token").andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail").value("E-mail já cadastrado com senha. Entre com sua senha ou recupere o acesso."))
                 .andExpect(jsonPath("$.token").doesNotExist());
         assertThat(users.count()).isEqualTo(before);
         assertThat(users.findByEmailIgnoreCase("fulano." + sufixo + "@gmail.com"))
@@ -215,6 +217,28 @@ class GoogleLoginIntegrationTest {
                 .andExpect(jsonPath("$.detail").value("E-mail do Google não verificado"))
                 .andExpect(jsonPath("$.token").doesNotExist());
         assertThat(users.findByEmail(email)).isEmpty();
+    }
+
+    @Test
+    void emailNaoVerificadoNaoAssumeContaLocalExistente() throws Exception {
+        String email = identity(false);
+        var local = users.saveAndFlush(new Usuario("Conta existente", email, "hash-local-preservado", PerfilEnum.ROLE_CLIENTE));
+        login("google-test-token").andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail").value("E-mail do Google não verificado"))
+                .andExpect(jsonPath("$.token").doesNotExist());
+        var stored = users.findById(local.getId()).orElseThrow();
+        assertThat(stored.getAuthProvider()).isEqualTo(AuthProviderEnum.LOCAL);
+        assertThat(stored.getSenha()).isEqualTo("hash-local-preservado");
+        assertThat(stored.getAuthVersion()).isZero();
+    }
+
+    @Test
+    void emailReservadoDaContaDemoNaoEntraPeloGoogle() throws Exception {
+        identity("demo@vistoria.app");
+        long before = users.count();
+        login("google-test-token").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.token").doesNotExist());
+        assertThat(users.count()).isEqualTo(before);
     }
 
     @Test
