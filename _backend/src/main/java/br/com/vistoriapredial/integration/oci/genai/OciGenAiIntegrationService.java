@@ -9,6 +9,7 @@ import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoriaDocum
 import br.com.vistoriapredial.vistoria.application.ia.EvidenciaAnaliseIa;
 import br.com.vistoriapredial.vistoria.application.ia.SolicitacaoAnaliseIa;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.oracle.bmc.generativeaiinference.model.AssistantMessage;
@@ -37,8 +38,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
-import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -60,8 +62,9 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
             MediaType.IMAGE_JPEG_VALUE,
             MediaType.IMAGE_PNG_VALUE,
             "image/webp");
-    private static final Set<String> RESPONSE_FIELDS = Set.of(
-            "imageQuality", "summary", "limitations", "captureGuidance", "findings");
+    private static final Map<String, String> SINONIMOS_ESCALA = Map.of(
+            "MODERADA", "MEDIA", "MODERADO", "MEDIA", "MEDIO", "MEDIA", "LEVE", "BAIXA",
+            "GRAVE", "ALTA", "MUITO ALTA", "CRITICA", "MUITO_ALTA", "CRITICA");
     private static final Logger LOGGER = LoggerFactory.getLogger(OciGenAiIntegrationService.class);
 
     private final StorageService storageService;
@@ -126,8 +129,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                     new ArrayList<>(solicitacao.evidencias().size());
             for (EvidenciaAnaliseIa evidencia : solicitacao.evidencias()) {
                 ImagemCarregada imagem = carregar(evidencia);
-                ChatResponse response = chamarOci(solicitacao.vistoriaId(), evidencia, imagem);
-                observacoes.add(converterResposta(evidencia.storagePath(), response));
+                observacoes.add(analisarEvidencia(solicitacao.vistoriaId(), evidencia, imagem));
             }
             String document = documentFactory.criar(
                     solicitacao,
@@ -173,9 +175,8 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 vistoriaId, evidencia.imagemId(), PROVIDER, properties.getModelId());
         try {
             ImagemCarregada imagem = carregar(evidencia);
-            ChatResponse response = chamarOci(vistoriaId, evidencia, imagem);
             AnaliseVistoriaDocumentFactory.ObservacaoImagem observacao =
-                    converterResposta(evidencia.storagePath(), response);
+                    analisarEvidencia(vistoriaId, evidencia, imagem);
             String json = objectMapper.writeValueAsString(observacao);
             LOGGER.info(
                     "Análise OCI (imagem) concluída: vistoria={}, imagem={}, provedor={}, modelo={}, duracaoMs={}",
@@ -252,6 +253,20 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
             throw invalidImage("O tamanho da evidência armazenada é inválido para análise.");
         }
         return new ImagemCarregada(mediaType, bytes);
+    }
+
+    /** Resposta que nem chega a ser JSON costuma ser falha pontual do modelo: vale uma única nova chamada. */
+    private AnaliseVistoriaDocumentFactory.ObservacaoImagem analisarEvidencia(
+            Long vistoriaId,
+            EvidenciaAnaliseIa evidencia,
+            ImagemCarregada imagem) {
+        try {
+            return converterResposta(evidencia.storagePath(), chamarOci(vistoriaId, evidencia, imagem));
+        } catch (RespostaSemJsonException exception) {
+            LOGGER.warn("Resposta da IA sem JSON válido; repetindo a chamada uma vez: vistoria={}, imagem={}",
+                    vistoriaId, evidencia.imagemId());
+            return converterResposta(evidencia.storagePath(), chamarOci(vistoriaId, evidencia, imagem));
+        }
     }
 
     private ChatResponse chamarOci(
@@ -386,27 +401,36 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
             String storagePath,
             ChatResponse response) {
         String raw = removerBlocoMarkdown(textoResposta(response));
+        JsonNode root;
         try {
-            JsonNode root = objectMapper.readTree(raw);
-            if (root == null || !root.isObject()
-                    || !fieldNames(root).equals(RESPONSE_FIELDS)) {
+            root = objectMapper.readTree(raw);
+        } catch (JsonProcessingException exception) {
+            throw new RespostaSemJsonException(exception);
+        }
+        try {
+            // Só o essencial é exigido; campos extras do modelo são ignorados e os opcionais têm padrão.
+            if (root == null || !root.isObject() || !root.hasNonNull("imageQuality")
+                    || !root.path("findings").isArray()) {
                 throw invalidResponse();
             }
-            ModelResponse model = objectMapper.treeToValue(root, ModelResponse.class);
+            ModelResponse model = objectMapper.readerFor(ModelResponse.class)
+                    .without(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                    .readValue(root);
             List<AnaliseVistoriaDocumentFactory.ObservacaoAchado> findings = model.findings()
                     .stream()
                     .map(this::converterAchado)
+                    .filter(Objects::nonNull)
                     .toList();
             return new AnaliseVistoriaDocumentFactory.ObservacaoImagem(
                     storagePath,
                     model.imageQuality(),
-                    model.summary(),
-                    model.limitations(),
+                    model.summary() == null || model.summary().isBlank() ? "Imagem analisada." : model.summary(),
+                    model.limitations() == null ? List.of() : model.limitations(),
                     model.captureGuidance(),
                     findings);
         } catch (OciGenAiIntegrationException exception) {
             throw exception;
-        } catch (JsonProcessingException | IllegalArgumentException | NullPointerException exception) {
+        } catch (IOException | IllegalArgumentException | NullPointerException exception) {
             throw new OciGenAiIntegrationException(
                     OciGenAiFailureCategory.IA_INVALID_RESPONSE,
                     "A resposta da IA não atende ao contrato esperado.",
@@ -420,7 +444,10 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
         AnaliseVistoria.ConfiancaAchado confidence =
                 enumTolerante(AnaliseVistoria.ConfiancaAchado.class, finding.confidence());
         if (severity == null || confidence == null) {
-            throw invalidResponse();
+            // Um achado ilegível não derruba a foto inteira: os demais seguem válidos.
+            LOGGER.warn("Achado da IA descartado por gravidade ou confiança fora da escala: gravidade={}, confianca={}",
+                    finding.severity(), finding.confidence());
+            return null;
         }
         return new AnaliseVistoriaDocumentFactory.ObservacaoAchado(
                 finding.criterion(),
@@ -453,7 +480,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 .strip()
                 .toUpperCase(java.util.Locale.ROOT);
         try {
-            return Enum.valueOf(tipo, normalizado);
+            return Enum.valueOf(tipo, SINONIMOS_ESCALA.getOrDefault(normalizado, normalizado));
         } catch (IllegalArgumentException exception) {
             return null;
         }
@@ -511,11 +538,6 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
         return texto.strip();
     }
 
-    private Set<String> fieldNames(JsonNode root) {
-        Set<String> names = new LinkedHashSet<>();
-        root.fieldNames().forEachRemaining(names::add);
-        return names;
-    }
 
     private OciGenAiIntegrationException traduzir(BmcException exception) {
         OciGenAiFailureCategory categoria;
@@ -585,5 +607,11 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
     }
 
     private record ModelBoundingBox(Double x, Double y, Double width, Double height) {
+    }
+
+    private static final class RespostaSemJsonException extends OciGenAiIntegrationException {
+        RespostaSemJsonException(Throwable cause) {
+            super(OciGenAiFailureCategory.IA_INVALID_RESPONSE, "A resposta da IA não é JSON válido.", cause);
+        }
     }
 }

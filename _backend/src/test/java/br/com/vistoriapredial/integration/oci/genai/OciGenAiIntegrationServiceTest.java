@@ -283,7 +283,7 @@ class OciGenAiIntegrationServiceTest {
     }
 
     @Test
-    void deveClassificarRespostaComGravidadeDesconhecidaMesmoAposNormalizar() {
+    void deveDescartarSoOAchadoComGravidadeDesconhecida() throws Exception {
         String respostaInvalida = """
                 {
                   "imageQuality":"SUFICIENTE",
@@ -301,10 +301,45 @@ class OciGenAiIntegrationServiceTest {
                 """;
         prepararResposta(respostaInvalida);
 
-        assertThatThrownBy(() -> service.analisar(solicitacaoPadrao()))
-                .isInstanceOf(OciGenAiIntegrationException.class)
-                .extracting("categoria")
-                .isEqualTo(OciGenAiFailureCategory.IA_INVALID_RESPONSE);
+        // Só o achado inválido é descartado; a foto continua analisada.
+        JsonNode imagem = objectMapper.readTree(service.analisar(solicitacaoPadrao())).path("images").get(0);
+        assertThat(imagem.path("findings")).isEmpty();
+        assertThat(imagem.path("imageQuality").textValue()).isEqualTo("SUFICIENTE");
+    }
+
+    @Test
+    void deveAceitarSinonimosDeGravidadeECampoExtraOuOpcionalAusente() throws Exception {
+        prepararResposta("""
+                {
+                  "imageQuality":"SUFICIENTE",
+                  "campoNovoDoModelo":"ignorado",
+                  "findings":[
+                    {"criterion":"c","area":"parede","category":"mancha","description":"d","evidence":"e",
+                     "impact":"i","severity":"MODERADA","confidence":"ALTA","recommendation":"r",
+                     "location":"l","guidance":"g","boundingBox":null},
+                    {"criterion":"c","area":"piso","category":"risco","description":"d2","evidence":"e",
+                     "impact":"i","severity":"SEM_SENTIDO","confidence":"ALTA","recommendation":"r",
+                     "location":"l","guidance":"g","boundingBox":null}
+                  ]
+                }
+                """);
+
+        JsonNode imagem = objectMapper.readTree(service.analisar(solicitacaoPadrao())).path("images").get(0);
+
+        assertThat(imagem.path("findings")).hasSize(1);
+        assertThat(imagem.path("findings").get(0).path("severity").textValue()).isEqualTo("MEDIA");
+        assertThat(imagem.path("findings").get(0).path("description").textValue()).isEqualTo("d");
+    }
+
+    @Test
+    void deveRefazerAChamadaUmaVezQuandoOJsonVemQuebrado() throws Exception {
+        chatClient.responder("{ isto não é json");
+        prepararSucesso(MediaType.IMAGE_JPEG, new byte[]{1});
+
+        JsonNode imagem = objectMapper.readTree(service.analisar(solicitacaoPadrao())).path("images").get(0);
+
+        assertThat(imagem.path("imageQuality").textValue()).isEqualTo("SUFICIENTE");
+        assertThat(chatClient.requisicoes).hasSize(2);
     }
 
     @ParameterizedTest
@@ -407,12 +442,14 @@ class OciGenAiIntegrationServiceTest {
 
     @Test
     void deveClassificarJsonInvalido() {
-        prepararResposta("não é json");
+        chatClient.responder("não é json");
+        prepararResposta("também não é json");
 
         assertThatThrownBy(() -> service.analisar(solicitacaoPadrao()))
                 .isInstanceOf(OciGenAiIntegrationException.class)
                 .extracting("categoria")
                 .isEqualTo(OciGenAiFailureCategory.IA_INVALID_RESPONSE);
+        assertThat(chatClient.requisicoes).hasSize(2);
     }
 
     @Test

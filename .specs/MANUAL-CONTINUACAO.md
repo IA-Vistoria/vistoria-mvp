@@ -20,6 +20,7 @@ Atualizado em 2026-10-09. Leia este arquivo inteiro antes de mexer no código.
 - [x] F1-3 · prévia local + bolha "Recebi a foto. Estou enviando…" antes da confirmação (`enviando` em `CapturaScreen.tsx`); a mesma URL vira a miniatura, sem download.
 - [x] F1-6 · `POST /api/vistorias/{id}/imagens/{imagemId}/reanalise` (202; 409 `analysis-not-retryable` se a foto não falhou ou a vistoria não está em rascunho; 403/404) + botão "Tentar analisar de novo". **Falta:** limite de tentativas por foto (exige coluna nova + migration Oracle/H2).
 - [x] F3-3 · prompt focado em entrega de chaves (defeitos de acabamento) e instrução para separar defeito de sujeira de obra, sombra, reflexo e textura; versão `oci-gemini-evidencia-v2.2`.
+- [x] F3-5 · leitura tolerante da resposta da IA: só `imageQuality` e `findings` obrigatórios, campos extras ignorados, padrões para opcionais, sinônimos de escala (MODERADA→MEDIA etc.), achado inválido descartado com log e uma única nova chamada quando o JSON vem quebrado. Testes antigos de "gravidade desconhecida derruba a foto" e "JSON inválido sem nova chamada" atualizados para o comportamento do relatório. **Falta:** contar essas correções em métrica (F3-9).
 
 ## 3. Próximos itens, em ordem
 
