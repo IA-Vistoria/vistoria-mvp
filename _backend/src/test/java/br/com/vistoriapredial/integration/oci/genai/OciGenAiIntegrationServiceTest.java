@@ -231,6 +231,8 @@ class OciGenAiIntegrationServiceTest {
         }
         // O prompt proíbe inventar conformidade normativa; o campo não pode pedir norma.
         assertThat(prompt).doesNotContain("critério normativo").contains("sinal visual");
+        // Cenário de entrega de chaves: defeitos de acabamento e o falso positivo mais comum.
+        assertThat(prompt).contains("entrega de chaves", "rejunte", "respingo", "sujeira de obra", "sombra", "reflexo");
     }
 
     @Test
@@ -463,7 +465,7 @@ class OciGenAiIntegrationServiceTest {
 
     @Test
     void deveExporVersaoDoPromptUsadaNaAnalise() {
-        assertThat(service.versaoPrompt()).isEqualTo("oci-gemini-evidencia-v2.1");
+        assertThat(service.versaoPrompt()).isEqualTo("oci-gemini-evidencia-v2.2");
     }
 
     @Test

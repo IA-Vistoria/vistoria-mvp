@@ -55,7 +55,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
     // uma aspa que nunca chegou.
     private static final int MAX_OUTPUT_TOKENS = 8192;
     private static final String PROVIDER = "oci";
-    private static final String PROMPT_VERSION = "oci-gemini-evidencia-v2.1";
+    private static final String PROMPT_VERSION = "oci-gemini-evidencia-v2.2";
     private static final Set<String> SUPPORTED_MEDIA_TYPES = Set.of(
             MediaType.IMAGE_JPEG_VALUE,
             MediaType.IMAGE_PNG_VALUE,
@@ -281,15 +281,21 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 medições, conformidade normativa ou validade jurídica. Se a imagem não for
                 suficiente, marque a qualidade como INSUFICIENTE e explique a nova captura.
 
-                Ao avaliar, considere ativamente as categorias que uma vistoria predial
-                observa visualmente: trinca ou fissura (e a diferença entre as duas),
-                infiltração ou mancha de umidade, mofo ou fungo, descolamento ou bolhas
-                no revestimento ou pintura, eflorescência (pó ou cristais claros em
-                alvenaria), corrosão ou armadura aparente exposta, desalinhamento de
-                esquadria (porta ou janela) e instalação elétrica aparente danificada
-                (fiação exposta, tomada quebrada). Nem toda foto terá algo dessas
+                O contexto é a entrega de chaves de um imóvel novo: a pessoa confere o
+                acabamento antes de receber o imóvel. Considere ativamente: trinca ou
+                fissura (e a diferença entre as duas), infiltração ou mancha de umidade,
+                mofo ou fungo, descolamento ou bolhas no revestimento ou pintura, pintura
+                com falha, mancha ou respingo, peça cerâmica trincada ou lascada, desnível
+                entre peças e rejunte falho, riscos em vidros, esquadrias, louças e metais,
+                porta ou janela desalinhada, espelho de tomada faltando ou torto, vedação
+                de silicone falha, forro com fissura ou mancha, eflorescência e
+                instalação elétrica aparente danificada. Nem toda foto terá algo dessas
                 categorias — devolver "findings" vazio é a resposta certa quando não
                 houver nada visualmente sustentado, e é melhor que inventar um achado.
+
+                Diferencie defeito de sujeira de obra (pó, respingo de massa fácil de
+                limpar), sombra, reflexo de luz e textura proposital do acabamento: esses
+                casos não são defeito. Na dúvida, registre com confiança "BAIXA".
 
                 Seja prudente na severidade e na confiança: use "ALTA" confiança só
                 quando a evidência visual for inequívoca (contraste, textura ou padrão
