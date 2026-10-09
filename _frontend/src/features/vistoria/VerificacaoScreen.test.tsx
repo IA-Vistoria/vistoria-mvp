@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -108,6 +108,32 @@ describe("VerificacaoScreen", () => {
       imagemId: 8, indiceAchado: 0, decisao, contexto,
     }));
     expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("reserva 200 px para a foto até ela carregar", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado());
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+    render(<VerificacaoScreen vistoriaId={10} />);
+    const foto = await screen.findByRole("img", { name: /foto do achado/i });
+
+    expect(foto.parentElement!.style.minHeight).toBe("200px");
+    fireEvent.load(foto);
+    expect(foto.parentElement!.style.minHeight).toBe("");
+  });
+
+  it("rola a conversa até o fim quando a foto termina de carregar", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado());
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+    const { container } = render(<VerificacaoScreen vistoriaId={10} />);
+    const foto = await screen.findByRole("img", { name: /foto do achado/i });
+    const chat = container.querySelector<HTMLElement>(".verification-chat")!;
+    let scrollTop = 0;
+    Object.defineProperty(chat, "scrollHeight", { configurable: true, get: () => 900 });
+    Object.defineProperty(chat, "scrollTop", { configurable: true, get: () => scrollTop, set: (valor: number) => { scrollTop = valor; } });
+
+    fireEvent.load(foto);
+
+    expect(scrollTop).toBe(900);
   });
 
   it("mostra só o rótulo da opção pré-definida na bolha da pessoa", async () => {

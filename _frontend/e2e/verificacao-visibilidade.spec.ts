@@ -1,0 +1,79 @@
+import { expect, test, type Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+
+test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+function achado(mensagemGuiada: string) {
+  return {
+    indice: 0, criterio: null, area: "Parede", tipo: "UMIDADE", descricao: "Mancha na parede",
+    evidencia: "Foto da sala", impacto: null, gravidade: "MEDIA", gravidadeNormalizada: "MEDIA",
+    confianca: "ALTA", confiancaNormalizada: "ALTA", recomendacao: "Conferir de perto",
+    localizacao: "Ao lado da janela", mensagemGuiada, areaMarcada: { x: 0.2, y: 0.25, largura: 0.3, altura: 0.25 },
+  };
+}
+
+function imagemAnalisada(imagemId: number, mensagemGuiada: string) {
+  return {
+    imagemId, storagePath: null, identificadorAnalise: null,
+    ambiente: { id: 1, nome: "Sala", categoria: "VISAO_GERAL" }, resumoGeral: null, limitacoes: [],
+    orientacaoNovaCaptura: null, qualidade: null, achados: [achado(mensagemGuiada)],
+  };
+}
+
+const vistoria = {
+  id: 21, version: 2, clienteId: 1, status: "REVISAO_PENDENTE", endereco: "Rua de teste, 21", tipoImovel: "APARTAMENTO",
+  ambientes: [{ id: 1, tipo: "SALA", nome: "Sala", ordem: 0 }], dataCriacao: "2026-10-08T10:00:00", dataConclusao: null,
+  imagens: [201, 202, 203].map((id) => ({ id, ambienteId: 1, ambienteNome: "Sala", categoria: "VISAO_GERAL", protocoloItem: null,
+    dataUpload: "2026-10-08T10:10:00", conteudoUrl: `/api/vistorias/21/imagens/${id}/conteudo`, statusAnalise: "CONCLUIDA" })),
+  analiseIa: { version: 1, execucao: null, resultadoGeral: "APROVADO_COM_RESSALVAS", motivoResultadoGeral: null,
+    ambientes: [{ id: 1, nome: "Sala", resultado: "APROVADO_COM_RESSALVAS", motivoResultado: "Conferir manchas" }],
+    imagens: [imagemAnalisada(201, "Primeiro item: notei uma mancha escura perto do box. Toque para ver se está úmida."),
+      imagemAnalisada(202, "Segundo item: notei uma mancha escura perto da porta. Toque para ver se está úmida."),
+      imagemAnalisada(203, "Terceiro item: notei uma mancha escura no rodapé. Toque para ver se está úmida.")] },
+  manifestacoes: [],
+};
+
+async function abrirVerificacao(page: Page) {
+  const foto = await readFile(resolve(process.cwd(), "../docs/spec/vini/design/prototype/assets/evidencia-sala-visao-geral.png"));
+  await page.route("**/api/vistorias/21", (route) => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify(vistoria),
+  }));
+  await page.route("**/api/vistorias/21/revisao", (route) => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify(vistoria),
+  }));
+  await page.route("**/api/vistorias/21/imagens/201/conteudo", (route) => route.fulfill({
+    status: 200, contentType: "image/png", body: foto,
+  }));
+  for (const atrasada of [202, 203]) {
+    await page.route(`**/api/vistorias/21/imagens/${atrasada}/conteudo`, async (route) => {
+      await new Promise((resolveDelay) => setTimeout(resolveDelay, 1000));
+      await route.fulfill({ status: 200, contentType: "image/png", body: foto });
+    });
+  }
+  await page.goto("/login");
+  await page.evaluate(() => localStorage.setItem("vistoria.session", JSON.stringify({
+    token: "token-de-teste", tipo: "Bearer", usuarioId: 1, nome: "Carla Dias", perfil: "ROLE_CLIENTE",
+  })));
+  await page.goto("/imovel/21/verificacao");
+}
+
+test("opções de cada item ficam visíveis depois que a foto atrasada carrega", async ({ page }) => {
+  await abrirVerificacao(page);
+  const fotos = page.getByRole("img", { name: "Foto do achado em verificação" });
+  const primeiraOpcao = page.getByRole("button", { name: "Está úmida" });
+
+  for (const [item, mensagem] of [[2, "Segundo item"], [3, "Terceiro item"]] as const) {
+    await primeiraOpcao.click();
+    await expect(page.getByText(mensagem)).toBeVisible();
+    await expect(fotos).toHaveCount(item);
+    await expect.poll(() => fotos.nth(item - 1).evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+    await expect(primeiraOpcao).toBeEnabled();
+    // Área visível da conversa: a parte da caixa do chat que está dentro da janela.
+    await expect.poll(() => primeiraOpcao.evaluate((botao) => {
+      const chat = botao.closest(".verification-chat")!.getBoundingClientRect();
+      const caixa = botao.getBoundingClientRect();
+      return caixa.top >= Math.max(chat.top, 0) && caixa.bottom <= Math.min(chat.bottom, window.innerHeight);
+    }), { message: `primeira opção do item ${item} visível`, timeout: 3000 }).toBe(true);
+  }
+});

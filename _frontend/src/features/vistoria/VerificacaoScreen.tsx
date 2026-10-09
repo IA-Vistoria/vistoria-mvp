@@ -105,9 +105,11 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vistoriaId, router]);
 
-  useEffect(() => {
+  function rolarConversaAteOFim() {
     if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
-  }, [messages]);
+  }
+
+  useEffect(rolarConversaAteOFim, [messages]);
 
   if (loadError) {
     return (
@@ -226,57 +228,14 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
               );
             }
             if (message.k === "photo") {
-              const area = message.areaMarcada;
               return (
-                <div key={idx} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-                  <div style={{ position: "relative", display: "inline-block", maxWidth: "100%" }}>
-                    {/* Sem recorte (nem object-fit: cover): a marcação é calculada
-                        sobre a foto inteira, então o retângulo exibido tem que
-                        corresponder exatamente à área visível, sem cortar nada. */}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={message.url}
-                      alt="Foto do achado em verificação"
-                      style={{ borderRadius: 13, display: "block", width: "auto", height: "auto", maxWidth: "100%", maxHeight: 340 }}
-                    />
-                    {area ? (
-                      <div
-                        style={{
-                          position: "absolute",
-                          left: `${area.x * 100}%`,
-                          top: `${area.y * 100}%`,
-                          width: `${area.largura * 100}%`,
-                          height: `${area.altura * 100}%`,
-                          border: "2px dashed #FACC15",
-                          borderRadius: 4,
-                          background: "rgba(250, 204, 21, 0.12)",
-                          boxSizing: "border-box",
-                          pointerEvents: "none",
-                        }}
-                      >
-                        <span
-                          style={{
-                            position: "absolute",
-                            top: -22,
-                            left: -2,
-                            fontSize: 10.5,
-                            fontWeight: 700,
-                            color: "#92400E",
-                            background: "#FEF9C3",
-                            padding: "2px 6px",
-                            borderRadius: 999,
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          área aproximada
-                        </span>
-                      </div>
-                    ) : null}
-                  </div>
-                  {message.localizacao ? (
-                    <p style={{ fontSize: 12, color: "var(--text-secondary)" }}>Localização: {message.localizacao}</p>
-                  ) : null}
-                </div>
+                <FotoApontamento
+                  key={idx}
+                  url={message.url}
+                  areaMarcada={message.areaMarcada}
+                  localizacao={message.localizacao}
+                  onCarregada={rolarConversaAteOFim}
+                />
               );
             }
             return (
@@ -349,5 +308,72 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
         ) : null}
       </div>
     </main>
+  );
+}
+
+interface FotoApontamentoProps {
+  url: string;
+  areaMarcada: AreaMarcada | null;
+  localizacao: string | null;
+  onCarregada: () => void;
+}
+
+// Até a foto carregar, a área reservada evita que ela empurre as opções para fora da tela.
+function FotoApontamento({ url, areaMarcada: area, localizacao, onCarregada }: FotoApontamentoProps) {
+  const [carregada, setCarregada] = useState(false);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+      <div style={{ position: "relative", display: "inline-block", maxWidth: "100%", minHeight: carregada ? undefined : 200 }}>
+        {/* Sem recorte (nem object-fit: cover): a marcação é calculada
+            sobre a foto inteira, então o retângulo exibido tem que
+            corresponder exatamente à área visível, sem cortar nada. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={url}
+          alt="Foto do achado em verificação"
+          onLoad={() => {
+            setCarregada(true);
+            onCarregada();
+          }}
+          style={{ borderRadius: 13, display: "block", width: "auto", height: "auto", maxWidth: "100%", maxHeight: 340 }}
+        />
+        {area ? (
+          <div
+            style={{
+              position: "absolute",
+              left: `${area.x * 100}%`,
+              top: `${area.y * 100}%`,
+              width: `${area.largura * 100}%`,
+              height: `${area.altura * 100}%`,
+              border: "2px dashed #FACC15",
+              borderRadius: 4,
+              background: "rgba(250, 204, 21, 0.12)",
+              boxSizing: "border-box",
+              pointerEvents: "none",
+            }}
+          >
+            <span
+              style={{
+                position: "absolute",
+                top: -22,
+                left: -2,
+                fontSize: 10.5,
+                fontWeight: 700,
+                color: "#92400E",
+                background: "#FEF9C3",
+                padding: "2px 6px",
+                borderRadius: 999,
+                whiteSpace: "nowrap",
+              }}
+            >
+              área aproximada
+            </span>
+          </div>
+        ) : null}
+      </div>
+      {localizacao ? (
+        <p style={{ fontSize: 12, color: "var(--text-secondary)" }}>Localização: {localizacao}</p>
+      ) : null}
+    </div>
   );
 }

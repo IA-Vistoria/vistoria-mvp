@@ -229,8 +229,8 @@ A revisão de 09/10/2026 reproduziu defeitos que prejudicam a conversa guiada e 
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| VER-01 | P1: Opções sempre visíveis (AC1) | Design | Pending |
-| VER-02 | P1: Opções sempre visíveis (AC2) | Design | Pending |
+| VER-01 | P1: Opções sempre visíveis (AC1) | T11 | Implementing |
+| VER-02 | P1: Opções sempre visíveis (AC2) | T11 | Implementing |
 | VER-03 | P1: Respostas específicas (AC1) | T9 | Implementing |
 | VER-04 | P1: Respostas específicas (AC2) | T9 | Implementing |
 | VER-05 | P1: Respostas específicas (AC3) | T9 | Implementing |

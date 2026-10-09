@@ -241,3 +241,24 @@ Check B: asserções sobre estado e valor (status, data, versão, tipo do proble
 
 **Check C - Necessary**: `:127` → VER-10; `:123-125` e `:144` → itens "Done when" da T10. Check B: asserções no texto renderizado e no payload. Check D: `_frontend/AGENTS.md`.
 **Veredito**: VER-10 coberto.
+
+---
+
+## T11: Opções visíveis após carregar a foto
+
+**Premissas**: o defeito depende da ancoragem de rolagem do Chromium. Com mensagens curtas da IA ele some, então o E2E usa mensagens do tamanho real (as da sonda da revisão) e três itens. "Área visível da conversa" = interseção da caixa do chat com a janela.
+**Arquivos**: `VerificacaoScreen.tsx` (componente `FotoApontamento` com `minHeight: 200` até o `onLoad`; `rolarConversaAteOFim` no efeito de mensagens e no `onLoad`); testes `VerificacaoScreen.test.tsx` (2 novos) e `e2e/verificacao-visibilidade.spec.ts` (novo, 390×844, mobile, fotos 202 e 203 atrasadas 1 s).
+**RED**: unit `expected '' to be '200px'` e `expected +0 to be 900`. E2E `primeira opção do item 2 visível` → `Received: false`. As duas primeiras versões do E2E (mensagens curtas, critério só pela caixa do chat) passavam sem a correção e foram descartadas. A sonda de layout com 4 cenários marcava 6 estados com a opção fora da área visível.
+**GREEN**: unit `vitest run src/features/vistoria/` → 12 arquivos, 76 testes, 0 falhas. E2E 3 execuções seguidas, 3 aprovadas, contra `next start` com o build corrigido. Sonda: 0 estados invisíveis. ESLint e `tsc --noEmit` limpos.
+**Gate full: pendente.** A execução do Vitest completo e de `e2e/v1-authenticated-layout.spec.ts` foi interrompida pelo usuário antes de rodar. Precisa rodar antes do gate build da Fase 3.
+
+**Check A - Sufficient**
+
+| Critério | `file:line` + asserção | Resultado da spec | Coberto? |
+| -------- | ---------------------- | ----------------- | -------- |
+| VER-02 | `VerificacaoScreen.test.tsx:119` - `minHeight` `"200px"` antes do `load`; `:121` removido depois | reserva de 200 px | ✅ |
+| VER-01 (rolagem no load) | `VerificacaoScreen.test.tsx:136` - `scrollTop` igual ao `scrollHeight` após `load` | conversa rola até o fim | ✅ |
+| VER-01 (navegador real) | `verificacao-visibilidade.spec.ts:76-77` - primeira opção dos itens 2 e 3 dentro da área visível | botão inteiro visível | ✅ |
+
+**Check C - Necessary**: `:119-121` → VER-02; `:136` e o E2E → VER-01. Check B: asserções sobre estilo, posição de rolagem e geometria real no navegador. Check D: `_frontend/AGENTS.md` (Vitest para o componente, Playwright com `page.route` como em `v1-authenticated-layout.spec.ts`).
+**Veredito**: VER-01 e VER-02 cobertos; gate full pendente.
