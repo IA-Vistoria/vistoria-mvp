@@ -241,7 +241,7 @@ A revisão de 09/10/2026 reproduziu defeitos que prejudicam a conversa guiada e 
 | VER-10 | P3: Textos da verificação (AC3) | T10 | Implementing |
 | CAP-01 | P1: Captura sem downloads repetidos (AC1) | T13 | Implementing |
 | CAP-02 | P1: Captura sem downloads repetidos (AC2) | T13 | Implementing |
-| CAP-03 | P1: Captura sem downloads repetidos (AC3) | Design | Pending |
+| CAP-03 | P1: Captura sem downloads repetidos (AC3) | T14 | Implementing |
 | CAP-04 | P1: Captura sem downloads repetidos (AC4) | T13 | Implementing |
 | PDF-01 | P1: PDF só formalizado (AC1) | T2 | Implementing |
 | PDF-02 | P1: PDF só formalizado (AC2) | T3 | Implementing |

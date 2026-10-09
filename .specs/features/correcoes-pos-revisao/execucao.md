@@ -303,3 +303,23 @@ Check B: asserções sobre estado e valor (status, data, versão, tipo do proble
 
 **Check C - Necessary**: cada asserção mapeia para CAP-01, CAP-02 ou CAP-04. Check B: asserções sobre o `src` exibido, a contagem de requisições reais no navegador e as URLs revogadas. Check D: `_frontend/AGENTS.md` (Playwright com `page.route`).
 **Veredito**: CAP-01, CAP-02 e CAP-04 cobertos.
+
+---
+
+## T14: Consulta de análise não se repete após estado terminal
+
+**Premissas**: a CAP-03 cobre só análises terminais. Uma foto ainda PENDENTE/PROCESSANDO quando outra é confirmada continua sendo consultada de novo (o efeito reinicia), comportamento mantido. A consulta inicial acontece mesmo quando a vistoria já traz CONCLUIDA, porque a tela precisa dos achados e da qualidade.
+**Arquivos**: `CapturaScreen.tsx` (`terminaisRef`); testes `CapturaScreen.test.tsx` (1 novo) e `e2e/captura-downloads.spec.ts` (1 novo).
+**RED**: unit `expected [[10,100],[10,100]] to have a length of 1 but got 2`; E2E `Expected: 6, Received: 18`.
+**Flakiness encontrada e corrigida no teste**: a primeira versão do E2E enviava as 3 fotos de uma vez e falhou 1 vez em 13 execuções. Se a análise de uma foto nova ainda não voltou quando a próxima é confirmada, ela é consultada de novo legitimamente (não era terminal). A versão final espera "Análise concluída" de cada foto antes do próximo envio. Discriminação conferida: build com a linha `if (terminaisRef.current.has(id)) continue;` removida → `Expected: 6, Received: 18`; build real → verde.
+**Gate full**: `vitest run` → 25 arquivos, 146 testes, 0 falhas. Playwright `v1-authenticated-layout` + `verificacao-visibilidade` + `captura-downloads` → 48 aprovados em 2 execuções seguidas; `captura-downloads` isolado 5 de 5. ESLint e `tsc --noEmit` limpos.
+
+**Check A - Sufficient**
+
+| Critério | `file:line` + asserção | Resultado da spec | Coberto? |
+| -------- | ---------------------- | ----------------- | -------- |
+| CAP-03 (unit) | `CapturaScreen.test.tsx:222-223` - foto 100 concluída consultada 1 vez após o envio da 101; a 101 consultada 1 vez | para de consultar | ✅ |
+| CAP-03 (navegador) | `e2e/captura-downloads.spec.ts:76,85` - 3 consultas iniciais, 6 depois de 3 envios | 3 + 1 por foto nova | ✅ |
+
+**Check C - Necessary**: `:222-223` e `:76,85` → CAP-03. Check B: contagem de chamadas na fronteira de rede, que é o efeito observável. Check D: `_frontend/AGENTS.md`.
+**Veredito**: CAP-03 coberto.

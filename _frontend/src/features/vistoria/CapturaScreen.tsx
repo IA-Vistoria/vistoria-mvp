@@ -48,6 +48,8 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   // Cada miniatura é baixada no máximo uma vez; a foto enviada daqui usa o próprio arquivo.
   const miniaturasRef = useRef(new Map<number, string>());
   const pendentesRef = useRef(new Set<number>());
+  // Análise CONCLUIDA ou FALHOU não muda mais: novos envios não voltam a consultá-la.
+  const terminaisRef = useRef(new Set<number>());
 
   const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
   const [ambiente, setAmbiente] = useState<AmbienteVistoria | null>(null);
@@ -103,6 +105,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     const imagemIds = ids.split(",").map(Number);
 
     for (const id of imagemIds) {
+      if (terminaisRef.current.has(id)) continue;
       let finished = false;
       let expired = false;
       const timeout = setTimeout(() => {
@@ -121,6 +124,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
             }
           } else {
             finished = true;
+            terminaisRef.current.add(id);
             clearTimeout(timeout);
             setConsultas((current) => {
               const next = { ...current };

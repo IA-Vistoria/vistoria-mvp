@@ -620,9 +620,9 @@ T13 → T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Unit: análise CONCLUIDA de uma foto não é consultada de novo após o envio de outra foto.
-- [ ] E2E (`e2e/captura-downloads.spec.ts`): abrir com 3 concluídas e enviar 3 → 3 consultas iniciais + 1 por foto nova.
-- [ ] Gate full do front verde.
+- [x] Unit: análise CONCLUIDA de uma foto não é consultada de novo após o envio de outra foto.
+- [x] E2E (`e2e/captura-downloads.spec.ts`): abrir com 3 concluídas e enviar 3 → 3 consultas iniciais + 1 por foto nova.
+- [x] Gate full do front verde.
 
 **Tests**: e2e
 **Gate**: full

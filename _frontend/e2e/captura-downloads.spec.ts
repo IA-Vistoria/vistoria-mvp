@@ -65,3 +65,22 @@ test("abrir com 3 fotos e enviar 3 baixa o conteúdo só das 3 já existentes", 
 
   expect(requisicoes.conteudo).toBe(3);
 });
+
+async function analiseConcluida(page: Page, id: number) {
+  await expect(page.getByTestId(`foto-${id}`).getByRole("status")).toHaveText("Análise concluída");
+}
+
+test("abrir com 3 análises concluídas e enviar 3 consulta 3 vezes no início e 1 vez por foto nova", async ({ page }) => {
+  const { foto, requisicoes } = await abrirCapturaComTresFotos(page);
+  for (const id of [201, 202, 203]) await analiseConcluida(page, id);
+  expect(requisicoes.analise).toBe(3);
+
+  // Uma foto por vez: só a análise já terminada tem a garantia de não ser consultada de novo.
+  for (const id of [204, 205, 206]) {
+    await page.getByTestId("gallery-input").setInputFiles({ name: `detalhe-${id}.png`, mimeType: "image/png", buffer: foto });
+    await analiseConcluida(page, id);
+  }
+  await page.waitForTimeout(1000);
+
+  expect(requisicoes.analise).toBe(6);
+});

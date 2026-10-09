@@ -208,6 +208,21 @@ describe("CapturaScreen", () => {
     expect(chat.scrollTop).toBe(800);
   });
 
+  it("não consulta de novo a análise concluída depois do envio de outra foto", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "CONCLUIDA")]));
+    vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
+    vi.mocked(enviarImagem).mockResolvedValue(vistoria([imagem(100, "CONCLUIDA"), imagem(101, "PENDENTE", "DETALHE")]));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    await within(await screen.findByTestId("foto-100")).findByText("Análise concluída");
+
+    await selecionarFoto();
+
+    await within(await screen.findByTestId("foto-101")).findByText("Análise concluída");
+    const consultasPorFoto = (id: number) => vi.mocked(buscarAnaliseImagem).mock.calls.filter(([, imagemId]) => imagemId === id);
+    expect(consultasPorFoto(100)).toHaveLength(1);
+    expect(consultasPorFoto(101)).toHaveLength(1);
+  });
+
   describe("miniaturas", () => {
     const criar = vi.fn();
     const revogar = vi.fn();
