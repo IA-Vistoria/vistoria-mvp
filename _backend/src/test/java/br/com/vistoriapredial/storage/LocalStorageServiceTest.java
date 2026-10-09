@@ -33,6 +33,29 @@ class LocalStorageServiceTest {
     }
 
     @Test
+    void rejeitaDiretorioEfetivoDiferenteDoPersistidoPeloRuntime() {
+        Path foraDoVolume = tempDir.resolve("fora-do-volume");
+
+        assertThatThrownBy(() -> new LocalStorageService(foraDoVolume.toString(), tempDir.toString()))
+                .isInstanceOf(StorageException.class)
+                .hasMessageContaining("diretório de upload");
+        assertThat(Files.exists(foraDoVolume)).isFalse();
+    }
+
+    @Test
+    void aceitaDiretorioEfetivoEquivalenteAoPersistidoPeloRuntime() {
+        assertThatCode(() -> new LocalStorageService(tempDir.resolve(".").toString(), tempDir.toString()))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void rejeitaDiretorioVazioDefinidoPeloRuntime() {
+        assertThatThrownBy(() -> new LocalStorageService(tempDir.toString(), ""))
+                .isInstanceOf(StorageException.class)
+                .hasMessageContaining("diretório de upload");
+    }
+
+    @Test
     void store_shouldPersistFileAndReturnRelativePath() throws IOException {
         // arrange
         byte[] content = "conteudo-de-foto-simulado".getBytes();

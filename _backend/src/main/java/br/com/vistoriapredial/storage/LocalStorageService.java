@@ -1,5 +1,6 @@
 package br.com.vistoriapredial.storage;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
@@ -24,8 +25,19 @@ public class LocalStorageService implements StorageService {
 
     private final Path uploadDir;
 
+    @Autowired
     public LocalStorageService(@Value("${storage.upload-dir:uploads}") String uploadDir) {
-        this.uploadDir = Paths.get(uploadDir).toAbsolutePath().normalize();
+        this(uploadDir, System.getenv("STORAGE_UPLOAD_DIR"));
+    }
+
+    LocalStorageService(String uploadDir, String mountedUploadDir) {
+        Path configured = Paths.get(uploadDir).toAbsolutePath().normalize();
+        // O valor efetivo do Spring pode ser sobrescrito por fontes de maior prioridade.
+        if (mountedUploadDir != null && (mountedUploadDir.isBlank()
+                || !configured.equals(Paths.get(mountedUploadDir).toAbsolutePath().normalize()))) {
+            throw new StorageException("O diretório de upload difere do volume persistente configurado.");
+        }
+        this.uploadDir = configured;
         initializeUploadDir();
     }
 

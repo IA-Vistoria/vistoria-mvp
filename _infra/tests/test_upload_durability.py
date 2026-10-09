@@ -2,10 +2,12 @@
 import json
 import os
 from pathlib import Path
+import runpy
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import uuid
 
 import jinja2
@@ -30,7 +32,9 @@ class UploadDurabilityTest(unittest.TestCase):
         self.addCleanup(self.restore_fixture_ownership)
         self.project = 'vistoriauploads' + uuid.uuid4().hex[:10]
         self.compose_file = self.dir / 'docker-compose.yml'
-        self.service = {'image': IMAGE, 'stop_grace_period': '1s', 'command': ['sh', '-c', 'trap "exit 0" TERM; sleep 600 & wait']}
+        self.service = {'image': IMAGE, 'stop_grace_period': '1s',
+                        'environment': {'STORAGE_UPLOAD_DIR': '/app/uploads'},
+                        'command': ['sh', '-c', 'trap "exit 0" TERM; sleep 600 & wait']}
         self.write_compose()
         self.addCleanup(lambda: self.compose('down', '--volumes', check=False))
 
@@ -120,6 +124,73 @@ class UploadDurabilityTest(unittest.TestCase):
         self.assertEqual(self.inspect_uploads('ls', '-A', '/app/uploads'), b'')
         self.assertEqual(self.inspect_uploads('id', '-u').strip(), b'10001')
         self.assertEqual(self.inspect_uploads('stat', '-c', '%a', '/app/uploads').strip(), b'700')
+
+    def test_prepara_permissoes_para_backend_com_imagem_nomeada_e_frontend(self):
+        self.compose_file.write_text(yaml.safe_dump({'services': {
+            'frontend': {'image': 'alpine:3.22'},
+            'backend': self.service,
+        }}, sort_keys=False))
+
+        self.prepare()
+
+        self.assertEqual(self.inspect_uploads('stat', '-c', '%u:%g %a', '/app/uploads').strip(),
+                         b'10001:10001 700')
+
+    def test_prepara_permissoes_para_backend_compilado_pelo_compose(self):
+        self.service.pop('image')
+        self.service['build'] = {
+            'context': str(ROOT / '_infra/tests/fixtures'),
+            'dockerfile': 'upload-runtime.Dockerfile',
+        }
+        self.write_compose()
+        self.compose('build', 'backend')
+
+        self.prepare()
+
+        self.assertEqual(self.inspect_uploads('stat', '-c', '%u:%g %a', '/app/uploads').strip(),
+                         b'10001:10001 700')
+
+    def test_readiness_confirma_escrita_real_sem_deixar_arquivo_de_teste(self):
+        self.prepare()
+        self.service['volumes'] = [f'{self.dir}/uploads:/app/uploads']
+        self.write_compose()
+        self.compose('up', '-d')
+        writable = runpy.run_path(str(ROOT / '_infra/scripts/check-deployment.py'))['uploads_writable']
+
+        with patch.dict(os.environ, {'COMPOSE_PROJECT_NAME': self.project}):
+            self.assertTrue(writable(self.dir))
+            self.assertEqual(self.inspect_uploads('ls', '-A', '/app/uploads'), b'')
+            self.service['volumes'] = [f'{self.dir}/uploads:/app/uploads:ro']
+            self.write_compose()
+            self.compose('up', '-d', '--force-recreate')
+            self.assertFalse(writable(self.dir))
+
+    def test_readiness_rejeita_uploads_fora_do_volume_persistente(self):
+        self.prepare()
+        self.service['volumes'] = [f'{self.dir}/uploads:/app/uploads']
+        self.service['environment'] = {'STORAGE_UPLOAD_DIR': '/tmp'}
+        self.write_compose()
+        self.compose('up', '-d')
+        writable = runpy.run_path(str(ROOT / '_infra/scripts/check-deployment.py'))['uploads_writable']
+
+        with patch.dict(os.environ, {'COMPOSE_PROJECT_NAME': self.project}):
+            self.assertFalse(writable(self.dir))
+            self.assertEqual(self.inspect_uploads('ls', '-A', '/app/uploads'), b'')
+
+    def test_readiness_rejeita_diretorio_de_upload_vazio_ou_ausente(self):
+        self.prepare()
+        self.service['volumes'] = [f'{self.dir}/uploads:/app/uploads']
+        self.service['environment'] = {'STORAGE_UPLOAD_DIR': ''}
+        self.write_compose()
+        self.compose('up', '-d')
+        writable = runpy.run_path(str(ROOT / '_infra/scripts/check-deployment.py'))['uploads_writable']
+
+        with patch.dict(os.environ, {'COMPOSE_PROJECT_NAME': self.project}):
+            self.assertFalse(writable(self.dir))
+            self.service.pop('environment')
+            self.write_compose()
+            self.compose('up', '-d', '--force-recreate')
+            self.assertFalse(writable(self.dir))
 
 
 if __name__ == '__main__':
