@@ -218,6 +218,52 @@ describe("VerificacaoScreen", () => {
     expect(screen.getByText("Recomendação: Pedir avaliação presencial.")).toBeDefined();
   });
 
+  it("abre a conversa com o primeiro nome da pessoa e sem nome quando não há sessão", async () => {
+    window.localStorage.setItem("vistoria.session", JSON.stringify({
+      token: "t", tipo: "Bearer", usuarioId: 1, nome: "Carla Dias", perfil: "ROLE_CLIENTE",
+    }));
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado());
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+    const { unmount } = render(<VerificacaoScreen vistoriaId={10} />);
+    expect(await screen.findByText(/^Oi, Carla! Vou mostrar/)).toBeDefined();
+    unmount();
+
+    window.localStorage.removeItem("vistoria.session");
+    render(<VerificacaoScreen vistoriaId={10} />);
+    expect(await screen.findByText(/^Vou mostrar, um de cada vez/)).toBeDefined();
+    expect(screen.queryByText(/Oi,/)).toBeNull();
+  });
+
+  it("desfazer volta ao item anterior e a nova resposta substitui a anterior", async () => {
+    const result = vistoriaComAchado("TIPO_NOVO");
+    const imagem = result.analiseIa!.imagens[0];
+    imagem.achados.push({ ...imagem.achados[0], indice: 1, mensagemGuiada: "Confira o rodapé." });
+    vi.mocked(buscarVistoria).mockResolvedValue(result);
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+    vi.mocked(revisarAchado).mockResolvedValue(vistoria());
+    const user = userEvent.setup();
+    render(<VerificacaoScreen vistoriaId={10} />);
+    await screen.findByRole("img", { name: /foto do achado/i });
+    expect(screen.queryByRole("button", { name: "Desfazer última resposta" })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Confirmo" }));
+    expect(await screen.findByText("Confira o rodapé.")).toBeDefined();
+    expect(screen.getByText("2/2")).toBeDefined();
+
+    await user.click(await screen.findByRole("button", { name: "Desfazer última resposta" }));
+    expect(await screen.findByText("1/2")).toBeDefined();
+    expect(screen.getByText(/vamos rever o item anterior/)).toBeDefined();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Contestar" })).toHaveProperty("disabled", false));
+
+    await user.click(screen.getByRole("button", { name: "Contestar" }));
+    await user.type(screen.getByLabelText("Sua observação"), "É sombra");
+    await user.click(screen.getByRole("button", { name: "Enviar" }));
+
+    await waitFor(() => expect(revisarAchado).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(revisarAchado).mock.calls.map(([, corpo]) => [corpo.indiceAchado, corpo.decisao]))
+      .toEqual([[0, "CONCORDO"], [0, "CONTESTO"]]);
+  });
+
   it("dá nome ao campo de texto livre", async () => {
     vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado());
     vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");

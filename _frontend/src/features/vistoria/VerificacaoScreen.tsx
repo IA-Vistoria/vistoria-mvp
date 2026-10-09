@@ -6,6 +6,7 @@ import { ArrowLeft, CheckCircle2 } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
+import { getSession, primeiroNome } from "@/lib/auth";
 import { buscarEvidenciaUrl, buscarVistoria, revisarAchado } from "./vistoria-service";
 import type { AchadoIa, AreaMarcada, VistoriaResponse } from "./types";
 import { DEFAULT_OPTIONS, opcoesParaAchado, type GuidedOption } from "./verification-options";
@@ -127,7 +128,12 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
         flat.sort((a, b) => a.ordemAmbiente - b.ordemAmbiente || pesoGravidade(a.achado) - pesoGravidade(b.achado));
         setVistoria(result);
         setPendentes(flat);
-        if (flat.length > 0) loadFinding(flat[0]);
+        if (flat.length > 0) {
+          const nome = primeiroNome(getSession());
+          const abertura = "Vou mostrar, um de cada vez, o que notei nas fotos. Você confirma ou corrige cada item.";
+          setMessages([{ k: "ai", text: nome ? `Oi, ${nome}! ${abertura}` : abertura }]);
+          loadFinding(flat[0]);
+        }
       })
       .catch((reason: unknown) => {
         if (!active) return;
@@ -161,6 +167,7 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
     );
   }
 
+  const nome = primeiroNome(getSession());
   const atual = pendentes[index];
   const concluido = pendentes.length === 0 || index >= pendentes.length;
   const opcoes = atual ? opcoesParaAchado(atual.achado) : DEFAULT_OPTIONS;
@@ -202,6 +209,17 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
     }
   }
 
+  // A manifestação é gravada com upsert: voltar ao item anterior e responder de novo substitui a resposta.
+  function desfazerUltimaResposta() {
+    const anterior = index - 1;
+    if (anterior < 0 || busy) return;
+    setTransicaoAmbiente(null);
+    setError("");
+    setIndex(anterior);
+    setMessages((current) => [...current, { k: "ai", text: "Tudo bem, vamos rever o item anterior. Escolha a resposta de novo." }]);
+    loadFinding(pendentes[anterior]);
+  }
+
   function avancarParaProximoAmbiente() {
     setTransicaoAmbiente(null);
     const proximo = pendentes[index];
@@ -239,7 +257,7 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
             Verificação da {transicaoAmbiente.concluido} concluída!
           </p>
           <p style={{ fontSize: 13.5, color: "var(--success-text)" }}>
-            Vamos continuar para o próximo ambiente.
+            {nome ? `Boa, ${nome}! ` : ""}Vamos continuar para o próximo ambiente.
           </p>
         </div>
       ) : concluido ? (
@@ -319,6 +337,11 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
                   {option.label}
                 </button>
               ))}
+              {index > 0 ? (
+                <button type="button" className="chip" onClick={desfazerUltimaResposta}>
+                  Desfazer última resposta
+                </button>
+              ) : null}
             </div>
           ) : null}
 
@@ -351,9 +374,14 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
       <div className="screen__footer">
         {error ? <div className="form-alert" role="alert">{error}</div> : null}
         {transicaoAmbiente ? (
-          <button className="button button--primary" onClick={avancarParaProximoAmbiente}>
-            Iniciar verificação: {transicaoAmbiente.proximo}
-          </button>
+          <>
+            <button className="button button--primary" onClick={avancarParaProximoAmbiente}>
+              Iniciar verificação: {transicaoAmbiente.proximo}
+            </button>
+            <button className="button button--secondary" onClick={desfazerUltimaResposta}>
+              Desfazer última resposta
+            </button>
+          </>
         ) : concluido ? (
           <button className="button button--primary" onClick={() => router.push(`/imovel/${vistoriaId}/checklist`)}>
             Voltar ao checklist
