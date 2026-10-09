@@ -17,6 +17,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+import java.util.Optional;
+
 @Service
 public class UsuarioService {
 
@@ -87,8 +90,9 @@ public class UsuarioService {
     /**
      * Login/registro via Google: o id_token já chega validado pela porta
      * GoogleTokenVerifier. Cria a conta na primeira vez (perfil cliente,
-     * sem senha local) e reaproveita somente contas GOOGLE nas seguintes.
-     * Email de conta LOCAL não associa providers automaticamente. O response sinaliza
+     * sem senha local) e reaproveita contas GOOGLE nas seguintes. Conta LOCAL
+     * com exatamente o mesmo e-mail é assumida pelo Google (AD-010): a senha
+     * deixa de valer e as sessões anteriores são revogadas. O response sinaliza
      * a criação pra o front levar a conta nova pro onboarding, igual um
      * cadastro comum.
      */
@@ -100,22 +104,29 @@ public class UsuarioService {
             throw new InvalidGoogleTokenException("E-mail do Google não verificado");
         }
 
-        var existente = buscaPorEmail.buscar(identidade.email());
-        // Sem conta única, qualquer conta com senha entre os equivalentes também bloqueia.
-        boolean contaComSenha = existente
-                .map(conta -> conta.getAuthProvider() != AuthProviderEnum.GOOGLE)
-                .orElseGet(() -> buscaPorEmail.equivalentes(identidade.email()).stream()
-                        .anyMatch(conta -> conta.getAuthProvider() != AuthProviderEnum.GOOGLE));
-        if (contaComSenha) {
+        String email = BuscaUsuarioPorEmail.normalizar(identidade.email());
+        Optional<Usuario> mesmoEmail = usuarioRepository.findByEmail(email);
+        if (mesmoEmail.isPresent()) {
+            Usuario usuario = mesmoEmail.get();
+            if (usuario.getAuthProvider() == AuthProviderEnum.LOCAL) {
+                usuario.vincularGoogle();
+            }
+            return respostaGoogle(usuario, false);
+        }
+        // Conta antiga que só difere na caixa não é assumida: qualquer uma com senha entre os equivalentes bloqueia.
+        List<Usuario> equivalentes = buscaPorEmail.equivalentes(email);
+        if (equivalentes.stream().anyMatch(conta -> conta.getAuthProvider() != AuthProviderEnum.GOOGLE)) {
             throw new UsuarioConflictException(
                     "E-mail já cadastrado com senha. Entre com sua senha ou recupere o acesso.");
         }
-        boolean criadoAgora = existente.isEmpty();
-        Usuario usuario = existente.orElseGet(() -> usuarioRepository.save(Usuario.criarViaGoogle(
-                identidade.nome(), BuscaUsuarioPorEmail.normalizar(identidade.email()))));
+        if (equivalentes.size() == 1) {
+            return respostaGoogle(equivalentes.get(0), false);
+        }
+        return respostaGoogle(usuarioRepository.save(Usuario.criarViaGoogle(identidade.nome(), email)), true);
+    }
 
+    private AuthResponseDto respostaGoogle(Usuario usuario, boolean criadoAgora) {
         String token = generateAuthToken(usuario);
-
         return new AuthResponseDto(token, "Bearer", usuario.getId(), usuario.getNome(), usuario.getPerfil().name(), criadoAgora);
     }
 

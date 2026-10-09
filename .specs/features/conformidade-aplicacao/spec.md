@@ -126,7 +126,7 @@ Como cliente, quero completar a vistoria preservando fotos e resultados.
 
 **Acceptance Criteria:**
 
-1. WHEN uma identidade Google verificada tem email de conta LOCAL existente THEN a API SHALL responder `409 application/problem+json`, sem JWT e sem alterar conta, senha, provider ou dono; SHALL orientar acesso por senha/recuperação. Conta Google nova ou repetida SHALL continuar no contrato 200; providers SHALL não ser associados silenciosamente. **QA-28**
+1. WHEN uma identidade Google verificada tem email de conta LOCAL existente THEN a API SHALL responder `409 application/problem+json`, sem JWT e sem alterar conta, senha, provider ou dono; SHALL orientar acesso por senha/recuperação. Conta Google nova ou repetida SHALL continuar no contrato 200; providers SHALL não ser associados silenciosamente. **QA-28** _Substituído em 2026-10-09 por AD-010 quando o e-mail é exatamente o mesmo: o login Google assume a conta, invalida a senha e revoga sessões (`.specs/features/vinculo-google-seguro/`)._
 2. WHEN `APP_DEMO_MODE=false` em base com conta demo persistida THEN login por senha/demo e JWT anterior da conta demo SHALL receber `401`; cliente comum SHALL continuar funcionando e dados SHALL ser preservados. O endereço reservado de demo SHALL não criar uma conta local via cadastro público. **QA-29**
 3. WHEN um reset de senha conclui THEN todos os links de recuperação emitidos antes desse reset para a mesma conta SHALL perder a capacidade de alterar a senha, mesmo dentro do TTL; links de outra conta SHALL permanecer independentes e uma solicitação posterior SHALL funcionar. Tokens legados sem versão de emissão SHALL ser invalidados durante o upgrade, preservando registros e conta. **QA-30**
 

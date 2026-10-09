@@ -149,7 +149,7 @@ A revisão de 09/10/2026 reproduziu defeitos que prejudicam a conversa guiada e 
 2. IF já existe conta cujo e-mail difere só em maiúsculas e minúsculas THEN o cadastro SHALL responder 409.
 3. WHEN a pessoa faz login com o e-mail em qualquer combinação de maiúsculas THEN o sistema SHALL autenticar a conta correspondente, inclusive conta antiga gravada com maiúsculas.
 4. WHEN a recuperação de senha é pedida para um e-mail em qualquer combinação de maiúsculas THEN o sistema SHALL gerar o link para a conta LOCAL correspondente.
-5. IF o login Google traz um e-mail igual, sem diferenciar maiúsculas, ao de uma conta LOCAL THEN o sistema SHALL responder 409 sem criar conta.
+5. IF o login Google traz um e-mail igual, sem diferenciar maiúsculas, ao de uma conta LOCAL THEN o sistema SHALL responder 409 sem criar conta. _Desde 2026-10-09 (AD-010), vale só quando a coincidência é apenas de caixa; com o mesmo e-mail exato, ver `vinculo-google-seguro` GLINK-01._
 6. IF duas contas antigas correspondem ao mesmo e-mail sem diferenciar maiúsculas THEN login e recuperação SHALL usar só a conta com e-mail exatamente igual ao digitado e, sem ela, tratar como credencial inválida e não gerar link.
 
 **Independent Test**: Integração: cadastro com maiúsculas, login e recuperação em minúsculas, duplicata por caixa (409) e Google contra conta LOCAL (409).

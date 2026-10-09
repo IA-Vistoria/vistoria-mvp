@@ -15,6 +15,20 @@ class UsuarioTest {
     }
 
     @Test
+    void vincularGoogleInvalidaSenhaRevogaSessoesEPreservaDados() {
+        Usuario usuario = new Usuario("John", "john@example.com", "hash", PerfilEnum.ROLE_CLIENTE);
+
+        usuario.vincularGoogle();
+
+        assertThat(usuario.getSenha()).isNull();
+        assertThat(usuario.getAuthProvider()).isEqualTo(AuthProviderEnum.GOOGLE);
+        assertThat(usuario.getAuthVersion()).isEqualTo(1L);
+        assertThat(usuario.getNome()).isEqualTo("John");
+        assertThat(usuario.getEmail()).isEqualTo("john@example.com");
+        assertThat(usuario.getPerfil()).isEqualTo(PerfilEnum.ROLE_CLIENTE);
+    }
+
+    @Test
     void shouldThrowExceptionWhenNameIsBlank() {
         assertThatThrownBy(() -> new Usuario("", "john@example.com", "hash", PerfilEnum.ROLE_CLIENTE))
                 .isInstanceOf(IllegalArgumentException.class)

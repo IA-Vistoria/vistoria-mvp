@@ -61,6 +61,12 @@
 - Causa inconclusiva; não inventar versão enviada pela UI, retirar assertions ou retries para ocultar. T56 passa a registrar diagnóstico/logs; manter ocorrência como acompanhamento do mantenedor, sem declarar corrigida.
 - Novo browser completo e CIHEAD continuam obrigatórios antes do merge. Qualquer repetição da falha bloqueia o gate; falha anterior não é apagada. A release não é garantia de ausência de intermitência.
 
+### AD-010: Login Google assume conta com senha de mesmo e-mail, sem manter a senha
+
+- Data: 2026-10-09. Decisão do usuário: quem se cadastrou com senha e entra pelo Google com o mesmo e-mail deve acessar a própria conta. Substitui QA-28/T51 (409 para LOCAL×Google) quando o e-mail normalizado do Google é exatamente o gravado; EMAIL-05 segue valendo para contas legadas que só diferem na caixa (409).
+- Para não reabrir a brecha do cadastro antecipado, o primeiro login Google invalida a senha, incrementa `auth_version` (revoga JWT anteriores) e passa a conta para GOOGLE. Dados, nome, perfil e vistorias permanecem.
+- Alternativas descartadas: manter o 409 (atrito para o dono real) e associar mantendo a senha (quem cadastrou antes manteria acesso). Manter senha e Google juntos exigiria marcar o vínculo no banco; fica fora. Feature: `.specs/features/vinculo-google-seguro/`.
+
 ## Handoff
 
 - **Feature**: `.specs/features/conformidade-aplicacao/spec.md`; preparação SMTP na subspec de recuperação.

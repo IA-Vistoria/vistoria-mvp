@@ -88,20 +88,41 @@ class UsuarioServiceTest {
     }
 
     @Test
-    @DisplayName("Google não associa conta LOCAL nem emite JWT para email coincidente")
-    void loginComGoogleRecusaContaLocalSemModificarCredenciais() {
+    @DisplayName("Google com o mesmo e-mail assume a conta LOCAL, invalida a senha e revoga sessões")
+    void loginComGoogleAssumeContaLocalComMesmoEmail() {
         Usuario local = new Usuario("Nome local", "local@example.test", "hash-local", PerfilEnum.ROLE_CLIENTE);
         when(googleTokenVerifier.verificar("id-token-valido"))
                 .thenReturn(new GoogleTokenVerifier.GoogleIdentity("local@example.test", "Nome Google", true));
         when(usuarioRepository.findByEmail("local@example.test")).thenReturn(Optional.of(local));
+        when(jwtService.generateToken(any(), any(), any(), any())).thenReturn("token-google");
+
+        AuthResponseDto response = usuarioService.loginComGoogle("id-token-valido");
+
+        assertEquals("token-google", response.token());
+        assertFalse(response.criadoAgora());
+        assertNull(local.getSenha());
+        assertEquals(br.com.vistoriapredial.usuario.domain.AuthProviderEnum.GOOGLE, local.getAuthProvider());
+        assertEquals(1L, local.getAuthVersion());
+        assertEquals("Nome local", local.getNome());
+        verify(jwtService).generateToken("local@example.test", null, "ROLE_CLIENTE", 1L);
+        verify(usuarioRepository, never()).save(argThat(usuario -> usuario != local));
+    }
+
+    @Test
+    @DisplayName("Google não assume conta LOCAL cujo e-mail difere só em maiúsculas")
+    void loginComGoogleRecusaContaLocalQueDifereSoNaCaixa() {
+        Usuario legado = new Usuario("Nome local", "Local@Example.test", "hash-local", PerfilEnum.ROLE_CLIENTE);
+        when(googleTokenVerifier.verificar("id-token-valido"))
+                .thenReturn(new GoogleTokenVerifier.GoogleIdentity("local@example.test", "Nome Google", true));
+        when(usuarioRepository.findByEmail("local@example.test")).thenReturn(Optional.empty());
+        when(usuarioRepository.findByEmailIgnoreCase("local@example.test")).thenReturn(java.util.List.of(legado));
 
         var conflict = assertThrows(UsuarioConflictException.class,
                 () -> usuarioService.loginComGoogle("id-token-valido"));
         assertTrue(conflict.getMessage().contains("recupere o acesso"));
-        assertEquals("Nome local", local.getNome());
-        assertEquals("hash-local", local.getSenha());
-        assertEquals(br.com.vistoriapredial.usuario.domain.AuthProviderEnum.LOCAL, local.getAuthProvider());
-        assertEquals(0L, local.getAuthVersion());
+        assertEquals("hash-local", legado.getSenha());
+        assertEquals(br.com.vistoriapredial.usuario.domain.AuthProviderEnum.LOCAL, legado.getAuthProvider());
+        assertEquals(0L, legado.getAuthVersion());
         verify(usuarioRepository, never()).save(any());
         verifyNoInteractions(jwtService, passwordEncoder);
     }
