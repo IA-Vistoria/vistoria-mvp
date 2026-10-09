@@ -15,6 +15,7 @@ interface VerificacaoScreenProps {
 }
 
 interface PendingFinding {
+  ordemAmbiente: number;
   imagemId: number;
   ambienteNome: string;
   achado: AchadoIa;
@@ -25,6 +26,13 @@ type ChatMessage =
   | { k: "me"; text: string }
   | { k: "typing" }
   | { k: "photo"; url: string; localizacao: string | null; areaMarcada: AreaMarcada | null };
+
+const PESO_GRAVIDADE: Record<string, number> = { CRITICA: 0, ALTA: 1, MEDIA: 2, BAIXA: 3 };
+const ROTULO_GRAVIDADE: Record<string, string> = { CRITICA: "crítica", ALTA: "alta", MEDIA: "média", BAIXA: "baixa" };
+
+function pesoGravidade(achado: AchadoIa): number {
+  return PESO_GRAVIDADE[achado.gravidadeNormalizada ?? ""] ?? 4;
+}
 
 export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
   const router = useRouter();
@@ -104,15 +112,19 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
         }
         const ambientesPorId = new Map(result.ambientes.map((ambiente) => [ambiente.id, ambiente.nome]));
         const respondidos = new Set(result.manifestacoes.map((item) => `${item.imagemId}:${item.indiceAchado}`));
+        const ordemDoAmbiente = new Map(result.ambientes.map((ambiente) => [ambiente.id, ambiente.ordem]));
         const flat: PendingFinding[] = (result.analiseIa?.imagens ?? []).flatMap((img) =>
           img.achados
             .filter((achado) => !respondidos.has(`${img.imagemId}:${achado.indice}`))
             .map((achado) => ({
+              ordemAmbiente: (img.ambiente && ordemDoAmbiente.get(img.ambiente.id)) ?? Number.MAX_SAFE_INTEGER,
               imagemId: img.imagemId,
               ambienteNome: img.ambiente ? ambientesPorId.get(img.ambiente.id) ?? img.ambiente.nome : "Ambiente",
               achado,
             })),
         );
+        // Por ambiente, na ordem do roteiro; dentro dele, do achado mais grave para o mais leve.
+        flat.sort((a, b) => a.ordemAmbiente - b.ordemAmbiente || pesoGravidade(a.achado) - pesoGravidade(b.achado));
         setVistoria(result);
         setPendentes(flat);
         if (flat.length > 0) loadFinding(flat[0]);
@@ -238,7 +250,7 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
           </p>
         </div>
       ) : (
-        <div ref={chatRef} className="chat verification-chat">
+        <div ref={chatRef} className="chat verification-chat" aria-live="polite">
           {messages.map((message, idx) => {
             if (message.k === "typing") {
               return (
@@ -277,6 +289,23 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
             </div>
           ) : null}
 
+          {atual && photoStatus === "ready" ? (
+            <div className="verification-finding" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              {atual.achado.gravidadeNormalizada ? (
+                <span className="badge badge--info" style={{ alignSelf: "flex-start" }}>
+                  Gravidade {ROTULO_GRAVIDADE[atual.achado.gravidadeNormalizada] ?? atual.achado.gravidadeNormalizada.toLowerCase()}
+                </span>
+              ) : null}
+              {atual.achado.impacto || atual.achado.recomendacao ? (
+                <details>
+                  <summary>Por que isso importa</summary>
+                  {atual.achado.impacto ? <p>{atual.achado.impacto}</p> : null}
+                  {atual.achado.recomendacao ? <p>Recomendação: {atual.achado.recomendacao}</p> : null}
+                </details>
+              ) : null}
+            </div>
+          ) : null}
+
           {!busy && !awaitingContext ? (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 2 }}>
               {opcoes.map((option) => (
@@ -295,7 +324,9 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
 
           {awaitingContext ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <label htmlFor="verificacao-contexto" style={{ fontSize: 13, fontWeight: 700 }}>Sua observação</label>
               <textarea
+                id="verificacao-contexto"
                 value={contexto}
                 onChange={(event) => setContexto(event.target.value)}
                 maxLength={1000}

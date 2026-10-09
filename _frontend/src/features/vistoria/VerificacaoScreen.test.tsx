@@ -198,6 +198,38 @@ describe("VerificacaoScreen", () => {
     });
   });
 
+  it("começa pelo achado mais grave do ambiente e explica por que ele importa", async () => {
+    const result = vistoriaComAchado("TIPO_NOVO");
+    const imagem = result.analiseIa!.imagens[0];
+    imagem.achados = [
+      { ...imagem.achados[0], indice: 0, gravidadeNormalizada: "BAIXA", mensagemGuiada: "Achado leve." },
+      { ...imagem.achados[0], indice: 1, gravidadeNormalizada: "CRITICA", mensagemGuiada: "Achado crítico.",
+        impacto: "Pode haver infiltração ativa.", recomendacao: "Pedir avaliação presencial." },
+    ];
+    vi.mocked(buscarVistoria).mockResolvedValue(result);
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+    render(<VerificacaoScreen vistoriaId={10} />);
+
+    expect(await screen.findByText("Achado crítico.")).toBeDefined();
+    expect(screen.queryByText("Achado leve.")).toBeNull();
+    expect(screen.getByText("Gravidade crítica")).toBeDefined();
+    expect(screen.getByText("Por que isso importa")).toBeDefined();
+    expect(screen.getByText("Pode haver infiltração ativa.")).toBeDefined();
+    expect(screen.getByText("Recomendação: Pedir avaliação presencial.")).toBeDefined();
+  });
+
+  it("dá nome ao campo de texto livre", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado());
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+    const user = userEvent.setup();
+    render(<VerificacaoScreen vistoriaId={10} />);
+    await screen.findByRole("img", { name: /foto do achado/i });
+
+    await user.click(screen.getByRole("button", { name: "Mais contexto" }));
+
+    expect(screen.getByLabelText("Sua observação")).toBeDefined();
+  });
+
   it("mostra só o rótulo da opção pré-definida na bolha da pessoa", async () => {
     vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado("FISSURA_APARENTE"));
     vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
