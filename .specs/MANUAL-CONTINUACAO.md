@@ -1,0 +1,58 @@
+# Manual de continuação (para outro agente, ex.: ChatGPT)
+
+Atualizado em 2026-10-09. Leia este arquivo inteiro antes de mexer no código.
+
+## 1. Onde estamos
+
+- Branch: `claude/sweet-cori-kucm6b`, com o PR aberto em https://github.com/IA-Vistoria/vistoria-mvp/pull/19. Merge e deploy são feitos pelo dono do projeto.
+- O deploy para produção roda sozinho (`.github/workflows/deploy.yml`) quando o workflow "Qualidade isolada" passa na `main`. Os runs "cancelled" no PR são pushes seguidos (concorrência), não falhas.
+- Entregue e validado:
+  - `.specs/features/correcoes-pos-revisao/`: defeitos F0-1 a F0-10 do relatório. Spec, tasks, execução e `validation.md` PASS.
+  - `.specs/features/vinculo-google-seguro/`: login Google na conta com senha de mesmo e-mail (decisão AD-010 em `.specs/STATE.md`).
+  - Fora de spec própria:
+    - prompt da IA sem "critério normativo" (versão `oci-gemini-evidencia-v2.1`);
+    - helper `primeiroNome` em `_frontend/src/lib/auth.ts`, usado na abertura da captura.
+- Relatório completo de melhorias, com o que fazer, onde e critério de aceite: `.specs/relatorio-melhorias-2026-10-09.md`. A Fase 0 está feita; as demais estão pendentes.
+
+## 2. Próximos itens, em ordem
+
+1. **F1-1** · resposta da IA embaixo de cada foto na captura (`_frontend/src/features/vistoria/CapturaScreen.tsx`).
+   - O dado já vem de `GET /api/vistorias/{id}/imagens/{imagemId}/analise`: `resumoGeral`, `qualidade`, `orientacaoNovaCaptura`, `achados`.
+   - A tabela de estados e o aceite estão na seção F1-1 do relatório.
+2. **F1-3** retorno imediato ao escolher a foto. A miniatura local já existe (`miniaturasRef` + `URL.createObjectURL`); falta a bolha "Recebi a foto…".
+3. **F1-6** tentar de novo uma foto cuja análise falhou (backend + front). **F1-7** remover ou trocar uma foto.
+4. **F3-2, F3-3, F3-5** · prompt em `_backend/src/main/java/br/com/vistoriapredial/integration/oci/genai/OciGenAiIntegrationService.java`:
+   - lista fechada de tipos de achado;
+   - foco em entrega de chaves;
+   - nova tentativa quando o JSON vier quebrado.
+   - Ao mudar o prompt, suba `PROMPT_VERSION` e o teste que fixa a versão.
+5. **F2-1** reduzir a foto no celular antes do envio. **F4-1** relatório formalizado não pode mudar.
+6. Pendências que dependem de decisão ou acesso:
+   - restringir o vínculo Google a `@gmail.com`/`hd` (decisão do dono);
+   - avaliação da IA com fotos reais e itens de produção (F5), que exigem credenciais da Oracle e da VM;
+   - o PDF ainda escreve "Nada chamou atenção" para ambiente fotografado sem foto analisada.
+
+## 3. Regras do projeto (resumo de `AGENTS.md`, `_backend/AGENTS.md`, `_frontend/AGENTS.md`)
+
+- Português em código, commits e docs. Conventional Commits no imperativo, por exemplo `feat(captura): …`, com no máximo 72 caracteres.
+- Um commit por mudança lógica. Testes antes da correção: reproduza a falha (RED) e depois prove a correção (GREEN).
+- Não enfraqueça nem apague testes. Mudar um teste que codifica comportamento antigo exige autorização do dono.
+- Testes nunca chamam a OCI de verdade. A IA é simulada (`app.ia.provider=mock` no perfil demo; mocks nos testes).
+- Erros HTTP seguem RFC 9457 (`ProblemDetail`). Para cada tela nova, rode lint, typecheck, Vitest e build.
+- Para mudança grande, siga a skill TLC spec-driven: `.specs/features/<feature>/spec.md` → `tasks.md` → execução → `validation.md`.
+
+## 4. Como rodar
+
+- Backend (Java 21):
+  - `cd _backend && ./mvnw test`. Se o wrapper não baixar, use `mvn`.
+  - Rode `unset JWT_SECRET` antes; com um segredo curto no ambiente, o `JwtServiceTest` falha.
+  - Gate completo: `mvn verify`. Hoje são 664 testes, 1 ignorado de propósito.
+- Front (Node 24): `cd _frontend && npm run lint && npx next typegen && npx tsc --noEmit && npm test && npm run build`. Hoje são 158 testes.
+- E2E com API simulada (`e2e/v1-authenticated-layout`, `verificacao-visibilidade`, `captura-downloads`): `npm run build && npx next start -p 8180`, depois `E2E_BASE_URL=http://127.0.0.1:8180 npx playwright test <spec>`.
+- E2E com backend real: `scripts/check-browser.sh`, que precisa de Docker. No CI roda sozinho.
+
+## 5. Armadilhas já encontradas
+
+- O teste de navegador da rolagem da verificação só pega o defeito com mensagens de tamanho real (ancoragem de rolagem do Chromium).
+- Na captura, enviar várias fotos seguidas reconsulta de forma legítima a análise que ainda não terminou. Testes de contagem devem esperar cada análise concluir.
+- Critério com vários valores ("CONCLUIDA ou FALHOU") ou com "todas" precisa de um caso por valor e de um caso misto. Veja `.specs/LESSONS.md`.
