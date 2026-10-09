@@ -46,6 +46,7 @@ import br.com.vistoriapredial.vistoria.application.analysis.ImagemAnaliseService
 import br.com.vistoriapredial.vistoria.application.analysis.ImagemEnviadaEvent;
 import br.com.vistoriapredial.vistoria.application.analysis.PreLaudoParser;
 import br.com.vistoriapredial.vistoria.application.exception.InvalidReviewException;
+import br.com.vistoriapredial.vistoria.application.exception.IncompleteReviewException;
 import br.com.vistoriapredial.vistoria.application.review.DecisaoRevisao;
 import br.com.vistoriapredial.vistoria.application.review.RevisaoAchado;
 import br.com.vistoriapredial.vistoria.application.review.RevisaoAchadoStore;
@@ -312,10 +313,22 @@ public class VistoriaService {
         if (vistoria.getStatus() != VistoriaStatus.REVISAO_PENDENTE) {
             throw new StaleInspectionException();
         }
+        if (existeApontamentoSemManifestacao(vistoria)) {
+            throw new IncompleteReviewException();
+        }
         // TIMESTAMP usa microssegundos nos schemas H2/Oracle; a primeira
         // resposta deve ter o mesmo instante que a leitura após o commit.
         vistoria.disponibilizarRelatorio(LocalDateTime.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MICROS));
         return salvarComControleConcorrencia(vistoria);
+    }
+
+    // O índice do achado é sua posição na lista, o mesmo critério de PreLaudoParser.requireFinding.
+    private boolean existeApontamentoSemManifestacao(Vistoria vistoria) {
+        List<RevisaoAchado> manifestacoes = reviewStore.read(vistoria.getRevisaoUsuario());
+        return preLaudoParser.parse(vistoria, vistoria.getPreLaudoIa()).imagens().stream()
+                .anyMatch(imagem -> IntStream.range(0, imagem.achados().size())
+                        .anyMatch(indice -> manifestacoes.stream()
+                                .noneMatch(revisao -> revisao.matches(imagem.imagemId(), indice))));
     }
 
     @Transactional

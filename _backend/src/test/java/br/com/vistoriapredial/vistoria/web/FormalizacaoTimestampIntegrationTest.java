@@ -20,6 +20,7 @@ class FormalizacaoTimestampIntegrationTest extends RelatorioIntegrationSupport {
     void respostaInicialERepetidaUsamOMesmoInstantePersistido() throws Exception {
         var owner = user();
         long id = analyzed(owner).get("id").longValue();
+        reviewAll(owner, id);
 
         var first = json(command(owner, id, "relatorio").andExpect(status().isOk()));
         var persisted = inspections.findById(id).orElseThrow();

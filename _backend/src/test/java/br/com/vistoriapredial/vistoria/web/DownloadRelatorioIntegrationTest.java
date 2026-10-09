@@ -68,7 +68,7 @@ class DownloadRelatorioIntegrationTest extends RelatorioIntegrationSupport {
         String recommendation="Inspecionar <teto> & parede. "+"Solicitar avaliação presencial e acompanhar a evolução da fissura. ".repeat(9)+"Fim da orientação.";
         var document=mapper.readTree(inspections.findById(id).orElseThrow().getPreLaudoIa());
         ((ObjectNode)document.get("images").get(0).get("findings").get(0)).put("recommendation",recommendation);
-        mutate(id,s->s.setPreLaudoIa(document.toString()));command(owner,id,"relatorio").andExpect(status().isOk());
+        mutate(id,s->s.setPreLaudoIa(document.toString()));reviewAll(owner,id);command(owner,id,"relatorio").andExpect(status().isOk());
         byte[] bytes=download(owner,id).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
         Path samples=Path.of("target","fase4-pdf");Files.createDirectories(samples);Files.write(samples.resolve("relatorio-longo.pdf"),bytes);
         try(var pdf=Loader.loadPDF(bytes)) {

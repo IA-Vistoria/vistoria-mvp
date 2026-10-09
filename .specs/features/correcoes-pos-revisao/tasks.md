@@ -90,10 +90,10 @@ T13 → T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Unit: pendência → `IncompleteReviewException` sem `saveAndFlush`; tudo respondido → RELATORIO_DISPONIVEL; sem apontamentos → RELATORIO_DISPONIVEL. O teste "legacy sem manifestação" foi substituído (autorizado).
-- [ ] Integração: POST com pendência → 409 `INCOMPLETE_REVIEW`, status, versão e data de conclusão inalterados; após responder → 200.
-- [ ] Testes que formalizam passam a chamar `reviewAll` no arranjo, sem mudar asserções.
-- [ ] Gate full do backend verde; contagem de testes não diminui.
+- [x] Unit: pendência → `IncompleteReviewException` sem `saveAndFlush`; tudo respondido → RELATORIO_DISPONIVEL; sem apontamentos → RELATORIO_DISPONIVEL. O teste "legacy sem manifestação" foi substituído (autorizado).
+- [x] Integração: POST com pendência → 409 `INCOMPLETE_REVIEW`, status, versão e data de conclusão inalterados; após responder → 200.
+- [x] Testes que formalizam passam a chamar `reviewAll` no arranjo, sem mudar asserções.
+- [x] Gate full do backend verde; contagem de testes não diminui.
 
 **Tests**: integration
 **Gate**: full

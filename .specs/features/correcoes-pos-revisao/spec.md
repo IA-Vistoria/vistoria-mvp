@@ -246,9 +246,9 @@ A revisão de 09/10/2026 reproduziu defeitos que prejudicam a conversa guiada e 
 | PDF-01 | P1: PDF só formalizado (AC1) | Design | Pending |
 | PDF-02 | P1: PDF só formalizado (AC2) | Design | Pending |
 | PDF-03 | P1: PDF só formalizado (AC3) | Design | Pending |
-| FORM-01 | P1: Formalização completa (AC1) | Design | Pending |
-| FORM-02 | P1: Formalização completa (AC2) | Design | Pending |
-| FORM-03 | P1: Formalização completa (AC3) | Design | Pending |
+| FORM-01 | P1: Formalização completa (AC1) | T1 | Implementing |
+| FORM-02 | P1: Formalização completa (AC2) | T1 | Implementing |
+| FORM-03 | P1: Formalização completa (AC3) | T1 | Implementing |
 | EMAIL-01 | P1: E-mail sem maiúsculas (AC1) | Design | Pending |
 | EMAIL-02 | P1: E-mail sem maiúsculas (AC2) | Design | Pending |
 | EMAIL-03 | P1: E-mail sem maiúsculas (AC3) | Design | Pending |

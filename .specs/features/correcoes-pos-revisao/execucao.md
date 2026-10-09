@@ -1,0 +1,42 @@
+# Correções pós-revisão: registro de execução
+
+Execução inline, aprovada em 2026-10-09 (skill `tlc-spec-driven` 3.3.0, só TLC, push ao fim de cada fase). Gates locais: `mvn` no lugar de `./mvnw` (o wrapper não baixa a distribuição pelo proxy desta sessão); front com Node 24.
+
+---
+
+## T1: Exigir manifestação em todos os apontamentos ao formalizar
+
+**Premissas**: índice do achado = posição na lista (mesmo critério de `PreLaudoParser.requireFinding`); `revisaoUsuario` nulo = nenhuma manifestação.
+**Arquivos**: `VistoriaService.java`; testes `VistoriaServiceTest`, `FormalizacaoRelatorioIntegrationTest`, `RelatorioIntegrationSupport` (helper `reviewAll`), arranjo de `FormalizacaoTimestampIntegrationTest`, `RevisaoVistoriaIntegrationTest`, `DownloadRelatorioIntegrationTest`.
+**RED**: 3 falhas esperadas antes da implementação (`Status expected:<409> but was:<200>`; `Expecting code to raise a throwable` ×2).
+**Gate full**: `mvn -o -B test` → 639 testes, 0 falhas, 0 erros, 1 ignorado (antes 636: −1 substituído autorizado, +3 unitários, +1 integração).
+**Testes alterados**: `shouldMakeLegacyPendingReportAvailableWithoutManifestation` substituído (autorizado no context.md); `formalizaComDataPreservando…` deixou de zerar as respostas e passou a responder antes (autorizado). Nenhuma asserção enfraquecida.
+
+**Check A - Sufficient**
+
+| Critério | `file:line` + asserção | Resultado da spec | Coberto? |
+| -------- | ---------------------- | ----------------- | -------- |
+| FORM-01 (409 com pendência, unit) | `VistoriaServiceTest.java:556` - `.isInstanceOf(IncompleteReviewException.class)` | recusa | ✅ |
+| FORM-01 (status inalterado) | `VistoriaServiceTest.java:558` - `isEqualTo(VistoriaStatus.REVISAO_PENDENTE)` | status inalterado | ✅ |
+| FORM-01 (data inalterada) | `VistoriaServiceTest.java:559` - `getDataConclusao()).isNull()` | data inalterada | ✅ |
+| FORM-01 (sem persistir) | `VistoriaServiceTest.java:560` - `verify(..., never()).saveAndFlush(any())` | nada gravado | ✅ |
+| FORM-01 (nenhuma manifestação) | `VistoriaServiceTest.java:569` - `.isInstanceOf(IncompleteReviewException.class)` | recusa | ✅ |
+| FORM-01 (HTTP 409 + tipo) | `FormalizacaoRelatorioIntegrationTest.java:33,35` - `status().isConflict()`, `$.type == urn:vistoria:problem:incomplete-review` | 409 `INCOMPLETE_REVIEW` | ✅ |
+| FORM-01 (versão e data, HTTP) | `FormalizacaoRelatorioIntegrationTest.java:38-40` - status `REVISAO_PENDENTE`, versão e data iguais às anteriores | sem efeito | ✅ |
+| FORM-02 (unit) | `VistoriaServiceTest.java:583,587` - status `RELATORIO_DISPONIVEL`, `revisaoUsuario` preservado | formaliza | ✅ |
+| FORM-02 (HTTP) | `FormalizacaoRelatorioIntegrationTest.java:42` - `$.status == RELATORIO_DISPONIVEL` | formaliza | ✅ |
+| FORM-03 | `VistoriaServiceTest.java:618` - `isEqualTo(VistoriaStatus.RELATORIO_DISPONIVEL)` sem manifestação e sem achados | formaliza | ✅ |
+| Edge: repetição idempotente | `FormalizacaoRelatorioIntegrationTest.java:48-49` - resposta e versão iguais | idempotente | ✅ |
+| Edge: 403/404/401 | `FormalizacaoRelatorioIntegrationTest` `donoAusenciaEJwtSaoValidadosSemFormalizar` (inalterado) | autorização mantida | ✅ |
+
+**Check C - Necessary**
+
+| Asserção | Mapeia para | Manter? |
+| -------- | ----------- | ------- |
+| `VistoriaServiceTest.java:556-560` | FORM-01 | ✅ |
+| `VistoriaServiceTest.java:569-570` | FORM-01 (lista vazia) | ✅ |
+| `VistoriaServiceTest.java:583-587` | FORM-02 | ✅ |
+| `FormalizacaoRelatorioIntegrationTest.java:33-42` | FORM-01, FORM-02 | ✅ |
+
+Check B: asserções sobre estado e valor (status, data, versão, tipo do problema), não só sobre chamadas. Check D: `_backend/AGENTS.md` §12 seguido (unit Mockito para orquestração, MockMvc para contrato HTTP).
+**Veredito**: critérios cobertos com evidência; resultados da spec conferidos; nenhum teste fora da spec.
