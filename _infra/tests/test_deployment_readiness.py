@@ -28,6 +28,9 @@ elif sys.argv[1] == 'inspect':
     state = 'exited' if service == os.environ.get('EXITED_SERVICE') else 'running'
     sha = 'b' * 40 if service == os.environ.get('MISMATCH_SERVICE') else 'a' * 40
     print(state + '|' + sha)
+elif sys.argv[1:5] == ['compose', 'exec', '-T', 'backend']:
+    if os.environ.get('UPLOADS_WRITABLE') == 'false':
+        sys.exit(1)
 else:
     sys.exit(9)
 ''')
@@ -79,6 +82,7 @@ else:
             self.assertEqual(receipt['services'][service], {'state': 'running', 'sha': SHA})
         self.assertEqual(receipt['http'], {'api': {'status': 200, 'valid': True},
                                           'frontend': {'status': 200, 'valid': True}})
+        self.assertEqual(receipt['storage'], {'writable': True})
         self.assertTrue(receipt['observedAt'].endswith('+00:00'))
 
     def test_servico_com_outro_sha_falha_sem_pronto_ficticio(self):
@@ -93,6 +97,14 @@ else:
         self.assertNotEqual(self.execute().returncode, 0)
         self.assertFalse(self.receipt()['ready'])
         self.assertEqual(self.receipt()['services']['backend']['state'], 'exited')
+
+    def test_backend_sem_escrita_em_uploads_bloqueia_readiness(self):
+        self.env['UPLOADS_WRITABLE'] = 'false'
+        result = self.execute()
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.receipt()['ready'])
+        self.assertEqual(self.receipt()['storage'], {'writable': False})
 
     def test_proxy_ou_frontend_indisponivel_bloqueia_readiness(self):
         for api, login in ((503, 200), (200, 503)):

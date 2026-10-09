@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Confere serviços/revisão e HTTP local. Não imprime env, wallet ou respostas."""
+"""Confere serviços/revisão, HTTP e escrita de uploads sem expor dados privados."""
 import argparse
 from datetime import datetime, timezone
 import json
@@ -53,6 +53,18 @@ def probe(url, api=False):
         return {'status': 0, 'valid': False}
 
 
+def uploads_writable(directory):
+    script = ('set -eu; dir="${STORAGE_UPLOAD_DIR:-/app/uploads}"; '
+              'probe="$(mktemp "$dir/.deploy-write-check.XXXXXX")"; '
+              'trap \'rm -f "$probe"\' EXIT; '
+              'printf x > "$probe"; test -s "$probe"')
+    try:
+        command(directory, 'docker', 'compose', 'exec', '-T', 'backend', 'sh', '-c', script)
+        return True
+    except (subprocess.SubprocessError, OSError):
+        return False
+
+
 def record(directory, status):
     status['observedAt'] = datetime.now(timezone.utc).isoformat()
     with tempfile.NamedTemporaryFile(mode='w', dir=directory, delete=False) as output:
@@ -64,15 +76,18 @@ def record(directory, status):
 
 def check(args):
     status = {'sha': args.sha, 'ready': False,
-              'qualityRun': os.environ.get('QUALITY_RUN_URL', ''), 'services': {}, 'http': {}}
+              'qualityRun': os.environ.get('QUALITY_RUN_URL', ''), 'services': {}, 'http': {},
+              'storage': {'writable': False}}
     record(args.directory, status)
     for attempt in range(args.attempts):
         status['services'] = services(args.directory)
         status['http'] = {'api': probe(args.base_url + '/api/config', api=True),
                           'frontend': probe(args.base_url + '/login')}
+        status['storage'] = {'writable': uploads_writable(args.directory)}
         status['ready'] = (all(s == {'state': 'running', 'sha': args.sha}
                                for s in status['services'].values()) and
-                           all(p['valid'] for p in status['http'].values()))
+                           all(p['valid'] for p in status['http'].values()) and
+                           status['storage']['writable'])
         record(args.directory, status)
         if status['ready']:
             print(f'Deploy pronto: {args.sha}')

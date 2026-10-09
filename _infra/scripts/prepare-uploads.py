@@ -23,15 +23,11 @@ def prepare(deploy_dir, project_name=None):
         compose += ['-p', project_name]
     compose += ['-f', str(deploy_dir / 'docker-compose.yml')]
     container = docker(*compose, 'ps', '-a', '-q', 'backend')
-    # "config --images backend" não filtra por serviço nesta versão do
-    # Compose (v5.6.0) -- devolve a imagem de TODOS os serviços (frontend
-    # antes de backend). Pegar [0] silenciosamente usava a imagem errada
-    # (frontend), chownando /app/uploads para o uid/gid do frontend em vez
-    # do backend -- achado ao vivo em produção (AccessDeniedException no
-    # upload, pasta com dono 100:101 em vez de 1001:1001). Filtrar
-    # explicitamente pelo nome em vez de confiar na ordem.
-    images = docker(*compose, 'config', '--images').splitlines()
-    image = next(line for line in images if line.strip().endswith('-backend'))
+    # A lista de imagens não identifica o serviço e pode trazer o frontend
+    # primeiro. Uma imagem de registry também não precisa terminar em
+    # "-backend"; no modo build o Compose usa <projeto>-backend.
+    config = json.loads(docker(*compose, 'config', '--format', 'json'))
+    image = config['services']['backend'].get('image') or f"{config['name']}-backend"
     uid = int(docker('run', '--rm', '--network', 'none', '--entrypoint', 'id', image, '-u'))
     gid = int(docker('run', '--rm', '--network', 'none', '--entrypoint', 'id', image, '-g'))
 
