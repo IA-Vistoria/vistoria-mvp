@@ -28,6 +28,7 @@ Atualizado em 2026-10-09. Leia este arquivo inteiro antes de mexer no código.
 - [x] F1-5 (núcleo) · prompt `oci-gemini-evidencia-v3`: recebe "Tipo do ambiente" (novo campo opcional `tipoAmbiente` em `EvidenciaAnaliseIa`) e pede `reply` (≤ 180 caracteres, para a pessoa, só cita problema com confiança MEDIA/ALTA); gravado como `respostaConversa` em `ObservacaoImagem`, exposto em `ImagemAnaliseResponseDto` e preferido pela bolha da captura; IA simulada da demo também responde. **Falta:** `visibleElements`, `jaFotografados`, `observacoesAnteriores`, `tipoImovel` e o nome do ambiente delimitado como dado no prompt.
 - [x] F1-8 (parcial) · verificação ordenada por ambiente (ordem do roteiro) e gravidade (CRITICA→BAIXA), selo "Gravidade …" e "Por que isso importa" (impacto + recomendação), `aria-live` no chat e rótulo "Sua observação" no campo de texto. **Falta:** perguntas e opções geradas pela IA (`verificationQuestion`/`answerOptions` no prompt), "Desfazer última resposta" e a opção "Não consigo avaliar agora" (decisão de produto).
 - [x] F1-11 · tela "Gerando": consultas com intervalo crescente (2,5 s → 15 s) e aviso "Está demorando mais que o normal…" depois de cerca de 60 s.
+- [x] F4-3 (parcial) · PDF mostra "Confiança da IA: alta/média/baixa" em cada achado (classe `.confianca`, sem caixa alta). **Falta:** resumo da verificação (quantos itens confirmados/contestados) no PDF.
 
 ## 3. Próximos itens, em ordem
 

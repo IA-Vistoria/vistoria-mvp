@@ -335,6 +335,14 @@ class RelatorioPdfServiceTest {
     }
 
     @Test
+    void deveMostrarAConfiancaDaIaEmCadaAchado() throws Exception {
+        try (PDDocument document = Loader.loadPDF(pdfService.gerar(vistoriaComAchado()))) {
+            String text = new PDFTextStripper().getText(document).replaceAll("\\s+", " ");
+            assertThat(text).contains("Confiança da IA: alta");
+        }
+    }
+
+    @Test
     void deveMostrarStatusLegivelDoRelatorioFormalizado() throws Exception {
         try (PDDocument document = Loader.loadPDF(pdfService.gerar(vistoriaComAchado()))) {
             String text = new PDFTextStripper().getText(document).replaceAll("\\s+", " ");

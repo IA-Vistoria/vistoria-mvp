@@ -325,6 +325,13 @@ public class RelatorioPdfService {
         card.append("</div>");
 
         card.append("<p class=\"valor\">").append(escape(achado.descricao())).append("</p>");
+        if (achado.confiancaNormalizada() != null) {
+            // A confiança diz o quanto a foto sustenta o achado; ajuda o leitor a pesar o apontamento.
+            card.append("<p class=\"confianca\">Confiança da IA: ")
+                    .append(achado.confiancaNormalizada().name().toLowerCase(java.util.Locale.ROOT)
+                            .replace("media", "média"))
+                    .append("</p>");
+        }
 
         if (achado.recomendacao() != null && !achado.recomendacao().isBlank()) {
             card.append("<p class=\"label\">Recomendação</p>");
@@ -631,6 +638,7 @@ public class RelatorioPdfService {
               .achado-foto-wrap { margin: 8px 0; text-align: center; }
               .achado-foto { display: inline-block; max-width: 100%; border-radius: 6px; }
               .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: #9AA1B4; font-weight: bold; margin-top: 8px; }
+              .confianca { font-size: 10px; color: #6B7280; margin-top: 6px; }
               .valor { font-size: 11.5px; line-height: 1.5; }
               .manifestacao { background: #F9FAFB; border-left: 3px solid #0F766E; padding: 6px 10px; margin-top: 8px; font-size: 11px; }
               footer { margin-top: 30px; padding-top: 10px; border-top: 1px solid #E8EAF0; font-size: 9.5px; color: #9AA1B4; }
