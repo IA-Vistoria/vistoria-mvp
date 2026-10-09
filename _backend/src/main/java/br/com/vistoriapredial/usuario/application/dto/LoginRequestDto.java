@@ -11,4 +11,7 @@ public record LoginRequestDto(
         @NotBlank(message = "A senha é obrigatória")
         String senha
 ) {
+    public LoginRequestDto {
+        email = email == null ? null : email.strip();
+    }
 }

@@ -249,8 +249,8 @@ A revisão de 09/10/2026 reproduziu defeitos que prejudicam a conversa guiada e 
 | FORM-01 | P1: Formalização completa (AC1) | T1 | Implementing |
 | FORM-02 | P1: Formalização completa (AC2) | T1 | Implementing |
 | FORM-03 | P1: Formalização completa (AC3) | T1 | Implementing |
-| EMAIL-01 | P1: E-mail sem maiúsculas (AC1) | Design | Pending |
-| EMAIL-02 | P1: E-mail sem maiúsculas (AC2) | Design | Pending |
+| EMAIL-01 | P1: E-mail sem maiúsculas (AC1) | T5 | Implementing |
+| EMAIL-02 | P1: E-mail sem maiúsculas (AC2) | T5 | Implementing |
 | EMAIL-03 | P1: E-mail sem maiúsculas (AC3) | T4 | Implementing |
 | EMAIL-04 | P1: E-mail sem maiúsculas (AC4) | Design | Pending |
 | EMAIL-05 | P1: E-mail sem maiúsculas (AC5) | Design | Pending |

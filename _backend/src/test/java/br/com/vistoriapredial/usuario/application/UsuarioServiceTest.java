@@ -49,6 +49,7 @@ class UsuarioServiceTest {
                 passwordEncoder,
                 jwtService,
                 googleTokenVerifier,
+                new BuscaUsuarioPorEmail(usuarioRepository),
                 false);
     }
 
@@ -122,7 +123,7 @@ class UsuarioServiceTest {
         RegisterRequestDto request = new RegisterRequestDto(
                 "Nome", "email@ex.com", "123");
         
-        when(usuarioRepository.findByEmail(any())).thenReturn(Optional.empty());
+        when(usuarioRepository.findByEmailIgnoreCase(any())).thenReturn(java.util.List.of());
         when(passwordEncoder.encode(any())).thenReturn("encoded");
         
         Usuario mockSaved = new Usuario("Nome", "email@ex.com", "encoded", PerfilEnum.ROLE_CLIENTE);
@@ -142,7 +143,7 @@ class UsuarioServiceTest {
         RegisterRequestDto request = new RegisterRequestDto(
                 "Nome", "email@ex.com", "123");
         
-        when(usuarioRepository.findByEmail(any())).thenReturn(Optional.of(mock(Usuario.class)));
+        when(usuarioRepository.findByEmailIgnoreCase(any())).thenReturn(java.util.List.of(mock(Usuario.class)));
 
         assertThrows(UsuarioConflictException.class, () -> usuarioService.register(request));
     }
@@ -151,7 +152,7 @@ class UsuarioServiceTest {
     @DisplayName("loginDemo gera token pra conta demo quando o modo demo está ativo")
     void loginDemoGeraTokenQuandoModoAtivo() {
         UsuarioService comDemoAtivo = new UsuarioService(
-                usuarioRepository, passwordEncoder, jwtService, googleTokenVerifier, true);
+                usuarioRepository, passwordEncoder, jwtService, googleTokenVerifier, new BuscaUsuarioPorEmail(usuarioRepository), true);
         Usuario demo = new Usuario(
                 "Conta demo", "demo@vistoria.app", "hash", PerfilEnum.ROLE_CLIENTE);
         when(usuarioRepository.findByEmail("demo@vistoria.app")).thenReturn(Optional.of(demo));
@@ -177,7 +178,7 @@ class UsuarioServiceTest {
     void loginLocalRecusaContaCriadaViaGoogle() {
         PasswordEncoder encoderReal = new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder();
         UsuarioService comEncoderReal = new UsuarioService(
-                usuarioRepository, encoderReal, jwtService, googleTokenVerifier, false);
+                usuarioRepository, encoderReal, jwtService, googleTokenVerifier, new BuscaUsuarioPorEmail(usuarioRepository), false);
         Usuario contaGoogle = Usuario.criarViaGoogle("Via Google", "viagoogle@gmail.com");
         when(usuarioRepository.findByEmail("viagoogle@gmail.com")).thenReturn(Optional.of(contaGoogle));
 
@@ -193,7 +194,7 @@ class UsuarioServiceTest {
     @DisplayName("loginDemo recusa quando a conta demo ainda não foi criada")
     void loginDemoRecusaQuandoContaNaoExiste() {
         UsuarioService comDemoAtivo = new UsuarioService(
-                usuarioRepository, passwordEncoder, jwtService, googleTokenVerifier, true);
+                usuarioRepository, passwordEncoder, jwtService, googleTokenVerifier, new BuscaUsuarioPorEmail(usuarioRepository), true);
         when(usuarioRepository.findByEmail("demo@vistoria.app")).thenReturn(Optional.empty());
 
         assertThrows(
@@ -212,7 +213,7 @@ class UsuarioServiceTest {
     }
     @Test
     void modoAtivoTambemReservaEnderecoDoCadastroPublico() {
-        var service = new UsuarioService(usuarioRepository, passwordEncoder, jwtService, googleTokenVerifier, true);
+        var service = new UsuarioService(usuarioRepository, passwordEncoder, jwtService, googleTokenVerifier, new BuscaUsuarioPorEmail(usuarioRepository), true);
         lenient().when(passwordEncoder.encode(any())).thenReturn("hash-fixture");
         lenient().when(usuarioRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         assertThrows(UsuarioConflictException.class,

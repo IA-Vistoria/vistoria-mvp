@@ -24,6 +24,7 @@ public class UsuarioService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final GoogleTokenVerifier googleTokenVerifier;
+    private final BuscaUsuarioPorEmail buscaPorEmail;
     private final boolean demoModeEnabled;
 
     public UsuarioService(
@@ -31,11 +32,13 @@ public class UsuarioService {
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             GoogleTokenVerifier googleTokenVerifier,
+            BuscaUsuarioPorEmail buscaPorEmail,
             @Value("${app.demo.mode:false}") boolean demoModeEnabled) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.googleTokenVerifier = googleTokenVerifier;
+        this.buscaPorEmail = buscaPorEmail;
         this.demoModeEnabled = demoModeEnabled;
     }
 
@@ -44,13 +47,14 @@ public class UsuarioService {
         if (request.email() != null && DemoDataSeeder.DEMO_EMAIL.equalsIgnoreCase(request.email().trim())) {
             throw new UsuarioConflictException("Endereço reservado para a conta demo.");
         }
-        if (usuarioRepository.findByEmail(request.email()).isPresent()) {
+        String email = BuscaUsuarioPorEmail.normalizar(request.email());
+        if (!buscaPorEmail.equivalentes(email).isEmpty()) {
             throw new UsuarioConflictException("Email já cadastrado");
         }
 
         Usuario usuario = new Usuario(
                 request.nome(),
-                request.email(),
+                email,
                 passwordEncoder.encode(request.senha()),
                 PerfilEnum.ROLE_CLIENTE
         );

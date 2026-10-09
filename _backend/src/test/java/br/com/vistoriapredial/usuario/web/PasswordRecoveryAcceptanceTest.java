@@ -34,6 +34,7 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.never;
@@ -101,6 +102,14 @@ class PasswordRecoveryAcceptanceTest {
         mvc.perform(post("/api/auth/password-recovery-requests").with(request -> { request.setRemoteAddr(testIp); return request; }).contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsBytes(Map.of("email", "missing@example.test"))))
                 .andExpect(status().isAccepted());
+    }
+
+    @Test
+    void espacosNasPontasDoEmailNaoImpedemOLink() throws Exception {
+        solicitarSemExporResultado("  " + local.getEmail() + "  ", testIp).andExpect(status().isAccepted());
+        aguardarEntrega();
+        aguardarFilaDrenar();
+        verify(mail).send(eq(local.getEmail()), anyString());
     }
 
     @Test

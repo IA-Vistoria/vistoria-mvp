@@ -54,6 +54,13 @@ class LoginIntegrationTest {
     }
 
     @Test
+    void espacosNasPontasDoEmailSaoIgnoradosNoLogin() throws Exception {
+        var user = local();
+        login("  " + user.getEmail() + "  ", "SenhaDeTeste123!").andExpect(status().isOk())
+                .andExpect(jsonPath("$.usuarioId").value(user.getId()));
+    }
+
+    @Test
     void senhaIncorretaRetorna401SemToken() throws Exception {
         var user = local();
         login(user.getEmail(), "SenhaIncorreta123!").andExpect(status().isUnauthorized())

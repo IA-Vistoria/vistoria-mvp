@@ -195,9 +195,9 @@ T13 → T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Integração: cadastro com " Fulano@Gmail.com " grava `fulano@gmail.com` e devolve 201.
-- [ ] Integração: cadastro de "FULANO@gmail.com" depois de "fulano@gmail.com" → 409, sem segunda conta.
-- [ ] Gate full do backend verde.
+- [x] Integração: cadastro com " Fulano@Gmail.com " grava `fulano@gmail.com` e devolve 201.
+- [x] Integração: cadastro de "FULANO@gmail.com" depois de "fulano@gmail.com" → 409, sem segunda conta.
+- [x] Gate full do backend verde.
 
 **Tests**: integration
 **Gate**: full

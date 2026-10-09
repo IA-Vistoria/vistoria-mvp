@@ -107,3 +107,26 @@ Check B: asserções sobre estado e valor (status, data, versão, tipo do proble
 
 **Check C - Necessary**: cada asserção acima mapeia para EMAIL-03, EMAIL-06 ou um item "Done when" da T4. Check B: asserções sobre a conta devolvida (identidade) e sobre o valor normalizado; o teste de repository roda a consulta real no H2. Check D: `_backend/AGENTS.md` §12 (unit Mockito para regra de aplicação, `@DataJpaTest` para consulta derivada).
 **Veredito**: critérios da T4 cobertos; os fluxos HTTP de login e recuperação são cobertos nas T6 e T8.
+
+---
+
+## T5: Cadastro grava e-mail normalizado e recusa equivalente
+
+**Premissas**: o `strip()` fica no construtor compacto dos records de cadastro, login e recuperação, porque o `@Email` roda depois da desserialização e recusava o e-mail com espaços (422). O `UsuarioService` passa a receber `BuscaUsuarioPorEmail`, que login (T6) e Google (T7) também vão usar.
+**Arquivos**: `UsuarioService.java`, `RegisterRequestDto.java`, `LoginRequestDto.java`, `PasswordRecoveryRequestDto.java`; testes `RegisterIntegrationTest`, `LoginIntegrationTest`, `PasswordRecoveryAcceptanceTest`, `UsuarioServiceTest` (só o arranjo).
+**RED**: 4 falhas esperadas: `Status expected:<201> but was:<422>` (cadastro com espaços), `Status expected:<409> but was:<201>` (duplicata por caixa), `expected:<200> but was:<422>` (login com espaços), `expected:<202> but was:<422>` (recuperação com espaços).
+**Gate full**: `mvn -o -B test` → 652 testes, 0 falhas, 0 erros, 1 ignorado (+6 da T4, +4 desta).
+**Testes alterados (só arranjo)**: `UsuarioServiceTest` recebe `new BuscaUsuarioPorEmail(usuarioRepository)` no construtor (5 pontos). Em `cadastroCriaCliente` e `emailDuplicadoLancaConflito`, o stub passa de `findByEmail` para `findByEmailIgnoreCase`, a consulta que o cadastro usa agora. As asserções continuam as mesmas: perfil cliente e conflito na duplicata.
+
+**Check A - Sufficient**
+
+| Critério | `file:line` + asserção | Resultado da spec | Coberto? |
+| -------- | ---------------------- | ----------------- | -------- |
+| EMAIL-01 | `RegisterIntegrationTest.java:96` - e-mail gravado `containsExactly(normalizado)` a partir de "  Fulano.…@Gmail.com  " | sem espaços, minúsculo | ✅ |
+| EMAIL-02 | `RegisterIntegrationTest.java:105-106` - `isConflict()` + `findByEmailIgnoreCase(email)).hasSize(1)` | 409 sem segunda conta | ✅ |
+| Edge: espaços no login | `LoginIntegrationTest.java:60` - `$.usuarioId == user.getId()` | autentica a conta | ✅ |
+| Edge: espaços na recuperação | `PasswordRecoveryAcceptanceTest.java:112` - `verify(mail).send(eq(local.getEmail()), anyString())` | link para a conta | ✅ |
+| Concorrência (sweep) | `RegisterIntegrationTest` `corridaDeEmailCriaUmaContaEDevolveConflitoAosDemais` (inalterado) | uma conta, 409 nos demais | ✅ |
+
+**Check C - Necessary**: `:96` → EMAIL-01; `:105-106` → EMAIL-02; login e recuperação com espaços → edge case "espaços nas pontas" da spec. Check B: asserções sobre o valor gravado no banco e sobre a conta autenticada, não sobre chamadas internas (o `verify` da recuperação observa a fronteira de saída, o envio). Check D: `_backend/AGENTS.md` §12 (MockMvc + H2 para contrato HTTP).
+**Veredito**: EMAIL-01 e EMAIL-02 cobertos; o edge case de espaços está coberto nos três fluxos.

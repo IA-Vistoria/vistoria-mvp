@@ -86,6 +86,26 @@ class RegisterIntegrationTest {
         register(input).andExpect(status().isConflict()).andExpect(jsonPath("$.status").value(409));
     }
 
+    @Test
+    void cadastroGravaEmailSemEspacosEmMinusculas() throws Exception {
+        var input = payload();
+        String normalizado = "fulano." + UUID.randomUUID() + "@gmail.com";
+        input.put("email", "  " + normalizado.replace("fulano", "Fulano").replace("gmail", "Gmail") + "  ");
+        register(input).andExpect(status().isCreated());
+        assertThat(users.findByEmailIgnoreCase(normalizado)).extracting(u -> u.getEmail())
+                .containsExactly(normalizado);
+    }
+
+    @Test
+    void emailQueDifereSoEmMaiusculasRetorna409SemSegundaConta() throws Exception {
+        var input = payload();
+        String email = (String) input.get("email");
+        register(input).andExpect(status().isCreated());
+        input.put("email", email.toUpperCase(java.util.Locale.ROOT));
+        register(input).andExpect(status().isConflict()).andExpect(jsonPath("$.status").value(409));
+        assertThat(users.findByEmailIgnoreCase(email)).hasSize(1);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"ROLE_ENGENHEIRO", "ROLE_ADMIN"})
     void camposDePerfilLegadoNaoConcedemPrivilegio(String perfil) throws Exception {
