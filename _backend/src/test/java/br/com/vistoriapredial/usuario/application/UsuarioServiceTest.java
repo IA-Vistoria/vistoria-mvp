@@ -107,6 +107,21 @@ class UsuarioServiceTest {
     }
 
     @Test
+    @DisplayName("Google recusa quando contas antigas equivalentes incluem conta com senha")
+    void loginComGoogleRecusaEquivalentesAmbiguosComContaLocal() {
+        when(googleTokenVerifier.verificar("id-token-valido"))
+                .thenReturn(new GoogleTokenVerifier.GoogleIdentity("a@x.com", "Nome Google", true));
+        when(usuarioRepository.findByEmail("a@x.com")).thenReturn(Optional.empty());
+        when(usuarioRepository.findByEmailIgnoreCase("a@x.com")).thenReturn(java.util.List.of(
+                Usuario.criarViaGoogle("Google antigo", "A@x.com"),
+                new Usuario("Local antigo", "a@X.com", "hash", PerfilEnum.ROLE_CLIENTE)));
+
+        assertThrows(UsuarioConflictException.class, () -> usuarioService.loginComGoogle("id-token-valido"));
+        verify(usuarioRepository, never()).save(any());
+        verifyNoInteractions(jwtService);
+    }
+
+    @Test
     @DisplayName("loginComGoogle rejeita e-mail não verificado pelo Google")
     void loginComGoogleRejeitaEmailNaoVerificado() {
         when(googleTokenVerifier.verificar("id-token-nao-verificado"))

@@ -151,3 +151,25 @@ Check B: asserções sobre estado e valor (status, data, versão, tipo do proble
 
 **Check C - Necessary**: `:69-72` → EMAIL-03; `:82-86` → EMAIL-06. Check B: asserções sobre a conta autenticada (id) e sobre a rota protegida, não sobre chamadas. Check D: `_backend/AGENTS.md` §12.
 **Veredito**: EMAIL-03 e EMAIL-06 cobertos no login; a recuperação (EMAIL-04, EMAIL-06) fica na T8.
+
+---
+
+## T7: Login Google detecta conta LOCAL equivalente
+
+**Premissas**: "exata, senão equivalentes" vira `buscar` (exata ou equivalente único) e, quando ele volta vazio, a checagem de conta com senha entre os equivalentes. Com dois ou mais equivalentes só GOOGLE e nenhum exato, a spec não define o caso: o código cria a conta com e-mail normalizado, e uma eventual colisão cai na constraint única (409 pelo handler existente).
+**Arquivos**: `UsuarioService.java` (`loginComGoogle`); testes `GoogleLoginIntegrationTest` (helper `identity(String)` + 2 testes) e `UsuarioServiceTest` (1 teste).
+**RED**: `Status expected:<409> but was:<200>` (LOCAL equivalente) e `$.criadoAgora expected:<false> but was:<true>` (GOOGLE em outra caixa). O teste unitário de equivalentes ambíguos foi escrito depois da implementação, para cobrir o ramo `orElseGet`. Discriminação conferida à mão: trocar esse ramo por `orElse(false)` faz o teste falhar; com o código restaurado, passa.
+**Gate full**: `mvn -o -B test` → 657 testes, 0 falhas, 0 erros, 1 ignorado (+3).
+
+**Check A - Sufficient**
+
+| Critério | `file:line` + asserção | Resultado da spec | Coberto? |
+| -------- | ---------------------- | ----------------- | -------- |
+| EMAIL-05 (LOCAL equivalente) | `GoogleLoginIntegrationTest.java:134-138` - `isConflict()`, sem token, `users.count()` igual, só a conta LOCAL no e-mail | 409 sem criar conta | ✅ |
+| EMAIL-05 (equivalentes ambíguos com LOCAL) | `UsuarioServiceTest.java:119-121` - `UsuarioConflictException`, `never().save`, sem JWT | 409 sem criar conta | ✅ |
+| Done-when: GOOGLE reaproveitada | `GoogleLoginIntegrationTest.java:149-150` - `criadoAgora == false`, mesmo `usuarioId` | conta reaproveitada | ✅ |
+| Done-when: conta nova normalizada | `GoogleLoginIntegrationTest.java:152` - `containsExactly("fulano.…@gmail.com")` | e-mail normalizado | ✅ |
+| Regressão: LOCAL exata | `GoogleLoginIntegrationTest` `emailLocalExistenteRetornaConflitoSemJwtNemAlterarConta` (inalterado) | 409 | ✅ |
+
+**Check C - Necessary**: `:134-138` e `UsuarioServiceTest:119-121` → EMAIL-05; `:149-152` → itens "Done when" da T7. Check B: asserções sobre contas persistidas (contagem, provedor, e-mail) e sobre o id devolvido. Check D: `_backend/AGENTS.md` §12.
+**Veredito**: EMAIL-05 coberto nos caminhos de equivalente único e ambíguo.

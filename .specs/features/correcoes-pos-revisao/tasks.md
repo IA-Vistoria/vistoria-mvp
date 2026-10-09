@@ -245,9 +245,9 @@ T13 → T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Integração: Google com "fulano@gmail.com" e conta LOCAL "Fulano@Gmail.com" → 409, sem conta nova.
-- [ ] Integração: conta GOOGLE criada é reaproveitada no segundo login mesmo com o e-mail em outra caixa.
-- [ ] Gate full do backend verde.
+- [x] Integração: Google com "fulano@gmail.com" e conta LOCAL "Fulano@Gmail.com" → 409, sem conta nova.
+- [x] Integração: conta GOOGLE criada é reaproveitada no segundo login mesmo com o e-mail em outra caixa.
+- [x] Gate full do backend verde.
 
 **Tests**: integration
 **Gate**: full

@@ -253,7 +253,7 @@ A revisão de 09/10/2026 reproduziu defeitos que prejudicam a conversa guiada e 
 | EMAIL-02 | P1: E-mail sem maiúsculas (AC2) | T5 | Implementing |
 | EMAIL-03 | P1: E-mail sem maiúsculas (AC3) | T4, T6 | Implementing |
 | EMAIL-04 | P1: E-mail sem maiúsculas (AC4) | Design | Pending |
-| EMAIL-05 | P1: E-mail sem maiúsculas (AC5) | Design | Pending |
+| EMAIL-05 | P1: E-mail sem maiúsculas (AC5) | T7 | Implementing |
 | EMAIL-06 | P1: E-mail sem maiúsculas (AC6) | T4, T6 | Implementing |
 | REL-01 | P2: Relatórios completos (AC1) | Design | Pending |
 | REL-02 | P2: Relatórios completos (AC2) | Design | Pending |

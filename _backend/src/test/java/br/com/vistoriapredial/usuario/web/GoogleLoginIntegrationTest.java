@@ -58,6 +58,10 @@ class GoogleLoginIntegrationTest {
         return email;
     }
 
+    void identity(String email) {
+        when(google.verificar("google-test-token")).thenReturn(new GoogleTokenVerifier.GoogleIdentity(email, "Conta Google", true));
+    }
+
     ResultActions login(String token) throws Exception {
         return mvc.perform(post("/api/auth/google").contentType(MediaType.APPLICATION_JSON)
                 .content(mapper.writeValueAsBytes(Map.of("idToken", token))));
@@ -118,6 +122,34 @@ class GoogleLoginIntegrationTest {
         assertThat(stored.getNome()).isEqualTo("Conta existente");
         assertThat(stored.getAuthVersion()).isZero();
         assertThat(stored.getAuthProvider()).isEqualTo(AuthProviderEnum.LOCAL);
+    }
+
+    @Test
+    void contaLocalQueDifereSoNaCaixaRetornaConflitoSemCriarConta() throws Exception {
+        String sufixo = UUID.randomUUID().toString();
+        users.saveAndFlush(new Usuario("Conta antiga", "Fulano." + sufixo + "@Gmail.com",
+                "hash-local-preservado", PerfilEnum.ROLE_CLIENTE));
+        identity("fulano." + sufixo + "@gmail.com");
+        long before = users.count();
+        login("google-test-token").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.token").doesNotExist());
+        assertThat(users.count()).isEqualTo(before);
+        assertThat(users.findByEmailIgnoreCase("fulano." + sufixo + "@gmail.com"))
+                .extracting(Usuario::getAuthProvider).containsExactly(AuthProviderEnum.LOCAL);
+    }
+
+    @Test
+    void contaGoogleEReaproveitadaComEmailEmOutraCaixa() throws Exception {
+        String sufixo = UUID.randomUUID().toString();
+        identity("Fulano." + sufixo + "@Gmail.com");
+        var first = mapper.readTree(login("google-test-token").andExpect(status().isOk())
+                .andExpect(jsonPath("$.criadoAgora").value(true)).andReturn().getResponse().getContentAsString());
+        identity("FULANO." + sufixo + "@GMAIL.COM");
+        login("google-test-token").andExpect(status().isOk())
+                .andExpect(jsonPath("$.criadoAgora").value(false))
+                .andExpect(jsonPath("$.usuarioId").value(first.get("usuarioId").asLong()));
+        assertThat(users.findByEmailIgnoreCase("fulano." + sufixo + "@gmail.com"))
+                .extracting(Usuario::getEmail).containsExactly("fulano." + sufixo + "@gmail.com");
     }
 
     @Test

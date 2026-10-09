@@ -100,14 +100,19 @@ public class UsuarioService {
             throw new InvalidGoogleTokenException("E-mail do Google não verificado");
         }
 
-        var existente = usuarioRepository.findByEmail(identidade.email());
-        if (existente.isPresent() && existente.get().getAuthProvider() != AuthProviderEnum.GOOGLE) {
+        var existente = buscaPorEmail.buscar(identidade.email());
+        // Sem conta única, qualquer conta com senha entre os equivalentes também bloqueia.
+        boolean contaComSenha = existente
+                .map(conta -> conta.getAuthProvider() != AuthProviderEnum.GOOGLE)
+                .orElseGet(() -> buscaPorEmail.equivalentes(identidade.email()).stream()
+                        .anyMatch(conta -> conta.getAuthProvider() != AuthProviderEnum.GOOGLE));
+        if (contaComSenha) {
             throw new UsuarioConflictException(
                     "E-mail já cadastrado com senha. Entre com sua senha ou recupere o acesso.");
         }
         boolean criadoAgora = existente.isEmpty();
-        Usuario usuario = existente.orElseGet(() -> usuarioRepository.save(
-                Usuario.criarViaGoogle(identidade.nome(), identidade.email())));
+        Usuario usuario = existente.orElseGet(() -> usuarioRepository.save(Usuario.criarViaGoogle(
+                identidade.nome(), BuscaUsuarioPorEmail.normalizar(identidade.email()))));
 
         String token = generateAuthToken(usuario);
 
