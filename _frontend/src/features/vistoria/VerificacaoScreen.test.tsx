@@ -55,7 +55,7 @@ describe("VerificacaoScreen", () => {
     expect(await screen.findByText("Confira a mancha na parede.")).toBeDefined();
     expect(screen.getByText("1/1")).toBeDefined();
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", expect.stringContaining("foto"));
-    for (const label of ["Registrar", "Contestar", "Mais contexto"]) {
+    for (const label of ["Confirmo", "Contestar", "Mais contexto"]) {
       expect(screen.getByRole("button", { name: label })).toHaveProperty("disabled", true);
     }
     expect(revisarAchado).not.toHaveBeenCalled();
@@ -64,12 +64,12 @@ describe("VerificacaoScreen", () => {
     expect(await screen.findByRole("img", { name: /foto do achado/i })).toHaveProperty("src", "blob:foto-8");
     expect(screen.getByText("área aproximada")).toBeDefined();
     expect(screen.getByText("Localização: Parede da janela")).toBeDefined();
-    expect(screen.getByRole("button", { name: "Registrar" })).toHaveProperty("disabled", false);
+    expect(screen.getByRole("button", { name: "Confirmo" })).toHaveProperty("disabled", false);
     expect(buscarEvidenciaUrl).toHaveBeenCalledTimes(2);
   });
 
   it.each([
-    ["Registrar", "CONCORDO", undefined],
+    ["Confirmo", "CONCORDO", undefined],
     ["Contestar", "CONTESTO", "Não é umidade"],
     ["Mais contexto", "CONTEXTO_ADICIONAL", "Parede foi pintada"],
   ])("persiste %s e retorna ao checklist após a última decisão", async (label, decisao, contexto) => {
@@ -92,8 +92,8 @@ describe("VerificacaoScreen", () => {
 
   it.each([
     ["UMIDADE_OU_MOFO_APARENTE", "Só escurecida", "CONTEXTO_ADICIONAL", "Está escurecida, mas não úmida ao toque."],
-    ["FISSURA_APARENTE", "Já existia", "CONTEXTO_ADICIONAL", "A fissura já existia antes."],
-    ["FISSURA_APARENTE", "Não é fissura", "CONTESTO", "Não é uma fissura."],
+    ["FISSURA_APARENTE", "É só na pintura", "CONTEXTO_ADICIONAL", "A fissura parece estar só na pintura."],
+    ["FISSURA_APARENTE", "É só marca ou sujeira", "CONTESTO", "É só uma marca ou sujeira, não uma fissura."],
   ])("oferece resposta estruturada para %s e persiste %s", async (tipo, label, decisao, contexto) => {
     vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado(tipo));
     vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
@@ -115,7 +115,7 @@ describe("VerificacaoScreen", () => {
     vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
     render(<VerificacaoScreen vistoriaId={10} />);
     await screen.findByRole("img", { name: /foto do achado/i });
-    expect(screen.getByRole("button", { name: "Registrar" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Confirmo" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Contestar" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Mais contexto" })).toBeDefined();
   });

@@ -205,7 +205,7 @@ test("verificação guiada registra resposta real pelo navegador", async ({ requ
   await aguardarEstado(request, vistoria.id, headers, "REVISAO_PENDENTE");
   await sessaoNoNavegador(page, session);
   await page.goto(`/imovel/${vistoria.id}/verificacao`);
-  await page.getByRole("button", { name: /^(Está úmida|Aumentou|Registrar)$/ }).click();
+  await page.getByRole("button", { name: /^(Está úmida|Confirmo, está assim|Confirmo)$/ }).click();
   await expect.poll(async () => (await buscar(request, vistoria.id, headers)).manifestacoes.length).toBe(1);
   expect((await buscar(request, vistoria.id, headers)).manifestacoes[0].decisao).toBe("CONCORDO");
 });
@@ -217,7 +217,7 @@ test("verificação guiada permite contestar e acrescentar contexto", async ({ r
   await aguardarEstado(request, vistoria.id, headers, "REVISAO_PENDENTE");
   await sessaoNoNavegador(page, session);
   await page.goto(`/imovel/${vistoria.id}/verificacao`);
-  await page.getByRole("button", { name: /^(Não é mancha|Não é fissura|Contestar)$/ }).click();
+  await page.getByRole("button", { name: /^(Não é mancha|É só marca ou sujeira|Contestar)$/ }).click();
   await expect.poll(async () => (await buscar(request, vistoria.id, headers)).manifestacoes.length).toBe(1);
   await page.getByRole("button", { name: /^(Outra observação|Mais contexto)$/ }).click();
   await page.getByPlaceholder(/O que você quer acrescentar/).fill("O revestimento foi trocado ontem.");
@@ -225,7 +225,7 @@ test("verificação guiada permite contestar e acrescentar contexto", async ({ r
   await expect.poll(async () => (await buscar(request, vistoria.id, headers)).manifestacoes.length).toBe(2);
   const final = await buscar(request, vistoria.id, headers);
   expect(final.manifestacoes.map((item) => item.decisao)).toEqual(["CONTESTO", "CONTEXTO_ADICIONAL"]);
-  expect(final.manifestacoes[0].contexto).toMatch(/^Não é (uma mancha|uma fissura)\.$/);
+  expect(final.manifestacoes[0].contexto).toMatch(/^(Não é uma mancha|É só uma marca ou sujeira, não uma fissura)\.$/);
   expect(final.manifestacoes[1].contexto).toBe("O revestimento foi trocado ontem.");
 });
 
@@ -255,7 +255,7 @@ test("falha na formalização não abre tela de relatório como sucesso", async 
   await page.goto(`/imovel/${vistoria.id}/verificacao`);
   const achados = (await buscar(request, vistoria.id, headers)).analiseIa!.imagens.flatMap((img) => img.achados);
   for (let indice = 0; indice < achados.length; indice++) {
-    await page.getByRole("button", { name: /^(Está úmida|Aumentou|Registrar)$/ }).click();
+    await page.getByRole("button", { name: /^(Está úmida|Confirmo, está assim|Confirmo)$/ }).click();
     await expect.poll(async () => (await buscar(request, vistoria.id, headers)).manifestacoes.length).toBe(indice + 1);
   }
   await expect(page).toHaveURL(new RegExp(`/imovel/${vistoria.id}/checklist$`));

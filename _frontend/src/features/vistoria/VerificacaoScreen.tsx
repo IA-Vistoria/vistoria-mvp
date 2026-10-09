@@ -8,6 +8,7 @@ import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
 import { buscarEvidenciaUrl, buscarVistoria, revisarAchado } from "./vistoria-service";
 import type { AchadoIa, AreaMarcada, DecisaoRevisao, VistoriaResponse } from "./types";
+import { DEFAULT_OPTIONS, opcoesParaAchado, type GuidedOption } from "./verification-options";
 
 interface VerificacaoScreenProps {
   vistoriaId: number;
@@ -24,42 +25,6 @@ type ChatMessage =
   | { k: "me"; text: string }
   | { k: "typing" }
   | { k: "photo"; url: string; localizacao: string | null; areaMarcada: AreaMarcada | null };
-
-interface GuidedOption {
-  decisao: DecisaoRevisao;
-  label: string;
-  requiresContext?: boolean;
-  contexto?: string;
-}
-
-const DEFAULT_OPTIONS: GuidedOption[] = [
-  { decisao: "CONCORDO", label: "Registrar", requiresContext: false },
-  { decisao: "CONTESTO", label: "Contestar", requiresContext: true },
-  { decisao: "CONTEXTO_ADICIONAL", label: "Mais contexto", requiresContext: true },
-];
-
-function opcoesParaAchado(achado: AchadoIa): GuidedOption[] {
-  const tipo = achado.tipo.toLocaleUpperCase();
-  if (/UMIDADE|MOFO|INFILTRACAO/.test(tipo)) {
-    return [
-      { decisao: "CONCORDO", label: "Está úmida", contexto: "Está úmida ao toque." },
-      { decisao: "CONTEXTO_ADICIONAL", label: "Só escurecida", contexto: "Está escurecida, mas não úmida ao toque." },
-      { decisao: "CONTESTO", label: "Não é mancha", contexto: "Não é uma mancha." },
-      { decisao: "CONTESTO", label: "Contestar com motivo", requiresContext: true },
-      { decisao: "CONTEXTO_ADICIONAL", label: "Outra observação", requiresContext: true },
-    ];
-  }
-  if (/FISSURA|TRINCA/.test(tipo)) {
-    return [
-      { decisao: "CONTEXTO_ADICIONAL", label: "Já existia", contexto: "A fissura já existia antes." },
-      { decisao: "CONCORDO", label: "Aumentou", contexto: "A fissura aumentou nas últimas semanas." },
-      { decisao: "CONTESTO", label: "Não é fissura", contexto: "Não é uma fissura." },
-      { decisao: "CONTESTO", label: "Contestar com motivo", requiresContext: true },
-      { decisao: "CONTEXTO_ADICIONAL", label: "Outra observação", requiresContext: true },
-    ];
-  }
-  return DEFAULT_OPTIONS;
-}
 
 export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
   const router = useRouter();

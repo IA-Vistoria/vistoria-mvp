@@ -495,9 +495,9 @@ T13 → T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Unit: "Rachadura" e "Trinca" → opções de fissura na ordem aprovada; "Infiltração", "mancha de umidade" e "bolor" → umidade; "Pintura descascada" → padrão com "Confirmo".
-- [ ] `VerificacaoScreen.test.tsx` e regex de `e2e/relatorio.spec.ts` usam os textos aprovados.
-- [ ] Gate quick verde.
+- [x] Unit: "Rachadura" e "Trinca" → opções de fissura na ordem aprovada; "Infiltração", "mancha de umidade" e "bolor" → umidade; "Pintura descascada" → padrão com "Confirmo".
+- [x] `VerificacaoScreen.test.tsx` e regex de `e2e/relatorio.spec.ts` usam os textos aprovados.
+- [x] Gate quick verde.
 
 **Tests**: unit
 **Gate**: quick

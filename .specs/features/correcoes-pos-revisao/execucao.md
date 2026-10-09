@@ -196,3 +196,28 @@ Check B: asserções sobre estado e valor (status, data, versão, tipo do proble
 
 **Check C - Necessary**: `:123-125` → EMAIL-04; `:135-147` → EMAIL-06. Check B: asserções sobre o destinatário real (fronteira SMTP), os tokens persistidos e a senha gravada. Check D: `_backend/AGENTS.md` §12.
 **Veredito**: EMAIL-04 e EMAIL-06 cobertos na recuperação. Fase 2 completa.
+
+---
+
+## T9: Opções por categoria normalizada e novos textos
+
+**Premissas**: os contextos pré-definidos das opções de fissura não constavam no `context.md` (só os rótulos). Seguem o padrão das opções de umidade: "A fissura está como aparece na foto.", "É só uma marca ou sujeira, não uma fissura." e "A fissura parece estar só na pintura.". A comparação usa `includes` sobre o tipo normalizado, então "mancha de umidade" e "RACHADURA na parede" casam; umidade é avaliada antes de fissura, como no código anterior.
+**Arquivos**: `verification-options.ts` (novo), `VerificacaoScreen.tsx` (importa o módulo); testes `verification-options.test.ts` (novo), `VerificacaoScreen.test.tsx` e `e2e/relatorio.spec.ts` (textos, troca autorizada).
+**RED**: `verification-options.test.ts` falhou na importação (`Test Files 1 failed`, módulo inexistente).
+**Gate quick**: `vitest run verification-options.test.ts VerificacaoScreen.test.tsx` → 2 arquivos, 24 testes, 0 falhas. ESLint nos arquivos alterados e `tsc --noEmit` limpos.
+**Testes alterados (autorizado)**: "Registrar" virou "Confirmo" em 4 pontos de `VerificacaoScreen.test.tsx`. Os casos de fissura "Já existia" e "Não é fissura" viraram "É só na pintura" e "É só marca ou sujeira", mantendo a decisão e conferindo o novo contexto. No E2E, as regex das linhas 208, 220, 232 e 258 passaram a aceitar os novos rótulos e contextos. Nenhuma asserção removida.
+
+**Check A - Sufficient**
+
+| Critério | `file:line` + asserção | Resultado da spec | Coberto? |
+| -------- | ---------------------- | ----------------- | -------- |
+| VER-03 | `verification-options.test.ts:22` - "Rachadura", "RACHADURA na parede", "Trinca", "FISSURA_APARENTE" → `toEqual(FISSURA)` | opções de fissura | ✅ |
+| VER-04 | `verification-options.test.ts:29` - "Infiltração", "mancha de umidade", "bolor", "UMIDADE_OU_MOFO_APARENTE" → `toEqual(UMIDADE)` | opções de umidade | ✅ |
+| VER-05 | `verification-options.test.ts:34` - "Pintura descascada", "TIPO_NOVO" → `toEqual(PADRAO)` | opções padrão | ✅ |
+| VER-08 | `verification-options.test.ts:34-35` - primeiro rótulo "Confirmo" com `CONCORDO`; `VerificacaoScreen.test.tsx:72` persiste "Confirmo" como `CONCORDO` | "Confirmo" | ✅ |
+| VER-09 | `verification-options.test.ts:22` - pares (rótulo, decisão) na ordem aprovada | ordem e decisões | ✅ |
+| VER-09 (contexto enviado) | `VerificacaoScreen.test.tsx:95-96` + `:107-109` - `revisarAchado` com a decisão e o contexto pré-definido | resposta persistida | ✅ |
+| Done-when: normalização | `verification-options.test.ts:51` - `"infiltracao em parede"` | sem acento e caixa | ✅ |
+
+**Check C - Necessary**: `:39` (umidade antes de fissura) fixa a ordem de avaliação descrita no design; `:44-45` garante que nenhuma opção sem texto livre manda contexto vazio. As demais mapeiam para VER-03, VER-04, VER-05, VER-08 e VER-09. Check B: asserções sobre as opções devolvidas e o payload enviado à API. Check D: `_frontend/AGENTS.md` (Vitest + Testing Library; lógica pura fora do componente).
+**Veredito**: VER-03 a VER-05, VER-08 e VER-09 cobertos. A VER-10 (bolha) fica na T10.
