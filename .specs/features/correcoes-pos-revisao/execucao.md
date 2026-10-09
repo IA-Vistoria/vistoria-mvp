@@ -381,3 +381,10 @@ O verificador independente aprovou o gate e matou 25 de 28 mutações. Os 3 sobr
 
 **Arquivo**: `CapturaScreen.test.tsx:211-227`, que virou `it.each` com CONCLUIDA e FALHOU (`:213`); asserção `consultasPorFoto(100)).toHaveLength(1)` em `:225`. A troca só acrescenta o caso FALHOU; nenhuma asserção mudou.
 **Mutante F10** (só CONCLUIDA entra em `terminaisRef`): falha `não consulta de novo a análise FALHOU…`. Código restaurado.
+
+### V1-3: VER-04 com "mofo" isolado
+
+**Arquivo**: `verification-options.test.ts:26`, que passou a incluir o caso "Mofo no teto" (antes "mofo" só aparecia dentro de "UMIDADE_OU_MOFO_APARENTE", que já casava por "umidade").
+**Mutante F01** (termo "mofo" removido): falha `oferece as opções de umidade para Mofo no teto`. Código restaurado.
+
+**Gate das correções**: `RelatorioPdfServiceTest` 18/18; `vitest run CapturaScreen.test.tsx verification-options.test.ts` 33/33. Os gates full e build completos rodam de novo na revalidação.

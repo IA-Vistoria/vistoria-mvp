@@ -516,7 +516,7 @@ O verificador independente (rodada 1, `validation.md`) aprovou o gate, mas 3 de 
 
 **Done when**:
 
-- [ ] Caso novo passa no código atual e falha com o mutante F01.
+- [x] Caso novo passa no código atual e falha com o mutante F01.
 
 **Commit**: `test(verificacao): cubra o termo mofo isolado`
 

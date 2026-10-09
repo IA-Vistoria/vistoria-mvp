@@ -23,7 +23,7 @@ describe("opcoesParaAchado", () => {
     },
   );
 
-  it.each(["Infiltração", "mancha de umidade", "bolor", "UMIDADE_OU_MOFO_APARENTE"])(
+  it.each(["Infiltração", "mancha de umidade", "bolor", "Mofo no teto", "UMIDADE_OU_MOFO_APARENTE"])(
     "oferece as opções de umidade para %s",
     (tipo) => {
       expect(rotulos(tipo)).toEqual(UMIDADE);
