@@ -9,6 +9,8 @@ import { buscarVistoria, submeterVistoria } from "./vistoria-service";
 import type { VistoriaResponse } from "./types";
 
 const POLL_INTERVAL_MS = 2500;
+const POLL_INTERVAL_MAX_MS = 15000;
+const ESPERA_LONGA_MS = 60000;
 // Com a análise incremental, o checklist às vezes fica pronto quase
 // instantaneamente (fotos já analisadas durante a captura) — sem um tempo
 // mínimo de tela, a transição parece um pulo/bug em vez de "terminou rápido".
@@ -24,11 +26,14 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
   const [error, setError] = useState("");
   const [retrying, setRetrying] = useState(false);
   const [tentativa, setTentativa] = useState(0);
+  const [demorando, setDemorando] = useState(false);
   const stoppedRef = useRef(false);
 
   useEffect(() => {
     stoppedRef.current = false;
     const iniciadoEm = Date.now();
+    let intervalo = POLL_INTERVAL_MS;
+    let esperaAcumulada = 0;
 
     async function irParaChecklistRespeitandoTempoMinimo() {
       const decorrido = Date.now() - iniciadoEm;
@@ -55,7 +60,11 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
           return;
         }
         if (result.status === "AGUARDANDO_IA") {
-          setTimeout(poll, POLL_INTERVAL_MS);
+          if (esperaAcumulada >= ESPERA_LONGA_MS) setDemorando(true);
+          // Intervalo crescente: uma análise longa não precisa de consulta a cada 2,5 s.
+          setTimeout(poll, intervalo);
+          esperaAcumulada += intervalo;
+          intervalo = Math.min(Math.round(intervalo * 1.5), POLL_INTERVAL_MAX_MS);
         }
       } catch (reason: unknown) {
         if (stoppedRef.current) return;
@@ -72,6 +81,7 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
   async function tentarNovamente() {
     setRetrying(true);
     setError("");
+    setDemorando(false);
     try {
       // permitirParcial=true sempre: se a vistoria já estava completa, não
       // muda nada (a checagem passa de qualquer forma); se foi submetida
@@ -124,6 +134,9 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
           <p>{vistoria?.endereco ?? "Análise inteligente"}</p>
           <h1>{error ? "Não deu certo desta vez" : aguardandoFotos ? "Analisando" : "Montando seu checklist"}</h1>
           <strong>{error ? error : total === 0 ? "Preparando a análise…" : `${concluidas} de ${total} fotos analisadas`}</strong>
+          {demorando && !error ? (
+            <p role="status">Está demorando mais que o normal. Você pode sair: a análise continua e o resultado fica na sua vistoria.</p>
+          ) : null}
           <div className="analysis-hero__ring" role="img" aria-label={`${pct}% das fotos analisadas`}
             style={{ background: `conic-gradient(var(--menta2) ${pct}%, rgba(255, 255, 255, .28) ${pct}%)` }}>
             <span />
