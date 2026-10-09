@@ -376,3 +376,8 @@ O verificador independente aprovou o gate e matou 25 de 28 mutações. Os 3 sobr
 
 **Arquivo**: `RelatorioPdfServiceTest.java:371-389` (novo): ambiente sem achados com uma foto SUFICIENTE (31) e outra INSUFICIENTE (32) → `contains("Sem apontamentos nesta área")`, sem a mensagem de fotos insuficientes (`:386-387`).
 **Mutante M11** (`allMatch` → `anyMatch` em `todasInsuficientes`): `Tests run: 18, Failures: 1`, falha exatamente no teste novo. Código restaurado.
+
+### V1-2: CAP-03 com análise FALHOU
+
+**Arquivo**: `CapturaScreen.test.tsx:211-227`, que virou `it.each` com CONCLUIDA e FALHOU (`:213`); asserção `consultasPorFoto(100)).toHaveLength(1)` em `:225`. A troca só acrescenta o caso FALHOU; nenhuma asserção mudou.
+**Mutante F10** (só CONCLUIDA entra em `terminaisRef`): falha `não consulta de novo a análise FALHOU…`. Código restaurado.

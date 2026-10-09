@@ -504,7 +504,7 @@ O verificador independente (rodada 1, `validation.md`) aprovou o gate, mas 3 de 
 
 **Done when**:
 
-- [ ] Caso FALHOU passa no código atual e falha com o mutante F10.
+- [x] Caso FALHOU passa no código atual e falha com o mutante F10.
 
 **Commit**: `test(captura): cubra análise que falhou como estado terminal`
 
