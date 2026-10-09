@@ -30,6 +30,7 @@ Atualizado em 2026-10-09. Leia este arquivo inteiro antes de mexer no código.
 - [x] F1-11 · tela "Gerando": consultas com intervalo crescente (2,5 s → 15 s) e aviso "Está demorando mais que o normal…" depois de cerca de 60 s.
 - [x] F4-3 · PDF mostra "Confiança da IA: alta/média/baixa" em cada achado (classe `.confianca`) e, no resumo do topo, "Verificação N de M apontamentos respondidos (Contestado: 1 · …)" agrupado por decisão.
 - [x] F1-2 (verificação) + F1-8 "Desfazer" · a verificação abre com "Oi, {primeiro nome}! Vou mostrar, um de cada vez…" (sem nome quando não há sessão) e a troca de ambiente diz "Boa, {nome}!". Botão "Desfazer última resposta" (no chat e na tela de troca de ambiente) volta ao item anterior; a nova resposta substitui a antiga pelo upsert já existente no backend. O nome nunca vai para a IA.
+- [x] F4-5 · `DataUtcSerializer` faz `dataCriacao`, `dataConclusao` e `dataUpload` saírem em UTC com "Z" (ex.: `2026-09-30T12:00:00Z`); registros antigos não são regravados. Corrigido também o `@PrePersist` de `ImagemVistoria`, que sobrescrevia a data do relógio UTC com `LocalDateTime.now()` do fuso do servidor.
 
 ## 3. Próximos itens, em ordem
 

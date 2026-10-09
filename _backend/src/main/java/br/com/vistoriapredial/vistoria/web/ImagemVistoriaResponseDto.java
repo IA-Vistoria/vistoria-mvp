@@ -4,6 +4,8 @@ import br.com.vistoriapredial.vistoria.domain.ImagemVistoria;
 import br.com.vistoriapredial.vistoria.domain.CategoriaEvidencia;
 import br.com.vistoriapredial.vistoria.domain.StatusAnaliseImagem;
 
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+
 import java.time.LocalDateTime;
 
 public record ImagemVistoriaResponseDto(
@@ -12,7 +14,7 @@ public record ImagemVistoriaResponseDto(
         String ambienteNome,
         CategoriaEvidencia categoria,
         String protocoloItem,
-        LocalDateTime dataUpload,
+        @JsonSerialize(using = DataUtcSerializer.class) LocalDateTime dataUpload,
         String conteudoUrl,
         StatusAnaliseImagem statusAnalise
 ) {

@@ -835,7 +835,7 @@ class VistoriaControllerTest {
         mockMvc.perform(post("/api/vistorias/10/relatorio"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("RELATORIO_DISPONIVEL"))
-                .andExpect(jsonPath("$.dataConclusao").value("2026-09-30T12:00:00"));
+                .andExpect(jsonPath("$.dataConclusao").value("2026-09-30T12:00:00Z"));
     }
 
     @Test
