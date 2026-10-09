@@ -170,9 +170,9 @@ T13 → T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Unit: exata vence; equivalente único encontrado; dois equivalentes sem exata → vazio; espaços nas pontas ignorados; `normalizar(" Fulano@Gmail.COM ")` = `fulano@gmail.com`.
-- [ ] Repository: `findByEmailIgnoreCase` encontra "Fulano@Gmail.com" por "fulano@gmail.com".
-- [ ] Gate quick verde.
+- [x] Unit: exata vence; equivalente único encontrado; dois equivalentes sem exata → vazio; espaços nas pontas ignorados; `normalizar(" Fulano@Gmail.COM ")` = `fulano@gmail.com`.
+- [x] Repository: `findByEmailIgnoreCase` encontra "Fulano@Gmail.com" por "fulano@gmail.com".
+- [x] Gate quick verde.
 
 **Tests**: unit
 **Gate**: quick

@@ -84,3 +84,26 @@ Check B: asserções sobre estado e valor (status, data, versão, tipo do proble
 
 **Check C - Necessary**: `:341` → PDF-02; `:354-355` → PDF-03; `:365-366` → critério "Done when" da T3. Check B: asserções sobre o texto extraído do PDF real. Check D: `_backend/AGENTS.md` §12.
 **Veredito**: PDF-02 e PDF-03 cobertos; nenhum teste fora da spec.
+
+---
+
+## T4: Busca de usuário por e-mail equivalente
+
+**Premissas**: o e-mail digitado só recebe `strip` antes da busca exata, porque contas antigas podem ter maiúsculas gravadas; `normalizar` (strip + minúsculas em `Locale.ROOT`) fica para o cadastro e o Google (T5, T7).
+**Arquivos**: `BuscaUsuarioPorEmail.java` (novo), `UsuarioRepository.java` (`findByEmailIgnoreCase` derivado); testes `BuscaUsuarioPorEmailTest` (novo) e `UsuarioRepositoryTest`.
+**RED**: falha de compilação esperada (`symbol: class BuscaUsuarioPorEmail`, `symbol: method findByEmailIgnoreCase(java.lang.String)`).
+**Gate quick**: `mvn -o -B -Dtest='BuscaUsuarioPorEmailTest,UsuarioRepositoryTest' test` → 8 testes, 0 falhas.
+
+**Check A - Sufficient**
+
+| Critério | `file:line` + asserção | Resultado da spec | Coberto? |
+| -------- | ---------------------- | ----------------- | -------- |
+| EMAIL-03/06 (exata vence) | `BuscaUsuarioPorEmailTest.java:36` - `containsSame(exato)` | conta exata | ✅ |
+| EMAIL-03 (equivalente único) | `BuscaUsuarioPorEmailTest.java:45` - `containsSame(antigo)` | conta antiga encontrada | ✅ |
+| EMAIL-06 (dois equivalentes) | `BuscaUsuarioPorEmailTest.java:54` - `isEmpty()` | nenhuma conta escolhida | ✅ |
+| Done-when: espaços nas pontas | `BuscaUsuarioPorEmailTest.java:62` - `containsSame(conta)` com stub em `"fulano@gmail.com"` | busca sem espaços | ✅ |
+| Done-when: `normalizar` | `BuscaUsuarioPorEmailTest.java:67` - `isEqualTo("fulano@gmail.com")` | minúsculo sem espaços | ✅ |
+| Done-when: repository | `UsuarioRepositoryTest.java:36-38` - `containsExactly("Fulano@Gmail.com")` contra o H2 | consulta sem diferenciar maiúsculas | ✅ |
+
+**Check C - Necessary**: cada asserção acima mapeia para EMAIL-03, EMAIL-06 ou um item "Done when" da T4. Check B: asserções sobre a conta devolvida (identidade) e sobre o valor normalizado; o teste de repository roda a consulta real no H2. Check D: `_backend/AGENTS.md` §12 (unit Mockito para regra de aplicação, `@DataJpaTest` para consulta derivada).
+**Veredito**: critérios da T4 cobertos; os fluxos HTTP de login e recuperação são cobertos nas T6 e T8.
