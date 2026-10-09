@@ -7,10 +7,17 @@ export interface GuidedOption {
   contexto?: string;
 }
 
+export const OPCAO_NAO_AVALIAR_AGORA: GuidedOption = {
+  decisao: "CONTEXTO_ADICIONAL",
+  label: "Não consigo avaliar agora",
+  contexto: "Não consigo avaliar agora no local.",
+};
+
 export const DEFAULT_OPTIONS: GuidedOption[] = [
   { decisao: "CONCORDO", label: "Confirmo", requiresContext: false },
   { decisao: "CONTESTO", label: "Contestar", requiresContext: true },
   { decisao: "CONTEXTO_ADICIONAL", label: "Mais contexto", requiresContext: true },
+  OPCAO_NAO_AVALIAR_AGORA,
 ];
 
 const OPCOES_UMIDADE: GuidedOption[] = [
@@ -19,6 +26,7 @@ const OPCOES_UMIDADE: GuidedOption[] = [
   { decisao: "CONTESTO", label: "Não é mancha", contexto: "Não é uma mancha." },
   { decisao: "CONTESTO", label: "Contestar com motivo", requiresContext: true },
   { decisao: "CONTEXTO_ADICIONAL", label: "Outra observação", requiresContext: true },
+  OPCAO_NAO_AVALIAR_AGORA,
 ];
 
 const OPCOES_FISSURA: GuidedOption[] = [
@@ -27,6 +35,7 @@ const OPCOES_FISSURA: GuidedOption[] = [
   { decisao: "CONTEXTO_ADICIONAL", label: "É só na pintura", contexto: "A fissura parece estar só na pintura." },
   { decisao: "CONTESTO", label: "Contestar com motivo", requiresContext: true },
   { decisao: "CONTEXTO_ADICIONAL", label: "Outra observação", requiresContext: true },
+  OPCAO_NAO_AVALIAR_AGORA,
 ];
 
 const TERMOS_UMIDADE = ["umidade", "infiltracao", "mofo", "bolor"];

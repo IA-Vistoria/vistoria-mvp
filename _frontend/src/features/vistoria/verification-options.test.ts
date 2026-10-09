@@ -7,9 +7,17 @@ const FISSURA = [
   ["É só na pintura", "CONTEXTO_ADICIONAL"],
   ["Contestar com motivo", "CONTESTO"],
   ["Outra observação", "CONTEXTO_ADICIONAL"],
+  ["Não consigo avaliar agora", "CONTEXTO_ADICIONAL"],
 ];
-const UMIDADE = ["Está úmida", "Só escurecida", "Não é mancha", "Contestar com motivo", "Outra observação"];
-const PADRAO = ["Confirmo", "Contestar", "Mais contexto"];
+const UMIDADE = [
+  "Está úmida",
+  "Só escurecida",
+  "Não é mancha",
+  "Contestar com motivo",
+  "Outra observação",
+  "Não consigo avaliar agora",
+];
+const PADRAO = ["Confirmo", "Contestar", "Mais contexto", "Não consigo avaliar agora"];
 
 function rotulos(tipo: string) {
   return opcoesParaAchado({ tipo }).map((opcao) => opcao.label);
@@ -41,8 +49,19 @@ describe("opcoesParaAchado", () => {
 
   it("opções de fissura sem texto livre levam contexto pré-definido", () => {
     const predefinidas = opcoesParaAchado({ tipo: "Rachadura" }).filter((opcao) => !opcao.requiresContext);
-    expect(predefinidas).toHaveLength(3);
+    expect(predefinidas).toHaveLength(4);
     for (const opcao of predefinidas) expect(opcao.contexto).toMatch(/\S/);
+  });
+
+  it("oferece 'Não consigo avaliar agora' com contexto fixo em qualquer tipo", () => {
+    for (const tipo of ["Rachadura", "Infiltração", "Outro tipo"]) {
+      const opcoes = opcoesParaAchado({ tipo });
+      const opcao = opcoes.find((o) => o.label === "Não consigo avaliar agora");
+      expect(opcao).toBeDefined();
+      expect(opcao?.decisao).toBe("CONTEXTO_ADICIONAL");
+      expect(opcao?.contexto).toBe("Não consigo avaliar agora no local.");
+      expect(opcao?.requiresContext).toBeFalsy();
+    }
   });
 });
 

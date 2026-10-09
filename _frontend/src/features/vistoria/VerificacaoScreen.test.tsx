@@ -55,7 +55,7 @@ describe("VerificacaoScreen", () => {
     expect(await screen.findByText("Confira a mancha na parede.")).toBeDefined();
     expect(screen.getByText("1/1")).toBeDefined();
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", expect.stringContaining("foto"));
-    for (const label of ["Confirmo", "Contestar", "Mais contexto"]) {
+    for (const label of ["Confirmo", "Contestar", "Mais contexto", "Não consigo avaliar agora"]) {
       expect(screen.getByRole("button", { name: label })).toHaveProperty("disabled", true);
     }
     expect(revisarAchado).not.toHaveBeenCalled();
@@ -108,6 +108,22 @@ describe("VerificacaoScreen", () => {
       imagemId: 8, indiceAchado: 0, decisao, contexto,
     }));
     expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("persiste 'Não consigo avaliar agora' com contexto fixo sem abrir campo de texto", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado());
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+    vi.mocked(revisarAchado).mockResolvedValue(vistoria());
+    const user = userEvent.setup();
+    render(<VerificacaoScreen vistoriaId={10} />);
+    await screen.findByRole("img", { name: /foto do achado/i });
+
+    await user.click(screen.getByRole("button", { name: "Não consigo avaliar agora" }));
+
+    expect(screen.queryByRole("textbox")).toBeNull();
+    await waitFor(() => expect(revisarAchado).toHaveBeenCalledWith(10, {
+      imagemId: 8, indiceAchado: 0, decisao: "CONTEXTO_ADICIONAL", contexto: "Não consigo avaliar agora no local.",
+    }));
   });
 
   it("reserva 200 px para a foto até ela carregar", async () => {
