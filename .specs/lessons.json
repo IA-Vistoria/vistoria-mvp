@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "promote_threshold": 2,
+  "window_days": 45,
+  "quarantine_threshold": 2,
+  "next_id": 5,
+  "lessons": [
+    {
+      "id": "L-001",
+      "key": "surviving_mutant::when an acceptance criterion lists several values give each value its own test case instead of relying on one that matches by accident",
+      "text": "When an acceptance criterion lists several values, give each value its own test case instead of relying on one that matches by accident.",
+      "signal": "surviving_mutant",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "correcoes-pos-revisao"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "F01 _frontend/src/features/vistoria/verification-options.ts:32 (tests)",
+        "F10 _frontend/src/features/vistoria/CapturaScreen.tsx:127 (tests)"
+      ],
+      "created": "2026-10-09T21:42:14Z",
+      "last_seen": "2026-10-09T21:42:14Z"
+    },
+    {
+      "id": "L-002",
+      "key": "surviving_mutant::when a rule applies only if all items match test a mixed case where some items match and others do not",
+      "text": "When a rule applies only if all items match, test a mixed case where some items match and others do not.",
+      "signal": "surviving_mutant",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "correcoes-pos-revisao"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M11 _backend/src/main/java/br/com/vistoriapredial/vistoria/application/report/RelatorioPdfService.java:275 (tests)"
+      ],
+      "created": "2026-10-09T21:42:14Z",
+      "last_seen": "2026-10-09T21:42:14Z"
+    },
+    {
+      "id": "L-003",
+      "key": "spec_precision_gap::when a lookup prefers an exact match over a looser fallback state in the spec the outcome when both rules point to different records",
+      "text": "When a lookup prefers an exact match over a looser fallback, state in the spec the outcome when both rules point to different records.",
+      "signal": "spec_precision_gap",
+      "scope": "spec",
+      "status": "candidate",
+      "features": [
+        "correcoes-pos-revisao"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "EMAIL-05 (validation.md, spec-precision gap 1) (spec)"
+      ],
+      "created": "2026-10-09T21:42:14Z",
+      "last_seen": "2026-10-09T21:42:14Z"
+    },
+    {
+      "id": "L-004",
+      "key": "spec_precision_gap::for layout dependent criteria pin the mechanism with a deterministic unit test a browser e2e alone may not fail reliably",
+      "text": "For layout-dependent criteria, pin the mechanism with a deterministic unit test; a browser E2E alone may not fail reliably.",
+      "signal": "spec_precision_gap",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "correcoes-pos-revisao"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "VER-01 (validation.md, spec-precision gap 2) (tests)"
+      ],
+      "created": "2026-10-09T21:42:14Z",
+      "last_seen": "2026-10-09T21:42:14Z"
+    }
+  ]
+}

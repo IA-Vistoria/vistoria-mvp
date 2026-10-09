@@ -229,36 +229,36 @@ A revisão de 09/10/2026 reproduziu defeitos que prejudicam a conversa guiada e 
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| VER-01 | P1: Opções sempre visíveis (AC1) | T11 | Implementing |
-| VER-02 | P1: Opções sempre visíveis (AC2) | T11 | Implementing |
-| VER-03 | P1: Respostas específicas (AC1) | T9 | Implementing |
-| VER-04 | P1: Respostas específicas (AC2) | T9 | Implementing |
-| VER-05 | P1: Respostas específicas (AC3) | T9 | Implementing |
-| VER-06 | P2: Foto baixada uma vez (AC1) | T12 | Implementing |
-| VER-07 | P2: Foto baixada uma vez (AC2) | T12 | Implementing |
-| VER-08 | P3: Textos da verificação (AC1) | T9 | Implementing |
-| VER-09 | P3: Textos da verificação (AC2) | T9 | Implementing |
-| VER-10 | P3: Textos da verificação (AC3) | T10 | Implementing |
-| CAP-01 | P1: Captura sem downloads repetidos (AC1) | T13 | Implementing |
-| CAP-02 | P1: Captura sem downloads repetidos (AC2) | T13 | Implementing |
-| CAP-03 | P1: Captura sem downloads repetidos (AC3) | T14 | Implementing |
-| CAP-04 | P1: Captura sem downloads repetidos (AC4) | T13 | Implementing |
-| PDF-01 | P1: PDF só formalizado (AC1) | T2 | Implementing |
-| PDF-02 | P1: PDF só formalizado (AC2) | T3 | Implementing |
-| PDF-03 | P1: PDF só formalizado (AC3) | T3 | Implementing |
-| FORM-01 | P1: Formalização completa (AC1) | T1 | Implementing |
-| FORM-02 | P1: Formalização completa (AC2) | T1 | Implementing |
-| FORM-03 | P1: Formalização completa (AC3) | T1 | Implementing |
-| EMAIL-01 | P1: E-mail sem maiúsculas (AC1) | T5 | Implementing |
-| EMAIL-02 | P1: E-mail sem maiúsculas (AC2) | T5 | Implementing |
-| EMAIL-03 | P1: E-mail sem maiúsculas (AC3) | T4, T6 | Implementing |
-| EMAIL-04 | P1: E-mail sem maiúsculas (AC4) | T8 | Implementing |
-| EMAIL-05 | P1: E-mail sem maiúsculas (AC5) | T7 | Implementing |
-| EMAIL-06 | P1: E-mail sem maiúsculas (AC6) | T4, T6, T8 | Implementing |
-| REL-01 | P2: Relatórios completos (AC1) | T15 | Implementing |
-| REL-02 | P2: Relatórios completos (AC2) | T15 | Implementing |
-| REL-03 | P2: Relatórios completos (AC3) | T15 | Implementing |
-| PRIV-01 | P2: Aviso de câmera (AC1) | T16 | Implementing |
+| VER-01 | P1: Opções sempre visíveis (AC1) | T11 | Verified |
+| VER-02 | P1: Opções sempre visíveis (AC2) | T11 | Verified |
+| VER-03 | P1: Respostas específicas (AC1) | T9 | Verified |
+| VER-04 | P1: Respostas específicas (AC2) | T9 | Verified |
+| VER-05 | P1: Respostas específicas (AC3) | T9 | Verified |
+| VER-06 | P2: Foto baixada uma vez (AC1) | T12 | Verified |
+| VER-07 | P2: Foto baixada uma vez (AC2) | T12 | Verified |
+| VER-08 | P3: Textos da verificação (AC1) | T9 | Verified |
+| VER-09 | P3: Textos da verificação (AC2) | T9 | Verified |
+| VER-10 | P3: Textos da verificação (AC3) | T10 | Verified |
+| CAP-01 | P1: Captura sem downloads repetidos (AC1) | T13 | Verified |
+| CAP-02 | P1: Captura sem downloads repetidos (AC2) | T13 | Verified |
+| CAP-03 | P1: Captura sem downloads repetidos (AC3) | T14 | Verified |
+| CAP-04 | P1: Captura sem downloads repetidos (AC4) | T13 | Verified |
+| PDF-01 | P1: PDF só formalizado (AC1) | T2 | Verified |
+| PDF-02 | P1: PDF só formalizado (AC2) | T3 | Verified |
+| PDF-03 | P1: PDF só formalizado (AC3) | T3 | Verified |
+| FORM-01 | P1: Formalização completa (AC1) | T1 | Verified |
+| FORM-02 | P1: Formalização completa (AC2) | T1 | Verified |
+| FORM-03 | P1: Formalização completa (AC3) | T1 | Verified |
+| EMAIL-01 | P1: E-mail sem maiúsculas (AC1) | T5 | Verified |
+| EMAIL-02 | P1: E-mail sem maiúsculas (AC2) | T5 | Verified |
+| EMAIL-03 | P1: E-mail sem maiúsculas (AC3) | T4, T6 | Verified |
+| EMAIL-04 | P1: E-mail sem maiúsculas (AC4) | T8 | Verified |
+| EMAIL-05 | P1: E-mail sem maiúsculas (AC5) | T7 | Verified |
+| EMAIL-06 | P1: E-mail sem maiúsculas (AC6) | T4, T6, T8 | Verified |
+| REL-01 | P2: Relatórios completos (AC1) | T15 | Verified |
+| REL-02 | P2: Relatórios completos (AC2) | T15 | Verified |
+| REL-03 | P2: Relatórios completos (AC3) | T15 | Verified |
+| PRIV-01 | P2: Aviso de câmera (AC1) | T16 | Verified |
 
 **Coverage:** 30 total, 30 mapped to tasks, 0 unmapped.
 

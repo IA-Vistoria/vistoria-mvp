@@ -102,3 +102,33 @@
   sem push, PR, merge ou deploy. Uma eventual integração requer revisão visual
   independente final, CI do SHA e smoke do ambiente publicado; este handoff
   não presume que a produção mudou.
+
+## Handoff posterior — correções pós-revisão
+
+- **Data**: 2026-10-09. Feature `.specs/features/correcoes-pos-revisao/`
+  (defeitos F0-1 a F0-10 do relatório de revisão), executada com a skill
+  `tlc-spec-driven` 3.3.0, inline, com push ao fim de cada fase.
+- **Branch**: `claude/sweet-cori-kucm6b`, base `c06634d` (main). Sem PR, merge
+  ou deploy; nada foi enviado a produção.
+- **Entregue**: 16 tarefas em 4 fases (formalização exige resposta em todo
+  apontamento e PDF só de relatório formalizado; e-mail sem diferenciar
+  maiúsculas em cadastro, login, Google e recuperação; verificação com opções
+  visíveis, categorias normalizadas, textos aprovados e fotos em cache; captura
+  sem downloads e consultas repetidos; Relatórios paginados; aviso de câmera
+  sobre análise por IA) e 3 correções de teste da validação.
+- **Validação**: verificador independente, rodada 1 FAIL (3 mutantes
+  sobreviventes), rodada 2 PASS em `302b366`: 30/30 critérios com evidência,
+  backend 660 testes (1 ignorado preexistente), front 152, build verde.
+  Sensor: 28 mutações na rodada 1 (3 sobreviveram) e 9 na rodada 2, todas
+  derrubadas, incluindo as 3 anteriores. Detalhes em `validation.md`.
+- **Abertos para o usuário**: (1) EMAIL-05 com dados legados: conta GOOGLE com
+  e-mail exato e conta LOCAL que só difere na caixa hoje entra na GOOGLE (design
+  "exata vence"); a spec sugere 409; decidir. (2) PDF ainda escreve "Nada chamou
+  atenção" para ambiente fotografado sem imagem analisada (fora dos ACs).
+  (3) Fixture em retrato tornaria o E2E de VER-01 discriminante; os testes
+  unitários já cobrem.
+- **Limitações**: E2E que dependem do backend real (`relatorio.spec.ts`,
+  `auth*.spec.ts`, `captura.spec.ts`) não rodaram localmente; ficam para o CI.
+  `./mvnw` não baixa a distribuição pelo proxy desta sessão; usou-se `mvn`.
+- **Lições**: L-001 a L-004 registradas como candidatas em `.specs/LESSONS.md`.
+

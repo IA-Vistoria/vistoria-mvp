@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: `.specs/features/correcoes-pos-revisao/design.md`
-**Status**: In Progress
+**Status**: Done (validado em 2026-10-09, `validation.md` rodada 2 PASS)
 
 ---
 
