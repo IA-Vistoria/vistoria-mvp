@@ -492,7 +492,7 @@ O verificador independente (rodada 1, `validation.md`) aprovou o gate, mas 3 de 
 
 **Done when**:
 
-- [ ] Teste novo passa no código atual e falha com o mutante M11.
+- [x] Teste novo passa no código atual e falha com o mutante M11.
 
 **Commit**: `test(relatorio): cubra ambiente com foto boa e foto ruim no PDF`
 

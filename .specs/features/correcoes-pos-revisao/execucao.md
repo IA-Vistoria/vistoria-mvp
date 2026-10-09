@@ -365,3 +365,14 @@ Check B: asserções sobre estado e valor (status, data, versão, tipo do proble
 
 **Check C - Necessary**: `:26-28` → PRIV-01. Check B: asserção sobre o texto renderizado. Check D: `_frontend/AGENTS.md`.
 **Veredito**: PRIV-01 coberto. Execução das 16 tarefas concluída.
+
+---
+
+## Correções da validação (rodada 1)
+
+O verificador independente aprovou o gate e matou 25 de 28 mutações. Os 3 sobreviventes apontam testes que cobriam só um valor de um critério com vários valores ou com quantificador. Os testes novos passam no código atual. A discriminação de cada um foi conferida aplicando o mutante com backup do arquivo e restauração (diff vazio depois):
+
+### V1-1: PDF-03 com fotos mistas
+
+**Arquivo**: `RelatorioPdfServiceTest.java:371-389` (novo): ambiente sem achados com uma foto SUFICIENTE (31) e outra INSUFICIENTE (32) → `contains("Sem apontamentos nesta área")`, sem a mensagem de fotos insuficientes (`:386-387`).
+**Mutante M11** (`allMatch` → `anyMatch` em `todasInsuficientes`): `Tests run: 18, Failures: 1`, falha exatamente no teste novo. Código restaurado.

@@ -367,6 +367,27 @@ class RelatorioPdfServiceTest {
         }
     }
 
+    @Test
+    void ambienteComUmaFotoSuficienteEOutraInsuficienteMantemSemApontamentos() throws Exception {
+        Vistoria vistoria = vistoriaComAchado();
+        ImagemVistoria escura = new ImagemVistoria(vistoria, vistoria.getImagens().get(0).getAmbiente(),
+                CategoriaEvidencia.VISAO_GERAL, "uploads/banheiro-2.webp", LocalDateTime.of(2026, 9, 30, 19, 55));
+        ReflectionTestUtils.setField(escura, "id", 32L);
+        vistoria.getImagens().add(escura);
+        String segundaFoto = """
+                {"imageId": 32, "storagePath": "uploads/banheiro-2.webp",
+                 "environment": {"id": 8, "name": "Banheiro", "category": "VISAO_GERAL"},
+                 "imageQuality": "INSUFICIENTE", "summary": "Foto escura.", "limitations": [],
+                 "captureGuidance": null, "findings": []}""";
+        vistoria.setPreLaudoIa(analiseV2SemAchados("SUFICIENTE", "APROVADO")
+                .replaceFirst("\\}\\],\\s*\"environments\"", "}, " + segundaFoto + "],\n  \"environments\""));
+        try (PDDocument document = Loader.loadPDF(pdfService.gerar(vistoria))) {
+            String text = new PDFTextStripper().getText(document).replaceAll("\\s+", " ");
+            assertThat(text).contains("Sem apontamentos nesta área")
+                    .doesNotContain("As fotos deste ambiente não permitiram análise");
+        }
+    }
+
     @ParameterizedTest @ValueSource(strings = {"ausente", "nula"})
     void recomendacaoLegadaAusenteNaoInventaTexto(String scenario) throws Exception {
         Vistoria vistoria = vistoriaComAchado();
