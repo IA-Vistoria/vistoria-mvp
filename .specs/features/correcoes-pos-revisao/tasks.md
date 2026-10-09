@@ -468,9 +468,9 @@ T13 → T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Integração: conta "Fulano@Gmail.com" recebe o link pedido por "fulano@gmail.com" e o reset funciona.
-- [ ] Integração: com duas contas antigas equivalentes e nenhuma exata, nenhum link é gerado e a resposta segue 202.
-- [ ] Gate full do backend verde (inclui `PasswordRecoveryAcceptanceTest`).
+- [x] Integração: conta "Fulano@Gmail.com" recebe o link pedido por "fulano@gmail.com" e o reset funciona.
+- [x] Integração: com duas contas antigas equivalentes e nenhuma exata, nenhum link é gerado e a resposta segue 202.
+- [x] Gate full do backend verde (inclui `PasswordRecoveryAcceptanceTest`).
 
 **Tests**: integration
 **Gate**: full
@@ -669,8 +669,8 @@ T13 → T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Unit: o aviso exibe exatamente o texto aprovado e não contém "ficam só".
-- [ ] Gate build final verde (backend e front).
+- [x] Unit: o aviso exibe exatamente o texto aprovado e não contém "ficam só".
+- [x] Gate build final verde (backend e front).
 
 **Tests**: unit
 **Gate**: build

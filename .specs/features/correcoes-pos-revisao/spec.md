@@ -258,7 +258,7 @@ A revisão de 09/10/2026 reproduziu defeitos que prejudicam a conversa guiada e 
 | REL-01 | P2: Relatórios completos (AC1) | T15 | Implementing |
 | REL-02 | P2: Relatórios completos (AC2) | T15 | Implementing |
 | REL-03 | P2: Relatórios completos (AC3) | T15 | Implementing |
-| PRIV-01 | P2: Aviso de câmera (AC1) | Design | Pending |
+| PRIV-01 | P2: Aviso de câmera (AC1) | T16 | Implementing |
 
 **Coverage:** 30 total, 0 mapped to tasks, 30 unmapped ⚠️ (mapeamento na fase Tasks)
 

@@ -18,4 +18,13 @@ describe("CameraPermissionSheet", () => {
     expect(onAllow).toHaveBeenCalledOnce();
     expect(onDismiss).toHaveBeenCalledOnce();
   });
+
+  it("informa que as fotos são analisadas por um serviço de inteligência artificial", () => {
+    render(<CameraPermissionSheet onAllow={vi.fn()} onDismiss={vi.fn()} />);
+
+    const aviso = screen.getByRole("dialog").querySelector("p")!.textContent!.replace(/\s+/g, " ").trim();
+    expect(aviso).toBe("Eu procuro sinais de fissura, umidade e outros problemas nas suas fotos. "
+      + "Elas são analisadas por um serviço de inteligência artificial e ficam guardadas na sua vistoria.");
+    expect(aviso).not.toContain("ficam só");
+  });
 });

@@ -23,8 +23,8 @@ export function CameraPermissionSheet({ onAllow, onDismiss }: CameraPermissionSh
           Posso usar a câmera?
         </h2>
         <p>
-          É com a foto que eu detecto rachadura, mofo e infiltração. As imagens ficam só na sua vistoria e entram no
-          relatório.
+          Eu procuro sinais de fissura, umidade e outros problemas nas suas fotos. Elas são analisadas por um serviço
+          de inteligência artificial e ficam guardadas na sua vistoria.
         </p>
         <div className="camera-permission__actions">
           <button className="button button--primary" onClick={onAllow}>

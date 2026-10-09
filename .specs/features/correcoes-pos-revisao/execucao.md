@@ -344,3 +344,24 @@ Check B: asserções sobre estado e valor (status, data, versão, tipo do proble
 
 **Check C - Necessary**: `:82-99` → REL-01 a REL-03; `:112-114` cobre a tratativa de erro adicionada nesta tarefa. Check B: asserções sobre o pedido à API e a lista renderizada. Check D: `_frontend/AGENTS.md`.
 **Veredito**: REL-01 a REL-03 cobertos.
+
+---
+
+## T16: Aviso de câmera preciso
+
+**Premissas**: o texto do protótipo histórico em `docs/spec/joao/prototipo-fonte-extraida.html` fica como registro e não foi alterado.
+**Arquivos**: `CameraPermissionSheet.tsx`; teste `CameraPermissionSheet.test.tsx` (1 novo).
+**RED**: `expected 'É com a foto que eu detecto rachadura…' to be 'Eu procuro sinais de fissura, umidade…'`.
+**Gate build final**:
+- Front (Node 24): `eslint .`, `next typegen`, `tsc --noEmit`, `vitest run` (25 arquivos, 150 testes, 0 falhas) e `next build` → todos com exit 0. Playwright com API simulada contra o build final (`v1-authenticated-layout`, `verificacao-visibilidade`, `captura-downloads`) → 48 aprovados.
+- Backend: `mvn -o -B verify` → 659 testes, 0 falhas, 0 erros, 1 ignorado; `jar` e `repackage` executados, exit 0.
+- Fora do alcance local: os E2E que dependem do backend real (`relatorio.spec.ts`, `auth*.spec.ts`, `captura.spec.ts` e afins) rodam no CI via `scripts/check-browser.sh`.
+
+**Check A - Sufficient**
+
+| Critério | `file:line` + asserção | Resultado da spec | Coberto? |
+| -------- | ---------------------- | ----------------- | -------- |
+| PRIV-01 | `CameraPermissionSheet.test.tsx:26-28` - texto exatamente igual ao aprovado e sem "ficam só" | aviso com análise por IA | ✅ |
+
+**Check C - Necessary**: `:26-28` → PRIV-01. Check B: asserção sobre o texto renderizado. Check D: `_frontend/AGENTS.md`.
+**Veredito**: PRIV-01 coberto. Execução das 16 tarefas concluída.
