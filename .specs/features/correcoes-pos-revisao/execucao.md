@@ -262,3 +262,23 @@ Check B: asserções sobre estado e valor (status, data, versão, tipo do proble
 
 **Check C - Necessary**: `:119-121` → VER-02; `:136` e o E2E → VER-01. Check B: asserções sobre estilo, posição de rolagem e geometria real no navegador. Check D: `_frontend/AGENTS.md` (Vitest para o componente, Playwright com `page.route` como em `v1-authenticated-layout.spec.ts`).
 **Veredito**: VER-01 e VER-02 cobertos.
+
+---
+
+## T12: Foto baixada uma vez e memória liberada na verificação
+
+**Premissas**: o cache guarda só downloads bem-sucedidos, então "Tentar novamente" depois de uma falha baixa de novo (o teste de retry segue esperando 2 chamadas). Uma URL que chega depois da desmontagem é revogada na hora, porque não há mais tela para exibi-la nem efeito de limpeza para liberá-la. O código chama `URL.revokeObjectURL?.()`, como `CapturaScreen`, porque o jsdom não implementa essa função.
+**Arquivos**: `VerificacaoScreen.tsx` (`fotosRef` por `imagemId`, `montadaRef`, efeito de desmontagem); teste `VerificacaoScreen.test.tsx` (3 novos).
+**RED**: `expected "vi.fn()" to be called 1 times, but got 2 times`; `expected [] to deeply equal ['blob:foto-8', 'blob:foto-9']`; `expected "vi.fn()" to be called with arguments: ['blob:foto-tardia']`.
+**Gate quick**: `vitest run src/features/vistoria/` → 12 arquivos, 79 testes, 0 falhas. ESLint e `tsc --noEmit` limpos.
+
+**Check A - Sufficient**
+
+| Critério | `file:line` + asserção | Resultado da spec | Coberto? |
+| -------- | ---------------------- | ----------------- | -------- |
+| VER-06 | `VerificacaoScreen.test.tsx:154` - `buscarEvidenciaUrl` chamado 1 vez com dois apontamentos da mesma foto | um download | ✅ |
+| VER-07 | `VerificacaoScreen.test.tsx:180,184` - nada revogado com a tela aberta; ao desmontar, `blob:foto-8` e `blob:foto-9` | todas as URLs revogadas | ✅ |
+| VER-07 (resposta tardia) | `VerificacaoScreen.test.tsx:197` - `revoke("blob:foto-tardia")` | nenhuma URL esquecida | ✅ |
+
+**Check C - Necessary**: `:154` → VER-06; `:180-197` → VER-07. Check B: asserções sobre chamadas na fronteira com o navegador (download e `revokeObjectURL`), que é o efeito observável aqui. Check D: `_frontend/AGENTS.md`.
+**Veredito**: VER-06 e VER-07 cobertos. Fase 3 completa.

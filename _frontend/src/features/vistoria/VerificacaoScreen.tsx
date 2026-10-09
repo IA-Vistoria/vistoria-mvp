@@ -45,14 +45,36 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState("");
   const [photoStatus, setPhotoStatus] = useState<"loading" | "ready" | "error">("loading");
+  // Vários apontamentos podem vir da mesma foto: cada uma é baixada uma vez e liberada ao sair da tela.
+  const fotosRef = useRef(new Map<number, string>());
+  const montadaRef = useRef(true);
+
+  useEffect(() => {
+    const fotos = fotosRef.current;
+    montadaRef.current = true;
+    return () => {
+      montadaRef.current = false;
+      fotos.forEach((url) => URL.revokeObjectURL?.(url));
+      fotos.clear();
+    };
+  }, []);
 
   async function loadPhoto(finding: PendingFinding) {
     setPhotoStatus("loading");
     try {
-      const url = await buscarEvidenciaUrl(vistoriaId, finding.imagemId);
+      let url = fotosRef.current.get(finding.imagemId);
+      if (!url) {
+        url = await buscarEvidenciaUrl(vistoriaId, finding.imagemId);
+        if (!montadaRef.current) {
+          URL.revokeObjectURL?.(url);
+          return;
+        }
+        fotosRef.current.set(finding.imagemId, url);
+      }
+      const fotoUrl = url;
       setMessages((current) => [
         ...current,
-        { k: "photo", url, localizacao: finding.achado.localizacao, areaMarcada: finding.achado.areaMarcada },
+        { k: "photo", url: fotoUrl, localizacao: finding.achado.localizacao, areaMarcada: finding.achado.areaMarcada },
       ]);
       setPhotoStatus("ready");
     } catch {

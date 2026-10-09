@@ -569,8 +569,8 @@ T13 → T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Unit: dois apontamentos da mesma imagem → `buscarEvidenciaUrl` chamado uma vez; desmontar → `URL.revokeObjectURL` chamado para cada URL criada.
-- [ ] Gate quick verde.
+- [x] Unit: dois apontamentos da mesma imagem → `buscarEvidenciaUrl` chamado uma vez; desmontar → `URL.revokeObjectURL` chamado para cada URL criada.
+- [x] Gate quick verde.
 
 **Tests**: unit
 **Gate**: quick

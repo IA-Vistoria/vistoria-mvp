@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { VerificacaoScreen } from "./VerificacaoScreen";
 import { buscarEvidenciaUrl, buscarVistoria, revisarAchado } from "./vistoria-service";
@@ -134,6 +134,68 @@ describe("VerificacaoScreen", () => {
     fireEvent.load(foto);
 
     expect(scrollTop).toBe(900);
+  });
+
+  it("baixa uma única vez a foto compartilhada por dois apontamentos", async () => {
+    const result = vistoriaComAchado("TIPO_NOVO");
+    const imagem = result.analiseIa!.imagens[0];
+    imagem.achados.push({ ...imagem.achados[0], indice: 1, mensagemGuiada: "Confira o rodapé." });
+    vi.mocked(buscarVistoria).mockResolvedValue(result);
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+    vi.mocked(revisarAchado).mockResolvedValue(vistoria());
+    const user = userEvent.setup();
+    render(<VerificacaoScreen vistoriaId={10} />);
+    await screen.findByRole("img", { name: /foto do achado/i });
+
+    await user.click(screen.getByRole("button", { name: "Confirmo" }));
+
+    expect(await screen.findByText("Confira o rodapé.")).toBeDefined();
+    await waitFor(() => expect(screen.getAllByRole("img", { name: /foto do achado/i })).toHaveLength(2));
+    expect(buscarEvidenciaUrl).toHaveBeenCalledTimes(1);
+  });
+
+  describe("liberação das fotos", () => {
+    const revoke = vi.fn();
+    beforeEach(() => {
+      revoke.mockReset();
+      Object.defineProperty(URL, "revokeObjectURL", { configurable: true, writable: true, value: revoke });
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(URL, "revokeObjectURL");
+    });
+
+    it("revoga ao desmontar todas as URLs de foto criadas", async () => {
+      const result = vistoriaComAchado("TIPO_NOVO");
+      const imagem = result.analiseIa!.imagens[0];
+      result.analiseIa!.imagens.push({ ...imagem, imagemId: 9,
+        achados: [{ ...imagem.achados[0], mensagemGuiada: "Confira o rodapé." }] });
+      vi.mocked(buscarVistoria).mockResolvedValue(result);
+      vi.mocked(buscarEvidenciaUrl).mockImplementation((_, imagemId) => Promise.resolve(`blob:foto-${imagemId}`));
+      vi.mocked(revisarAchado).mockResolvedValue(vistoria());
+      const user = userEvent.setup();
+      const { unmount } = render(<VerificacaoScreen vistoriaId={10} />);
+      await screen.findByRole("img", { name: /foto do achado/i });
+      await user.click(screen.getByRole("button", { name: "Confirmo" }));
+      await waitFor(() => expect(screen.getAllByRole("img", { name: /foto do achado/i })).toHaveLength(2));
+      expect(revoke).not.toHaveBeenCalled();
+
+      unmount();
+
+      expect(revoke.mock.calls.map(([url]) => url).sort()).toEqual(["blob:foto-8", "blob:foto-9"]);
+    });
+
+    it("revoga a URL que chega depois que a tela foi desmontada", async () => {
+      let entregar: (url: string) => void = () => undefined;
+      vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado());
+      vi.mocked(buscarEvidenciaUrl).mockImplementation(() => new Promise((resolve) => { entregar = resolve; }));
+      const { unmount } = render(<VerificacaoScreen vistoriaId={10} />);
+      await waitFor(() => expect(buscarEvidenciaUrl).toHaveBeenCalled());
+
+      unmount();
+      entregar("blob:foto-tardia");
+
+      await waitFor(() => expect(revoke).toHaveBeenCalledWith("blob:foto-tardia"));
+    });
   });
 
   it("mostra só o rótulo da opção pré-definida na bolha da pessoa", async () => {
