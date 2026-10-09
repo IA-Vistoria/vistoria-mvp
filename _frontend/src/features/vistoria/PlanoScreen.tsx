@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Check, Plus, X } from "lucide-react";
+import { ArrowLeft, Plus, X } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
@@ -16,7 +16,15 @@ const PREP = [
   { t: "Alguém para acompanhar", d: "Uma segunda pessoa abre torneiras e portas enquanto você fotografa." },
 ];
 
-const QUICK_ROOMS: Array<{ tipo: TipoAmbiente; nome: string }> = [
+const QUICK_ROOMS: Array<{ tipo: TipoAmbiente; nome: string; repetivel?: boolean }> = [
+  { tipo: "SALA", nome: "Sala" },
+  { tipo: "COZINHA", nome: "Cozinha" },
+  { tipo: "ESCRITORIO", nome: "Escritório" },
+  { tipo: "QUARTO", nome: "Quarto", repetivel: true },
+  { tipo: "BANHEIRO", nome: "Banheiro", repetivel: true },
+  { tipo: "QUARTO", nome: "Suíte", repetivel: true },
+  { tipo: "AREA_SERVICO", nome: "Área de serviço" },
+  { tipo: "VARANDA", nome: "Sacada" },
   { tipo: "VARANDA", nome: "Varanda" },
   { tipo: "BANHEIRO", nome: "Lavabo" },
   { tipo: "QUARTO", nome: "Closet" },
@@ -60,10 +68,17 @@ export function PlanoScreen({ vistoriaId }: PlanoScreenProps) {
     setAmbientes((current) => current.map((ambiente, currentIndex) => currentIndex === index ? { ...ambiente, nome } : ambiente));
   }
 
-  function adicionarAmbiente(room: AmbienteRoteiro) {
-    const alreadyExists = ambientes.some((ambiente) => ambiente.nome.trim().toLocaleLowerCase() === room.nome.toLocaleLowerCase());
-    if (alreadyExists || ambientes.length >= 30) return;
-    setAmbientes((current) => [...current, room]);
+  function adicionarAmbiente(room: AmbienteRoteiro, repetivel = false) {
+    if (ambientes.length >= 30) return;
+    const nomes = new Set(ambientes.map((ambiente) => ambiente.nome.trim().toLocaleLowerCase()));
+    let nome = room.nome.trim();
+    if (nome && nomes.has(nome.toLocaleLowerCase())) {
+      if (!repetivel) return;
+      let numero = 2;
+      while (nomes.has(`${nome} ${numero}`.toLocaleLowerCase())) numero += 1;
+      nome = `${nome} ${numero}`;
+    }
+    setAmbientes((current) => [...current, { ...room, nome }]);
   }
 
   function removerAmbiente(index: number) {
@@ -74,8 +89,12 @@ export function PlanoScreen({ vistoriaId }: PlanoScreenProps) {
   async function persistirRoteiro(goToCapture: boolean) {
     if (!vistoria || saving) return;
     const roteiro = ambientes.map(({ id, tipo, nome }) => ({ id, tipo, nome: nome.trim() }));
-    if (roteiro.some((ambiente) => ambiente.nome.length < 2)) {
-      setError("Dê um nome com pelo menos 2 caracteres para cada ambiente.");
+    if (roteiro.some((ambiente) => ambiente.nome.length < 2 || ambiente.nome.length > 60)) {
+      setError("Dê a cada ambiente um nome entre 2 e 60 caracteres.");
+      return;
+    }
+    if (new Set(roteiro.map((ambiente) => ambiente.nome.toLocaleLowerCase())).size !== roteiro.length) {
+      setError("Os ambientes precisam ter nomes diferentes.");
       return;
     }
 
@@ -119,36 +138,42 @@ export function PlanoScreen({ vistoriaId }: PlanoScreenProps) {
 
   return (
     <main className="screen plan-screen">
-      <header className="screen__header">
+      <header className="screen__header plan-screen__header">
         <button className="back-button" onClick={() => router.back()} aria-label="Voltar">
           <ArrowLeft size={20} aria-hidden="true" />
         </button>
-        <span className="plan-screen__step">PASSO 2 DE 2</span>
+        <div className="plan-screen__heading">
+          <strong>Ambientes</strong>
+          <span title={vistoria.endereco}>{vistoria.endereco} · passo 2 de 2</span>
+        </div>
       </header>
 
       <div className="screen__body screen--canvas plan-screen__body">
-        <div className="plan-screen__intro">
-          <span className="eyebrow">AMBIENTES</span>
+        <div className="plan-screen__intro sr-only">
           <h1>Plano da vistoria</h1>
-          <p>Revise os ambientes do imóvel antes de começar. Você poderá fotografar cada ambiente e adicionar detalhes durante a vistoria.</p>
+        </div>
+
+        <div className="plan-screen__assistant" aria-label="Orientação para o roteiro">
+          <span className="plan-screen__assistant-avatar" aria-hidden="true" />
+          <p>Comecei com {ambientes.length} {ambientes.length === 1 ? "ambiente" : "ambientes"} para ajudar. Confira a lista: você pode tirar, renomear ou adicionar os cômodos do seu imóvel.</p>
         </div>
 
         <section className="room-editor" aria-labelledby="room-editor-title">
-          <div className="room-editor__header">
-            <div>
-              <h2 id="room-editor-title">Seu roteiro</h2>
-              <span>{ambientes.length} {ambientes.length === 1 ? "ambiente" : "ambientes"}</span>
-            </div>
-            <Check size={20} aria-hidden="true" />
-          </div>
+          <h2 id="room-editor-title" className="sr-only">Seu roteiro</h2>
           <div className="room-editor__list">
             {ambientes.map((ambiente, index) => (
-              <div className="room-editor__row" key={ambiente.id ?? `${ambiente.tipo}-${index}`}>
-                <input
-                  aria-label={`Nome do ambiente ${index + 1}`}
-                  value={ambiente.nome}
-                  onChange={(event) => atualizarNome(index, event.target.value)}
-                />
+              <div className={`room-editor__row${ambiente.id ? "" : " is-added"}`} key={ambiente.id ?? `${ambiente.tipo}-${index}`}>
+                <span className="room-editor__dot" aria-hidden="true" />
+                <div className="room-editor__name">
+                  <input
+                    aria-label={`Nome do ambiente ${index + 1}`}
+                    placeholder="Nome do ambiente"
+                    maxLength={60}
+                    value={ambiente.nome}
+                    onChange={(event) => atualizarNome(index, event.target.value)}
+                  />
+                  {!ambiente.id ? <span>Adicionado por você</span> : null}
+                </div>
                 <button
                   className="icon-button"
                   type="button"
@@ -161,6 +186,15 @@ export function PlanoScreen({ vistoriaId }: PlanoScreenProps) {
               </div>
             ))}
           </div>
+          <button
+            className="room-editor__add"
+            type="button"
+            onClick={() => adicionarAmbiente({ tipo: "OUTRO", nome: "" })}
+            disabled={ambientes.length >= 30}
+          >
+            <span aria-hidden="true"><Plus size={22} /></span>
+            Adicionar ambiente
+          </button>
           <div className="room-editor__quick-add" aria-label="Adicionar ambiente">
             {QUICK_ROOMS.map((room) => (
               <button
@@ -168,8 +202,8 @@ export function PlanoScreen({ vistoriaId }: PlanoScreenProps) {
                 key={room.nome}
                 type="button"
                 aria-label={`Adicionar ${room.nome}`}
-                onClick={() => adicionarAmbiente(room)}
-                disabled={ambientes.some((ambiente) => ambiente.nome.toLocaleLowerCase() === room.nome.toLocaleLowerCase()) || ambientes.length >= 30}
+                onClick={() => adicionarAmbiente(room, room.repetivel)}
+                disabled={ambientes.length >= 30 || (!room.repetivel && ambientes.some((ambiente) => ambiente.nome.toLocaleLowerCase() === room.nome.toLocaleLowerCase()))}
               >
                 <Plus size={15} aria-hidden="true" />
                 {room.nome}
@@ -196,15 +230,15 @@ export function PlanoScreen({ vistoriaId }: PlanoScreenProps) {
           <strong>Importante</strong>
           <p>Não assine o termo de recebimento antes de terminar a vistoria.</p>
         </div>
+        <button className="plan-screen__save-link" onClick={() => persistirRoteiro(false)} disabled={saving}>
+          Salvar e sair
+        </button>
         {error ? <p className="form-error" role="alert">{error}</p> : null}
       </div>
 
       <div className="screen__footer">
         <button className="button button--primary" onClick={() => persistirRoteiro(true)} disabled={saving}>
-          {saving ? "Salvando roteiro…" : "Começar a vistoria agora"}
-        </button>
-        <button className="button button--secondary" onClick={() => persistirRoteiro(false)} disabled={saving}>
-          Salvar para o dia da chave
+          {saving ? "Salvando roteiro…" : `Começar vistoria com ${ambientes.length} ${ambientes.length === 1 ? "ambiente" : "ambientes"}`}
         </button>
       </div>
 

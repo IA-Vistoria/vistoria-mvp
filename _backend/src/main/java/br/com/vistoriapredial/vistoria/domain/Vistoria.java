@@ -4,6 +4,7 @@ import br.com.vistoriapredial.usuario.domain.Usuario;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -386,7 +387,9 @@ public class Vistoria {
 
     @PrePersist
     protected void onCreate() {
-        this.dataCriacao = LocalDateTime.now();
+        if (this.dataCriacao == null) {
+            this.dataCriacao = LocalDateTime.now(ZoneOffset.UTC);
+        }
         if (this.status == null) {
             this.status = VistoriaStatus.EM_RASCUNHO;
         }

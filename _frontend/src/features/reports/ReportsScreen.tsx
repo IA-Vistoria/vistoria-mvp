@@ -7,6 +7,7 @@ import { ChevronRight, FileText } from "lucide-react";
 import { AsyncState } from "@/components/ui/async-state";
 import { TabBar } from "@/components/nav/TabBar";
 import { ApiError } from "@/lib/api";
+import { formatarDataVistoria } from "@/lib/date-time";
 import { listarMinhasVistorias } from "@/features/vistoria/vistoria-service";
 import type { VistoriaResponse } from "@/features/vistoria/types";
 
@@ -64,7 +65,7 @@ export function ReportsScreen() {
                 <strong>{vistoria.endereco}</strong>
                 <span>
                   {vistoria.dataConclusao
-                    ? `Formalizado em ${new Date(vistoria.dataConclusao).toLocaleDateString("pt-BR")}`
+                    ? `Formalizado em ${formatarDataVistoria(vistoria.dataConclusao)}`
                     : "Relatório formalizado"}
                 </span>
               </div>

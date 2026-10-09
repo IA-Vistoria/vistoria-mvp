@@ -128,11 +128,11 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
 
       <div className="screen__body screen--canvas environments-screen__body">
         <section className="environment-hero" aria-label="Progresso da vistoria">
-          <p>{vistoria.endereco}</p>
+          <p>Seu imóvel · roteiro de {vistoria.ambientes.length} {vistoria.ambientes.length === 1 ? "ambiente" : "ambientes"}</p>
           <div className="environment-hero__headline">
             <div>
-              <h1>{allDone ? "Pronto para analisar" : "Vamos fotografar"}</h1>
-              <strong>{pct}% concluído</strong>
+              <h1>{vistoria.endereco}</h1>
+              <strong>{allDone ? "Fotos prontas para análise" : `${done.length} de ${vistoria.ambientes.length} ambientes fotografados`}</strong>
             </div>
             <div className="environment-hero__ring" style={{ "--progress": `${pct}%` } as CSSProperties}>
               <span>{pct}%</span>
@@ -161,15 +161,16 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
           {vistoria.ambientes.map((ambiente) => {
             const fotos = fotosVisaoGeral(ambiente.id);
             const status = fotos > 0 ? statusAmbiente(ambiente.id) : "PENDENTE";
+            const isNext = pending[0]?.id === ambiente.id;
             const IconeStatus = status === "PROCESSANDO" ? LoaderCircle : status === "FALHOU" ? AlertTriangle : status === "CONCLUIDA" ? Check : Circle;
-            const cardClass = status === "CONCLUIDA" ? "is-complete" : status === "PROCESSANDO" ? "is-processing" : status === "FALHOU" ? "is-failed" : "is-pending";
+            const cardClass = status === "CONCLUIDA" ? "is-complete" : status === "PROCESSANDO" ? "is-processing" : status === "FALHOU" ? "is-failed" : isNext ? "is-next" : "is-pending";
             return (
               <button
                 key={ambiente.id}
                 type="button"
-                onClick={() => status === "PENDENTE" || status === "FALHOU" ? openRoom(ambiente) : undefined}
+                onClick={() => openRoom(ambiente)}
                 className={`environment-card ${cardClass}`}
-                aria-label={`${status === "CONCLUIDA" ? "Ambiente concluído" : "Fotografar"} ${ambiente.nome}`}
+                aria-label={`${status === "PENDENTE" ? "Fotografar" : "Revisitar"} ${ambiente.nome}`}
               >
                 <span className="environment-card__status">
                   <IconeStatus size={20} strokeWidth={2.5} aria-hidden="true" />
@@ -193,13 +194,13 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
         {error ? <div className="form-alert" role="alert">{error}</div> : null}
       </div>
 
-      <div className="screen__footer">
-        {!allDone && done.length > 0 ? (
+      {!allDone && done.length > 0 ? (
+        <div className="screen__footer">
           <button className="button button--secondary" disabled={busy} onClick={() => gerarChecklist(true)}>
             {busy ? "Enviando…" : "Gerar checklist com o que já tenho"}
           </button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       {pendingRoom ? (
         <CameraPermissionSheet

@@ -91,7 +91,7 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
   const imagens = vistoria?.imagens ?? [];
   const total = imagens.length;
   const concluidas = imagens.filter((img) => img.statusAnalise === "CONCLUIDA").length;
-  const pct = error ? 100 : total === 0 ? 10 : Math.max(10, Math.round((concluidas / total) * 100));
+  const pct = total === 0 ? 0 : Math.round((concluidas / total) * 100);
   // Diferencia "ainda esperando a IA terminar" de "já processado, só montando
   // o documento final" — sem isso, a mensagem genérica não deixava claro que
   // o app estava mesmo aguardando a análise de fotos específicas.
@@ -121,9 +121,13 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
 
       <div className="screen__body screen--canvas analysis-screen__body">
         <section className="analysis-hero" aria-label="Progresso da análise">
-          <p>Análise inteligente</p>
+          <p>{vistoria?.endereco ?? "Análise inteligente"}</p>
           <h1>{error ? "Não deu certo desta vez" : aguardandoFotos ? "Analisando" : "Montando seu checklist"}</h1>
           <strong>{error ? error : total === 0 ? "Preparando a análise…" : `${concluidas} de ${total} fotos analisadas`}</strong>
+          <div className="analysis-hero__ring" role="img" aria-label={`${pct}% das fotos analisadas`}
+            style={{ background: `conic-gradient(var(--menta2) ${pct}%, rgba(255, 255, 255, .28) ${pct}%)` }}>
+            <span />
+          </div>
           <div className="analysis-hero__bar" aria-hidden="true">
             <span style={{ width: `${pct}%` }} />
           </div>
@@ -155,7 +159,7 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
                 {status === "PROCESSANDO" ? <LoaderCircle size={18} strokeWidth={2.4} /> : status === "FALHOU" ? <AlertTriangle size={18} strokeWidth={2.4} /> : <Check size={18} strokeWidth={2.4} />}
               </span>
               <strong>{ambiente.nome}</strong>
-              <small>{status === "PROCESSANDO" ? "analisando" : status === "FALHOU" ? "tentará de novo" : "pronto"}</small>
+              <small>{status === "PROCESSANDO" ? "analisando" : status === "FALHOU" ? "falhou" : "pronto"}</small>
             </div>
           ))}
         </div>

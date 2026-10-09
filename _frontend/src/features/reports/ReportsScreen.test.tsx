@@ -52,4 +52,13 @@ describe("ReportsScreen", () => {
     card.click();
     expect(push).toHaveBeenCalledWith("/imovel/21/relatorio");
   });
+
+  it("mostra a data local de formalização no histórico", async () => {
+    vi.mocked(listarMinhasVistorias).mockResolvedValue({
+      content: [{ ...baseVistoria, dataConclusao: "2026-10-09T00:03:48" }],
+      pagina: 0, tamanho: 20, totalElementos: 1, totalPaginas: 1,
+    });
+    render(<ReportsScreen />);
+    expect(await screen.findByText("Formalizado em 08/10/2026")).toBeDefined();
+  });
 });

@@ -113,6 +113,8 @@ export interface AchadoAnaliseImagem {
 export interface ImagemAnaliseResponse {
   statusAnalise: StatusAnaliseImagem;
   resumoGeral: string | null;
+  qualidade?: "SUFICIENTE" | "INSUFICIENTE" | null;
+  orientacaoNovaCaptura?: string | null;
   achados: AchadoAnaliseImagem[];
 }
 

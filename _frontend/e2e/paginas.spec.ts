@@ -22,13 +22,13 @@ test("as 14 páginas atuais têm estado navegável e promessas honestas", async 
     ["/login", /Vistoria com/, "login"],
     ["/register", /Crie sua conta/, "cadastro"],
     ["/onboarding", /Pular/, "onboarding"],
-    ["/", /Vistoria/, "home"],
+    ["/", /Oi, Páginas/, "home"],
     ["/perfil", /Perfil/, "perfil"],
     ["/relatorios", /Nenhum relatório ainda/, "relatórios vazios"],
-    ["/imovel/novo", /Qual imóvel você vai receber/, "novo imóvel"],
-    [`/imovel/${vistoria.id}/plano`, /Plano da vistoria/, "plano"],
+    ["/imovel/novo", /Nova vistoria/, "novo imóvel"],
+    [`/imovel/${vistoria.id}/plano`, /Comecei com .* ambientes/, "plano"],
     [`/imovel/${vistoria.id}/ambientes`, /Etapa 1 de 4/, "ambientes"],
-    [`/imovel/${vistoria.id}/captura/${vistoria.ambientes[0].id}`, /Tirar fotos da visão geral/, "captura"],
+    [`/imovel/${vistoria.id}/captura/${vistoria.ambientes[0].id}`, /Comece pela visão geral/, "captura"],
   ] as const;
   for (const [rota, texto, nome] of rotas) {
     await test.step(nome, async () => {

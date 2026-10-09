@@ -1,6 +1,19 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("stack E2E real", () => {
+  test("arquivos visuais da V1 são entregues pela aplicação empacotada", async ({ request }) => {
+    for (const asset of [
+      "/v1/vistoria-logo-horizontal.svg",
+      "/v1/vistoria-icone.svg",
+      "/v1/rosto-ia-lente.svg",
+    ]) {
+      const response = await request.get(asset);
+      expect(response.status(), asset).toBe(200);
+      expect(response.headers()["content-type"], asset).toContain("image/svg+xml");
+      expect(await response.text(), asset).toContain("<svg");
+    }
+  });
+
   test("proxy entrega frontend compilado e API mantém contrato sem interceptação", async ({ page, request }) => {
     const api = await request.get("/api/config");
     expect(api.status()).toBe(200);

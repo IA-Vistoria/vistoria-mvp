@@ -2,13 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
 import { SEVERITY_BADGE_CLASS, SEVERITY_LABEL, severityVariant } from "./severity";
-import { buscarVistoria, reabrirParaNovasFotos } from "./vistoria-service";
-import type { AchadoIa, VistoriaResponse } from "./types";
+import { buscarVistoria, concluirRelatorio, reabrirParaNovasFotos } from "./vistoria-service";
+import type { AchadoIa, RevisaoAchado, VistoriaResponse } from "./types";
 
 interface ChecklistScreenProps {
   vistoriaId: number;
@@ -28,6 +28,8 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
   const [error, setError] = useState("");
   const [reopenError, setReopenError] = useState("");
   const [reopening, setReopening] = useState(false);
+  const [formalizing, setFormalizing] = useState(false);
+  const [formalizeError, setFormalizeError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -92,7 +94,15 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
     };
   });
 
-  const totalAchados = groups.reduce((sum, group) => sum + group.achados.length, 0);
+  const totalAchados = (analise.imagens ?? []).reduce((sum, img) => sum + img.achados.length, 0);
+  const manifestacoes = new Map<string, RevisaoAchado>(
+    vistoria.manifestacoes.map((item) => [`${item.imagemId}:${item.indiceAchado}`, item]),
+  );
+  const conferidos = analise.imagens.reduce(
+    (sum, img) => sum + img.achados.filter((achado) => manifestacoes.has(`${img.imagemId}:${achado.indice}`)).length,
+    0,
+  );
+  const tudoConferido = conferidos === totalAchados;
   const atencoes = groups.reduce(
     (sum, group) => sum + group.achados.filter((item) => severityVariant(item.achado.gravidadeNormalizada) !== "ok").length,
     0,
@@ -114,6 +124,27 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
     }
   }
 
+  async function avancar() {
+    if (!tudoConferido) {
+      router.push(`/imovel/${vistoriaId}/verificacao`);
+      return;
+    }
+    if (vistoria?.status === "RELATORIO_DISPONIVEL") {
+      router.push(`/imovel/${vistoriaId}/relatorio`);
+      return;
+    }
+    if (formalizing) return;
+    setFormalizing(true);
+    setFormalizeError("");
+    try {
+      await concluirRelatorio(vistoriaId);
+      router.push(`/imovel/${vistoriaId}/relatorio`);
+    } catch (reason: unknown) {
+      setFormalizeError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível formalizar o relatório. Tente novamente.");
+      setFormalizing(false);
+    }
+  }
+
   return (
     <main className="screen checklist-screen">
       <header className="screen__header checklist-screen__header">
@@ -127,19 +158,23 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
         <section className="checklist-hero" aria-label="Resumo do checklist">
           <p>{vistoria.endereco}</p>
           <h1>Checklist da vistoria</h1>
-          <strong>{totalAchados} {totalAchados === 1 ? "ponto para conferir" : "pontos para conferir"}</strong>
+          <strong>{tudoConferido ? "Tudo conferido" : `${totalAchados} ${totalAchados === 1 ? "ponto para conferir" : "pontos para conferir"}`}</strong>
+          <span className={`checklist-hero__ring${tudoConferido ? " is-done" : ""}`} role="img" aria-label={tudoConferido ? "Todos os pontos conferidos" : "Pontos ainda pendentes"}>
+            {tudoConferido ? <Check size={32} strokeWidth={3} aria-hidden="true" /> : <span className="checklist-hero__dot" />}
+          </span>
           <div className="checklist-hero__tabs" aria-label="Etapas da vistoria">
             <span>Fotografar</span>
             <span> Analisar</span>
             <span className="is-active">Verificar</span>
           </div>
-          <button className="checklist-hero__action" onClick={() => router.push(`/imovel/${vistoriaId}/verificacao`)}>
-            Iniciar verificação
+          <button className="checklist-hero__action" disabled={formalizing} onClick={avancar}>
+            {formalizing ? "Finalizando..." : tudoConferido ? (vistoria.status === "RELATORIO_DISPONIVEL" ? "Ver relatório" : "Finalizar vistoria") : "Continuar verificação"}
           </button>
+          {formalizeError ? <div className="form-alert" role="alert" style={{ marginTop: 10 }}>{formalizeError}</div> : null}
         </section>
 
         <div className="checklist-summary">
-          <span>{vistoria.imagens.length} fotos analisadas</span>
+          <span>{conferidos} de {totalAchados} conferidos</span>
           {atencoes > 0 ? <span className="badge badge--warn">{atencoes} atenções</span> : <span className="badge badge--ok">Tudo certo</span>}
         </div>
 
@@ -194,11 +229,17 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
             ) : (
               group.achados.map(({ achado, imagemId }) => {
                 const variant = severityVariant(achado.gravidadeNormalizada);
+                const manifestacao = manifestacoes.get(`${imagemId}:${achado.indice}`);
+                const status = manifestacao?.decisao === "CONCORDO" || manifestacao?.decisao === "CONFIRMADO"
+                  ? "Registrado"
+                  : manifestacao?.decisao === "CONTESTO" || manifestacao?.decisao === "REJEITADO"
+                    ? "Contestado"
+                    : manifestacao ? "Contexto adicional" : "Pendente";
                 return (
                   <div key={`${imagemId}-${achado.indice}`} className="card checklist-item">
                     <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
                       <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: "-0.01em" }}>{achado.area || achado.tipo}</span>
-                      <span className={SEVERITY_BADGE_CLASS[variant]}>{SEVERITY_LABEL[variant]}</span>
+                      <span className={manifestacao ? "badge badge--ok" : SEVERITY_BADGE_CLASS[variant]}>{status}</span>
                     </div>
                     <p style={{ marginTop: 6, fontSize: 12.8, lineHeight: 1.55, color: "var(--text-secondary)" }}>{achado.descricao}</p>
                   </div>
@@ -218,11 +259,11 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
         </div>
       </div>
 
-      <div className="screen__footer">
-        <button className="button button--primary" onClick={() => router.push(`/imovel/${vistoriaId}/verificacao`)}>
-          {totalAchados > 0 ? "Iniciar verificação guiada" : "Concluir vistoria"}
-        </button>
-      </div>
+      {!tudoConferido ? (
+        <div className="screen__footer">
+          <button className="button button--primary" onClick={avancar}>Continuar verificação guiada</button>
+        </div>
+      ) : null}
     </main>
   );
 }

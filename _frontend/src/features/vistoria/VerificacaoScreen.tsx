@@ -6,7 +6,7 @@ import { ArrowLeft, CheckCircle2 } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
-import { buscarEvidenciaUrl, buscarVistoria, concluirRelatorio, revisarAchado } from "./vistoria-service";
+import { buscarEvidenciaUrl, buscarVistoria, revisarAchado } from "./vistoria-service";
 import type { AchadoIa, AreaMarcada, DecisaoRevisao, VistoriaResponse } from "./types";
 
 interface VerificacaoScreenProps {
@@ -25,11 +25,41 @@ type ChatMessage =
   | { k: "typing" }
   | { k: "photo"; url: string; localizacao: string | null; areaMarcada: AreaMarcada | null };
 
-const OPTIONS: { decisao: DecisaoRevisao; label: string; requiresContext: boolean }[] = [
+interface GuidedOption {
+  decisao: DecisaoRevisao;
+  label: string;
+  requiresContext?: boolean;
+  contexto?: string;
+}
+
+const DEFAULT_OPTIONS: GuidedOption[] = [
   { decisao: "CONCORDO", label: "Registrar", requiresContext: false },
   { decisao: "CONTESTO", label: "Contestar", requiresContext: true },
   { decisao: "CONTEXTO_ADICIONAL", label: "Mais contexto", requiresContext: true },
 ];
+
+function opcoesParaAchado(achado: AchadoIa): GuidedOption[] {
+  const tipo = achado.tipo.toLocaleUpperCase();
+  if (/UMIDADE|MOFO|INFILTRACAO/.test(tipo)) {
+    return [
+      { decisao: "CONCORDO", label: "Está úmida", contexto: "Está úmida ao toque." },
+      { decisao: "CONTEXTO_ADICIONAL", label: "Só escurecida", contexto: "Está escurecida, mas não úmida ao toque." },
+      { decisao: "CONTESTO", label: "Não é mancha", contexto: "Não é uma mancha." },
+      { decisao: "CONTESTO", label: "Contestar com motivo", requiresContext: true },
+      { decisao: "CONTEXTO_ADICIONAL", label: "Outra observação", requiresContext: true },
+    ];
+  }
+  if (/FISSURA|TRINCA/.test(tipo)) {
+    return [
+      { decisao: "CONTEXTO_ADICIONAL", label: "Já existia", contexto: "A fissura já existia antes." },
+      { decisao: "CONCORDO", label: "Aumentou", contexto: "A fissura aumentou nas últimas semanas." },
+      { decisao: "CONTESTO", label: "Não é fissura", contexto: "Não é uma fissura." },
+      { decisao: "CONTESTO", label: "Contestar com motivo", requiresContext: true },
+      { decisao: "CONTEXTO_ADICIONAL", label: "Outra observação", requiresContext: true },
+    ];
+  }
+  return DEFAULT_OPTIONS;
+}
 
 export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
   const router = useRouter();
@@ -44,11 +74,26 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
   // "terminei esse cômodo" antes de seguir pro próximo, em vez de tudo correr
   // junto no mesmo chat contínuo.
   const [transicaoAmbiente, setTransicaoAmbiente] = useState<{ concluido: string; proximo: string } | null>(null);
-  const [awaitingContext, setAwaitingContext] = useState<DecisaoRevisao | null>(null);
+  const [awaitingContext, setAwaitingContext] = useState<GuidedOption | null>(null);
   const [contexto, setContexto] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState("");
+  const [photoStatus, setPhotoStatus] = useState<"loading" | "ready" | "error">("loading");
+
+  async function loadPhoto(finding: PendingFinding) {
+    setPhotoStatus("loading");
+    try {
+      const url = await buscarEvidenciaUrl(vistoriaId, finding.imagemId);
+      setMessages((current) => [
+        ...current,
+        { k: "photo", url, localizacao: finding.achado.localizacao, areaMarcada: finding.achado.areaMarcada },
+      ]);
+      setPhotoStatus("ready");
+    } catch {
+      setPhotoStatus("error");
+    }
+  }
 
   async function loadFinding(finding: PendingFinding) {
     setAwaitingContext(null);
@@ -58,15 +103,7 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
     // só aparecem no relatório em PDF — aqui viram parede de texto.
     const texto = finding.achado.mensagemGuiada ?? finding.achado.descricao;
     setMessages((current) => [...current, { k: "ai", text: texto }]);
-    try {
-      const url = await buscarEvidenciaUrl(vistoriaId, finding.imagemId);
-      setMessages((current) => [
-        ...current,
-        { k: "photo", url, localizacao: finding.achado.localizacao, areaMarcada: finding.achado.areaMarcada },
-      ]);
-    } catch {
-      // Sem a foto disponível, a conversa segue só com o texto do achado.
-    }
+    await loadPhoto(finding);
   }
 
   useEffect(() => {
@@ -125,9 +162,10 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
 
   const atual = pendentes[index];
   const concluido = pendentes.length === 0 || index >= pendentes.length;
+  const opcoes = atual ? opcoesParaAchado(atual.achado) : DEFAULT_OPTIONS;
 
   async function enviarDecisao(decisao: DecisaoRevisao, label: string, texto?: string) {
-    if (!atual || busy) return;
+    if (!atual || busy || photoStatus !== "ready") return;
     setBusy(true);
     setError("");
     setMessages((current) => [...current, { k: "me", text: texto ? `${label}: ${texto}` : label }, { k: "typing" }]);
@@ -142,7 +180,9 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
         setMessages((current) => current.filter((m) => m.k !== "typing"));
         const proximo = index + 1;
         setIndex(proximo);
-        if (proximo < pendentes.length) {
+        if (proximo >= pendentes.length) {
+          router.push(`/imovel/${vistoriaId}/checklist`);
+        } else {
           const proximoAmbiente = pendentes[proximo].ambienteNome;
           if (proximoAmbiente !== atual.ambienteNome) {
             setTransicaoAmbiente({ concluido: atual.ambienteNome, proximo: proximoAmbiente });
@@ -165,18 +205,6 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
     if (proximo) loadFinding(proximo);
   }
 
-  async function finalizar() {
-    setBusy(true);
-    try {
-      await concluirRelatorio(vistoriaId);
-    } catch (reason: unknown) {
-      setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível formalizar o relatório.");
-      setBusy(false);
-      return;
-    }
-    router.push(`/imovel/${vistoriaId}/relatorio`);
-  }
-
   return (
     <main className="screen verification-screen">
       <header className="screen__header verification-screen__header">
@@ -191,6 +219,7 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
             {concluido ? "Concluída" : `Item ${index + 1} de ${pendentes.length}`}
           </span>
         </div>
+        {!concluido ? <span className="badge badge--info verification-screen__progress">{index + 1}/{pendentes.length}</span> : null}
       </header>
 
       {transicaoAmbiente ? (
@@ -240,7 +269,7 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={message.url}
-                      alt=""
+                      alt="Foto do achado em verificação"
                       style={{ borderRadius: 13, display: "block", width: "auto", height: "auto", maxWidth: "100%", maxHeight: 340 }}
                     />
                     {area ? (
@@ -290,14 +319,25 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
             );
           })}
 
+          {photoStatus === "loading" ? <p role="status">Carregando foto do apontamento…</p> : null}
+          {photoStatus === "error" ? (
+            <div className="form-alert" role="alert">
+              <p>Não foi possível carregar a foto deste apontamento. Confira a imagem antes de decidir.</p>
+              <button type="button" className="button button--secondary" onClick={() => atual && loadPhoto(atual)}>
+                Tentar novamente
+              </button>
+            </div>
+          ) : null}
+
           {!busy && !awaitingContext ? (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 2 }}>
-              {OPTIONS.map((option) => (
+              {opcoes.map((option) => (
                 <button
-                  key={option.decisao}
+                  key={option.label}
                   type="button"
                   className="chip"
-                  onClick={() => (option.requiresContext ? setAwaitingContext(option.decisao) : enviarDecisao(option.decisao, option.label))}
+                  disabled={photoStatus !== "ready"}
+                  onClick={() => (option.requiresContext ? setAwaitingContext(option) : enviarDecisao(option.decisao, option.label, option.contexto))}
                 >
                   {option.label}
                 </button>
@@ -317,10 +357,9 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
               />
               <button
                 className="button button--primary"
-                disabled={!contexto.trim() || busy}
+                disabled={!contexto.trim() || busy || photoStatus !== "ready"}
                 onClick={() => {
-                  const label = OPTIONS.find((o) => o.decisao === awaitingContext)?.label ?? "";
-                  enviarDecisao(awaitingContext, label, contexto.trim());
+                  enviarDecisao(awaitingContext.decisao, awaitingContext.label, contexto.trim());
                 }}
               >
                 Enviar
@@ -337,8 +376,8 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
             Iniciar verificação: {transicaoAmbiente.proximo}
           </button>
         ) : concluido ? (
-          <button className="button button--primary" disabled={busy} onClick={finalizar}>
-            {busy ? "Concluindo..." : "Concluir vistoria"}
+          <button className="button button--primary" onClick={() => router.push(`/imovel/${vistoriaId}/checklist`)}>
+            Voltar ao checklist
           </button>
         ) : null}
       </div>

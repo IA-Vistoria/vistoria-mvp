@@ -19,6 +19,15 @@ vi.mock("@/features/vistoria/vistoria-service", () => ({
 }));
 
 import { listarMinhasVistorias } from "@/features/vistoria/vistoria-service";
+import type { VistoriaResponse } from "@/features/vistoria/types";
+
+function vistoria(imagens: VistoriaResponse["imagens"]): VistoriaResponse {
+  return {
+    id: 10, version: 1, clienteId: 1, status: "EM_RASCUNHO", endereco: "Apto 704", tipoImovel: "APARTAMENTO",
+    ambientes: [{ id: 5, tipo: "SALA", nome: "Sala", ordem: 0 }, { id: 6, tipo: "QUARTO", nome: "Quarto", ordem: 1 }],
+    dataCriacao: "2026-10-08T10:00:00", dataConclusao: null, imagens, analiseIa: null, manifestacoes: [],
+  };
+}
 
 describe("HomeScreen", () => {
   beforeEach(() => {
@@ -37,8 +46,53 @@ describe("HomeScreen", () => {
     render(<HomeScreen />);
 
     expect(await screen.findByRole("heading", { name: "Nenhuma vistoria ainda" })).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Oi, Marcelo" })).toBeDefined();
+    expect(screen.queryByText("Como funciona")).toBeNull();
     await user.click(screen.getByRole("button", { name: /Nova vistoria/i }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/imovel/novo"));
+    expect(screen.queryByRole("button", { name: "Ver uma vistoria de exemplo" })).toBeNull();
+  });
+
+  it("mede progresso pelas fotos reais, não por um 25% fixo da etapa", async () => {
+    vi.mocked(listarMinhasVistorias).mockResolvedValue({
+      content: [vistoria([])], pagina: 0, tamanho: 10, totalElementos: 1, totalPaginas: 1,
+    });
+    const { unmount } = render(<HomeScreen />);
+    expect(await screen.findByText("0%")).toBeDefined();
+    unmount();
+    vi.mocked(listarMinhasVistorias).mockResolvedValue({
+      content: [vistoria([{
+        id: 8, ambienteId: 5, ambienteNome: "Sala", categoria: "VISAO_GERAL", protocoloItem: null,
+        dataUpload: "2026-10-08T10:01:00", conteudoUrl: "/imagem/8", statusAnalise: "CONCLUIDA",
+      }])], pagina: 0, tamanho: 10, totalElementos: 1, totalPaginas: 1,
+    });
+    render(<HomeScreen />);
+    expect(await screen.findByText("13%")).toBeDefined();
+    expect(screen.getByRole("button", { name: /Apto 704/ })).toBeDefined();
+  });
+
+  it("filtra vistorias ativas e relatórios reais sem exibir agendamentos fictícios", async () => {
+    vi.mocked(listarMinhasVistorias).mockResolvedValue({
+      content: [vistoria([]), { ...vistoria([]), id: 11, endereco: "Casa concluída", status: "RELATORIO_DISPONIVEL" }],
+      pagina: 0, tamanho: 10, totalElementos: 2, totalPaginas: 1,
+    });
+    const user = userEvent.setup();
+    render(<HomeScreen />);
+
+    expect(await screen.findByRole("button", { name: /Apto 704/ })).toBeDefined();
+    await user.click(screen.getByRole("button", { name: "Concluídas 1" }));
+    expect(screen.getByRole("button", { name: /Casa concluída/ })).toBeDefined();
+    expect(screen.queryByRole("button", { name: /Apto 704/ })).toBeNull();
+    expect(screen.queryByText(/Agendadas/)).toBeNull();
+  });
+
+  it("mostra a data local de formalização na lista inicial", async () => {
+    vi.mocked(listarMinhasVistorias).mockResolvedValue({
+      content: [{ ...vistoria([]), status: "RELATORIO_DISPONIVEL", dataConclusao: "2026-10-09T00:03:48" }],
+      pagina: 0, tamanho: 10, totalElementos: 1, totalPaginas: 1,
+    });
+    render(<HomeScreen />);
+    expect(await screen.findByText("Formalizado em 08/10/2026")).toBeDefined();
   });
 });

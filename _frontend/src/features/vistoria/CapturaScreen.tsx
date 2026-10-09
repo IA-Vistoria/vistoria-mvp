@@ -7,209 +7,226 @@ import { ArrowLeft, Camera } from "lucide-react";
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
 import { escolherAchadoGuia } from "./guided-hint";
-import { enviarImagem, buscarAnaliseImagem, buscarVistoria } from "./vistoria-service";
-import type { AmbienteVistoria, CategoriaEvidencia, ImagemAnaliseResponse, VistoriaResponse } from "./types";
+import { buscarAnaliseImagem, buscarEvidenciaUrl, buscarVistoria, enviarImagem } from "./vistoria-service";
+import type { AmbienteVistoria, CategoriaEvidencia, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
 
 interface CapturaScreenProps {
   vistoriaId: number;
   ambienteId: number;
 }
 
-type ChatMessage =
-  | { k: "ai"; text: string }
-  | { k: "me"; text: string }
-  | { k: "typing" }
-  | { k: "shots"; shots: string[] };
+type Consulta = "erro" | "demora";
+
+export const POLL_INTERVAL_MS = 2000;
+export const POLL_TIMEOUT_MS = 20000;
+const POLL_LIMIT_MS = 90000;
 
 function artigo(nome: string): string {
   return /^(Sala|Cozinha|Su|Área|Sacada|Garagem)/.test(nome) ? `a ${nome.toLowerCase()}` : `o ${nome.toLowerCase()}`;
 }
 
-const MENSAGEM_DETALHE_PADRAO = "Agora os cantos, rodapés, tomadas e o batente da porta.";
-// Teto de espera no cliente deliberadamente mais curto que o teto do backend
-// (90s): isto é um aprimoramento da instrução, não um requisito — nunca vale
-// travar quem está fotografando esperando a IA (ver design.md, Decisão 4).
-export const POLL_INTERVAL_MS = 2000;
-export const POLL_TIMEOUT_MS = 20000;
-const STATUS_EM_ANDAMENTO = new Set(["PENDENTE", "PROCESSANDO"]);
+function doAmbiente(nome: string): string {
+  return artigo(nome).startsWith("a ") ? `da ${nome.toLowerCase()}` : `do ${nome.toLowerCase()}`;
+}
 
-function esperar(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+function textoStatus(imagem: ImagemVistoria, analise?: ImagemAnaliseResponse, consulta?: Consulta): string {
+  if (consulta === "erro") return "Não foi possível consultar a análise";
+  const status = analise?.statusAnalise ?? imagem.statusAnalise;
+  if (status === "CONCLUIDA") return "Análise concluída";
+  if (status === "FALHOU") return "Análise falhou";
+  if (consulta === "demora") return "Análise demorando mais que o esperado";
+  return status === "PROCESSANDO" ? "Processando análise" : "Análise pendente";
 }
 
 export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const router = useRouter();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
   const chatRef = useRef<HTMLDivElement>(null);
-  const mountedRef = useRef(true);
-  useEffect(() => () => {
-    mountedRef.current = false;
-  }, []);
+  const mountedRef = useRef(false);
+  const scopeRef = useRef(`${vistoriaId}:${ambienteId}`);
 
   const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
   const [ambiente, setAmbiente] = useState<AmbienteVistoria | null>(null);
-  const [step, setStep] = useState<1 | 2>(1);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [analises, setAnalises] = useState<Record<number, ImagemAnaliseResponse>>({});
+  const [consultas, setConsultas] = useState<Record<number, Consulta>>({});
+  const [miniaturas, setMiniaturas] = useState<Record<number, string | null>>({});
+  const [retry, setRetry] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [stepDone, setStepDone] = useState(false);
-  const [loadError, setLoadError] = useState("");
+  const [loadError, setLoadError] = useState<{ scope: string; message: string } | null>(null);
   const [error, setError] = useState("");
 
-  function push(message: ChatMessage) {
-    setMessages((current) => [...current, message]);
-  }
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
 
-  function typing(callback: () => void, ms = 1100) {
-    push({ k: "typing" });
-    setTimeout(() => {
-      setMessages((current) => current.filter((m) => m.k !== "typing"));
-      callback();
-    }, ms);
-  }
-
-  function openStep(targetStep: 1 | 2, nome: string) {
-    setMessages([]);
-    setStepDone(false);
-    if (targetStep === 1) {
-      push({ k: "ai", text: `Vamos fotografar ${artigo(nome)}. Comece pela visão geral: uma foto de cada parede, o piso e o teto.` });
-      setTimeout(() => push({ k: "ai", text: "Sem pressa. Se alguma foto não ficar boa, você pode enviar de novo antes de concluir." }), 500);
-    } else {
-      push({ k: "ai", text: "Agora os cantos, rodapés, tomadas e o batente da porta." });
-    }
-  }
+  useEffect(() => {
+    scopeRef.current = `${vistoriaId}:${ambienteId}`;
+  }, [vistoriaId, ambienteId]);
 
   useEffect(() => {
     let active = true;
+    const scope = `${vistoriaId}:${ambienteId}`;
     buscarVistoria(vistoriaId)
       .then((result) => {
         if (!active) return;
         const found = result.ambientes.find((item) => item.id === ambienteId);
         if (!found) {
-          setLoadError("Este ambiente não pertence a esta vistoria.");
+          setLoadError({ scope, message: "Este ambiente não pertence a esta vistoria." });
           return;
         }
-        const hasVisaoGeral = result.imagens.some((img) => img.ambienteId === ambienteId && img.categoria === "VISAO_GERAL");
+        setLoadError(null);
         setVistoria(result);
         setAmbiente(found);
-        const startStep = hasVisaoGeral ? 2 : 1;
-        setStep(startStep);
-        openStep(startStep, found.nome);
       })
       .catch((reason: unknown) => {
         if (!active) return;
-        setLoadError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível carregar este ambiente.");
+        setLoadError({ scope, message: reason instanceof ApiError ? reason.problem.detail : "Não foi possível carregar este ambiente." });
       });
-    return () => {
-      active = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => { active = false; };
   }, [vistoriaId, ambienteId]);
 
+  const fotos = vistoria?.imagens.filter((img) => img.ambienteId === ambienteId) ?? [];
+  const ids = fotos.map((img) => img.id).join(",");
+  const fotosVisaoGeral = fotos.filter((img) => img.categoria === "VISAO_GERAL");
+  const fotosDetalhe = fotos.filter((img) => img.categoria === "DETALHE");
+  const ready = vistoria?.id === vistoriaId && ambiente?.id === ambienteId;
+
   useEffect(() => {
-    if (chatRef.current) {
-      chatRef.current.scrollTop = chatRef.current.scrollHeight;
-    }
-  }, [messages]);
+    if (!ready || !ids) return;
+    let active = true;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const imagemIds = ids.split(",").map(Number);
 
-  function triggerShoot() {
-    fileInputRef.current?.click();
-  }
-
-  /**
-   * Espera (com teto curto) a análise das fotos de visão geral recém
-   * enviadas e devolve o achado que deve guiar a etapa de detalhe, ou
-   * null se nada relevante foi encontrado a tempo. Nunca lança erro: uma
-   * falha de rede aqui só significa cair no texto genérico, não travar a
-   * captura (ver design.md, Decisão 4).
-   */
-  async function aguardarAchadoGuia(imagemIds: number[]) {
-    if (imagemIds.length === 0) return null;
-    const inicio = Date.now();
-    while (Date.now() - inicio < POLL_TIMEOUT_MS) {
-      if (!mountedRef.current) return null;
-      try {
-        const analises: ImagemAnaliseResponse[] = await Promise.all(
-          imagemIds.map((id) => buscarAnaliseImagem(vistoriaId, id)),
-        );
-        const aindaProcessando = analises.some((a) => STATUS_EM_ANDAMENTO.has(a.statusAnalise));
-        if (!aindaProcessando) {
-          const concluidas = analises.filter((a) => a.statusAnalise === "CONCLUIDA");
-          return escolherAchadoGuia(concluidas);
+    for (const id of imagemIds) {
+      let finished = false;
+      let expired = false;
+      const timeout = setTimeout(() => {
+        if (active && !finished) setConsultas((current) => ({ ...current, [id]: "demora" }));
+      }, POLL_TIMEOUT_MS);
+      const limit = setTimeout(() => { expired = true; }, POLL_LIMIT_MS);
+      timers.push(timeout, limit);
+      const consultar = async () => {
+        try {
+          const result = await buscarAnaliseImagem(vistoriaId, id);
+          if (!active) return;
+          setAnalises((current) => ({ ...current, [id]: result }));
+          if (result.statusAnalise === "PENDENTE" || result.statusAnalise === "PROCESSANDO") {
+            if (!expired) {
+              timers.push(setTimeout(consultar, POLL_INTERVAL_MS));
+            }
+          } else {
+            finished = true;
+            clearTimeout(timeout);
+            setConsultas((current) => {
+              const next = { ...current };
+              delete next[id];
+              return next;
+            });
+          }
+        } catch {
+          finished = true;
+          clearTimeout(timeout);
+          if (active) setConsultas((current) => ({ ...current, [id]: "erro" }));
         }
-      } catch {
-        return null;
-      }
-      await esperar(POLL_INTERVAL_MS);
+      };
+      void consultar();
     }
-    return null;
-  }
+    return () => {
+      active = false;
+      timers.forEach(clearTimeout);
+    };
+  }, [vistoriaId, ambienteId, ids, ready, retry]);
 
-  async function exibirInstrucaoDeDetalhe(imagemIds: number[]) {
-    const achado = await aguardarAchadoGuia(imagemIds);
-    if (!mountedRef.current) return;
-    push({ k: "ai", text: achado?.mensagemGuiada ?? MENSAGEM_DETALHE_PADRAO });
+  useEffect(() => {
+    if (!ready || !ids) return;
+    let active = true;
+    const urls: string[] = [];
+    ids.split(",").map(Number).forEach((id) => {
+      buscarEvidenciaUrl(vistoriaId, id)
+        .then((url) => {
+          if (!active) {
+            URL.revokeObjectURL?.(url);
+            return;
+          }
+          urls.push(url);
+          setMiniaturas((current) => ({ ...current, [id]: url }));
+        })
+        .catch(() => {
+          if (active) setMiniaturas((current) => ({ ...current, [id]: null }));
+        });
+    });
+    return () => {
+      active = false;
+      urls.forEach((url) => URL.revokeObjectURL?.(url));
+    };
+  }, [vistoriaId, ambienteId, ids, ready]);
+
+  useEffect(() => {
+    if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
+  }, [analises, consultas, vistoria]);
+
+  function manterUltimaOrientacaoVisivel() {
+    if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
   }
 
   async function onFilesSelected(files: FileList | null) {
-    if (!files || files.length === 0 || !ambiente) return;
-    const selected = Array.from(files);
-    const categoria: CategoriaEvidencia = step === 1 ? "VISAO_GERAL" : "DETALHE";
-    const thumbnails = selected.map((file) => URL.createObjectURL(file));
-
+    if (!files?.length || !ambiente || !vistoria) return;
+    const scope = scopeRef.current;
+    const categoria = etapa;
+    let current = vistoria;
+    let enviados = 0;
     setBusy(true);
     setError("");
     try {
-      let lastVistoria: VistoriaResponse | null = null;
-      for (const file of selected) {
-        lastVistoria = await enviarImagem(vistoriaId, ambienteId, categoria, file);
+      for (const file of Array.from(files)) {
+        const anterior = new Set(current.imagens.map((img) => img.id));
+        const result = await enviarImagem(vistoriaId, ambienteId, categoria, file);
+        if (!mountedRef.current || scopeRef.current !== scope) return;
+        const nova = result.imagens.some((img) => img.ambienteId === ambienteId && img.categoria === categoria && !anterior.has(img.id));
+        if (!nova) throw new Error("A API não confirmou a foto enviada.");
+        current = result;
+        enviados += 1;
+        setVistoria(result);
       }
-      if (lastVistoria) setVistoria(lastVistoria);
-
-      push({ k: "shots", shots: thumbnails });
-      push({ k: "me", text: `${selected.length} ${selected.length === 1 ? "foto enviada" : "fotos enviadas"}` });
-
-      typing(() => {
-        if (step === 1) {
-          setStep(2);
-          setBusy(false);
-          const idsVisaoGeral = (lastVistoria?.imagens ?? [])
-            .filter((img) => img.ambienteId === ambiente.id && img.categoria === "VISAO_GERAL")
-            .map((img) => img.id);
-          void exibirInstrucaoDeDetalhe(idsVisaoGeral);
-        } else {
-          push({ k: "ai", text: `Fotos registradas. Você pode concluir ${artigo(ambiente.nome)} ou enviar mais fotos.` });
-          setStepDone(true);
-          setBusy(false);
-        }
-      });
     } catch (reason: unknown) {
-      setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível enviar as fotos. Tente novamente.");
-      setBusy(false);
+      if (mountedRef.current && scopeRef.current === scope) {
+        const detalhe = reason instanceof ApiError ? reason.problem.detail : "Não foi possível confirmar o envio. Tente novamente.";
+        setError(enviados ? `${enviados} foto(s) confirmada(s). ${detalhe}` : detalhe);
+      }
     } finally {
-      if (fileInputRef.current) fileInputRef.current.value = "";
+      if (mountedRef.current && scopeRef.current === scope) setBusy(false);
+      if (cameraInputRef.current) cameraInputRef.current.value = "";
+      if (galleryInputRef.current) galleryInputRef.current.value = "";
     }
   }
 
-  if (loadError) {
-    return (
-      <main className="screen">
-        <AsyncState role="alert" title="Não foi possível continuar" description={loadError} />
-      </main>
-    );
+  if (loadError?.scope === `${vistoriaId}:${ambienteId}`) {
+    return <main className="screen"><AsyncState role="alert" title="Não foi possível continuar" description={loadError.message} /></main>;
   }
-
-  if (!vistoria || !ambiente) {
-    return (
-      <main className="screen">
-        <AsyncState title="Carregando" description="Preparando a captura deste ambiente…" />
-      </main>
-    );
+  if (!ready || !vistoria || !ambiente) {
+    return <main className="screen"><AsyncState title="Carregando" description="Preparando a captura deste ambiente…" /></main>;
   }
 
   const pct = vistoria.ambientes.length
     ? Math.round((vistoria.ambientes.filter((a) => vistoria.imagens.some((img) => img.ambienteId === a.id && img.categoria === "VISAO_GERAL")).length / vistoria.ambientes.length) * 100)
     : 0;
-  const fotosAmbiente = vistoria.imagens.filter((img) => img.ambienteId === ambienteId).length;
+  const concluidas = fotosVisaoGeral
+    .map((img) => analises[img.id])
+    .filter((a): a is ImagemAnaliseResponse => a?.statusAnalise === "CONCLUIDA")
+    .map((a) => ({ ...a, achados: a.achados.filter((achado) => achado.mensagemGuiada?.trim()) }));
+  const achadoGuia = escolherAchadoGuia(concluidas);
+  const ultimaVisaoGeral = fotosVisaoGeral.reduce<ImagemVistoria | undefined>(
+    (ultima, foto) => !ultima || foto.id > ultima.id ? foto : ultima, undefined);
+  const ultimaAnalise = ultimaVisaoGeral ? analises[ultimaVisaoGeral.id] : undefined;
+  const refazerFoto = ultimaAnalise?.statusAnalise === "CONCLUIDA"
+    && ultimaAnalise.qualidade === "INSUFICIENTE"
+    && ultimaAnalise.orientacaoNovaCaptura?.trim() ? ultimaAnalise : undefined;
+  const etapa: CategoriaEvidencia = !fotosVisaoGeral.length || refazerFoto ? "VISAO_GERAL" : "DETALHE";
+  const instrucao = refazerFoto?.orientacaoNovaCaptura?.trim()
+    || achadoGuia?.mensagemGuiada?.trim()
+    || `Agora fotografe os detalhes ${doAmbiente(ambiente.nome)}: cantos, rodapés, tomadas e batentes.`;
 
   return (
     <main className="screen capture-screen">
@@ -219,66 +236,74 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         </button>
         <div className="capture-screen__title">
           <strong>{ambiente.nome}</strong>
-          <span>Fotografar · {fotosAmbiente} fotos enviadas</span>
+          <span>Fotografar · {fotos.length} {fotos.length === 1 ? "foto enviada" : "fotos enviadas"}</span>
         </div>
         <span className="badge badge--info">{pct}%</span>
       </header>
 
       <div ref={chatRef} className="chat">
-        {messages.map((message, index) => {
-          if (message.k === "ai") return <div key={index} className="chat-bubble chat-bubble--ai">{message.text}</div>;
-          if (message.k === "me") return <div key={index} className="chat-bubble chat-bubble--me">{message.text}</div>;
-          if (message.k === "typing") {
-            return (
-              <div key={index} className="chat-typing">
-                <span />
-                <span />
-                <span />
-              </div>
-            );
-          }
+        <div className="chat-bubble chat-bubble--ai">
+          {fotosVisaoGeral.length
+            ? `Você pode continuar fotografando ${artigo(ambiente.nome)} enquanto as análises são consultadas.`
+            : `Vamos fotografar ${artigo(ambiente.nome)}. Comece pela visão geral: fotografe cada parede inteira, o piso e o teto.`}
+        </div>
+        {fotos.map((foto, index) => {
+          const miniatura = miniaturas[foto.id];
           return (
-            <div key={index} style={{ width: "86%", marginLeft: "auto", display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6 }}>
-              {message.shots.map((src, shotIndex) => (
+            <div key={foto.id} data-testid={`foto-${foto.id}`} className="chat-bubble chat-bubble--me" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {miniatura === undefined ? <span>Carregando imagem…</span>
+                : miniatura === null ? <span>Imagem indisponível</span>
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={shotIndex} src={src} alt="" style={{ aspectRatio: "1", borderRadius: 9, objectFit: "cover", width: "100%" }} />
-              ))}
+                : <img src={miniatura} alt={`Foto ${index + 1} ${doAmbiente(ambiente.nome)}`} onLoad={manterUltimaOrientacaoVisivel} style={{ width: "100%", maxHeight: 180, objectFit: "cover", borderRadius: 10 }} />}
+              <span>Foto {index + 1} · {foto.categoria === "VISAO_GERAL" ? "Visão geral" : "Detalhe"}</span>
+              <span role="status">{textoStatus(foto, analises[foto.id], consultas[foto.id])}</span>
+              {consultas[foto.id] ? (
+                <button type="button" className="button button--secondary" onClick={() => {
+                  setConsultas((current) => {
+                    const next = { ...current };
+                    delete next[foto.id];
+                    return next;
+                  });
+                  setRetry((current) => current + 1);
+                }}>Tentar consultar novamente</button>
+              ) : null}
             </div>
           );
         })}
+        {fotosVisaoGeral.length ? (
+          <div className="chat-bubble chat-bubble--ai">{instrucao}</div>
+        ) : null}
+        {fotosDetalhe.length ? (
+          <div className="chat-bubble chat-bubble--ai">
+            Você pode voltar aos ambientes ou enviar mais fotos de detalhe {doAmbiente(ambiente.nome)}.
+          </div>
+        ) : null}
       </div>
 
       <div className="screen__footer capture-screen__footer">
         {error ? <div className="form-alert" role="alert">{error}</div> : null}
-        {busy ? (
-          <p className="capture-screen__busy">enviando fotos…</p>
-        ) : stepDone ? (
+        {busy ? <p className="capture-screen__busy">Enviando fotos…</p> : (
           <>
-            <button className="button button--primary" onClick={() => router.push(`/imovel/${vistoriaId}/ambientes`)}>
-              Concluir {ambiente.nome}
+            <button className="button button--primary" onClick={() => cameraInputRef.current?.click()}>
+              <Camera size={20} aria-hidden="true" />
+              {refazerFoto ? "Refazer visão geral" : etapa === "VISAO_GERAL" ? "Tirar fotos da visão geral" : "Tirar fotos de detalhe"}
             </button>
-            <button className="button button--secondary" onClick={triggerShoot}>
-              <Camera size={18} aria-hidden="true" />
-              Tirar mais fotos
+            <button className="capture-screen__gallery" onClick={() => galleryInputRef.current?.click()}>
+              Escolher da galeria
             </button>
+            {fotosDetalhe.length ? (
+              <button className="button button--secondary" onClick={() => router.push(`/imovel/${vistoriaId}/ambientes`)}>
+                Voltar aos ambientes
+              </button>
+            ) : null}
           </>
-        ) : (
-          <button className="button button--primary" onClick={triggerShoot}>
-            <Camera size={20} aria-hidden="true" />
-            {step === 1 ? "Tirar fotos da visão geral" : "Tirar fotos de detalhe"}
-          </button>
         )}
       </div>
 
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        multiple
-        style={{ display: "none" }}
-        onChange={(event) => onFilesSelected(event.target.files)}
-      />
+      <input ref={cameraInputRef} data-testid="camera-input" type="file" accept="image/*" capture="environment"
+        style={{ display: "none" }} onChange={(event) => { void onFilesSelected(event.target.files); }} />
+      <input ref={galleryInputRef} data-testid="gallery-input" type="file" accept="image/*" multiple
+        style={{ display: "none" }} onChange={(event) => { void onFilesSelected(event.target.files); }} />
     </main>
   );
 }

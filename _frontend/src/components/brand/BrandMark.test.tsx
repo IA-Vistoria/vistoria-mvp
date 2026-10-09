@@ -4,17 +4,17 @@ import { describe, expect, it } from "vitest";
 import { BrandMark } from "./BrandMark";
 
 describe("BrandMark", () => {
-  it("mostra o símbolo e o nome da marca", () => {
+  it("usa o logo horizontal original do V1", () => {
     render(<BrandMark />);
 
-    expect(screen.getByText("V")).toBeDefined();
-    expect(screen.getByText("Vistoria")).toBeDefined();
+    expect(screen.getByRole("img", { name: "Vistoria" }).getAttribute("src"))
+      .toBe("/v1/vistoria-logo-horizontal.svg");
   });
 
-  it("permite esconder o nome (uso compacto em cabeçalhos)", () => {
+  it("usa o ícone original do V1 nos cabeçalhos compactos", () => {
     render(<BrandMark withName={false} />);
 
-    expect(screen.getByText("V")).toBeDefined();
-    expect(screen.queryByText("Vistoria")).toBeNull();
+    expect(screen.getByRole("img", { name: "Vistoria" }).getAttribute("src"))
+      .toBe("/v1/vistoria-icone.svg");
   });
 });

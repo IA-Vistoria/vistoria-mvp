@@ -3,13 +3,39 @@ package br.com.vistoriapredial.vistoria.domain;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
+import java.util.TimeZone;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class VistoriaRoteiroTest {
+
+    @Test
+    void deveCriarDataEmUtcMesmoQuandoFusoDaJvmForOutro() {
+        TimeZone original = TimeZone.getDefault();
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("Pacific/Honolulu"));
+            LocalDateTime antes = LocalDateTime.now(ZoneOffset.UTC);
+            Vistoria vistoria = new Vistoria();
+            vistoria.onCreate();
+            LocalDateTime depois = LocalDateTime.now(ZoneOffset.UTC);
+            assertThat(vistoria.getDataCriacao()).isBetween(antes, depois);
+        } finally {
+            TimeZone.setDefault(original);
+        }
+    }
+
+    @Test
+    void naoSobrescreveDataDeCriacaoJaInformadaAoPersistir() {
+        LocalDateTime data = LocalDateTime.of(2026, 10, 8, 23, 45);
+        Vistoria vistoria = new Vistoria();
+        vistoria.setDataCriacao(data);
+        vistoria.onCreate();
+        assertThat(vistoria.getDataCriacao()).isEqualTo(data);
+    }
 
     @Test
     void deveConfigurarRoteiroComTipoEOrdemDosAmbientes() {
