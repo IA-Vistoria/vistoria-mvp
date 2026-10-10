@@ -10,7 +10,7 @@ import { getSession, primeiroNome } from "@/lib/auth";
 import { escolherAchadoGuia } from "./guided-hint";
 import { FormatoNaoSuportadoError, prepararFoto } from "./photo-prep";
 import { respostaDaFoto } from "./photo-reply";
-import { textoChecklist } from "./room-checklist";
+import { elementosPendentes, textoChecklist, textoFaltaFotografar } from "./room-checklist";
 import { buscarAnaliseImagem, buscarEvidenciaUrl, buscarVistoria, enviarImagem, reanalisarImagem, removerImagem } from "./vistoria-service";
 import type { AmbienteVistoria, CategoriaEvidencia, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
 
@@ -291,8 +291,21 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     && ultimaAnalise.qualidade === "INSUFICIENTE"
     && ultimaAnalise.orientacaoNovaCaptura?.trim() ? ultimaAnalise : undefined;
   const etapa: CategoriaEvidencia = !fotosVisaoGeral.length || refazerFoto ? "VISAO_GERAL" : "DETALHE";
+  const visiveis = fotos
+    .map((img) => analises[img.id])
+    .filter((a): a is ImagemAnaliseResponse => a?.statusAnalise === "CONCLUIDA")
+    .flatMap((a) => a.elementosVisiveis ?? []);
+  const temAnaliseConcluida = fotos.some((img) => analises[img.id]?.statusAnalise === "CONCLUIDA");
+  const pendentes = elementosPendentes(ambiente.elementosSugeridos, visiveis);
+  const faltaFotografar = (etapa === "DETALHE" && temAnaliseConcluida && (ambiente.elementosSugeridos?.length ?? 0) > 0)
+    ? (pendentes.length > 0
+        ? textoFaltaFotografar(pendentes)
+        : "Tudo que eu sugeri já apareceu nas fotos. Pode concluir o ambiente quando quiser.")
+    : undefined;
+
   const instrucao = refazerFoto?.orientacaoNovaCaptura?.trim()
     || achadoGuia?.mensagemGuiada?.trim()
+    || faltaFotografar
     || `Agora fotografe os detalhes ${doAmbiente(ambiente.nome)}: ${textoChecklist(ambiente.tipo)}.`;
 
   return (

@@ -30,8 +30,12 @@ function imagem(id: number, statusAnalise: ImagemVistoria["statusAnalise"] = "PE
     dataUpload: "2026-01-01T00:00:00", conteudoUrl: `/conteudo/${id}`, statusAnalise };
 }
 
-function analise(statusAnalise: ImagemAnaliseResponse["statusAnalise"], achados: AchadoAnaliseImagem[] = []): ImagemAnaliseResponse {
-  return { statusAnalise, resumoGeral: null, achados };
+function analise(
+  statusAnalise: ImagemAnaliseResponse["statusAnalise"],
+  achados: AchadoAnaliseImagem[] = [],
+  extras: Partial<ImagemAnaliseResponse> = {}
+): ImagemAnaliseResponse {
+  return { statusAnalise, resumoGeral: null, achados, ...extras };
 }
 
 const achado: AchadoAnaliseImagem = {
@@ -400,5 +404,64 @@ describe("CapturaScreen", () => {
 
     expect(screen.queryByText("Não foi possível carregar este ambiente.")).toBeNull();
     expect(screen.getByText("Preparando a captura deste ambiente…")).toBeDefined();
+  });
+
+  describe("orientação de elementos sugeridos e pendentes (A1)", () => {
+    it("mostra o que falta fotografar quando há elementos sugeridos pendentes na etapa detalhe", async () => {
+      const v = {
+        ...vistoria([imagem(100, "CONCLUIDA", "VISAO_GERAL")]),
+        ambientes: [{ id: 5, tipo: "SALA" as const, nome: "Sala", ordem: 0, elementosSugeridos: ["PISO_RODAPE", "PAREDES", "TETO_FORRO"] }],
+      };
+      vi.mocked(buscarVistoria).mockResolvedValue(v);
+      vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA", [], { elementosVisiveis: ["PISO_RODAPE"] }));
+
+      render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+      expect(await screen.findByText("Falta fotografar: paredes e teto.")).toBeDefined();
+    });
+
+    it("informa que todos os elementos sugeridos já apareceram nas fotos", async () => {
+      const v = {
+        ...vistoria([imagem(100, "CONCLUIDA", "VISAO_GERAL")]),
+        ambientes: [{ id: 5, tipo: "SALA" as const, nome: "Sala", ordem: 0, elementosSugeridos: ["PAREDES", "TETO_FORRO"] }],
+      };
+      vi.mocked(buscarVistoria).mockResolvedValue(v);
+      vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA", [], { elementosVisiveis: ["PAREDES", "TETO_FORRO"] }));
+
+      render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+      expect(await screen.findByText("Tudo que eu sugeri já apareceu nas fotos. Pode concluir o ambiente quando quiser.")).toBeDefined();
+    });
+
+    it("mantém prioridade da orientação de nova captura em foto insuficiente", async () => {
+      const v = {
+        ...vistoria([imagem(100, "CONCLUIDA", "VISAO_GERAL")]),
+        ambientes: [{ id: 5, tipo: "SALA" as const, nome: "Sala", ordem: 0, elementosSugeridos: ["PAREDES", "TETO_FORRO"] }],
+      };
+      vi.mocked(buscarVistoria).mockResolvedValue(v);
+      vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA", [], {
+        qualidade: "INSUFICIENTE",
+        orientacaoNovaCaptura: "Aproxime-se e melhore a iluminação.",
+        elementosVisiveis: ["PAREDES"],
+      }));
+
+      render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+      expect(await screen.findByText("Aproxime-se e melhore a iluminação.")).toBeDefined();
+      expect(screen.queryByText(/Falta fotografar/)).toBeNull();
+    });
+
+    it("mantém texto padrão do checklist quando ambiente não possui elementosSugeridos", async () => {
+      const v = {
+        ...vistoria([imagem(100, "CONCLUIDA", "VISAO_GERAL")]),
+        ambientes: [{ id: 5, tipo: "SALA" as const, nome: "Sala", ordem: 0 }],
+      };
+      vi.mocked(buscarVistoria).mockResolvedValue(v);
+      vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA", [], { elementosVisiveis: ["PAREDES"] }));
+
+      render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+      expect(await screen.findByText(/Agora fotografe os detalhes da sala/)).toBeDefined();
+    });
   });
 });

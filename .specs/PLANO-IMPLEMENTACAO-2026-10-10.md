@@ -39,7 +39,8 @@ Estado de partida, verificado em 2026-10-10:
 
 ### A1 · Mostrar "Falta fotografar…" na captura
 
-- [ ] **Problema:** o backend já devolve `elementosSugeridos` em cada ambiente (`AmbienteVistoriaResponseDto`) e `elementosVisiveis` em cada análise de foto (`ImagemAnaliseResponseDto`). O frontend já tem `elementosPendentes()` e `textoFaltaFotografar()` em `_frontend/src/features/vistoria/room-checklist.ts`. Mas **nenhuma tela usa essas funções**: a captura só mostra o checklist fixo (`textoChecklist`).
+- [x] Concluído: prioridade de instrução com elementos pendentes (`faltaFotografar`), indicação de ambiente completo e cobertura no Vitest.
+- **Problema:** o backend já devolve `elementosSugeridos` em cada ambiente (`AmbienteVistoriaResponseDto`) e `elementosVisiveis` em cada análise de foto (`ImagemAnaliseResponseDto`). O frontend já tem `elementosPendentes()` e `textoFaltaFotografar()` em `_frontend/src/features/vistoria/room-checklist.ts`. Mas **nenhuma tela usa essas funções**: a captura só mostra o checklist fixo (`textoChecklist`).
 - **Onde:** `_frontend/src/features/vistoria/CapturaScreen.tsx`, por volta das linhas 280–296 (cálculo de `instrucao`).
 - **Fazer:**
   1. Calcular os pendentes do ambiente atual:
