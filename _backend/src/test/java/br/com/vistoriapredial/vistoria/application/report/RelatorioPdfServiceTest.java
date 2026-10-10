@@ -91,6 +91,34 @@ class RelatorioPdfServiceTest {
     }
 
     @Test
+    void deveExibirDataDaVistoriaNoResumoDoTopoQuandoHouver() throws Exception {
+        Vistoria vistoria = vistoriaComAchado();
+        vistoria.definirDataVistoria(LocalDateTime.of(2026, 10, 15, 13, 30)); // 10:30 em SP
+        byte[] foto = ImageMetadataFixtures.tiny("jpg");
+        when(storageService.load("uploads/banheiro.webp")).thenReturn(
+                new StoredFile(new ByteArrayResource(foto), MediaType.IMAGE_JPEG, foto.length));
+
+        try (PDDocument document = Loader.loadPDF(pdfService.gerar(vistoria))) {
+            String texto = new PDFTextStripper().getText(document);
+            assertThat(texto).contains("Data da vistoria:").contains("15/10/2026 às 10:30");
+        }
+    }
+
+    @Test
+    void naoDeveExibirDataDaVistoriaNoResumoDoTopoQuandoNaoInformada() throws Exception {
+        Vistoria vistoria = vistoriaComAchado();
+        vistoria.definirDataVistoria(null);
+        byte[] foto = ImageMetadataFixtures.tiny("jpg");
+        when(storageService.load("uploads/banheiro.webp")).thenReturn(
+                new StoredFile(new ByteArrayResource(foto), MediaType.IMAGE_JPEG, foto.length));
+
+        try (PDDocument document = Loader.loadPDF(pdfService.gerar(vistoria))) {
+            String texto = new PDFTextStripper().getText(document);
+            assertThat(texto).doesNotContain("Data da vistoria:");
+        }
+    }
+
+    @Test
     void deveCentralizarRecorteQuadradoNaAreaMarcadaSemCortarApontamento() {
         // Decisão de produto (depois de ver um relatório real): a foto do
         // achado virou um recorte QUADRADO centralizado na área apontada —

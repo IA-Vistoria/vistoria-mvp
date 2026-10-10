@@ -463,7 +463,7 @@ Material de apoio, em `.specs/fixtures/`:
 
 ### AG4 · Data certa no relatório
 
-- [ ] **`RelatorioScreen.tsx`:** o cabeçalho mostra "Vistoria em {data e hora}" quando há `dataVistoria`. Senão, mostra a data de criação, como hoje.
+- [x] **`RelatorioScreen.tsx`:** o cabeçalho mostra "Vistoria em {data e hora}" quando há `dataVistoria`. Senão, mostra a data de criação, como hoje.
 - **PDF:** no resumo do topo, "Data da vistoria: {data e hora}" quando houver. Relatórios já guardados pela B2 não mudam.
 - **Testes:** Vitest da tela e teste de texto do PDF.
 - **Commit:** `feat(relatorio): mostre a data da vistoria`

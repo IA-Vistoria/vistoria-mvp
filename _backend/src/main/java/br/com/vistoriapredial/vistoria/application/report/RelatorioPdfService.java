@@ -218,6 +218,11 @@ public class RelatorioPdfService {
                 .append(" apontamentos</p>");
 
         html.append("<div class=\"resumo\">");
+        if (vistoria.dataVistoria() != null) {
+            html.append("<strong>Data da vistoria:</strong> ")
+                    .append(formatar(vistoria.dataVistoria()))
+                    .append(" · ");
+        }
         html.append("<strong>Criada em</strong> ").append(formatar(vistoria.dataCriacao()));
         if (vistoria.dataConclusao() != null) {
             html.append(" · <strong>Concluída/enviada em</strong> ")

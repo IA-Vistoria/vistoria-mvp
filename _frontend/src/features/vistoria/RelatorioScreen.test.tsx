@@ -50,6 +50,15 @@ describe("RelatorioScreen", () => {
     expect(screen.queryByText("09/10/2026")).toBeNull();
   });
 
+  it("mostra 'Vistoria em {data e hora}' no cabeçalho quando dataVistoria está definida", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue({
+      ...vistoria(),
+      dataVistoria: "2026-10-15T13:30:00Z",
+    });
+    render(<RelatorioScreen vistoriaId={10} />);
+    expect(await screen.findByText(/Vistoria em 15\/10\/2026.*10:30/)).toBeDefined();
+  });
+
   it("não anuncia PDF pronto antes da formalização e só oferece download depois", async () => {
     const user = userEvent.setup();
     vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria(), status: "REVISAO_PENDENTE", dataConclusao: null });
