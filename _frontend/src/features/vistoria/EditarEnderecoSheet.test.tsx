@@ -26,7 +26,34 @@ describe("EditarEnderecoSheet", () => {
     await user.type(input, "Rua Nova, 20");
     await user.click(screen.getByRole("button", { name: "Salvar" }));
 
-    expect(onSalvar).toHaveBeenCalledWith("Rua Nova, 20");
+    expect(onSalvar).toHaveBeenCalledWith("Rua Nova, 20", null);
+  });
+
+  it("permite alterar data e hora da vistoria", async () => {
+    const user = userEvent.setup();
+    const onSalvar = vi.fn().mockResolvedValue(undefined);
+    const onClose = vi.fn();
+
+    render(
+      <EditarEnderecoSheet
+        enderecoAtual="Rua Antiga, 10"
+        dataVistoriaAtual="2026-10-15T14:30:00Z"
+        onSalvar={onSalvar}
+        onClose={onClose}
+      />,
+    );
+
+    const dateInput = screen.getByLabelText("Data e hora da entrega das chaves (opcional)");
+    expect((dateInput as HTMLInputElement).value).toBeDefined();
+
+    await user.clear(dateInput);
+    await user.type(dateInput, "2026-11-20T10:00");
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(onSalvar).toHaveBeenCalledWith(
+      "Rua Antiga, 10",
+      new Date("2026-11-20T10:00").toISOString(),
+    );
   });
 
   it("chama onClose ao clicar em Cancelar", async () => {

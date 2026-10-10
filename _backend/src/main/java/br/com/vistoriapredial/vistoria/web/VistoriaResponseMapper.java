@@ -67,7 +67,8 @@ public class VistoriaResponseMapper {
                 manifestacoes,
                 relatorioCodigoVerificacao,
                 apontamentos,
-                limpezaPendente
+                limpezaPendente,
+                vistoria.getDataVistoria()
         );
     }
 

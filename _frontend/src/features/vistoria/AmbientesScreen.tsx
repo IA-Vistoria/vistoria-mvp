@@ -135,11 +135,15 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
     }
   }
 
-  async function handleSalvarEndereco(novoEndereco: string) {
+  async function handleSalvarEndereco(
+    novoEndereco: string,
+    novaDataVistoria: string | null,
+  ) {
     if (!vistoria) return;
     const atualizada = await alterarDadosVistoria(vistoria.id, {
       version: vistoria.version,
       endereco: novoEndereco,
+      dataVistoria: novaDataVistoria,
     });
     setVistoria(atualizada);
     setEditandoEndereco(false);
@@ -328,6 +332,7 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
       {editandoEndereco ? (
         <EditarEnderecoSheet
           enderecoAtual={vistoria.endereco}
+          dataVistoriaAtual={vistoria.dataVistoria}
           onSalvar={handleSalvarEndereco}
           onClose={() => setEditandoEndereco(false)}
         />

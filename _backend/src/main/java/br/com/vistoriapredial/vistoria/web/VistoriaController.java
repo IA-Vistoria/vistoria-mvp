@@ -83,7 +83,10 @@ public class VistoriaController {
             @RequestBody @Valid br.com.vistoriapredial.vistoria.web.dto.AlterarDadosVistoriaRequestDto request,
             Authentication auth) {
         Usuario cliente = getUsuario(auth);
-        Vistoria vistoria = vistoriaService.alterarDados(id, cliente, request.version(), request.endereco());
+        java.time.LocalDateTime dataUtc = request.dataVistoria() != null
+                ? request.dataVistoria().withOffsetSameInstant(java.time.ZoneOffset.UTC).toLocalDateTime()
+                : null;
+        Vistoria vistoria = vistoriaService.alterarDados(id, cliente, request.version(), request.endereco(), dataUtc);
         return ResponseEntity.ok(responseMapper.toResponse(vistoria));
     }
 

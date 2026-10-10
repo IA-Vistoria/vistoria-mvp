@@ -25,6 +25,7 @@ export function ImovelNovoScreen() {
   const router = useRouter();
   const [endereco, setEndereco] = useState("");
   const [tipoImovel, setTipoImovel] = useState<TipoImovel>("APARTAMENTO");
+  const [dataVistoria, setDataVistoria] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -33,7 +34,13 @@ export function ImovelNovoScreen() {
     setBusy(true);
     setError("");
     try {
-      const vistoria = await criarVistoria({ endereco: endereco.trim(), tipoImovel, ambientes: roteiroInicial(tipoImovel) });
+      const dataIso = dataVistoria ? new Date(dataVistoria).toISOString() : null;
+      const vistoria = await criarVistoria({
+        endereco: endereco.trim(),
+        tipoImovel,
+        ambientes: roteiroInicial(tipoImovel),
+        dataVistoria: dataIso,
+      });
       router.push(`/imovel/${vistoria.id}/plano`);
     } catch (reason: unknown) {
       setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível criar a vistoria. Tente novamente.");
@@ -64,6 +71,16 @@ export function ImovelNovoScreen() {
           <select id="imovel-tipo" value={tipoImovel} onChange={(event) => setTipoImovel(event.target.value as TipoImovel)}>
             {TIPOS_IMOVEL.map((tipo) => <option key={tipo} value={tipo}>{TIPO_IMOVEL_LABEL[tipo]}</option>)}
           </select>
+        </div>
+
+        <div className="field new-inspection__datetime">
+          <label htmlFor="imovel-data-vistoria">Data e hora da entrega das chaves (opcional)</label>
+          <input
+            id="imovel-data-vistoria"
+            type="datetime-local"
+            value={dataVistoria}
+            onChange={(event) => setDataVistoria(event.target.value)}
+          />
         </div>
         {error ? <div className="form-alert" role="alert">{error}</div> : null}
       </div>

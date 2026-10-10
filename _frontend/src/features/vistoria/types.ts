@@ -56,6 +56,7 @@ export interface CriarVistoriaRequest {
   endereco: string;
   tipoImovel: TipoImovel;
   ambientes: AmbienteRoteiro[];
+  dataVistoria?: string | null;
 }
 
 export interface AtualizarRoteiroRequest {
@@ -222,6 +223,7 @@ export interface VistoriaResponse {
   relatorioCodigoVerificacao?: string | null;
   apontamentos?: Apontamento[];
   limpezaPendente?: LimpezaPendente[];
+  dataVistoria?: string | null;
 }
 
 export interface PaginaResponse<T> {

@@ -23,6 +23,7 @@ import br.com.vistoriapredial.vistoria.application.exception.VistoriaAccessDenie
 import br.com.vistoriapredial.vistoria.application.exception.RelatorioFinalizadoException;
 import br.com.vistoriapredial.vistoria.application.exception.AnaliseEmAndamentoException;
 import br.com.vistoriapredial.vistoria.application.exception.VistoriaNotFoundException;
+import br.com.vistoriapredial.vistoria.application.exception.DataVistoriaInvalidaException;
 import br.com.vistoriapredial.vistoria.persistence.VistoriaLegadoRepository;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
 import br.com.vistoriapredial.vistoria.application.analysis.ConsolidadorAchados;
@@ -134,10 +135,14 @@ public class VistoriaService {
         if (cliente.getPerfil() != PerfilEnum.ROLE_CLIENTE) {
             throw new IllegalArgumentException("Somente clientes podem criar vistorias");
         }
+        if (command.dataVistoria() != null) {
+            validarDataVistoria(command.dataVistoria());
+        }
         Vistoria vistoria = new Vistoria();
         vistoria.setCliente(cliente);
         vistoria.setStatus(VistoriaStatus.EM_RASCUNHO);
         vistoria.alterarEndereco(command.endereco());
+        vistoria.definirDataVistoria(command.dataVistoria());
         vistoria.setDataCriacao(LocalDateTime.now(clock));
         vistoria.configurarRoteiro(
                 command.tipoImovel(),
@@ -170,13 +175,37 @@ public class VistoriaService {
             Long vistoriaId,
             Usuario cliente,
             Long version,
-            String endereco) {
+            String endereco,
+            LocalDateTime dataVistoria) {
         Vistoria vistoria = buscarPorIdEValidarCliente(vistoriaId, cliente);
         if (!Objects.equals(vistoria.getVersion(), version)) {
             throw new StaleInspectionException();
         }
+        if (dataVistoria != null) {
+            validarDataVistoria(dataVistoria);
+        }
         vistoria.alterarEndereco(endereco);
+        vistoria.definirDataVistoria(dataVistoria);
         return salvarComControleConcorrencia(vistoria);
+    }
+
+    @Transactional
+    public Vistoria alterarDados(
+            Long vistoriaId,
+            Usuario cliente,
+            Long version,
+            String endereco) {
+        return alterarDados(vistoriaId, cliente, version, endereco, null);
+    }
+
+    private void validarDataVistoria(LocalDateTime dataVistoria) {
+        LocalDateTime agora = LocalDateTime.now(clock);
+        LocalDateTime limitePassado = agora.minusDays(365);
+        LocalDateTime limiteFuturo = agora.plusDays(730);
+        if (dataVistoria.isBefore(limitePassado) || dataVistoria.isAfter(limiteFuturo)) {
+            throw new DataVistoriaInvalidaException(
+                    "A data da vistoria deve estar entre um ano atrás e dois anos à frente.");
+        }
     }
 
     @Transactional(readOnly = true)

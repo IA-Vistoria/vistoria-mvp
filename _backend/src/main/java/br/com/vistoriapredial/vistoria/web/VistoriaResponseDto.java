@@ -25,7 +25,8 @@ public record VistoriaResponseDto(
         List<RevisaoAchado> manifestacoes,
         String relatorioCodigoVerificacao,
         List<ApontamentoResponseDto> apontamentos,
-        List<LimpezaPendenteResponseDto> limpezaPendente
+        List<LimpezaPendenteResponseDto> limpezaPendente,
+        @JsonSerialize(using = DataUtcSerializer.class) LocalDateTime dataVistoria
 ) {
     public VistoriaResponseDto(
             Long id,
@@ -41,7 +42,7 @@ public record VistoriaResponseDto(
             AnaliseVistoria analiseIa,
             List<RevisaoAchado> manifestacoes
     ) {
-        this(id, version, clienteId, status, endereco, tipoImovel, ambientes, dataCriacao, dataConclusao, imagens, analiseIa, manifestacoes, null, List.of(), List.of());
+        this(id, version, clienteId, status, endereco, tipoImovel, ambientes, dataCriacao, dataConclusao, imagens, analiseIa, manifestacoes, null, List.of(), List.of(), null);
     }
 
     public VistoriaResponseDto(
@@ -59,6 +60,6 @@ public record VistoriaResponseDto(
             List<RevisaoAchado> manifestacoes,
             String relatorioCodigoVerificacao
     ) {
-        this(id, version, clienteId, status, endereco, tipoImovel, ambientes, dataCriacao, dataConclusao, imagens, analiseIa, manifestacoes, relatorioCodigoVerificacao, List.of(), List.of());
+        this(id, version, clienteId, status, endereco, tipoImovel, ambientes, dataCriacao, dataConclusao, imagens, analiseIa, manifestacoes, relatorioCodigoVerificacao, List.of(), List.of(), null);
     }
 }

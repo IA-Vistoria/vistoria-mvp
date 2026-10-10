@@ -153,6 +153,7 @@ describe("AmbientesScreen", () => {
     expect(alterarDadosVistoria).toHaveBeenCalledWith(10, {
       version: 1,
       endereco: "Apto 802 · Novo Bloco",
+      dataVistoria: null,
     });
 
     expect(await screen.findByRole("heading", { name: "Apto 802 · Novo Bloco" })).toBeDefined();

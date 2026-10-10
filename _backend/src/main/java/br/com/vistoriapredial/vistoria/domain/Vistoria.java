@@ -73,6 +73,9 @@ public class Vistoria {
     @Column(name = "relatorio_pdf_sha256")
     private String relatorioPdfSha256;
 
+    @Column(name = "data_vistoria")
+    private LocalDateTime dataVistoria;
+
     public Vistoria() {
     }
 
@@ -329,6 +332,14 @@ public class Vistoria {
 
     public void setDataConclusao(LocalDateTime dataConclusao) {
         this.dataConclusao = dataConclusao;
+    }
+
+    public LocalDateTime getDataVistoria() {
+        return dataVistoria;
+    }
+
+    public void definirDataVistoria(LocalDateTime dataVistoria) {
+        this.dataVistoria = dataVistoria;
     }
 
     public boolean iniciarAnalise() {

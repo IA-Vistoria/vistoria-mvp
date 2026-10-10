@@ -5,16 +5,38 @@ import { ApiError } from "@/lib/api";
 
 interface EditarEnderecoSheetProps {
   enderecoAtual: string;
-  onSalvar: (novoEndereco: string) => Promise<void>;
+  dataVistoriaAtual?: string | null;
+  onSalvar: (novoEndereco: string, novaDataVistoria: string | null) => Promise<void>;
   onClose: () => void;
+}
+
+function toLocalDatetimeInputString(iso: string | null | undefined): string {
+  if (!iso) return "";
+  try {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const ano = d.getFullYear();
+    const mes = pad(d.getMonth() + 1);
+    const dia = pad(d.getDate());
+    const hora = pad(d.getHours());
+    const min = pad(d.getMinutes());
+    return `${ano}-${mes}-${dia}T${hora}:${min}`;
+  } catch {
+    return "";
+  }
 }
 
 export function EditarEnderecoSheet({
   enderecoAtual,
+  dataVistoriaAtual,
   onSalvar,
   onClose,
 }: EditarEnderecoSheetProps) {
   const [endereco, setEndereco] = useState(enderecoAtual);
+  const [dataVistoria, setDataVistoria] = useState(() =>
+    toLocalDatetimeInputString(dataVistoriaAtual),
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -27,7 +49,8 @@ export function EditarEnderecoSheet({
     setBusy(true);
     setError("");
     try {
-      await onSalvar(endereco.trim());
+      const dataIso = dataVistoria ? new Date(dataVistoria).toISOString() : null;
+      await onSalvar(endereco.trim(), dataIso);
     } catch (reason: unknown) {
       setError(
         reason instanceof ApiError
@@ -60,6 +83,17 @@ export function EditarEnderecoSheet({
               onChange={(e) => setEndereco(e.target.value)}
               placeholder="Ex: Apto 1102 · Ed. Vila Nova"
               autoFocus
+            />
+          </div>
+          <div className="field" style={{ marginTop: 12 }}>
+            <label htmlFor="editar-data-vistoria-input">
+              Data e hora da entrega das chaves (opcional)
+            </label>
+            <input
+              id="editar-data-vistoria-input"
+              type="datetime-local"
+              value={dataVistoria}
+              onChange={(e) => setDataVistoria(e.target.value)}
             />
           </div>
           {error ? (
