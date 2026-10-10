@@ -67,6 +67,21 @@
 - Para não reabrir a brecha do cadastro antecipado, o primeiro login Google invalida a senha, incrementa `auth_version` (revoga JWT anteriores) e passa a conta para GOOGLE. Dados, nome, perfil e vistorias permanecem.
 - Alternativas descartadas: manter o 409 (atrito para o dono real) e associar mantendo a senha (quem cadastrou antes manteria acesso). Manter senha e Google juntos exigiria marcar o vínculo no banco; fica fora. Feature: `.specs/features/vinculo-google-seguro/`.
 
+### AD-011: AntiGravity autônomo localmente com limites explícitos
+
+- Data: 2026-10-09. Usuário aprovou configuração compartilhada e pediu que o
+  AntiGravity prossiga sem aprovações repetidas.
+- Decisão: `.specs/features/configuracao-antigravity-agentes/` e `AGENTS.md` raiz
+  coordenam o fluxo. O projeto local usa `Turbo` e `Always Proceed`; o preset global
+  permanece `Default`.
+- Dependências: Superpowers, TLC e pipelines de domínio ficam globais. O lock local
+  preserva somente `frontend-design` e `vercel-react-best-practices`; skills
+  descartadas foram movidas para backup recuperável em
+  `~/.gemini/backups/vistoria-mvp-skills-2026-10-09`.
+- Limites: push, PR/merge, deploy, acesso remoto, produção e operações destrutivas
+  continuam em Ask ou Deny. Autonomia vale para especificação, edição, testes,
+  validação e commits locais dentro do escopo autorizado.
+
 ## Handoff
 
 - **Feature**: `.specs/features/conformidade-aplicacao/spec.md`; preparação SMTP na subspec de recuperação.
@@ -137,4 +152,3 @@
   `auth*.spec.ts`, `captura.spec.ts`) não rodaram localmente; ficam para o CI.
   `./mvnw` não baixa a distribuição pelo proxy desta sessão; usou-se `mvn`.
 - **Lições**: L-001 a L-004 registradas como candidatas em `.specs/LESSONS.md`.
-
