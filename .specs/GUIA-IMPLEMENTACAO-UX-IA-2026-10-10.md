@@ -339,7 +339,7 @@ Material de apoio, em `.specs/fixtures/`:
 
 ### G2 · Editar o endereço e voltar a editar os ambientes
 
-- [ ] **Backend:** `PUT /api/vistorias/{id}/dados`, com corpo `{ "version": 3, "endereco": "..." }`.
+- [x] **Backend:** `PUT /api/vistorias/{id}/dados`, com corpo `{ "version": 3, "endereco": "..." }`.
   - Mesma validação do endereço na criação: `@NotBlank` e `@Size(max = 255)`.
   - Conferência de `version` como em `atualizarRoteiro`.
   - Em `RELATORIO_DISPONIVEL`, 409 `report-finalized` (o relatório é imutável, tarefa B1).

@@ -3,13 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AmbientesScreen } from "./AmbientesScreen";
-import { buscarVistoria, excluirVistoria } from "./vistoria-service";
+import { alterarDadosVistoria, buscarVistoria, excluirVistoria } from "./vistoria-service";
 import type { VistoriaResponse } from "./types";
 
 const { router } = vi.hoisted(() => ({ router: { push: vi.fn(), replace: vi.fn() } }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
-vi.mock("./vistoria-service", () => ({ buscarVistoria: vi.fn(), submeterVistoria: vi.fn(), excluirVistoria: vi.fn() }));
+vi.mock("./vistoria-service", () => ({ buscarVistoria: vi.fn(), submeterVistoria: vi.fn(), excluirVistoria: vi.fn(), alterarDadosVistoria: vi.fn() }));
 vi.mock("./camera-permission", () => ({ hasCameraPermission: () => true, grantCameraPermission: vi.fn() }));
 
 function vistoria(): VistoriaResponse {
@@ -37,6 +37,7 @@ describe("AmbientesScreen", () => {
     router.push.mockReset();
     router.replace.mockReset();
     vi.mocked(excluirVistoria).mockReset();
+    vi.mocked(alterarDadosVistoria).mockReset();
     vi.mocked(buscarVistoria).mockResolvedValue(vistoria());
   });
 
@@ -123,5 +124,46 @@ describe("AmbientesScreen", () => {
     expect(excluirVistoria).not.toHaveBeenCalled();
     expect(router.replace).not.toHaveBeenCalled();
     confirmSpy.mockRestore();
+  });
+
+  it("abre a folha de edição, altera o endereço com sucesso e atualiza na tela", async () => {
+    const user = userEvent.setup();
+    vi.mocked(alterarDadosVistoria).mockResolvedValue({
+      ...vistoria(),
+      version: 2,
+      endereco: "Apto 802 · Novo Bloco",
+    });
+
+    render(<AmbientesScreen vistoriaId={10} />);
+    await screen.findByRole("heading", { name: "Ambientes" });
+
+    const editarBtn = screen.getByRole("button", { name: "Editar" });
+    await user.click(editarBtn);
+
+    expect(screen.getByRole("dialog")).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Editar endereço" })).toBeDefined();
+
+    const input = screen.getByLabelText("Endereço");
+    expect((input as HTMLInputElement).value).toBe("Apto 704 · Ed. Alvorada");
+
+    await user.clear(input);
+    await user.type(input, "Apto 802 · Novo Bloco");
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(alterarDadosVistoria).toHaveBeenCalledWith(10, {
+      version: 1,
+      endereco: "Apto 802 · Novo Bloco",
+    });
+
+    expect(await screen.findByRole("heading", { name: "Apto 802 · Novo Bloco" })).toBeDefined();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("exibe link para editar ambientes direcionando para /imovel/{id}/plano", async () => {
+    render(<AmbientesScreen vistoriaId={10} />);
+    await screen.findByRole("heading", { name: "Ambientes" });
+
+    const link = screen.getByRole("link", { name: "Editar ambientes" });
+    expect(link.getAttribute("href")).toBe("/imovel/10/plano");
   });
 });

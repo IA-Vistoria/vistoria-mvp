@@ -318,7 +318,7 @@ class RelatorioPdfServiceTest {
         Vistoria vistoria = new Vistoria();
         vistoria.setCliente(clienteDeTeste());
         vistoria.setStatus(VistoriaStatus.EM_RASCUNHO);
-        vistoria.setEndereco("Rua Sem Análise, 1");
+        vistoria.alterarEndereco("Rua Sem Análise, 1");
         AmbienteVistoria ambiente = AmbienteVistoria.criar(TipoAmbiente.SALA, "Sala", 0);
         vistoria.configurarRoteiro(TipoImovel.APARTAMENTO, List.of(ambiente));
 
@@ -467,8 +467,8 @@ class RelatorioPdfServiceTest {
     void deveConsolidarAchadosRepetidosEExibirVistoEm4FotosEMostrarOQuePedirAConstrutoraESepararLimpezaSemOkNaFoto() throws Exception {
         Vistoria vistoria = new Vistoria();
         vistoria.setCliente(clienteDeTeste());
+        vistoria.alterarEndereco("Rua das Palmeiras, 500");
         vistoria.setStatus(VistoriaStatus.RELATORIO_DISPONIVEL);
-        vistoria.setEndereco("Rua das Palmeiras, 500");
 
         AmbienteVistoria quarto = AmbienteVistoria.criar(TipoAmbiente.QUARTO, "Quarto", 0);
         ReflectionTestUtils.setField(quarto, "id", 10L);
@@ -696,8 +696,8 @@ class RelatorioPdfServiceTest {
     private Vistoria vistoriaComAchado() {
         Vistoria vistoria = new Vistoria();
         vistoria.setCliente(clienteDeTeste());
+        vistoria.alterarEndereco("Rua das Flores, 100");
         vistoria.setStatus(VistoriaStatus.RELATORIO_DISPONIVEL);
-        vistoria.setEndereco("Rua das Flores, 100");
         AmbienteVistoria ambiente = AmbienteVistoria.criar(TipoAmbiente.BANHEIRO, "Banheiro", 0);
         vistoria.configurarRoteiro(TipoImovel.APARTAMENTO, List.of(ambiente));
         ReflectionTestUtils.setField(ambiente, "id", 8L);

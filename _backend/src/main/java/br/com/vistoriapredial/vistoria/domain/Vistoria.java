@@ -1,6 +1,7 @@
 package br.com.vistoriapredial.vistoria.domain;
 
 import br.com.vistoriapredial.usuario.domain.Usuario;
+import br.com.vistoriapredial.vistoria.application.exception.RelatorioFinalizadoException;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
@@ -140,8 +141,15 @@ public class Vistoria {
         return endereco;
     }
 
-    public void setEndereco(String endereco) {
-        this.endereco = endereco;
+    public void alterarEndereco(String novoEndereco) {
+        if (status == VistoriaStatus.RELATORIO_DISPONIVEL) {
+            throw new RelatorioFinalizadoException(
+                    "O relatório já foi formalizado e o endereço não pode ser alterado.");
+        }
+        if (novoEndereco == null || novoEndereco.trim().isEmpty()) {
+            throw new IllegalArgumentException("O endereço é obrigatório.");
+        }
+        this.endereco = novoEndereco.trim();
     }
 
     public TipoImovel getTipoImovel() {

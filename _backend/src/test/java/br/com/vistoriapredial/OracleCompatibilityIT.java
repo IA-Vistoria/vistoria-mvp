@@ -56,7 +56,7 @@ class OracleCompatibilityIT {
                 new Usuario("Cliente Oracle", "oracle-it@example.com", "hash", PerfilEnum.ROLE_CLIENTE));
         Vistoria vistoria = new Vistoria(usuario, VistoriaStatus.EM_RASCUNHO, laudo,
                 List.of(), LocalDateTime.now(), null);
-        vistoria.setEndereco("Rua Oracle, 21");
+        vistoria.alterarEndereco("Rua Oracle, 21");
 
         assertThat(usuario.getId()).isPositive();
         Vistoria persisted = vistoriaRepository.saveAndFlush(vistoria);

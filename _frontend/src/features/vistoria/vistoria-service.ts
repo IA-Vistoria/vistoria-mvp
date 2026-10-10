@@ -127,3 +127,19 @@ export function baixarRelatorioPdf(vistoriaId: number): Promise<Blob> {
 export function excluirVistoria(vistoriaId: number): Promise<void> {
   return apiFetch<void>(`/vistorias/${vistoriaId}`, { method: "DELETE" });
 }
+
+export interface AlterarDadosRequest {
+  version: number;
+  endereco: string;
+  dataVistoria?: string | null;
+}
+
+export function alterarDadosVistoria(
+  vistoriaId: number,
+  request: AlterarDadosRequest,
+): Promise<VistoriaResponse> {
+  return apiFetch<VistoriaResponse>(`/vistorias/${vistoriaId}/dados`, {
+    method: "PUT",
+    body: JSON.stringify(request),
+  });
+}

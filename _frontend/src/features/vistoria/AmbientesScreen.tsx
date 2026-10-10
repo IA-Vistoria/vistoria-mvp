@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
 import { AlertTriangle, ArrowLeft, Check, Circle, LoaderCircle, MoreVertical } from "lucide-react";
@@ -7,8 +8,9 @@ import { AlertTriangle, ArrowLeft, Check, Circle, LoaderCircle, MoreVertical } f
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
 import { CameraPermissionSheet } from "./CameraPermissionSheet";
+import { EditarEnderecoSheet } from "./EditarEnderecoSheet";
 import { grantCameraPermission, hasCameraPermission } from "./camera-permission";
-import { buscarVistoria, excluirVistoria, submeterVistoria } from "./vistoria-service";
+import { alterarDadosVistoria, buscarVistoria, excluirVistoria, submeterVistoria } from "./vistoria-service";
 import type { AmbienteVistoria, VistoriaResponse } from "./types";
 
 interface AmbientesScreenProps {
@@ -23,6 +25,7 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
   const [busy, setBusy] = useState(false);
   const [pendingRoom, setPendingRoom] = useState<AmbienteVistoria | null>(null);
   const [menuAberto, setMenuAberto] = useState(false);
+  const [editandoEndereco, setEditandoEndereco] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -132,6 +135,16 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
     }
   }
 
+  async function handleSalvarEndereco(novoEndereco: string) {
+    if (!vistoria) return;
+    const atualizada = await alterarDadosVistoria(vistoria.id, {
+      version: vistoria.version,
+      endereco: novoEndereco,
+    });
+    setVistoria(atualizada);
+    setEditandoEndereco(false);
+  }
+
   return (
     <main className="screen environments-screen">
       <header className="screen__header environments-screen__header">
@@ -140,6 +153,14 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
         </button>
         <span className="environments-screen__stage">Etapa 1 de 4</span>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <button
+            type="button"
+            className="button button--secondary"
+            style={{ padding: "4px 10px", fontSize: 13, height: 32 }}
+            onClick={() => setEditandoEndereco(true)}
+          >
+            Editar
+          </button>
           <span className="badge badge--info">{pct}%</span>
           <div style={{ position: "relative" }}>
             <button
@@ -167,6 +188,25 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
                   padding: 4,
                 }}
               >
+                <Link
+                  href={`/imovel/${vistoria.id}/plano`}
+                  style={{
+                    display: "block",
+                    width: "100%",
+                    textAlign: "left",
+                    padding: "8px 12px",
+                    background: "none",
+                    border: "none",
+                    color: "var(--ink)",
+                    fontSize: 13,
+                    fontWeight: 500,
+                    textDecoration: "none",
+                    borderRadius: 4,
+                  }}
+                  onClick={() => setMenuAberto(false)}
+                >
+                  Editar ambientes
+                </Link>
                 <button
                   type="button"
                   style={{
@@ -219,7 +259,15 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
 
         <div className="environments-screen__title">
           <h2>Ambientes</h2>
-          <strong>{done.length} de {vistoria.ambientes.length}</strong>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <Link
+              href={`/imovel/${vistoria.id}/plano`}
+              style={{ fontSize: 13, color: "var(--teal)", textDecoration: "underline", fontWeight: 600 }}
+            >
+              Editar ambientes
+            </Link>
+            <strong>{done.length} de {vistoria.ambientes.length}</strong>
+          </div>
         </div>
 
         <div className="environment-grid">
@@ -274,6 +322,14 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
             router.push(`/imovel/${vistoriaId}/captura/${pendingRoom.id}`);
           }}
           onDismiss={() => setPendingRoom(null)}
+        />
+      ) : null}
+
+      {editandoEndereco ? (
+        <EditarEnderecoSheet
+          enderecoAtual={vistoria.endereco}
+          onSalvar={handleSalvarEndereco}
+          onClose={() => setEditandoEndereco(false)}
         />
       ) : null}
     </main>

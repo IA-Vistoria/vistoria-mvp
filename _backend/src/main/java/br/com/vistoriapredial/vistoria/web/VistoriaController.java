@@ -76,6 +76,17 @@ public class VistoriaController {
         return ResponseEntity.ok(responseMapper.toResponse(vistoria));
     }
 
+    @PutMapping("/{id}/dados")
+    @PreAuthorize("hasRole('CLIENTE')")
+    public ResponseEntity<VistoriaResponseDto> alterarDados(
+            @PathVariable Long id,
+            @RequestBody @Valid br.com.vistoriapredial.vistoria.web.dto.AlterarDadosVistoriaRequestDto request,
+            Authentication auth) {
+        Usuario cliente = getUsuario(auth);
+        Vistoria vistoria = vistoriaService.alterarDados(id, cliente, request.version(), request.endereco());
+        return ResponseEntity.ok(responseMapper.toResponse(vistoria));
+    }
+
     @GetMapping("/minhas")
     @PreAuthorize("hasRole('CLIENTE')")
     public ResponseEntity<PaginaResponseDto<VistoriaResponseDto>> listarMinhas(

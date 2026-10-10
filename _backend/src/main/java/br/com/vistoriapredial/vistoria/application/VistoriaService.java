@@ -136,8 +136,8 @@ public class VistoriaService {
         }
         Vistoria vistoria = new Vistoria();
         vistoria.setCliente(cliente);
-        vistoria.setEndereco(command.endereco());
         vistoria.setStatus(VistoriaStatus.EM_RASCUNHO);
+        vistoria.alterarEndereco(command.endereco());
         vistoria.setDataCriacao(LocalDateTime.now(clock));
         vistoria.configurarRoteiro(
                 command.tipoImovel(),
@@ -162,6 +162,20 @@ public class VistoriaService {
         vistoria.atualizarRoteiro(
                 command.tipoImovel(),
                 command.ambientes().stream().map(item -> item.toDomain()).toList());
+        return salvarComControleConcorrencia(vistoria);
+    }
+
+    @Transactional
+    public Vistoria alterarDados(
+            Long vistoriaId,
+            Usuario cliente,
+            Long version,
+            String endereco) {
+        Vistoria vistoria = buscarPorIdEValidarCliente(vistoriaId, cliente);
+        if (!Objects.equals(vistoria.getVersion(), version)) {
+            throw new StaleInspectionException();
+        }
+        vistoria.alterarEndereco(endereco);
         return salvarComControleConcorrencia(vistoria);
     }
 
