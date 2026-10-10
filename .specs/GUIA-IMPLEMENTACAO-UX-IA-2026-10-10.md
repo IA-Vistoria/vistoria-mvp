@@ -416,7 +416,7 @@ Material de apoio, em `.specs/fixtures/`:
 
 ### AG1 · Data e hora da vistoria
 
-- [ ] **Migration** (próximo número livre, pasta comum): `ALTER TABLE tb_vistoria ADD data_vistoria TIMESTAMP NULL;`
+- [x] **Migration** (próximo número livre, pasta comum): `ALTER TABLE tb_vistoria ADD data_vistoria TIMESTAMP NULL;`
 - **Entidade `Vistoria`:**
   - `dataVistoria` (`LocalDateTime` em UTC, como as demais datas);
   - método `definirDataVistoria(LocalDateTime)` que aceita `null` para limpar.

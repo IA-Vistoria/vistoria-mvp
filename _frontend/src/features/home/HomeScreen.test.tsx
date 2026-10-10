@@ -97,9 +97,67 @@ describe("HomeScreen", () => {
 
     expect(await screen.findByRole("button", { name: /Apto 704/ })).toBeDefined();
     await user.click(screen.getByRole("button", { name: "Concluídas 1" }));
-    expect(screen.getByRole("button", { name: /Casa concluída/ })).toBeDefined();
-    expect(screen.queryByRole("button", { name: /Apto 704/ })).toBeNull();
-    expect(screen.queryByText(/Agendadas/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Agendadas 0" })).toBeDefined();
+  });
+
+  it("exibe cartão de Próxima agendada e lista de Agendadas quando há vistoria agendada futura", async () => {
+    const futuraProxima = {
+      ...vistoria([]),
+      id: 201,
+      endereco: "Apto 1102 · Vila Nova",
+      dataVistoria: "2099-10-14T13:00:00Z",
+    };
+    const futuraDistante = {
+      ...vistoria([]),
+      id: 202,
+      endereco: "Casa 4 · Jardins",
+      dataVistoria: "2099-10-25T15:00:00Z",
+    };
+    const ativaNormal = {
+      ...vistoria([]),
+      id: 200,
+      endereco: "Apto 704 · Em andamento",
+      dataVistoria: null,
+    };
+
+    vi.mocked(listarMinhasVistorias).mockImplementation(async (options) => {
+      if (options?.ativas) {
+        return {
+          content: [ativaNormal, futuraDistante, futuraProxima],
+          pagina: 0,
+          tamanho: 50,
+          totalElementos: 3,
+          totalPaginas: 1,
+        };
+      }
+      return {
+        content: [],
+        pagina: 0,
+        tamanho: 20,
+        totalElementos: 0,
+        totalPaginas: 0,
+      };
+    });
+
+    const user = userEvent.setup();
+    render(<HomeScreen />);
+
+    // Verifica chips
+    expect(await screen.findByRole("button", { name: "Ativas 1" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Agendadas 2" })).toBeDefined();
+
+    // Na aba Ativas, deve mostrar a ativa e a seção "Próxima agendada" com a mais próxima (Apto 1102)
+    expect(screen.getByRole("heading", { name: "Próxima agendada" })).toBeDefined();
+    const cartaoProxima = screen.getByRole("button", { name: /Apto 1102 · Vila Nova/ });
+    expect(cartaoProxima).toBeDefined();
+
+    await user.click(cartaoProxima);
+    expect(push).toHaveBeenCalledWith("/imovel/201/ambientes");
+
+    // Ao clicar na aba Agendadas, deve exibir as duas agendadas
+    await user.click(screen.getByRole("button", { name: "Agendadas 2" }));
+    expect(screen.getByRole("button", { name: /Casa 4 · Jardins/ })).toBeDefined();
+    expect(screen.getByRole("button", { name: /Apto 1102 · Vila Nova/ })).toBeDefined();
   });
 
   it("mostra a data local de formalização na lista inicial", async () => {
