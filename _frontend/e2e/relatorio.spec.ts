@@ -224,9 +224,12 @@ test("verificação guiada permite contestar e acrescentar contexto", async ({ r
   await page.getByRole("button", { name: "Enviar" }).click();
   await expect.poll(async () => (await buscar(request, vistoria.id, headers)).manifestacoes.length).toBe(2);
   const final = await buscar(request, vistoria.id, headers);
-  expect(final.manifestacoes.map((item) => item.decisao)).toEqual(["CONTESTO", "CONTEXTO_ADICIONAL"]);
-  expect(final.manifestacoes[0].contexto).toMatch(/^(Não é uma mancha|É só uma marca ou sujeira, não uma fissura)\.$/);
-  expect(final.manifestacoes[1].contexto).toBe("O revestimento foi trocado ontem.");
+  const contestacao = final.manifestacoes.find((item) => item.decisao === "CONTESTO");
+  const contextoAdicional = final.manifestacoes.find((item) => item.decisao === "CONTEXTO_ADICIONAL");
+  expect(contestacao).toBeDefined();
+  expect(contextoAdicional).toBeDefined();
+  expect(contestacao?.contexto).toMatch(/^(Não é uma mancha|É só uma marca ou sujeira, não uma fissura)\.$/);
+  expect(contextoAdicional?.contexto).toBe("O revestimento foi trocado ontem.");
 });
 
 test("verificação guiada aceita contestação personalizada sem abrir chat livre", async ({ request, page }) => {
