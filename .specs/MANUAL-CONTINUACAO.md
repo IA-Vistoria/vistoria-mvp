@@ -2,7 +2,7 @@
 
 Atualizado em 2026-10-09. Leia este arquivo inteiro antes de mexer no código.
 
-> **Próximo passo (2026-10-10):** o PR #19 foi mergeado. As pendências estão em `.specs/PLANO-IMPLEMENTACAO-2026-10-10.md`. Siga esse plano.
+> **Próximo passo (2026-10-10):** o PR #19 foi mergeado. As pendências estão em `.specs/PLANO-IMPLEMENTACAO-2026-10-10.md`. Siga esse plano. Depois dele, siga `.specs/GUIA-IMPLEMENTACAO-UX-IA-2026-10-10.md` (qualidade do chat e do PDF, gestão da vistoria, agenda e conta).
 
 ## 1. Onde estamos
 
