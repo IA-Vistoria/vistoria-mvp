@@ -178,7 +178,7 @@ for (const viewport of widths) {
       })));
       await page.goto("/imovel/novo");
       await expect(page.getByRole("heading", { name: "Nova vistoria" })).toBeVisible();
-      await expect(page.getByLabel("Imóvel")).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Imóvel" })).toBeVisible();
       await captureQa(page, "07-cadastro-topo", viewport.width);
       await expect(page.getByText("Planta", { exact: true })).toHaveCount(0);
       const action = page.getByRole("button", { name: "Montar plano da vistoria" });

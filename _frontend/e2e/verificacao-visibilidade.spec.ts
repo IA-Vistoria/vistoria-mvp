@@ -39,7 +39,7 @@ async function abrirVerificacao(page: Page) {
   await page.route("**/api/vistorias/21", (route) => route.fulfill({
     status: 200, contentType: "application/json", body: JSON.stringify(vistoria),
   }));
-  await page.route("**/api/vistorias/21/revisao*", (route) => route.fulfill({
+  await page.route(/\/api\/vistorias\/21\/revisao/, (route) => route.fulfill({
     status: 200, contentType: "application/json", body: JSON.stringify(vistoria),
   }));
   await page.route("**/api/vistorias/21/imagens/201/conteudo", (route) => route.fulfill({

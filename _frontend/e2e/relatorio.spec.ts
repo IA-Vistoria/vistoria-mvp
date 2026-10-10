@@ -179,7 +179,7 @@ test("formalização muda estado persistido e PDF tem assinatura e conteúdo", a
   await page.getByRole("button", { name: "Finalizar vistoria" }).click();
   await expect(page).toHaveURL(new RegExp(`/imovel/${vistoria.id}/relatorio$`));
   await expect(page.getByRole("button", { name: /Enviar à construtora/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Baixar PDF/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Baixar PDF/ }).first()).toBeVisible();
   expect((await buscar(request, vistoria.id, headers)).status).toBe("RELATORIO_DISPONIVEL");
   const pdf = await request.get(`/api/vistorias/${vistoria.id}/relatorio/pdf`, { headers });
   expect(pdf.status()).toBe(200);
