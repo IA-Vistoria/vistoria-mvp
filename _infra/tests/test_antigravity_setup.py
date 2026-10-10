@@ -99,6 +99,18 @@ class AntigravitySetupTest(unittest.TestCase):
                 self.assertIn(section, contract)
         self.assertNotIn("/Users/", contract)
 
+    def test_lock_has_no_competing_coordinators(self):
+        result = subprocess.run(
+            ["bash", str(SCRIPT), "--check-lock"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("somente as duas skills locais aprovadas", result.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
