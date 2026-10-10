@@ -11,16 +11,28 @@ import { formatarDataVistoria } from "@/lib/date-time";
 import { listarMinhasVistorias } from "@/features/vistoria/vistoria-service";
 import type { VistoriaResponse } from "@/features/vistoria/types";
 
+const TAMANHO_PAGINA = 20;
+
+function buscarPagina(page: number) {
+  return listarMinhasVistorias({ status: "RELATORIO_DISPONIVEL", page, size: TAMANHO_PAGINA });
+}
+
 export function ReportsScreen() {
   const router = useRouter();
   const [vistorias, setVistorias] = useState<VistoriaResponse[] | null>(null);
+  const [pagina, setPagina] = useState(0);
+  const [temMais, setTemMais] = useState(false);
+  const [carregandoMais, setCarregandoMais] = useState(false);
   const [erro, setErro] = useState("");
+  const [erroMais, setErroMais] = useState("");
 
   useEffect(() => {
     let active = true;
-    listarMinhasVistorias({ size: 20 })
-      .then((pagina) => {
-        if (active) setVistorias(pagina.content.filter((v) => v.status === "RELATORIO_DISPONIVEL"));
+    buscarPagina(0)
+      .then((resultado) => {
+        if (!active) return;
+        setVistorias(resultado.content);
+        setTemMais(1 < resultado.totalPaginas);
       })
       .catch((reason: unknown) => {
         if (!active) return;
@@ -30,6 +42,26 @@ export function ReportsScreen() {
       active = false;
     };
   }, []);
+
+  async function carregarMais() {
+    const proxima = pagina + 1;
+    setCarregandoMais(true);
+    setErroMais("");
+    try {
+      const resultado = await buscarPagina(proxima);
+      // Um relatório formalizado entre uma página e outra desloca a lista; o id evita repetir o cartão.
+      setVistorias((atuais) => {
+        const exibidas = new Set((atuais ?? []).map((vistoria) => vistoria.id));
+        return [...(atuais ?? []), ...resultado.content.filter((vistoria) => !exibidas.has(vistoria.id))];
+      });
+      setPagina(proxima);
+      setTemMais(proxima + 1 < resultado.totalPaginas);
+    } catch (reason: unknown) {
+      setErroMais(reason instanceof ApiError ? reason.problem.detail : "Não foi possível carregar mais relatórios.");
+    } finally {
+      setCarregandoMais(false);
+    }
+  }
 
   return (
     <main className="screen reports-screen">
@@ -72,6 +104,12 @@ export function ReportsScreen() {
               <ChevronRight size={18} aria-hidden="true" />
             </button>
           ))}
+          {erroMais ? <div className="form-alert" role="alert">{erroMais}</div> : null}
+          {temMais ? (
+            <button type="button" className="button button--secondary" onClick={carregarMais} disabled={carregandoMais}>
+              {carregandoMais ? "Carregando…" : "Carregar mais"}
+            </button>
+          ) : null}
         </div>
       )}
 

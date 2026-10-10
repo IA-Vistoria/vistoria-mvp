@@ -7,6 +7,8 @@ import br.com.vistoriapredial.usuario.domain.PerfilEnum;
 import br.com.vistoriapredial.usuario.domain.Usuario;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
 import br.com.vistoriapredial.vistoria.application.analysis.PreLaudoParser;
+import br.com.vistoriapredial.vistoria.application.review.RevisaoAchado;
+import br.com.vistoriapredial.vistoria.application.review.DecisaoRevisao;
 import br.com.vistoriapredial.vistoria.application.review.RevisaoAchadoStore;
 import br.com.vistoriapredial.vistoria.domain.AmbienteVistoria;
 import br.com.vistoriapredial.vistoria.domain.CategoriaEvidencia;
@@ -334,6 +336,98 @@ class RelatorioPdfServiceTest {
         }
     }
 
+    @Test
+    void deveMostrarAConfiancaDaIaEmCadaAchado() throws Exception {
+        try (PDDocument document = Loader.loadPDF(pdfService.gerar(vistoriaComAchado()))) {
+            String text = new PDFTextStripper().getText(document).replaceAll("\\s+", " ");
+            assertThat(text).contains("Confiança da IA: alta");
+        }
+    }
+
+    @Test
+    void deveResumirAVerificacaoFeitaPeloCliente() throws Exception {
+        Vistoria vistoria = vistoriaComAchado();
+        vistoria.setRevisaoUsuario(new RevisaoAchadoStore(JsonMapper.builder().findAndAddModules().build()).upsert(null, new RevisaoAchado(
+                31L, 0, DecisaoRevisao.CONTESTO, "É sombra.", null, java.time.Instant.parse("2026-10-01T10:00:00Z"))));
+        try (PDDocument document = Loader.loadPDF(pdfService.gerar(vistoria))) {
+            String text = new PDFTextStripper().getText(document).replaceAll("\\s+", " ");
+            assertThat(text).contains("Verificação", "1 de 1 apontamento respondido (Contestado: 1)");
+        }
+    }
+
+    @Test
+    void semRespostaOResumoMostraZeroApontamentosRespondidos() throws Exception {
+        try (PDDocument document = Loader.loadPDF(pdfService.gerar(vistoriaComAchado()))) {
+            String text = new PDFTextStripper().getText(document).replaceAll("\\s+", " ");
+            assertThat(text).contains("Verificação", "0 de 1 apontamento respondido");
+        }
+    }
+
+    @Test
+    void deveMostrarStatusLegivelDoRelatorioFormalizado() throws Exception {
+        try (PDDocument document = Loader.loadPDF(pdfService.gerar(vistoriaComAchado()))) {
+            String text = new PDFTextStripper().getText(document).replaceAll("\\s+", " ");
+            assertThat(text).contains("Relatório formalizado").doesNotContain("RELATORIO_DISPONIVEL");
+        }
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"v2", "v1"})
+    void ambienteComTodasAsFotosInsuficientesNaoAfirmaAusenciaDeApontamentos(String formato) throws Exception {
+        Vistoria vistoria = vistoriaComAchado();
+        vistoria.setPreLaudoIa(formato.equals("v2")
+                ? analiseV2SemAchados("INSUFICIENTE", "INCONCLUSIVO")
+                : "{\"version\":1,\"images\":[{\"storagePath\":\"uploads/banheiro.webp\","
+                        + "\"imageQuality\":{\"usable\":false,\"issues\":[\"escura\"]},\"limitations\":[],\"areas\":[]}]}");
+        try (PDDocument document = Loader.loadPDF(pdfService.gerar(vistoria))) {
+            String text = new PDFTextStripper().getText(document).replaceAll("\\s+", " ");
+            assertThat(text).contains("As fotos deste ambiente não permitiram análise")
+                    .doesNotContain("Sem apontamentos nesta área");
+        }
+    }
+
+    @Test
+    void ambienteComFotoSuficienteSemAchadoMantemSemApontamentos() throws Exception {
+        Vistoria vistoria = vistoriaComAchado();
+        vistoria.setPreLaudoIa(analiseV2SemAchados("SUFICIENTE", "APROVADO"));
+        try (PDDocument document = Loader.loadPDF(pdfService.gerar(vistoria))) {
+            String text = new PDFTextStripper().getText(document).replaceAll("\\s+", " ");
+            assertThat(text).contains("Sem apontamentos nesta área")
+                    .doesNotContain("As fotos deste ambiente não permitiram análise");
+        }
+    }
+
+    @Test
+    void ambienteFotografadoSemFotoAnalisadaNaoAfirmaAusenciaDeApontamentos() throws Exception {
+        Vistoria vistoria = vistoriaComAchado();
+        vistoria.setPreLaudoIa(null);
+        try (PDDocument document = Loader.loadPDF(pdfService.gerar(vistoria))) {
+            String text = new PDFTextStripper().getText(document).replaceAll("\\s+", " ");
+            assertThat(text).contains("Fotos ainda sem análise")
+                    .doesNotContain("Nada chamou atenção").doesNotContain("Sem apontamentos nesta área");
+        }
+    }
+
+    @Test
+    void ambienteComUmaFotoSuficienteEOutraInsuficienteMantemSemApontamentos() throws Exception {
+        Vistoria vistoria = vistoriaComAchado();
+        ImagemVistoria escura = new ImagemVistoria(vistoria, vistoria.getImagens().get(0).getAmbiente(),
+                CategoriaEvidencia.VISAO_GERAL, "uploads/banheiro-2.webp", LocalDateTime.of(2026, 9, 30, 19, 55));
+        ReflectionTestUtils.setField(escura, "id", 32L);
+        vistoria.getImagens().add(escura);
+        String segundaFoto = """
+                {"imageId": 32, "storagePath": "uploads/banheiro-2.webp",
+                 "environment": {"id": 8, "name": "Banheiro", "category": "VISAO_GERAL"},
+                 "imageQuality": "INSUFICIENTE", "summary": "Foto escura.", "limitations": [],
+                 "captureGuidance": null, "findings": []}""";
+        vistoria.setPreLaudoIa(analiseV2SemAchados("SUFICIENTE", "APROVADO")
+                .replaceFirst("\\}\\],\\s*\"environments\"", "}, " + segundaFoto + "],\n  \"environments\""));
+        try (PDDocument document = Loader.loadPDF(pdfService.gerar(vistoria))) {
+            String text = new PDFTextStripper().getText(document).replaceAll("\\s+", " ");
+            assertThat(text).contains("Sem apontamentos nesta área")
+                    .doesNotContain("As fotos deste ambiente não permitiram análise");
+        }
+    }
+
     @ParameterizedTest @ValueSource(strings = {"ausente", "nula"})
     void recomendacaoLegadaAusenteNaoInventaTexto(String scenario) throws Exception {
         Vistoria vistoria = vistoriaComAchado();
@@ -394,6 +488,14 @@ class RelatorioPdfServiceTest {
         vistoria.getImagens().add(imagem);
         vistoria.setPreLaudoIa(analiseV2Valida());
         return vistoria;
+    }
+
+    private String analiseV2SemAchados(String qualidade, String resultado) {
+        return analiseV2Valida()
+                .replace("\"imageQuality\": \"SUFICIENTE\"", "\"imageQuality\": \"" + qualidade + "\"")
+                .replaceAll("(?s)\"findings\": \\[\\{.*?\\}\\]", "\"findings\": []")
+                .replace("\"result\": \"NAO_APROVADO\"", "\"result\": \"" + resultado + "\"")
+                .replace("\"overallResult\": \"NAO_APROVADO\"", "\"overallResult\": \"" + resultado + "\"");
     }
 
     private String analiseV2Valida() {

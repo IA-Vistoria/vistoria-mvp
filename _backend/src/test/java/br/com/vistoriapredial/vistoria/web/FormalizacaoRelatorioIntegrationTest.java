@@ -17,7 +17,7 @@ class FormalizacaoRelatorioIntegrationTest extends RelatorioIntegrationSupport {
     @Autowired Clock clock;
     @Test void formalizaComDataPreservandoAnaliseFotosEManifestacoes() throws Exception {
         var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();
-        mutate(id,s->s.setRevisaoUsuario("{\"version\":1,\"revisoes\":[]}"));
+        reviewAll(owner,id);
         var before=inspections.findById(id).orElseThrow();var start=LocalDateTime.now(clock);
         command(owner,id,"relatorio").andExpect(status().isOk()).andExpect(jsonPath("$.status").value("RELATORIO_DISPONIVEL"));
         var end=LocalDateTime.now(clock);var after=inspections.findById(id).orElseThrow();
@@ -26,8 +26,23 @@ class FormalizacaoRelatorioIntegrationTest extends RelatorioIntegrationSupport {
         assertThat(after.getImagens().stream().map(ImagemVistoria::getId)).containsExactlyElementsOf(before.getImagens().stream().map(ImagemVistoria::getId).toList());
         assertThat(after.getVersion()).isEqualTo(before.getVersion()+1);
     }
-    @Test void repeticaoPreservaDataDocumentoVersaoEQuantidadeDeFotos() throws Exception {
+    @Test void pendenciaDeManifestacaoRetorna409SemFormalizar() throws Exception {
         var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();
+        assertThat(v.get("analiseIa").get("imagens").get(0).get("achados")).isNotEmpty();
+        var before=inspections.findById(id).orElseThrow();
+        command(owner,id,"relatorio").andExpect(status().isConflict())
+                .andExpect(content().contentType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("urn:vistoria:problem:incomplete-review"))
+                .andExpect(jsonPath("$.status").value(409));
+        var after=inspections.findById(id).orElseThrow();
+        assertThat(after.getStatus()).isEqualTo(VistoriaStatus.REVISAO_PENDENTE);
+        assertThat(after.getVersion()).isEqualTo(before.getVersion());
+        assertThat(after.getDataConclusao()).isEqualTo(before.getDataConclusao());
+        reviewAll(owner,id);
+        command(owner,id,"relatorio").andExpect(status().isOk()).andExpect(jsonPath("$.status").value("RELATORIO_DISPONIVEL"));
+    }
+    @Test void repeticaoPreservaDataDocumentoVersaoEQuantidadeDeFotos() throws Exception {
+        var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();reviewAll(owner,id);
         var first=json(command(owner,id,"relatorio").andExpect(status().isOk()));var before=inspections.findById(id).orElseThrow();
         var repeated=json(command(owner,id,"relatorio").andExpect(status().isOk()));var after=inspections.findById(id).orElseThrow();
         assertThat(repeated).isEqualTo(first);assertThat(after.getDataConclusao()).isEqualTo(before.getDataConclusao());
@@ -49,7 +64,7 @@ class FormalizacaoRelatorioIntegrationTest extends RelatorioIntegrationSupport {
         var after=inspections.findById(id).orElseThrow();assertThat(after.getStatus()).isEqualTo(VistoriaStatus.REVISAO_PENDENTE);assertThat(after.getVersion()).isEqualTo(before.getVersion());
     }
     @Test void corridaTemUmSucessoEUmConflitoESoUmaMudancaDeVersao() throws Exception {
-        var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();var before=inspections.findById(id).orElseThrow();
+        var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();reviewAll(owner,id);var before=inspections.findById(id).orElseThrow();
         assertThat(concurrent(owner,id,"relatorio")).containsExactlyInAnyOrder(200,409);
         var after=inspections.findById(id).orElseThrow();assertThat(after.getVersion()).isEqualTo(before.getVersion()+1);
         assertThat(after.getStatus()).isEqualTo(VistoriaStatus.RELATORIO_DISPONIVEL);assertThat(after.getPreLaudoIa()).isEqualTo(before.getPreLaudoIa());

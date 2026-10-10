@@ -6,14 +6,17 @@ import { ArrowLeft, CheckCircle2 } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
+import { getSession, primeiroNome } from "@/lib/auth";
 import { buscarEvidenciaUrl, buscarVistoria, revisarAchado } from "./vistoria-service";
-import type { AchadoIa, AreaMarcada, DecisaoRevisao, VistoriaResponse } from "./types";
+import type { AchadoIa, AreaMarcada, VistoriaResponse } from "./types";
+import { DEFAULT_OPTIONS, opcoesParaAchado, type GuidedOption } from "./verification-options";
 
 interface VerificacaoScreenProps {
   vistoriaId: number;
 }
 
 interface PendingFinding {
+  ordemAmbiente: number;
   imagemId: number;
   ambienteNome: string;
   achado: AchadoIa;
@@ -25,40 +28,11 @@ type ChatMessage =
   | { k: "typing" }
   | { k: "photo"; url: string; localizacao: string | null; areaMarcada: AreaMarcada | null };
 
-interface GuidedOption {
-  decisao: DecisaoRevisao;
-  label: string;
-  requiresContext?: boolean;
-  contexto?: string;
-}
+const PESO_GRAVIDADE: Record<string, number> = { CRITICA: 0, ALTA: 1, MEDIA: 2, BAIXA: 3 };
+const ROTULO_GRAVIDADE: Record<string, string> = { CRITICA: "crítica", ALTA: "alta", MEDIA: "média", BAIXA: "baixa" };
 
-const DEFAULT_OPTIONS: GuidedOption[] = [
-  { decisao: "CONCORDO", label: "Registrar", requiresContext: false },
-  { decisao: "CONTESTO", label: "Contestar", requiresContext: true },
-  { decisao: "CONTEXTO_ADICIONAL", label: "Mais contexto", requiresContext: true },
-];
-
-function opcoesParaAchado(achado: AchadoIa): GuidedOption[] {
-  const tipo = achado.tipo.toLocaleUpperCase();
-  if (/UMIDADE|MOFO|INFILTRACAO/.test(tipo)) {
-    return [
-      { decisao: "CONCORDO", label: "Está úmida", contexto: "Está úmida ao toque." },
-      { decisao: "CONTEXTO_ADICIONAL", label: "Só escurecida", contexto: "Está escurecida, mas não úmida ao toque." },
-      { decisao: "CONTESTO", label: "Não é mancha", contexto: "Não é uma mancha." },
-      { decisao: "CONTESTO", label: "Contestar com motivo", requiresContext: true },
-      { decisao: "CONTEXTO_ADICIONAL", label: "Outra observação", requiresContext: true },
-    ];
-  }
-  if (/FISSURA|TRINCA/.test(tipo)) {
-    return [
-      { decisao: "CONTEXTO_ADICIONAL", label: "Já existia", contexto: "A fissura já existia antes." },
-      { decisao: "CONCORDO", label: "Aumentou", contexto: "A fissura aumentou nas últimas semanas." },
-      { decisao: "CONTESTO", label: "Não é fissura", contexto: "Não é uma fissura." },
-      { decisao: "CONTESTO", label: "Contestar com motivo", requiresContext: true },
-      { decisao: "CONTEXTO_ADICIONAL", label: "Outra observação", requiresContext: true },
-    ];
-  }
-  return DEFAULT_OPTIONS;
+function pesoGravidade(achado: AchadoIa): number {
+  return PESO_GRAVIDADE[achado.gravidadeNormalizada ?? ""] ?? 4;
 }
 
 export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
@@ -80,14 +54,36 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState("");
   const [photoStatus, setPhotoStatus] = useState<"loading" | "ready" | "error">("loading");
+  // Vários apontamentos podem vir da mesma foto: cada uma é baixada uma vez e liberada ao sair da tela.
+  const fotosRef = useRef(new Map<number, string>());
+  const montadaRef = useRef(true);
+
+  useEffect(() => {
+    const fotos = fotosRef.current;
+    montadaRef.current = true;
+    return () => {
+      montadaRef.current = false;
+      fotos.forEach((url) => URL.revokeObjectURL?.(url));
+      fotos.clear();
+    };
+  }, []);
 
   async function loadPhoto(finding: PendingFinding) {
     setPhotoStatus("loading");
     try {
-      const url = await buscarEvidenciaUrl(vistoriaId, finding.imagemId);
+      let url = fotosRef.current.get(finding.imagemId);
+      if (!url) {
+        url = await buscarEvidenciaUrl(vistoriaId, finding.imagemId);
+        if (!montadaRef.current) {
+          URL.revokeObjectURL?.(url);
+          return;
+        }
+        fotosRef.current.set(finding.imagemId, url);
+      }
+      const fotoUrl = url;
       setMessages((current) => [
         ...current,
-        { k: "photo", url, localizacao: finding.achado.localizacao, areaMarcada: finding.achado.areaMarcada },
+        { k: "photo", url: fotoUrl, localizacao: finding.achado.localizacao, areaMarcada: finding.achado.areaMarcada },
       ]);
       setPhotoStatus("ready");
     } catch {
@@ -101,7 +97,7 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
     // Mensagem curta e conversacional (gerada pela IA) que guia a pessoa na
     // vistoria. Os campos técnicos completos (evidência, impacto, recomendação)
     // só aparecem no relatório em PDF — aqui viram parede de texto.
-    const texto = finding.achado.mensagemGuiada ?? finding.achado.descricao;
+    const texto = finding.achado.perguntaVerificacao ?? finding.achado.mensagemGuiada ?? finding.achado.descricao;
     setMessages((current) => [...current, { k: "ai", text: texto }]);
     await loadPhoto(finding);
   }
@@ -117,18 +113,27 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
         }
         const ambientesPorId = new Map(result.ambientes.map((ambiente) => [ambiente.id, ambiente.nome]));
         const respondidos = new Set(result.manifestacoes.map((item) => `${item.imagemId}:${item.indiceAchado}`));
+        const ordemDoAmbiente = new Map(result.ambientes.map((ambiente) => [ambiente.id, ambiente.ordem]));
         const flat: PendingFinding[] = (result.analiseIa?.imagens ?? []).flatMap((img) =>
           img.achados
             .filter((achado) => !respondidos.has(`${img.imagemId}:${achado.indice}`))
             .map((achado) => ({
+              ordemAmbiente: (img.ambiente && ordemDoAmbiente.get(img.ambiente.id)) ?? Number.MAX_SAFE_INTEGER,
               imagemId: img.imagemId,
               ambienteNome: img.ambiente ? ambientesPorId.get(img.ambiente.id) ?? img.ambiente.nome : "Ambiente",
               achado,
             })),
         );
+        // Por ambiente, na ordem do roteiro; dentro dele, do achado mais grave para o mais leve.
+        flat.sort((a, b) => a.ordemAmbiente - b.ordemAmbiente || pesoGravidade(a.achado) - pesoGravidade(b.achado));
         setVistoria(result);
         setPendentes(flat);
-        if (flat.length > 0) loadFinding(flat[0]);
+        if (flat.length > 0) {
+          const nome = primeiroNome(getSession());
+          const abertura = "Vou mostrar, um de cada vez, o que notei nas fotos. Você confirma ou corrige cada item.";
+          setMessages([{ k: "ai", text: nome ? `Oi, ${nome}! ${abertura}` : abertura }]);
+          loadFinding(flat[0]);
+        }
       })
       .catch((reason: unknown) => {
         if (!active) return;
@@ -140,9 +145,11 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vistoriaId, router]);
 
-  useEffect(() => {
+  function rolarConversaAteOFim() {
     if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
-  }, [messages]);
+  }
+
+  useEffect(rolarConversaAteOFim, [messages]);
 
   if (loadError) {
     return (
@@ -160,21 +167,24 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
     );
   }
 
+  const nome = primeiroNome(getSession());
   const atual = pendentes[index];
   const concluido = pendentes.length === 0 || index >= pendentes.length;
   const opcoes = atual ? opcoesParaAchado(atual.achado) : DEFAULT_OPTIONS;
 
-  async function enviarDecisao(decisao: DecisaoRevisao, label: string, texto?: string) {
+  // O contexto pré-definido vai para a API, mas a bolha mostra só o que a pessoa escolheu ou escreveu.
+  async function enviarDecisao(opcao: GuidedOption, textoDigitado?: string) {
     if (!atual || busy || photoStatus !== "ready") return;
     setBusy(true);
     setError("");
-    setMessages((current) => [...current, { k: "me", text: texto ? `${label}: ${texto}` : label }, { k: "typing" }]);
+    const bolha = textoDigitado ? `${opcao.label}: ${textoDigitado}` : opcao.label;
+    setMessages((current) => [...current, { k: "me", text: bolha }, { k: "typing" }]);
     try {
       await revisarAchado(vistoriaId, {
         imagemId: atual.imagemId,
         indiceAchado: atual.achado.indice,
-        decisao,
-        contexto: texto,
+        decisao: opcao.decisao,
+        contexto: textoDigitado ?? opcao.contexto,
       });
       setTimeout(() => {
         setMessages((current) => current.filter((m) => m.k !== "typing"));
@@ -197,6 +207,17 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
       setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível registrar sua resposta.");
       setBusy(false);
     }
+  }
+
+  // A manifestação é gravada com upsert: voltar ao item anterior e responder de novo substitui a resposta.
+  function desfazerUltimaResposta() {
+    const anterior = index - 1;
+    if (anterior < 0 || busy) return;
+    setTransicaoAmbiente(null);
+    setError("");
+    setIndex(anterior);
+    setMessages((current) => [...current, { k: "ai", text: "Tudo bem, vamos rever o item anterior. Escolha a resposta de novo." }]);
+    loadFinding(pendentes[anterior]);
   }
 
   function avancarParaProximoAmbiente() {
@@ -236,7 +257,7 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
             Verificação da {transicaoAmbiente.concluido} concluída!
           </p>
           <p style={{ fontSize: 13.5, color: "var(--success-text)" }}>
-            Vamos continuar para o próximo ambiente.
+            {nome ? `Boa, ${nome}! ` : ""}Vamos continuar para o próximo ambiente.
           </p>
         </div>
       ) : concluido ? (
@@ -247,7 +268,7 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
           </p>
         </div>
       ) : (
-        <div ref={chatRef} className="chat verification-chat">
+        <div ref={chatRef} className="chat verification-chat" aria-live="polite">
           {messages.map((message, idx) => {
             if (message.k === "typing") {
               return (
@@ -259,57 +280,14 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
               );
             }
             if (message.k === "photo") {
-              const area = message.areaMarcada;
               return (
-                <div key={idx} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-                  <div style={{ position: "relative", display: "inline-block", maxWidth: "100%" }}>
-                    {/* Sem recorte (nem object-fit: cover): a marcação é calculada
-                        sobre a foto inteira, então o retângulo exibido tem que
-                        corresponder exatamente à área visível, sem cortar nada. */}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={message.url}
-                      alt="Foto do achado em verificação"
-                      style={{ borderRadius: 13, display: "block", width: "auto", height: "auto", maxWidth: "100%", maxHeight: 340 }}
-                    />
-                    {area ? (
-                      <div
-                        style={{
-                          position: "absolute",
-                          left: `${area.x * 100}%`,
-                          top: `${area.y * 100}%`,
-                          width: `${area.largura * 100}%`,
-                          height: `${area.altura * 100}%`,
-                          border: "2px dashed #FACC15",
-                          borderRadius: 4,
-                          background: "rgba(250, 204, 21, 0.12)",
-                          boxSizing: "border-box",
-                          pointerEvents: "none",
-                        }}
-                      >
-                        <span
-                          style={{
-                            position: "absolute",
-                            top: -22,
-                            left: -2,
-                            fontSize: 10.5,
-                            fontWeight: 700,
-                            color: "#92400E",
-                            background: "#FEF9C3",
-                            padding: "2px 6px",
-                            borderRadius: 999,
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          área aproximada
-                        </span>
-                      </div>
-                    ) : null}
-                  </div>
-                  {message.localizacao ? (
-                    <p style={{ fontSize: 12, color: "var(--text-secondary)" }}>Localização: {message.localizacao}</p>
-                  ) : null}
-                </div>
+                <FotoApontamento
+                  key={idx}
+                  url={message.url}
+                  areaMarcada={message.areaMarcada}
+                  localizacao={message.localizacao}
+                  onCarregada={rolarConversaAteOFim}
+                />
               );
             }
             return (
@@ -329,6 +307,23 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
             </div>
           ) : null}
 
+          {atual && photoStatus === "ready" ? (
+            <div className="verification-finding" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              {atual.achado.gravidadeNormalizada ? (
+                <span className="badge badge--info" style={{ alignSelf: "flex-start" }}>
+                  Gravidade {ROTULO_GRAVIDADE[atual.achado.gravidadeNormalizada] ?? atual.achado.gravidadeNormalizada.toLowerCase()}
+                </span>
+              ) : null}
+              {atual.achado.impacto || atual.achado.recomendacao ? (
+                <details>
+                  <summary>Por que isso importa</summary>
+                  {atual.achado.impacto ? <p>{atual.achado.impacto}</p> : null}
+                  {atual.achado.recomendacao ? <p>Recomendação: {atual.achado.recomendacao}</p> : null}
+                </details>
+              ) : null}
+            </div>
+          ) : null}
+
           {!busy && !awaitingContext ? (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 2 }}>
               {opcoes.map((option) => (
@@ -337,17 +332,24 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
                   type="button"
                   className="chip"
                   disabled={photoStatus !== "ready"}
-                  onClick={() => (option.requiresContext ? setAwaitingContext(option) : enviarDecisao(option.decisao, option.label, option.contexto))}
+                  onClick={() => (option.requiresContext ? setAwaitingContext(option) : enviarDecisao(option))}
                 >
                   {option.label}
                 </button>
               ))}
+              {index > 0 ? (
+                <button type="button" className="chip" onClick={desfazerUltimaResposta}>
+                  Desfazer última resposta
+                </button>
+              ) : null}
             </div>
           ) : null}
 
           {awaitingContext ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <label htmlFor="verificacao-contexto" style={{ fontSize: 13, fontWeight: 700 }}>Sua observação</label>
               <textarea
+                id="verificacao-contexto"
                 value={contexto}
                 onChange={(event) => setContexto(event.target.value)}
                 maxLength={1000}
@@ -359,7 +361,7 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
                 className="button button--primary"
                 disabled={!contexto.trim() || busy || photoStatus !== "ready"}
                 onClick={() => {
-                  enviarDecisao(awaitingContext.decisao, awaitingContext.label, contexto.trim());
+                  enviarDecisao(awaitingContext, contexto.trim());
                 }}
               >
                 Enviar
@@ -372,9 +374,14 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
       <div className="screen__footer">
         {error ? <div className="form-alert" role="alert">{error}</div> : null}
         {transicaoAmbiente ? (
-          <button className="button button--primary" onClick={avancarParaProximoAmbiente}>
-            Iniciar verificação: {transicaoAmbiente.proximo}
-          </button>
+          <>
+            <button className="button button--primary" onClick={avancarParaProximoAmbiente}>
+              Iniciar verificação: {transicaoAmbiente.proximo}
+            </button>
+            <button className="button button--secondary" onClick={desfazerUltimaResposta}>
+              Desfazer última resposta
+            </button>
+          </>
         ) : concluido ? (
           <button className="button button--primary" onClick={() => router.push(`/imovel/${vistoriaId}/checklist`)}>
             Voltar ao checklist
@@ -382,5 +389,72 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
         ) : null}
       </div>
     </main>
+  );
+}
+
+interface FotoApontamentoProps {
+  url: string;
+  areaMarcada: AreaMarcada | null;
+  localizacao: string | null;
+  onCarregada: () => void;
+}
+
+// Até a foto carregar, a área reservada evita que ela empurre as opções para fora da tela.
+function FotoApontamento({ url, areaMarcada: area, localizacao, onCarregada }: FotoApontamentoProps) {
+  const [carregada, setCarregada] = useState(false);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+      <div style={{ position: "relative", display: "inline-block", maxWidth: "100%", minHeight: carregada ? undefined : 200 }}>
+        {/* Sem recorte (nem object-fit: cover): a marcação é calculada
+            sobre a foto inteira, então o retângulo exibido tem que
+            corresponder exatamente à área visível, sem cortar nada. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={url}
+          alt="Foto do achado em verificação"
+          onLoad={() => {
+            setCarregada(true);
+            onCarregada();
+          }}
+          style={{ borderRadius: 13, display: "block", width: "auto", height: "auto", maxWidth: "100%", maxHeight: 340 }}
+        />
+        {area ? (
+          <div
+            style={{
+              position: "absolute",
+              left: `${area.x * 100}%`,
+              top: `${area.y * 100}%`,
+              width: `${area.largura * 100}%`,
+              height: `${area.altura * 100}%`,
+              border: "2px dashed #FACC15",
+              borderRadius: 4,
+              background: "rgba(250, 204, 21, 0.12)",
+              boxSizing: "border-box",
+              pointerEvents: "none",
+            }}
+          >
+            <span
+              style={{
+                position: "absolute",
+                top: -22,
+                left: -2,
+                fontSize: 10.5,
+                fontWeight: 700,
+                color: "#92400E",
+                background: "#FEF9C3",
+                padding: "2px 6px",
+                borderRadius: 999,
+                whiteSpace: "nowrap",
+              }}
+            >
+              área aproximada
+            </span>
+          </div>
+        ) : null}
+      </div>
+      {localizacao ? (
+        <p style={{ fontSize: 12, color: "var(--text-secondary)" }}>Localização: {localizacao}</p>
+      ) : null}
+    </div>
   );
 }

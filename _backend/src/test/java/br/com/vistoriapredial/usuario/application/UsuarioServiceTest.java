@@ -49,6 +49,7 @@ class UsuarioServiceTest {
                 passwordEncoder,
                 jwtService,
                 googleTokenVerifier,
+                new BuscaUsuarioPorEmail(usuarioRepository),
                 false);
     }
 
@@ -87,22 +88,58 @@ class UsuarioServiceTest {
     }
 
     @Test
-    @DisplayName("Google não associa conta LOCAL nem emite JWT para email coincidente")
-    void loginComGoogleRecusaContaLocalSemModificarCredenciais() {
+    @DisplayName("Google com o mesmo e-mail assume a conta LOCAL, invalida a senha e revoga sessões")
+    void loginComGoogleAssumeContaLocalComMesmoEmail() {
         Usuario local = new Usuario("Nome local", "local@example.test", "hash-local", PerfilEnum.ROLE_CLIENTE);
         when(googleTokenVerifier.verificar("id-token-valido"))
                 .thenReturn(new GoogleTokenVerifier.GoogleIdentity("local@example.test", "Nome Google", true));
         when(usuarioRepository.findByEmail("local@example.test")).thenReturn(Optional.of(local));
+        when(jwtService.generateToken(any(), any(), any(), any())).thenReturn("token-google");
+
+        AuthResponseDto response = usuarioService.loginComGoogle("id-token-valido");
+
+        assertEquals("token-google", response.token());
+        assertFalse(response.criadoAgora());
+        assertNull(local.getSenha());
+        assertEquals(br.com.vistoriapredial.usuario.domain.AuthProviderEnum.GOOGLE, local.getAuthProvider());
+        assertEquals(1L, local.getAuthVersion());
+        assertEquals("Nome local", local.getNome());
+        verify(jwtService).generateToken("local@example.test", null, "ROLE_CLIENTE", 1L);
+        verify(usuarioRepository, never()).save(argThat(usuario -> usuario != local));
+    }
+
+    @Test
+    @DisplayName("Google não assume conta LOCAL cujo e-mail difere só em maiúsculas")
+    void loginComGoogleRecusaContaLocalQueDifereSoNaCaixa() {
+        Usuario legado = new Usuario("Nome local", "Local@Example.test", "hash-local", PerfilEnum.ROLE_CLIENTE);
+        when(googleTokenVerifier.verificar("id-token-valido"))
+                .thenReturn(new GoogleTokenVerifier.GoogleIdentity("local@example.test", "Nome Google", true));
+        when(usuarioRepository.findByEmail("local@example.test")).thenReturn(Optional.empty());
+        when(usuarioRepository.findByEmailIgnoreCase("local@example.test")).thenReturn(java.util.List.of(legado));
 
         var conflict = assertThrows(UsuarioConflictException.class,
                 () -> usuarioService.loginComGoogle("id-token-valido"));
         assertTrue(conflict.getMessage().contains("recupere o acesso"));
-        assertEquals("Nome local", local.getNome());
-        assertEquals("hash-local", local.getSenha());
-        assertEquals(br.com.vistoriapredial.usuario.domain.AuthProviderEnum.LOCAL, local.getAuthProvider());
-        assertEquals(0L, local.getAuthVersion());
+        assertEquals("hash-local", legado.getSenha());
+        assertEquals(br.com.vistoriapredial.usuario.domain.AuthProviderEnum.LOCAL, legado.getAuthProvider());
+        assertEquals(0L, legado.getAuthVersion());
         verify(usuarioRepository, never()).save(any());
         verifyNoInteractions(jwtService, passwordEncoder);
+    }
+
+    @Test
+    @DisplayName("Google recusa quando contas antigas equivalentes incluem conta com senha")
+    void loginComGoogleRecusaEquivalentesAmbiguosComContaLocal() {
+        when(googleTokenVerifier.verificar("id-token-valido"))
+                .thenReturn(new GoogleTokenVerifier.GoogleIdentity("a@x.com", "Nome Google", true));
+        when(usuarioRepository.findByEmail("a@x.com")).thenReturn(Optional.empty());
+        when(usuarioRepository.findByEmailIgnoreCase("a@x.com")).thenReturn(java.util.List.of(
+                Usuario.criarViaGoogle("Google antigo", "A@x.com"),
+                new Usuario("Local antigo", "a@X.com", "hash", PerfilEnum.ROLE_CLIENTE)));
+
+        assertThrows(UsuarioConflictException.class, () -> usuarioService.loginComGoogle("id-token-valido"));
+        verify(usuarioRepository, never()).save(any());
+        verifyNoInteractions(jwtService);
     }
 
     @Test
@@ -122,7 +159,7 @@ class UsuarioServiceTest {
         RegisterRequestDto request = new RegisterRequestDto(
                 "Nome", "email@ex.com", "123");
         
-        when(usuarioRepository.findByEmail(any())).thenReturn(Optional.empty());
+        when(usuarioRepository.findByEmailIgnoreCase(any())).thenReturn(java.util.List.of());
         when(passwordEncoder.encode(any())).thenReturn("encoded");
         
         Usuario mockSaved = new Usuario("Nome", "email@ex.com", "encoded", PerfilEnum.ROLE_CLIENTE);
@@ -142,7 +179,7 @@ class UsuarioServiceTest {
         RegisterRequestDto request = new RegisterRequestDto(
                 "Nome", "email@ex.com", "123");
         
-        when(usuarioRepository.findByEmail(any())).thenReturn(Optional.of(mock(Usuario.class)));
+        when(usuarioRepository.findByEmailIgnoreCase(any())).thenReturn(java.util.List.of(mock(Usuario.class)));
 
         assertThrows(UsuarioConflictException.class, () -> usuarioService.register(request));
     }
@@ -151,7 +188,7 @@ class UsuarioServiceTest {
     @DisplayName("loginDemo gera token pra conta demo quando o modo demo está ativo")
     void loginDemoGeraTokenQuandoModoAtivo() {
         UsuarioService comDemoAtivo = new UsuarioService(
-                usuarioRepository, passwordEncoder, jwtService, googleTokenVerifier, true);
+                usuarioRepository, passwordEncoder, jwtService, googleTokenVerifier, new BuscaUsuarioPorEmail(usuarioRepository), true);
         Usuario demo = new Usuario(
                 "Conta demo", "demo@vistoria.app", "hash", PerfilEnum.ROLE_CLIENTE);
         when(usuarioRepository.findByEmail("demo@vistoria.app")).thenReturn(Optional.of(demo));
@@ -177,7 +214,7 @@ class UsuarioServiceTest {
     void loginLocalRecusaContaCriadaViaGoogle() {
         PasswordEncoder encoderReal = new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder();
         UsuarioService comEncoderReal = new UsuarioService(
-                usuarioRepository, encoderReal, jwtService, googleTokenVerifier, false);
+                usuarioRepository, encoderReal, jwtService, googleTokenVerifier, new BuscaUsuarioPorEmail(usuarioRepository), false);
         Usuario contaGoogle = Usuario.criarViaGoogle("Via Google", "viagoogle@gmail.com");
         when(usuarioRepository.findByEmail("viagoogle@gmail.com")).thenReturn(Optional.of(contaGoogle));
 
@@ -193,7 +230,7 @@ class UsuarioServiceTest {
     @DisplayName("loginDemo recusa quando a conta demo ainda não foi criada")
     void loginDemoRecusaQuandoContaNaoExiste() {
         UsuarioService comDemoAtivo = new UsuarioService(
-                usuarioRepository, passwordEncoder, jwtService, googleTokenVerifier, true);
+                usuarioRepository, passwordEncoder, jwtService, googleTokenVerifier, new BuscaUsuarioPorEmail(usuarioRepository), true);
         when(usuarioRepository.findByEmail("demo@vistoria.app")).thenReturn(Optional.empty());
 
         assertThrows(
@@ -212,7 +249,7 @@ class UsuarioServiceTest {
     }
     @Test
     void modoAtivoTambemReservaEnderecoDoCadastroPublico() {
-        var service = new UsuarioService(usuarioRepository, passwordEncoder, jwtService, googleTokenVerifier, true);
+        var service = new UsuarioService(usuarioRepository, passwordEncoder, jwtService, googleTokenVerifier, new BuscaUsuarioPorEmail(usuarioRepository), true);
         lenient().when(passwordEncoder.encode(any())).thenReturn("hash-fixture");
         lenient().when(usuarioRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         assertThrows(UsuarioConflictException.class,

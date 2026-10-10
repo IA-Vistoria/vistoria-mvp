@@ -55,7 +55,7 @@ class DownloadRelatorioIntegrationTest extends RelatorioIntegrationSupport {
         try(var pdf=Loader.loadPDF(bytes)) {
             assertThat(pdf.getNumberOfPages()).isPositive();
             assertThat(text(pdf)).contains("Rua da fixture, 123","SALA","COZINHA","Linha fina no revestimento","Topo da parede","Checar",
-                    "RELATORIO_DISPONIVEL","Contexto da foto original","Contestado","Solicitar avaliação presencial");
+                    "Relatório formalizado","Contexto da foto original","Contestado","Solicitar avaliação presencial");
             var embedded=images(pdf);assertThat(embedded).hasSize(1);var crop=embedded.get(0);
             assertThat(crop.getWidth()).isEqualTo(crop.getHeight());
             assertThat(pixels(crop,new Color(230,120,20),45)).as("achado laranja próximo ao topo preservado no recorte").isGreaterThan(30);
@@ -68,7 +68,7 @@ class DownloadRelatorioIntegrationTest extends RelatorioIntegrationSupport {
         String recommendation="Inspecionar <teto> & parede. "+"Solicitar avaliação presencial e acompanhar a evolução da fissura. ".repeat(9)+"Fim da orientação.";
         var document=mapper.readTree(inspections.findById(id).orElseThrow().getPreLaudoIa());
         ((ObjectNode)document.get("images").get(0).get("findings").get(0)).put("recommendation",recommendation);
-        mutate(id,s->s.setPreLaudoIa(document.toString()));command(owner,id,"relatorio").andExpect(status().isOk());
+        mutate(id,s->s.setPreLaudoIa(document.toString()));reviewAll(owner,id);command(owner,id,"relatorio").andExpect(status().isOk());
         byte[] bytes=download(owner,id).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
         Path samples=Path.of("target","fase4-pdf");Files.createDirectories(samples);Files.write(samples.resolve("relatorio-longo.pdf"),bytes);
         try(var pdf=Loader.loadPDF(bytes)) {
@@ -82,19 +82,21 @@ class DownloadRelatorioIntegrationTest extends RelatorioIntegrationSupport {
         }
     }
     @Test void fotoIndisponivelPreservaTextoSemInventarFigura() throws Exception {
-        var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();var stored=inspections.findById(id).orElseThrow();
+        var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();
+        reviewAll(owner,id);command(owner,id,"relatorio").andExpect(status().isOk());var stored=inspections.findById(id).orElseThrow();
         storage.delete(stored.getImagens().get(0).getUrl());
         try(var pdf=Loader.loadPDF(download(owner,id).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray())) {
             assertThat(text(pdf)).contains("Linha fina no revestimento","SALA","Solicitar avaliação presencial");assertThat(images(pdf)).isEmpty();
         }
         assertThat(inspections.findById(id).orElseThrow().getPreLaudoIa()).isEqualTo(stored.getPreLaudoIa());
     }
-    @ParameterizedTest @EnumSource(VistoriaStatus.class)
-    void clientePodeObterDocumentoNosEstadosPermitidosAtuais(VistoriaStatus state) throws Exception {
+    @ParameterizedTest @EnumSource(value=VistoriaStatus.class,mode=EnumSource.Mode.EXCLUDE,names={"RELATORIO_DISPONIVEL"})
+    void pdfForaDoRelatorioFormalizadoRetorna409SemDocumento(VistoriaStatus state) throws Exception {
         var owner=user();var v=create(owner);long id=v.get("id").longValue();mutate(id,s->s.setStatus(state));
-        try(var pdf=Loader.loadPDF(download(owner,id).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray())) {
-            assertThat(text(pdf)).contains(state.name(),"SALA","COZINHA");assertThat(images(pdf)).isEmpty();
-        }
+        download(owner,id).andExpect(status().isConflict())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("urn:vistoria:problem:report-not-formalized"))
+                .andExpect(jsonPath("$.status").value(409));
     }
     @ParameterizedTest @ValueSource(strings={"ausente","nula"})
     void achadoLegadoUsaAmbienteDaFotoSemInventarRecomendacao(String scenario) throws Exception {
@@ -104,7 +106,7 @@ class DownloadRelatorioIntegrationTest extends RelatorioIntegrationSupport {
         if(scenario.equals("nula"))finding.put("recommendation",null);
         String legacy=mapper.writeValueAsString(Map.of("version",1,"images",List.of(Map.of("storagePath",path,
                 "imageQuality",Map.of("usable",true,"issues",List.of()),"limitations",List.of(),"areas",List.of(finding)))));
-        mutate(id,s->s.setPreLaudoIa(legacy));
+        mutate(id,s->s.setPreLaudoIa(legacy));reviewAll(owner,id);command(owner,id,"relatorio").andExpect(status().isOk());
         try(var pdf=Loader.loadPDF(download(owner,id).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray())) {
             assertThat(text(pdf)).contains("Achado legado na sala","1 apontamentos","SALA")
                     .doesNotContain("Sem apontamentos nesta área","RECOMENDAÇÃO","null");

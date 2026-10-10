@@ -95,4 +95,15 @@ public class Usuario {
     public Long getVersion() { return version; }
     public Long getAuthVersion() { return authVersion; }
     public void resetarSenha(String novaSenha) { this.senha = novaSenha; this.authVersion = this.authVersion + 1; }
+
+    /**
+     * Conta LOCAL assumida por uma identidade Google verificada com o mesmo e-mail (AD-010). O cadastro com
+     * senha não comprova a posse do e-mail; por isso a senha deixa de valer e as sessões emitidas antes são
+     * revogadas, e um cadastro antecipado feito por outra pessoa perde o acesso.
+     */
+    public void vincularGoogle() {
+        this.senha = null;
+        this.authProvider = AuthProviderEnum.GOOGLE;
+        this.authVersion = this.authVersion + 1;
+    }
 }

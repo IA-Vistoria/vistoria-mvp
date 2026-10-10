@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CapturaScreen, POLL_INTERVAL_MS, POLL_TIMEOUT_MS } from "./CapturaScreen";
-import { buscarAnaliseImagem, buscarEvidenciaUrl, buscarVistoria, enviarImagem } from "./vistoria-service";
+import { buscarAnaliseImagem, buscarEvidenciaUrl, buscarVistoria, enviarImagem, reanalisarImagem, removerImagem } from "./vistoria-service";
 import type { AchadoAnaliseImagem, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
 
 const push = vi.fn();
@@ -12,6 +12,8 @@ vi.mock("./vistoria-service", () => ({
   enviarImagem: vi.fn(),
   buscarAnaliseImagem: vi.fn(),
   buscarEvidenciaUrl: vi.fn(),
+  reanalisarImagem: vi.fn(),
+  removerImagem: vi.fn(),
 }));
 
 function vistoria(imagens: ImagemVistoria[] = []): VistoriaResponse {
@@ -48,6 +50,7 @@ describe("CapturaScreen", () => {
     push.mockReset();
     vi.mocked(buscarVistoria).mockReset().mockResolvedValue(vistoria());
     vi.mocked(enviarImagem).mockReset();
+    vi.mocked(removerImagem).mockReset();
     vi.mocked(buscarAnaliseImagem).mockReset().mockResolvedValue(analise("PENDENTE"));
     vi.mocked(buscarEvidenciaUrl).mockReset().mockResolvedValue("blob:foto");
   });
@@ -144,6 +147,94 @@ describe("CapturaScreen", () => {
     expect(screen.getByRole("button", { name: /Tirar fotos de detalhe/ })).toBeDefined();
   }, POLL_TIMEOUT_MS + 4000);
 
+  it("responde embaixo de cada foto com o resumo da análise", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "CONCLUIDA"), imagem(101, "PROCESSANDO", "DETALHE")]));
+    vi.mocked(buscarAnaliseImagem).mockImplementation(async (_v, id) => id === 100
+      ? { ...analise("CONCLUIDA"), resumoGeral: "Parede e piso visíveis, sem manchas.", qualidade: "SUFICIENTE" }
+      : analise("PROCESSANDO"));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+    await waitFor(() => expect(screen.getByTestId("resposta-100").textContent).toBe("Parede e piso visíveis, sem manchas."));
+    expect(screen.getByTestId("resposta-101").textContent).toBe("Estou analisando esta foto…");
+  });
+
+  it("mostra a foto escolhida e responde antes de a API confirmar o envio", async () => {
+    const original = Object.getOwnPropertyDescriptor(URL, "createObjectURL");
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, writable: true, value: vi.fn(() => "blob:local-nova") });
+    try {
+      vi.mocked(enviarImagem).mockImplementationOnce(() => new Promise(() => {}));
+      render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+      await screen.findByText(/Comece pela visão geral/);
+
+      await selecionarFoto();
+
+      expect((await screen.findByRole("img", { name: "Foto sendo enviada" })).getAttribute("src")).toBe("blob:local-nova");
+      expect(screen.getByText("Recebi a foto. Estou enviando…")).toBeDefined();
+    } finally {
+      if (original) Object.defineProperty(URL, "createObjectURL", original);
+    }
+  });
+
+  it("pede nova análise de uma foto que falhou e volta a consultar até concluir", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "FALHOU")]));
+    vi.mocked(buscarAnaliseImagem).mockResolvedValueOnce(analise("FALHOU"))
+      .mockResolvedValue({ ...analise("CONCLUIDA"), resumoGeral: "Agora deu para ver a parede inteira." });
+    vi.mocked(reanalisarImagem).mockResolvedValue(analise("PENDENTE"));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Tentar analisar de novo" }));
+
+    await waitFor(() => expect(reanalisarImagem).toHaveBeenCalledWith(10, 100));
+    await waitFor(() => expect(screen.getByTestId("resposta-100").textContent).toBe("Agora deu para ver a parede inteira."));
+    expect(screen.queryByRole("button", { name: "Tentar analisar de novo" })).toBeNull();
+  });
+
+  it("remove uma foto depois de confirmar e tira ela da conversa", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "CONCLUIDA"), imagem(101, "CONCLUIDA")]));
+    vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
+    vi.mocked(removerImagem).mockResolvedValue(undefined);
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+    fireEvent.click(await within(await screen.findByTestId("foto-100")).findByRole("button", { name: "Remover foto" }));
+
+    await waitFor(() => expect(screen.queryByTestId("foto-100")).toBeNull());
+    expect(removerImagem).toHaveBeenCalledWith(10, 100);
+    expect(screen.getByTestId("foto-101")).toBeDefined();
+  });
+
+  it("mantém a foto quando a pessoa cancela a remoção", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "CONCLUIDA")]));
+    vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
+    vi.spyOn(window, "confirm").mockReturnValue(false);
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+    fireEvent.click(await within(await screen.findByTestId("foto-100")).findByRole("button", { name: "Remover foto" }));
+
+    expect(removerImagem).not.toHaveBeenCalled();
+    expect(screen.getByTestId("foto-100")).toBeDefined();
+  });
+
+  it("orienta os detalhes com o checklist do tipo do ambiente", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria([imagem(100, "CONCLUIDA")]),
+      ambientes: [{ id: 5, tipo: "BANHEIRO", nome: "Banheiro", ordem: 0 }] });
+    vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+    expect(await screen.findByText(
+      "Agora fotografe os detalhes do banheiro: box e vedação, ralo e caimento do piso, rejunte e revestimento, louças e metais, bancada e cuba, teto e porta.",
+    )).toBeDefined();
+  });
+
+  it("chama a pessoa pelo primeiro nome na abertura da captura", async () => {
+    window.localStorage.setItem("vistoria.session", JSON.stringify({
+      token: "t", tipo: "Bearer", usuarioId: 1, nome: "Maria da Silva", perfil: "ROLE_CLIENTE",
+    }));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+    expect(await screen.findByText(/^Maria, vamos fotografar a sala\. Comece pela visão geral/)).toBeDefined();
+  });
+
   it("só mostra foto enviada após o retorno conter seu ID e libera o detalhe imediatamente", async () => {
     vi.mocked(enviarImagem).mockResolvedValue(vistoria([imagem(100)]));
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
@@ -206,6 +297,77 @@ describe("CapturaScreen", () => {
     fireEvent.load(foto);
 
     expect(chat.scrollTop).toBe(800);
+  });
+
+  it.each([
+    ["CONCLUIDA", "Análise concluída"],
+    ["FALHOU", "Análise falhou"],
+  ] as const)("não consulta de novo a análise %s depois do envio de outra foto", async (status, texto) => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, status)]));
+    vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise(status));
+    vi.mocked(enviarImagem).mockResolvedValue(vistoria([imagem(100, status), imagem(101, "PENDENTE", "DETALHE")]));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    await within(await screen.findByTestId("foto-100")).findByText(texto);
+
+    await selecionarFoto();
+
+    await within(await screen.findByTestId("foto-101")).findByText(texto);
+    const consultasPorFoto = (id: number) => vi.mocked(buscarAnaliseImagem).mock.calls.filter(([, imagemId]) => imagemId === id);
+    expect(consultasPorFoto(100)).toHaveLength(1);
+    expect(consultasPorFoto(101)).toHaveLength(1);
+  });
+
+  describe("miniaturas", () => {
+    const criar = vi.fn();
+    const revogar = vi.fn();
+    const concluidas = [imagem(100, "CONCLUIDA"), imagem(101, "CONCLUIDA"), imagem(102, "CONCLUIDA")];
+
+    beforeEach(() => {
+      criar.mockReset().mockReturnValue("blob:local-103");
+      revogar.mockReset();
+      Object.defineProperty(URL, "createObjectURL", { configurable: true, writable: true, value: criar });
+      Object.defineProperty(URL, "revokeObjectURL", { configurable: true, writable: true, value: revogar });
+      vi.mocked(buscarVistoria).mockResolvedValue(vistoria(concluidas));
+      vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
+      vi.mocked(buscarEvidenciaUrl).mockImplementation(async (_v, id) => `blob:servidor-${id}`);
+      vi.mocked(enviarImagem).mockResolvedValue(vistoria([...concluidas, imagem(103, "PENDENTE", "DETALHE")]));
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(URL, "createObjectURL");
+      Reflect.deleteProperty(URL, "revokeObjectURL");
+    });
+
+    async function abrirComTresFotos() {
+      const view = render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+      for (const id of [100, 101, 102]) {
+        await within(await screen.findByTestId(`foto-${id}`)).findByRole("img");
+      }
+      return view;
+    }
+
+    it("não baixa de novo as fotos exibidas e mostra a enviada a partir do arquivo local", async () => {
+      await abrirComTresFotos();
+
+      await selecionarFoto();
+
+      const nova = await within(await screen.findByTestId("foto-103")).findByRole("img");
+      expect(nova.getAttribute("src")).toBe("blob:local-103");
+      expect(criar).toHaveBeenCalledWith(expect.any(File));
+      expect(buscarEvidenciaUrl).toHaveBeenCalledTimes(3);
+      expect(buscarEvidenciaUrl).not.toHaveBeenCalledWith(10, 103);
+    });
+
+    it("só revoga as miniaturas quando a pessoa sai da tela", async () => {
+      const { unmount } = await abrirComTresFotos();
+      await selecionarFoto();
+      await within(await screen.findByTestId("foto-103")).findByRole("img");
+      expect(revogar).not.toHaveBeenCalled();
+
+      unmount();
+
+      expect(revogar.mock.calls.map(([url]) => url).sort())
+        .toEqual(["blob:local-103", "blob:servidor-100", "blob:servidor-101", "blob:servidor-102"]);
+    });
   });
 
   it("não mostra a conversa do ambiente anterior durante a troca de rota", async () => {

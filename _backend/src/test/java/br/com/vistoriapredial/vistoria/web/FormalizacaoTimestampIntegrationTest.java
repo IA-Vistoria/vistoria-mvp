@@ -8,7 +8,6 @@ import org.springframework.context.annotation.Primary;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -20,13 +19,15 @@ class FormalizacaoTimestampIntegrationTest extends RelatorioIntegrationSupport {
     void respostaInicialERepetidaUsamOMesmoInstantePersistido() throws Exception {
         var owner = user();
         long id = analyzed(owner).get("id").longValue();
+        reviewAll(owner, id);
 
         var first = json(command(owner, id, "relatorio").andExpect(status().isOk()));
         var persisted = inspections.findById(id).orElseThrow();
         var repeated = json(command(owner, id, "relatorio").andExpect(status().isOk()));
 
-        assertThat(LocalDateTime.parse(first.get("dataConclusao").textValue()))
-                .isEqualTo(persisted.getDataConclusao());
+        // A API publica o instante em UTC com "Z"; ele tem de ser o mesmo gravado.
+        assertThat(Instant.parse(first.get("dataConclusao").textValue()))
+                .isEqualTo(persisted.getDataConclusao().toInstant(ZoneOffset.UTC));
         assertThat(repeated).isEqualTo(first);
         assertThat(inspections.findById(id).orElseThrow().getVersion()).isEqualTo(persisted.getVersion());
     }

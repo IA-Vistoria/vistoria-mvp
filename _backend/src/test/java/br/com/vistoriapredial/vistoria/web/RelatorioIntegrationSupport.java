@@ -91,6 +91,21 @@ abstract class RelatorioIntegrationSupport extends VistoriaIntegrationSupport {
         await(() -> inspections.findById(id).orElseThrow().getStatus()==VistoriaStatus.REVISAO_PENDENTE);
         return json(read(owner,id).andExpect(status().isOk()));
     }
+    // A formalização exige manifestação em todo apontamento (FORM-01).
+    void reviewAll(Usuario owner, long id) throws Exception {
+        JsonNode v = json(read(owner, id).andExpect(status().isOk()));
+        for (JsonNode imagem : v.path("analiseIa").path("imagens")) {
+            for (JsonNode achado : imagem.path("achados")) {
+                mvc.perform(put("/api/vistorias/"+id+"/revisao").header("Authorization", bearer(owner))
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsBytes(Map.of(
+                                "imagemId", imagem.get("imagemId").longValue(),
+                                "indiceAchado", achado.get("indice").intValue(),
+                                "decisao", "CONCORDO"))))
+                        .andExpect(status().isOk());
+            }
+        }
+    }
     void await(BooleanSupplier condition) {
         org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(12)).until(condition::getAsBoolean);
     }

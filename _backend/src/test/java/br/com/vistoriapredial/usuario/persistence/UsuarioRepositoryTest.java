@@ -30,6 +30,15 @@ class UsuarioRepositoryTest {
     }
 
     @Test
+    void shouldFindUserByEmailIgnoringCase() {
+        repository.saveAndFlush(new Usuario("Antigo", "Fulano@Gmail.com", "hash", PerfilEnum.ROLE_CLIENTE));
+
+        assertThat(repository.findByEmailIgnoreCase("fulano@gmail.com"))
+                .extracting(Usuario::getEmail)
+                .containsExactly("Fulano@Gmail.com");
+    }
+
+    @Test
     void shouldThrowExceptionWhenSavingDuplicateEmail() {
         Usuario user1 = new Usuario("Test 1", "duplicate@example.com", "hash", PerfilEnum.ROLE_CLIENTE);
         repository.saveAndFlush(user1);

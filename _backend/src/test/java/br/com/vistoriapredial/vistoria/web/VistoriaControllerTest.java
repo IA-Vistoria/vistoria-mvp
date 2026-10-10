@@ -568,6 +568,7 @@ class VistoriaControllerTest {
                 .andExpect(jsonPath("$.resumoGeral").value("Resumo da imagem."))
                 .andExpect(jsonPath("$.achados[0].indice").value(0))
                 .andExpect(jsonPath("$.achados[0].confianca").value("ALTA"))
+                .andExpect(jsonPath("$.achados[0].categoriaCodigo").value("FISSURA"))
                 .andExpect(jsonPath("$.achados[0].mensagemGuiada")
                         .value("Notei uma fissura, pode fotografar de perto?"));
     }
@@ -835,7 +836,7 @@ class VistoriaControllerTest {
         mockMvc.perform(post("/api/vistorias/10/relatorio"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("RELATORIO_DISPONIVEL"))
-                .andExpect(jsonPath("$.dataConclusao").value("2026-09-30T12:00:00"));
+                .andExpect(jsonPath("$.dataConclusao").value("2026-09-30T12:00:00Z"));
     }
 
     @Test

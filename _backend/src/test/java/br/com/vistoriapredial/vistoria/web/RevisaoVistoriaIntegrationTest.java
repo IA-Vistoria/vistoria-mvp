@@ -66,7 +66,7 @@ class RevisaoVistoriaIntegrationTest extends RelatorioIntegrationSupport {
         assertThat(after.getRevisaoUsuario()).isNull();assertThat(after.getVersion()).isEqualTo(before.getVersion());assertThat(after.getStatus()).isEqualTo(before.getStatus());
     }
     @Test void limite1000ConcordanciaSemContextoEEstadoFormalizadoSaoAceitos() throws Exception {
-        var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();command(owner,id,"relatorio").andExpect(status().isOk());
+        var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();reviewAll(owner,id);command(owner,id,"relatorio").andExpect(status().isOk());
         edit(owner,id,review(v,"CONCORDO",null)).andExpect(status().isOk());
         edit(owner,id,review(v,"CONTEXTO_ADICIONAL","x".repeat(1000))).andExpect(status().isOk());
         var after=json(read(owner,id));assertThat(after.get("manifestacoes").get(0).get("contexto").asText()).hasSize(1000);

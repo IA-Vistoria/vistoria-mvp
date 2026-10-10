@@ -547,8 +547,34 @@ class VistoriaServiceTest {
     }
 
     @Test
-    void shouldMakeLegacyPendingReportAvailableWithoutManifestation() {
+    void shouldRejectReportWhileAnyFindingLacksManifestation() {
         Vistoria vistoria = reviewableInspection(validAnalysisWithTwoFindings());
+        vistoria.setRevisaoUsuario(manifestacoes(0));
+        when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(vistoria));
+
+        assertThatThrownBy(() -> vistoriaService.concluirRelatorio(10L, cliente))
+                .isInstanceOf(br.com.vistoriapredial.vistoria.application.exception.IncompleteReviewException.class);
+
+        assertThat(vistoria.getStatus()).isEqualTo(VistoriaStatus.REVISAO_PENDENTE);
+        assertThat(vistoria.getDataConclusao()).isNull();
+        verify(vistoriaRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void shouldRejectReportWithoutAnyManifestation() {
+        Vistoria vistoria = reviewableInspection(validAnalysisWithTwoFindings());
+        when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(vistoria));
+
+        assertThatThrownBy(() -> vistoriaService.concluirRelatorio(10L, cliente))
+                .isInstanceOf(br.com.vistoriapredial.vistoria.application.exception.IncompleteReviewException.class);
+        verify(vistoriaRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void shouldMakeReportAvailableWhenEveryFindingHasManifestation() {
+        Vistoria vistoria = reviewableInspection(validAnalysisWithTwoFindings());
+        String manifestacoes = manifestacoes(0, 1);
+        vistoria.setRevisaoUsuario(manifestacoes);
         when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(vistoria));
         when(vistoriaRepository.saveAndFlush(vistoria)).thenReturn(vistoria);
 
@@ -558,7 +584,7 @@ class VistoriaServiceTest {
         assertThat(completed.getDataConclusao()).isEqualTo(
                 java.time.LocalDateTime.of(2026, 9, 30, 12, 0));
         assertThat(completed.getPreLaudoIa()).isEqualTo(validAnalysisWithTwoFindings());
-        assertThat(completed.getRevisaoUsuario()).isNull();
+        assertThat(completed.getRevisaoUsuario()).isEqualTo(manifestacoes);
     }
 
     @Test
@@ -784,6 +810,16 @@ class VistoriaServiceTest {
                 categoria,
                 "uploads/" + ambiente.getId() + "-" + categoria.name() + ".jpg",
                 java.time.LocalDateTime.of(2026, 9, 30, 9, 0)));
+    }
+
+    private String manifestacoes(int... indices) {
+        var store = new RevisaoAchadoStore(JsonMapper.builder().findAndAddModules().build());
+        String raw = null;
+        for (int indice : indices) {
+            raw = store.upsert(raw, new br.com.vistoriapredial.vistoria.application.review.RevisaoAchado(
+                    20L, indice, DecisaoRevisao.CONCORDO, null, null, Instant.parse("2026-09-30T12:00:00Z")));
+        }
+        return raw;
     }
 
     private String validAnalysisWithTwoFindings() {

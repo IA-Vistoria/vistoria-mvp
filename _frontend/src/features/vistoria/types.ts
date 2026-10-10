@@ -49,6 +49,7 @@ export interface AmbienteVistoria {
   tipo: TipoAmbiente;
   nome: string;
   ordem: number;
+  elementosSugeridos?: string[];
 }
 
 export interface CriarVistoriaRequest {
@@ -74,6 +75,12 @@ export interface ImagemVistoria {
   statusAnalise: StatusAnaliseImagem;
 }
 
+export interface OpcaoRespostaIa {
+  rotulo: string;
+  decisao: DecisaoRevisao;
+  contexto?: string | null;
+}
+
 export interface AchadoIa {
   indice: number;
   criterio: string | null;
@@ -90,6 +97,9 @@ export interface AchadoIa {
   localizacao: string | null;
   mensagemGuiada: string | null;
   areaMarcada: AreaMarcada | null;
+  categoriaCodigo?: string | null;
+  perguntaVerificacao?: string | null;
+  opcoesResposta?: OpcaoRespostaIa[] | null;
 }
 
 export interface AreaMarcada {
@@ -108,6 +118,9 @@ export interface AchadoAnaliseImagem {
   localizacao: string | null;
   mensagemGuiada: string | null;
   areaMarcada: AreaMarcada | null;
+  categoriaCodigo?: string | null;
+  perguntaVerificacao?: string | null;
+  opcoesResposta?: OpcaoRespostaIa[] | null;
 }
 
 export interface ImagemAnaliseResponse {
@@ -116,6 +129,10 @@ export interface ImagemAnaliseResponse {
   qualidade?: "SUFICIENTE" | "INSUFICIENTE" | null;
   orientacaoNovaCaptura?: string | null;
   achados: AchadoAnaliseImagem[];
+  /** Resposta curta da IA para a pessoa (prompt v3); ausente em análises antigas. */
+  respostaConversa?: string | null;
+  /** Elementos de inspeção identificados como visíveis nesta foto. */
+  elementosVisiveis?: string[];
 }
 
 export interface QualidadeImagem {

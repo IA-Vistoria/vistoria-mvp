@@ -34,12 +34,13 @@ test("token Google inválido retorna 401 RFC 9457", async ({ request }) => {
   expect((await resposta.json()).detail).toBe("Token do Google inválido ou expirado");
 });
 
-test("Google com email LOCAL mostra conflito e não cria sessão", async ({ page, request }) => {
+test("Google com o mesmo e-mail da conta com senha entra nela e invalida a senha antiga", async ({ page, request }) => {
   const email = `local-google-${crypto.randomUUID()}@vistoria.test`;
   const registration = await request.post("/api/auth/register", {
     data: { nome: "Conta local", email, senha: "SenhaLocal123!" },
   });
   expect(registration.status()).toBe(201);
+  const cadastro = await registration.json();
   await page.route("https://accounts.google.com/gsi/client", async (route) => {
     await route.fulfill({
       contentType: "application/javascript",
@@ -52,14 +53,20 @@ test("Google com email LOCAL mostra conflito e não cria sessão", async ({ page
   );
   await page.getByRole("button", { name: "Google E2E" }).click();
   const response = await googleResponse;
-  expect(response.status()).toBe(409);
-  expect(response.headers()["content-type"]).toContain("application/problem+json");
-  expect(await response.json()).not.toHaveProperty("token");
-  await expect(page.getByRole("alert").filter({ hasText: "E-mail já cadastrado com senha." })).toContainText(
-    "E-mail já cadastrado com senha. Entre com sua senha ou recupere o acesso.",
-  );
-  await expect(page).toHaveURL(/\/login$/);
-  expect(await page.evaluate(() => localStorage.getItem("vistoria.session"))).toBeNull();
-  const protectedResponse = await request.get("/api/vistorias/minhas");
-  expect(protectedResponse.status()).toBe(401);
+  expect(response.status()).toBe(200);
+  expect((await response.json()).usuarioId).toBe(cadastro.usuarioId);
+  await expect(page).toHaveURL(/\/$/);
+  const session = await page.evaluate(() => JSON.parse(localStorage.getItem("vistoria.session") ?? "null"));
+  expect(session.usuarioId).toBe(cadastro.usuarioId);
+  expect(session.nome).toBe("Conta local");
+  const sessaoAntiga = await request.get("/api/vistorias/minhas", {
+    headers: { Authorization: `Bearer ${cadastro.token}` },
+  });
+  expect(sessaoAntiga.status()).toBe(401);
+  const senhaAntiga = await request.post("/api/auth/login", { data: { email, senha: "SenhaLocal123!" } });
+  expect(senhaAntiga.status()).toBe(401);
+  const sessaoGoogle = await request.get("/api/vistorias/minhas", {
+    headers: { Authorization: `Bearer ${session.token}` },
+  });
+  expect(sessaoGoogle.status()).toBe(200);
 });

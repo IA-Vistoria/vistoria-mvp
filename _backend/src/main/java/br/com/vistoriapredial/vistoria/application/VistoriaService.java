@@ -5,6 +5,7 @@ import br.com.vistoriapredial.storage.StoredFile;
 import br.com.vistoriapredial.usuario.domain.PerfilEnum;
 import br.com.vistoriapredial.usuario.domain.Usuario;
 import br.com.vistoriapredial.vistoria.domain.ImagemVistoria;
+import br.com.vistoriapredial.vistoria.domain.StatusAnaliseImagem;
 import br.com.vistoriapredial.vistoria.domain.AmbienteVistoria;
 import br.com.vistoriapredial.vistoria.domain.CategoriaEvidencia;
 import br.com.vistoriapredial.vistoria.domain.Vistoria;
@@ -44,8 +45,11 @@ import java.util.stream.Collectors;
 import br.com.vistoriapredial.vistoria.application.analysis.VistoriaSubmetidaEvent;
 import br.com.vistoriapredial.vistoria.application.analysis.ImagemAnaliseService;
 import br.com.vistoriapredial.vistoria.application.analysis.ImagemEnviadaEvent;
+import br.com.vistoriapredial.vistoria.application.exception.AnaliseNaoReprocessavelException;
 import br.com.vistoriapredial.vistoria.application.analysis.PreLaudoParser;
 import br.com.vistoriapredial.vistoria.application.exception.InvalidReviewException;
+import br.com.vistoriapredial.vistoria.application.exception.RelatorioNaoFormalizadoException;
+import br.com.vistoriapredial.vistoria.application.exception.IncompleteReviewException;
 import br.com.vistoriapredial.vistoria.application.review.DecisaoRevisao;
 import br.com.vistoriapredial.vistoria.application.review.RevisaoAchado;
 import br.com.vistoriapredial.vistoria.application.review.RevisaoAchadoStore;
@@ -207,6 +211,32 @@ public class VistoriaService {
         }
     }
 
+    /** Remove uma foto ainda na captura; o arquivo só é apagado depois do commit, para um rollback não perder a foto. */
+    @Transactional
+    public void removerImagem(Long vistoriaId, Long imagemId, Usuario cliente) {
+        Vistoria vistoria = buscarPorIdEValidarCliente(vistoriaId, cliente);
+        if (vistoria.getStatus() != VistoriaStatus.EM_RASCUNHO) {
+            throw new StaleInspectionException();
+        }
+        ImagemVistoria imagem = vistoria.getImagens().stream()
+                .filter(item -> item.getId().equals(imagemId))
+                .findFirst()
+                .orElseThrow(EvidenceNotFoundException::new);
+        String storedPath = imagem.getUrl();
+        vistoria.getImagens().remove(imagem);
+        vistoriaRepository.saveAndFlush(vistoria);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    storageService.delete(storedPath);
+                } catch (RuntimeException cleanupFailure) {
+                    LOGGER.error("Falha ao apagar o arquivo da foto removida da vistoria {}.", vistoriaId, cleanupFailure);
+                }
+            }
+        });
+    }
+
     private void compensarArquivoSeTransacaoNaoConcluir(String storedPath, Long vistoriaId) {
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
             return;
@@ -312,10 +342,22 @@ public class VistoriaService {
         if (vistoria.getStatus() != VistoriaStatus.REVISAO_PENDENTE) {
             throw new StaleInspectionException();
         }
+        if (existeApontamentoSemManifestacao(vistoria)) {
+            throw new IncompleteReviewException();
+        }
         // TIMESTAMP usa microssegundos nos schemas H2/Oracle; a primeira
         // resposta deve ter o mesmo instante que a leitura após o commit.
         vistoria.disponibilizarRelatorio(LocalDateTime.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MICROS));
         return salvarComControleConcorrencia(vistoria);
+    }
+
+    // O índice do achado é sua posição na lista, o mesmo critério de PreLaudoParser.requireFinding.
+    private boolean existeApontamentoSemManifestacao(Vistoria vistoria) {
+        List<RevisaoAchado> manifestacoes = reviewStore.read(vistoria.getRevisaoUsuario());
+        return preLaudoParser.parse(vistoria, vistoria.getPreLaudoIa()).imagens().stream()
+                .anyMatch(imagem -> IntStream.range(0, imagem.achados().size())
+                        .anyMatch(indice -> manifestacoes.stream()
+                                .noneMatch(revisao -> revisao.matches(imagem.imagemId(), indice))));
     }
 
     @Transactional
@@ -412,6 +454,29 @@ public class VistoriaService {
         return imagemAnaliseService.consultar(imagem.getId());
     }
 
+    /**
+     * Nova tentativa de análise de uma foto que falhou, ainda na captura. Volta a foto para PENDENTE e dispara o
+     * mesmo fluxo assíncrono do envio; a reivindicação atômica de {@link ImagemAnaliseService} evita chamada dupla.
+     */
+    @Transactional
+    public ImagemAnaliseService.ResultadoImagemAnalise reanalisarImagem(Long vistoriaId, Long imagemId, Usuario cliente) {
+        Vistoria vistoria = buscarPorIdEValidarCliente(vistoriaId, cliente);
+        if (vistoria.getStatus() != VistoriaStatus.EM_RASCUNHO) {
+            throw new StaleInspectionException();
+        }
+        ImagemVistoria imagem = vistoria.getImagens().stream()
+                .filter(item -> item.getId().equals(imagemId))
+                .findFirst()
+                .orElseThrow(EvidenceNotFoundException::new);
+        if (imagem.getStatusAnalise() != StatusAnaliseImagem.FALHOU) {
+            throw new AnaliseNaoReprocessavelException();
+        }
+        imagem.resetarAnalise();
+        vistoriaRepository.saveAndFlush(vistoria);
+        eventPublisher.publishEvent(new ImagemEnviadaEvent(imagem.getId()));
+        return new ImagemAnaliseService.ResultadoImagemAnalise(StatusAnaliseImagem.PENDENTE, null);
+    }
+
     private void autorizarLeitura(Vistoria vistoria, Usuario usuario) {
         if (usuario.getPerfil() == PerfilEnum.ROLE_CLIENTE) {
             if (!vistoria.getCliente().getId().equals(usuario.getId())) {
@@ -446,6 +511,9 @@ public class VistoriaService {
     @Transactional(readOnly = true)
     public byte[] gerarRelatorioPdf(Long vistoriaId, Usuario usuario) {
         Vistoria vistoria = buscarVistoria(vistoriaId, usuario);
+        if (vistoria.getStatus() != VistoriaStatus.RELATORIO_DISPONIVEL) {
+            throw new RelatorioNaoFormalizadoException();
+        }
         return relatorioPdfService.gerar(vistoria);
     }
 

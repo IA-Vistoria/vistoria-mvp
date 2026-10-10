@@ -31,7 +31,8 @@ class ConsultaVistoriaIntegrationTest extends VistoriaIntegrationSupport {
                 .andExpect(jsonPath("$.imagens[0].ambienteNome").value("Sala"))
                 .andExpect(jsonPath("$.imagens[0].categoria").value("DETALHE"))
                 .andExpect(jsonPath("$.imagens[0].protocoloItem").value("SALA_DETALHE"))
-                .andExpect(jsonPath("$.imagens[0].dataUpload").isNotEmpty())
+                .andExpect(jsonPath("$.imagens[0].dataUpload").value(org.hamcrest.Matchers.endsWith("Z")))
+                .andExpect(jsonPath("$.dataCriacao").value(org.hamcrest.Matchers.endsWith("Z")))
                 .andExpect(jsonPath("$.imagens[0].statusAnalise").value("PENDENTE"))
                 .andExpect(jsonPath("$.imagens[0].url").doesNotExist()));
         long imageId = after.get("imagens").get(0).get("id").longValue();

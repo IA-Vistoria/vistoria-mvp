@@ -1,13 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Camera } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
+import { getSession, primeiroNome } from "@/lib/auth";
 import { escolherAchadoGuia } from "./guided-hint";
-import { buscarAnaliseImagem, buscarEvidenciaUrl, buscarVistoria, enviarImagem } from "./vistoria-service";
+import { FormatoNaoSuportadoError, prepararFoto } from "./photo-prep";
+import { respostaDaFoto } from "./photo-reply";
+import { textoChecklist } from "./room-checklist";
+import { buscarAnaliseImagem, buscarEvidenciaUrl, buscarVistoria, enviarImagem, reanalisarImagem, removerImagem } from "./vistoria-service";
 import type { AmbienteVistoria, CategoriaEvidencia, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
 
 interface CapturaScreenProps {
@@ -40,17 +44,25 @@ function textoStatus(imagem: ImagemVistoria, analise?: ImagemAnaliseResponse, co
 
 export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const router = useRouter();
+  const nome = primeiroNome(getSession());
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const chatRef = useRef<HTMLDivElement>(null);
   const mountedRef = useRef(false);
   const scopeRef = useRef(`${vistoriaId}:${ambienteId}`);
+  // Cada miniatura é baixada no máximo uma vez; a foto enviada daqui usa o próprio arquivo.
+  const miniaturasRef = useRef(new Map<number, string>());
+  const pendentesRef = useRef(new Set<number>());
+  // Análise CONCLUIDA ou FALHOU não muda mais: novos envios não voltam a consultá-la.
+  const terminaisRef = useRef(new Set<number>());
 
   const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
   const [ambiente, setAmbiente] = useState<AmbienteVistoria | null>(null);
   const [analises, setAnalises] = useState<Record<number, ImagemAnaliseResponse>>({});
   const [consultas, setConsultas] = useState<Record<number, Consulta>>({});
   const [miniaturas, setMiniaturas] = useState<Record<number, string | null>>({});
+  // Prévias das fotos escolhidas que a API ainda não confirmou.
+  const [enviando, setEnviando] = useState<(string | null)[]>([]);
   const [retry, setRetry] = useState(0);
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState<{ scope: string; message: string } | null>(null);
@@ -100,6 +112,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     const imagemIds = ids.split(",").map(Number);
 
     for (const id of imagemIds) {
+      if (terminaisRef.current.has(id)) continue;
       let finished = false;
       let expired = false;
       const timeout = setTimeout(() => {
@@ -118,6 +131,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
             }
           } else {
             finished = true;
+            terminaisRef.current.add(id);
             clearTimeout(timeout);
             setConsultas((current) => {
               const next = { ...current };
@@ -140,32 +154,69 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   }, [vistoriaId, ambienteId, ids, ready, retry]);
 
   useEffect(() => {
+    const criadas = miniaturasRef.current;
+    const pendentes = pendentesRef.current;
+    return () => {
+      criadas.forEach((url) => URL.revokeObjectURL?.(url));
+      criadas.clear();
+      pendentes.clear();
+    };
+  }, [vistoriaId, ambienteId]);
+
+  useEffect(() => {
     if (!ready || !ids) return;
-    let active = true;
-    const urls: string[] = [];
+    const scope = `${vistoriaId}:${ambienteId}`;
+    const ativa = () => mountedRef.current && scopeRef.current === scope;
     ids.split(",").map(Number).forEach((id) => {
+      if (miniaturasRef.current.has(id) || pendentesRef.current.has(id)) return;
+      pendentesRef.current.add(id);
       buscarEvidenciaUrl(vistoriaId, id)
         .then((url) => {
-          if (!active) {
+          pendentesRef.current.delete(id);
+          if (!ativa()) {
             URL.revokeObjectURL?.(url);
             return;
           }
-          urls.push(url);
+          miniaturasRef.current.set(id, url);
           setMiniaturas((current) => ({ ...current, [id]: url }));
         })
         .catch(() => {
-          if (active) setMiniaturas((current) => ({ ...current, [id]: null }));
+          pendentesRef.current.delete(id);
+          if (ativa()) setMiniaturas((current) => ({ ...current, [id]: null }));
         });
     });
-    return () => {
-      active = false;
-      urls.forEach((url) => URL.revokeObjectURL?.(url));
-    };
   }, [vistoriaId, ambienteId, ids, ready]);
 
   useEffect(() => {
     if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
   }, [analises, consultas, vistoria]);
+
+  async function removerFoto(imagemId: number) {
+    if (!window.confirm("Remover esta foto da vistoria?")) return;
+    try {
+      await removerImagem(vistoriaId, imagemId);
+      if (!mountedRef.current) return;
+      const url = miniaturasRef.current.get(imagemId);
+      if (url) URL.revokeObjectURL?.(url);
+      miniaturasRef.current.delete(imagemId);
+      terminaisRef.current.delete(imagemId);
+      setVistoria((atual) => atual && { ...atual, imagens: atual.imagens.filter((img) => img.id !== imagemId) });
+    } catch (reason: unknown) {
+      if (mountedRef.current) setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível remover a foto.");
+    }
+  }
+
+  async function pedirNovaAnalise(imagemId: number) {
+    try {
+      const pendente = await reanalisarImagem(vistoriaId, imagemId);
+      if (!mountedRef.current) return;
+      terminaisRef.current.delete(imagemId);
+      setAnalises((current) => ({ ...current, [imagemId]: pendente }));
+      setRetry((current) => current + 1);
+    } catch (reason: unknown) {
+      if (mountedRef.current) setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível pedir nova análise.");
+    }
+  }
 
   function manterUltimaOrientacaoVisivel() {
     if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
@@ -179,23 +230,39 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     let enviados = 0;
     setBusy(true);
     setError("");
+    const selecionadas = Array.from(files);
+    const previas = selecionadas.map((file) => URL.createObjectURL?.(file) ?? null);
+    const confirmadas = new Set<string>();
+    setEnviando(previas);
     try {
-      for (const file of Array.from(files)) {
+      for (const [posicao, file] of selecionadas.entries()) {
         const anterior = new Set(current.imagens.map((img) => img.id));
-        const result = await enviarImagem(vistoriaId, ambienteId, categoria, file);
+        const result = await enviarImagem(vistoriaId, ambienteId, categoria, await prepararFoto(file));
         if (!mountedRef.current || scopeRef.current !== scope) return;
-        const nova = result.imagens.some((img) => img.ambienteId === ambienteId && img.categoria === categoria && !anterior.has(img.id));
+        const nova = result.imagens.find((img) => img.ambienteId === ambienteId && img.categoria === categoria && !anterior.has(img.id));
         if (!nova) throw new Error("A API não confirmou a foto enviada.");
+        // Antes de setVistoria: com a miniatura já no mapa, o efeito não baixa essa foto do servidor.
+        const local = previas[posicao];
+        if (local) {
+          confirmadas.add(local);
+          miniaturasRef.current.set(nova.id, local);
+          setMiniaturas((miniaturasAtuais) => ({ ...miniaturasAtuais, [nova.id]: local }));
+        }
+        setEnviando(previas.slice(posicao + 1));
         current = result;
         enviados += 1;
         setVistoria(result);
       }
     } catch (reason: unknown) {
       if (mountedRef.current && scopeRef.current === scope) {
-        const detalhe = reason instanceof ApiError ? reason.problem.detail : "Não foi possível confirmar o envio. Tente novamente.";
+        const detalhe = reason instanceof ApiError ? reason.problem.detail
+          : reason instanceof FormatoNaoSuportadoError ? reason.message
+          : "Não foi possível confirmar o envio. Tente novamente.";
         setError(enviados ? `${enviados} foto(s) confirmada(s). ${detalhe}` : detalhe);
       }
     } finally {
+      previas.forEach((url) => { if (url && !confirmadas.has(url)) URL.revokeObjectURL?.(url); });
+      if (mountedRef.current) setEnviando([]);
       if (mountedRef.current && scopeRef.current === scope) setBusy(false);
       if (cameraInputRef.current) cameraInputRef.current.value = "";
       if (galleryInputRef.current) galleryInputRef.current.value = "";
@@ -226,7 +293,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const etapa: CategoriaEvidencia = !fotosVisaoGeral.length || refazerFoto ? "VISAO_GERAL" : "DETALHE";
   const instrucao = refazerFoto?.orientacaoNovaCaptura?.trim()
     || achadoGuia?.mensagemGuiada?.trim()
-    || `Agora fotografe os detalhes ${doAmbiente(ambiente.nome)}: cantos, rodapés, tomadas e batentes.`;
+    || `Agora fotografe os detalhes ${doAmbiente(ambiente.nome)}: ${textoChecklist(ambiente.tipo)}.`;
 
   return (
     <main className="screen capture-screen">
@@ -241,21 +308,26 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         <span className="badge badge--info">{pct}%</span>
       </header>
 
-      <div ref={chatRef} className="chat">
+      <div ref={chatRef} className="chat" aria-live="polite">
         <div className="chat-bubble chat-bubble--ai">
           {fotosVisaoGeral.length
             ? `Você pode continuar fotografando ${artigo(ambiente.nome)} enquanto as análises são consultadas.`
-            : `Vamos fotografar ${artigo(ambiente.nome)}. Comece pela visão geral: fotografe cada parede inteira, o piso e o teto.`}
+            : `${nome ? `${nome}, vamos` : "Vamos"} fotografar ${artigo(ambiente.nome)}. Comece pela visão geral: fotografe cada parede inteira, o piso e o teto.`}
         </div>
         {fotos.map((foto, index) => {
           const miniatura = miniaturas[foto.id];
+          const analise = analises[foto.id];
           return (
-            <div key={foto.id} data-testid={`foto-${foto.id}`} className="chat-bubble chat-bubble--me" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <Fragment key={foto.id}>
+            <div data-testid={`foto-${foto.id}`} className="chat-bubble chat-bubble--me" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {miniatura === undefined ? <span>Carregando imagem…</span>
                 : miniatura === null ? <span>Imagem indisponível</span>
                 // eslint-disable-next-line @next/next/no-img-element
                 : <img src={miniatura} alt={`Foto ${index + 1} ${doAmbiente(ambiente.nome)}`} onLoad={manterUltimaOrientacaoVisivel} style={{ width: "100%", maxHeight: 180, objectFit: "cover", borderRadius: 10 }} />}
               <span>Foto {index + 1} · {foto.categoria === "VISAO_GERAL" ? "Visão geral" : "Detalhe"}</span>
+              <button type="button" className="button button--ghost" disabled={busy} onClick={() => { void removerFoto(foto.id); }}>
+                Remover foto
+              </button>
               <span role="status">{textoStatus(foto, analises[foto.id], consultas[foto.id])}</span>
               {consultas[foto.id] ? (
                 <button type="button" className="button button--secondary" onClick={() => {
@@ -268,8 +340,30 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
                 }}>Tentar consultar novamente</button>
               ) : null}
             </div>
+            {consultas[foto.id] === "erro" ? null : (
+              <div data-testid={`resposta-${foto.id}`} className="chat-bubble chat-bubble--ai">
+                {respostaDaFoto(analise?.statusAnalise ?? foto.statusAnalise, analise)}
+              </div>
+            )}
+            {(analise?.statusAnalise ?? foto.statusAnalise) === "FALHOU" && consultas[foto.id] !== "erro" ? (
+              <button type="button" className="button button--secondary" onClick={() => { void pedirNovaAnalise(foto.id); }}>
+                Tentar analisar de novo
+              </button>
+            ) : null}
+            </Fragment>
           );
         })}
+        {enviando.map((url, posicao) => (
+          <div key={`enviando-${posicao}`} className="chat-bubble chat-bubble--me">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {url ? <img src={url} alt="Foto sendo enviada" style={{ width: "100%", maxHeight: 180, objectFit: "cover", borderRadius: 10, opacity: 0.7 }} /> : <span>Foto escolhida</span>}
+          </div>
+        ))}
+        {enviando.length ? (
+          <div className="chat-bubble chat-bubble--ai">
+            {enviando.length === 1 ? "Recebi a foto. Estou enviando…" : `Recebi ${enviando.length} fotos. Estou enviando…`}
+          </div>
+        ) : null}
         {fotosVisaoGeral.length ? (
           <div className="chat-bubble chat-bubble--ai">{instrucao}</div>
         ) : null}

@@ -9,6 +9,7 @@ import br.com.vistoriapredial.vistoria.application.analysis.ResultadoAnaliseCalc
 import br.com.vistoriapredial.vistoria.application.ia.EvidenciaAnaliseIa;
 import br.com.vistoriapredial.vistoria.application.ia.SolicitacaoAnaliseIa;
 import br.com.vistoriapredial.vistoria.domain.CategoriaEvidencia;
+import br.com.vistoriapredial.vistoria.domain.TipoAmbiente;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.oracle.bmc.generativeaiinference.model.ChatContent;
@@ -229,6 +230,10 @@ class OciGenAiIntegrationServiceTest {
         for (String campo : camposObrigatorios) {
             assertThat(prompt).as("prompt deve citar o campo '%s'", campo).contains(campo);
         }
+        // O prompt proíbe inventar conformidade normativa; o campo não pode pedir norma.
+        assertThat(prompt).doesNotContain("critério normativo").contains("sinal visual");
+        // Cenário de entrega de chaves: defeitos de acabamento e o falso positivo mais comum.
+        assertThat(prompt).contains("entrega de chaves", "rejunte", "respingo", "sujeira de obra", "sombra", "reflexo");
     }
 
     @Test
@@ -279,7 +284,7 @@ class OciGenAiIntegrationServiceTest {
     }
 
     @Test
-    void deveClassificarRespostaComGravidadeDesconhecidaMesmoAposNormalizar() {
+    void deveDescartarSoOAchadoComGravidadeDesconhecida() throws Exception {
         String respostaInvalida = """
                 {
                   "imageQuality":"SUFICIENTE",
@@ -297,10 +302,45 @@ class OciGenAiIntegrationServiceTest {
                 """;
         prepararResposta(respostaInvalida);
 
-        assertThatThrownBy(() -> service.analisar(solicitacaoPadrao()))
-                .isInstanceOf(OciGenAiIntegrationException.class)
-                .extracting("categoria")
-                .isEqualTo(OciGenAiFailureCategory.IA_INVALID_RESPONSE);
+        // Só o achado inválido é descartado; a foto continua analisada.
+        JsonNode imagem = objectMapper.readTree(service.analisar(solicitacaoPadrao())).path("images").get(0);
+        assertThat(imagem.path("findings")).isEmpty();
+        assertThat(imagem.path("imageQuality").textValue()).isEqualTo("SUFICIENTE");
+    }
+
+    @Test
+    void deveAceitarSinonimosDeGravidadeECampoExtraOuOpcionalAusente() throws Exception {
+        prepararResposta("""
+                {
+                  "imageQuality":"SUFICIENTE",
+                  "campoNovoDoModelo":"ignorado",
+                  "findings":[
+                    {"criterion":"c","area":"parede","category":"mancha","description":"d","evidence":"e",
+                     "impact":"i","severity":"MODERADA","confidence":"ALTA","recommendation":"r",
+                     "location":"l","guidance":"g","boundingBox":null},
+                    {"criterion":"c","area":"piso","category":"risco","description":"d2","evidence":"e",
+                     "impact":"i","severity":"SEM_SENTIDO","confidence":"ALTA","recommendation":"r",
+                     "location":"l","guidance":"g","boundingBox":null}
+                  ]
+                }
+                """);
+
+        JsonNode imagem = objectMapper.readTree(service.analisar(solicitacaoPadrao())).path("images").get(0);
+
+        assertThat(imagem.path("findings")).hasSize(1);
+        assertThat(imagem.path("findings").get(0).path("severity").textValue()).isEqualTo("MEDIA");
+        assertThat(imagem.path("findings").get(0).path("description").textValue()).isEqualTo("d");
+    }
+
+    @Test
+    void deveRefazerAChamadaUmaVezQuandoOJsonVemQuebrado() throws Exception {
+        chatClient.responder("{ isto não é json");
+        prepararSucesso(MediaType.IMAGE_JPEG, new byte[]{1});
+
+        JsonNode imagem = objectMapper.readTree(service.analisar(solicitacaoPadrao())).path("images").get(0);
+
+        assertThat(imagem.path("imageQuality").textValue()).isEqualTo("SUFICIENTE");
+        assertThat(chatClient.requisicoes).hasSize(2);
     }
 
     @ParameterizedTest
@@ -403,12 +443,14 @@ class OciGenAiIntegrationServiceTest {
 
     @Test
     void deveClassificarJsonInvalido() {
-        prepararResposta("não é json");
+        chatClient.responder("não é json");
+        prepararResposta("também não é json");
 
         assertThatThrownBy(() -> service.analisar(solicitacaoPadrao()))
                 .isInstanceOf(OciGenAiIntegrationException.class)
                 .extracting("categoria")
                 .isEqualTo(OciGenAiFailureCategory.IA_INVALID_RESPONSE);
+        assertThat(chatClient.requisicoes).hasSize(2);
     }
 
     @Test
@@ -449,6 +491,101 @@ class OciGenAiIntegrationServiceTest {
     }
 
     @Test
+    void deveEnviarOTipoDoAmbienteEGuardarARespostaConversacional() throws Exception {
+        prepararResposta("""
+                {"imageQuality":"SUFICIENTE","summary":"Box e piso visíveis.","limitations":[],
+                 "captureGuidance":null,"findings":[],
+                 "reply":"O box e o piso aparecem bem. Agora fotografe o ralo de perto."}
+                """);
+
+        String json = service.analisarImagem(77L, new EvidenciaAnaliseIa(1L, 10L, "Banheiro social",
+                CategoriaEvidencia.VISAO_GERAL, "uploads/sala.jpg", "image/jpeg", TipoAmbiente.BANHEIRO));
+
+        String prompt = textoDa(chatClient.ultimaRequisicao());
+        assertThat(prompt).contains("Tipo do ambiente: BANHEIRO").contains("\"reply\"");
+        assertThat(objectMapper.readTree(json).path("respostaConversa").textValue())
+                .isEqualTo("O box e o piso aparecem bem. Agora fotografe o ralo de perto.");
+    }
+
+    @Test
+    void deveDelimitarContextoDoAmbienteEDevolverElementosVisiveisEOpcoes() throws Exception {
+        armazenar("uploads/suite.jpg", MediaType.IMAGE_JPEG, new byte[]{1, 2});
+        prepararResposta("""
+                {
+                  "imageQuality": "SUFICIENTE",
+                  "summary": "Banheiro da suíte com revestimento e box visíveis.",
+                  "limitations": [],
+                  "captureGuidance": null,
+                  "reply": "O box e a parede aparecem bem. Agora fotografe o ralo e a bancada.",
+                  "visibleElements": ["BOX_VEDACAO", "TETO_FORRO"],
+                  "findings": [
+                    {
+                      "criterion": "Indício visual de umidade",
+                      "area": "parede",
+                      "category": "mancha de umidade",
+                      "categoryCode": "UMIDADE_INFILTRACAO",
+                      "description": "Mancha escura próxima ao teto",
+                      "evidence": "Tonalidade alterada no reboco",
+                      "impact": "Possível infiltração na alvenaria",
+                      "severity": "ALTA",
+                      "confidence": "MEDIA",
+                      "recommendation": "Verificar se está úmida ao toque",
+                      "location": "Perto do forro",
+                      "guidance": "Toque na mancha para sentir a umidade",
+                      "verificationQuestion": "A mancha está úmida ao toque?",
+                      "answerOptions": [
+                        {"label": "Está úmida", "decision": "CONCORDO", "context": "Está úmida ao toque."},
+                        {"label": "Só escurecida", "decision": "CONTEXTO_ADICIONAL", "context": "Está seca, só escura."},
+                        {"label": "Não é mancha", "decision": "CONTESTO", "context": "É sombra da lâmpada."}
+                      ]
+                    }
+                  ]
+                }
+                """);
+
+        EvidenciaAnaliseIa evidencia = new EvidenciaAnaliseIa(
+                10L,
+                20L,
+                "Banheiro da suíte",
+                CategoriaEvidencia.VISAO_GERAL,
+                "uploads/suite.jpg",
+                "image/jpeg",
+                TipoAmbiente.BANHEIRO,
+                br.com.vistoriapredial.vistoria.domain.TipoImovel.APARTAMENTO,
+                List.of("BOX_VEDACAO", "RALO_CAIMENTO", "TETO_FORRO"),
+                List.of("BOX_VEDACAO"),
+                List.of("Possível falha de rejunte anterior (confiança MEDIA)"));
+
+        String json = service.analisarImagem(99L, evidencia);
+
+        String prompt = textoDa(chatClient.ultimaRequisicao());
+        assertThat(prompt)
+                .contains("<contexto>")
+                .contains("</contexto>")
+                .contains("\"cenario\": \"entrega de chaves de imóvel novo\"")
+                .contains("\"tipo\": \"APARTAMENTO\"")
+                .contains("\"tipo\": \"BANHEIRO\"")
+                .contains("\"nome\": \"Banheiro da suíte\"")
+                .contains("\"elementosSugeridos\": [\"BOX_VEDACAO\", \"RALO_CAIMENTO\", \"TETO_FORRO\"]")
+                .contains("\"jaFotografados\": [\"BOX_VEDACAO\"]")
+                .contains("Regra fundamental de proteção")
+                .contains("\"visibleElements\"")
+                .contains("\"verificationQuestion\"")
+                .contains("\"answerOptions\"");
+
+        JsonNode observacao = objectMapper.readTree(json);
+        assertThat(observacao.path("elementosVisiveis"))
+                .extracting(JsonNode::textValue)
+                .containsExactly("BOX_VEDACAO", "TETO_FORRO");
+
+        JsonNode achado = observacao.path("achados").get(0);
+        assertThat(achado.path("perguntaVerificacao").textValue()).isEqualTo("A mancha está úmida ao toque?");
+        assertThat(achado.path("opcoesResposta")).hasSize(3);
+        assertThat(achado.path("opcoesResposta").get(0).path("rotulo").textValue()).isEqualTo("Está úmida");
+        assertThat(achado.path("opcoesResposta").get(0).path("decisao").textValue()).isEqualTo("CONCORDO");
+    }
+
+    @Test
     void deveClassificarFalhaNaAnaliseDeUmaUnicaImagem() {
         armazenar("uploads/sala.jpg", MediaType.IMAGE_JPEG, new byte[]{1});
         chatClient.falhar(excecaoOci(503, false));
@@ -461,7 +598,72 @@ class OciGenAiIntegrationServiceTest {
 
     @Test
     void deveExporVersaoDoPromptUsadaNaAnalise() {
-        assertThat(service.versaoPrompt()).isEqualTo("oci-gemini-evidencia-v2");
+        assertThat(service.versaoPrompt()).isEqualTo("oci-gemini-evidencia-v3");
+    }
+
+    @Test
+    void deveMapearCategoryCodeEForcarGravidadeBaixaParaLimpezaDeObra() throws Exception {
+        prepararResposta("""
+                {
+                  "imageQuality": "SUFICIENTE",
+                  "summary": "Sujeira de obra no piso.",
+                  "findings": [
+                    {
+                      "criterion": "visual",
+                      "area": "piso",
+                      "category": "resto de gesso",
+                      "categoryCode": "LIMPEZA_OBRA",
+                      "description": "gesso no piso",
+                      "evidence": "poeira branca",
+                      "impact": "estético",
+                      "severity": "ALTA",
+                      "confidence": "MEDIA",
+                      "recommendation": "limpar com espátula",
+                      "location": "canto da sala",
+                      "guidance": "veja se sai facilmente"
+                    }
+                  ]
+                }
+                """);
+
+        JsonNode imagem = objectMapper.readTree(service.analisar(solicitacaoPadrao())).path("images").get(0);
+
+        assertThat(imagem.path("findings")).hasSize(1);
+        JsonNode achado = imagem.path("findings").get(0);
+        assertThat(achado.path("categoryCode").textValue()).isEqualTo("LIMPEZA_OBRA");
+        assertThat(achado.path("severity").textValue()).isEqualTo("BAIXA");
+    }
+
+    @Test
+    void deveInferirCategoryCodeQuandoAusenteMasComCategoryMapeavel() throws Exception {
+        prepararResposta("""
+                {
+                  "imageQuality": "SUFICIENTE",
+                  "summary": "Trinca na parede.",
+                  "findings": [
+                    {
+                      "criterion": "visual",
+                      "area": "parede",
+                      "category": "fissura no reboco",
+                      "description": "linha contínua",
+                      "evidence": "traço fino",
+                      "impact": "estético",
+                      "severity": "MEDIA",
+                      "confidence": "ALTA",
+                      "recommendation": "monitorar",
+                      "location": "meio da parede",
+                      "guidance": "toque para ver se há desnível"
+                    }
+                  ]
+                }
+                """);
+
+        JsonNode imagem = objectMapper.readTree(service.analisar(solicitacaoPadrao())).path("images").get(0);
+
+        assertThat(imagem.path("findings")).hasSize(1);
+        JsonNode achado = imagem.path("findings").get(0);
+        assertThat(achado.path("categoryCode").textValue()).isEqualTo("FISSURA");
+        assertThat(achado.path("severity").textValue()).isEqualTo("MEDIA");
     }
 
     @Test

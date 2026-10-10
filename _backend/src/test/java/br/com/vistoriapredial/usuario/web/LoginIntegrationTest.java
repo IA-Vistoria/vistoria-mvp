@@ -54,6 +54,39 @@ class LoginIntegrationTest {
     }
 
     @Test
+    void espacosNasPontasDoEmailSaoIgnoradosNoLogin() throws Exception {
+        var user = local();
+        login("  " + user.getEmail() + "  ", "SenhaDeTeste123!").andExpect(status().isOk())
+                .andExpect(jsonPath("$.usuarioId").value(user.getId()));
+    }
+
+    @Test
+    void contaAntigaComMaiusculasEntraComEmailEmMinusculas() throws Exception {
+        String sufixo = UUID.randomUUID().toString();
+        var antiga = users.saveAndFlush(new Usuario("Conta antiga", "Fulano." + sufixo + "@Gmail.com",
+                passwords.encode("SenhaDeTeste123!"), PerfilEnum.ROLE_CLIENTE));
+        var response = login("fulano." + sufixo + "@gmail.com", "SenhaDeTeste123!").andExpect(status().isOk())
+                .andExpect(jsonPath("$.usuarioId").value(antiga.getId())).andReturn().getResponse();
+        var token = mapper.readTree(response.getContentAsString()).get("token").asText();
+        mvc.perform(get("/api/vistorias/minhas").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void duasContasAntigasEquivalentesSoEntramPeloEmailExato() throws Exception {
+        String sufixo = UUID.randomUUID().toString();
+        var maiuscula = users.saveAndFlush(new Usuario("Maiúscula", "A." + sufixo + "@x.com",
+                passwords.encode("SenhaDeTeste123!"), PerfilEnum.ROLE_CLIENTE));
+        users.saveAndFlush(new Usuario("Domínio", "a." + sufixo + "@X.com",
+                passwords.encode("SenhaDeTeste123!"), PerfilEnum.ROLE_CLIENTE));
+        login("a." + sufixo + "@x.com", "SenhaDeTeste123!").andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail").value("Credenciais inválidas"))
+                .andExpect(jsonPath("$.token").doesNotExist());
+        login("A." + sufixo + "@x.com", "SenhaDeTeste123!").andExpect(status().isOk())
+                .andExpect(jsonPath("$.usuarioId").value(maiuscula.getId()));
+    }
+
+    @Test
     void senhaIncorretaRetorna401SemToken() throws Exception {
         var user = local();
         login(user.getEmail(), "SenhaIncorreta123!").andExpect(status().isUnauthorized())

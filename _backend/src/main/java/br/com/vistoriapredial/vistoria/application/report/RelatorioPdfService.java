@@ -9,6 +9,7 @@ import br.com.vistoriapredial.vistoria.application.review.RevisaoAchado;
 import br.com.vistoriapredial.vistoria.domain.ImagemVistoria;
 import br.com.vistoriapredial.vistoria.domain.TipoImovel;
 import br.com.vistoriapredial.vistoria.domain.Vistoria;
+import br.com.vistoriapredial.vistoria.domain.VistoriaStatus;
 import br.com.vistoriapredial.vistoria.web.AmbienteVistoriaResponseDto;
 import br.com.vistoriapredial.vistoria.web.VistoriaResponseDto;
 import br.com.vistoriapredial.vistoria.web.VistoriaResponseMapper;
@@ -207,7 +208,8 @@ public class RelatorioPdfService {
             html.append(" · <strong>Concluída/enviada em</strong> ")
                     .append(formatar(vistoria.dataConclusao()));
         }
-        html.append("<br/><strong>Status</strong> ").append(escape(vistoria.status().name()));
+        html.append("<br/><strong>Status</strong> ").append(escape(rotuloStatus(vistoria.status())));
+        html.append(resumoVerificacao(vistoria.manifestacoes(), totalAchados));
         html.append("</div>");
 
         for (AmbienteVistoriaResponseDto ambiente : vistoria.ambientes()) {
@@ -227,6 +229,16 @@ public class RelatorioPdfService {
             if (!fotografado) {
                 html.append(cardSimples("Ainda não fotografado",
                         "Este ambiente foi deixado de fora desta vistoria — confira pessoalmente no local."));
+                continue;
+            }
+            if (imagensDoAmbiente.isEmpty()) {
+                html.append(cardSimples("Fotos ainda sem análise",
+                        "As fotos deste ambiente não foram analisadas — confira pessoalmente no local."));
+                continue;
+            }
+            if (!temAchado && todasInsuficientes(imagensDoAmbiente)) {
+                html.append(cardSimples("As fotos deste ambiente não permitiram análise",
+                        "A qualidade das fotos não permitiu concluir a análise visual deste ambiente."));
                 continue;
             }
             if (!temAchado) {
@@ -252,6 +264,23 @@ public class RelatorioPdfService {
                 """);
         html.append("</body></html>");
         return html.toString();
+    }
+
+    private static String rotuloStatus(VistoriaStatus status) {
+        return switch (status) {
+            case EM_RASCUNHO -> "Em rascunho";
+            case AGUARDANDO_IA -> "Em análise";
+            case FALHA_IA -> "Falha na análise";
+            case REVISAO_PENDENTE -> "Em revisão";
+            case RELATORIO_DISPONIVEL -> "Relatório formalizado";
+        };
+    }
+
+    // Análise v1 só informa "utilizavel"; a v2 informa o nível.
+    private static boolean todasInsuficientes(List<AnaliseVistoria.ImagemAnalise> imagens) {
+        return !imagens.isEmpty() && imagens.stream().allMatch(imagem -> imagem.qualidade() != null
+                && (imagem.qualidade().nivel() == AnaliseVistoria.QualidadeEvidencia.INSUFICIENTE
+                    || (imagem.qualidade().nivel() == null && Boolean.FALSE.equals(imagem.qualidade().utilizavel()))));
     }
 
     private String cardSimples(String titulo, String descricao) {
@@ -297,6 +326,13 @@ public class RelatorioPdfService {
         card.append("</div>");
 
         card.append("<p class=\"valor\">").append(escape(achado.descricao())).append("</p>");
+        if (achado.confiancaNormalizada() != null) {
+            // A confiança diz o quanto a foto sustenta o achado; ajuda o leitor a pesar o apontamento.
+            card.append("<p class=\"confianca\">Confiança da IA: ")
+                    .append(achado.confiancaNormalizada().name().toLowerCase(java.util.Locale.ROOT)
+                            .replace("media", "média"))
+                    .append("</p>");
+        }
 
         if (achado.recomendacao() != null && !achado.recomendacao().isBlank()) {
             card.append("<p class=\"label\">Recomendação</p>");
@@ -547,6 +583,24 @@ public class RelatorioPdfService {
         };
     }
 
+    /** Mostra quanto da análise a pessoa conferiu, para o leitor saber o que foi validado no local. */
+    private String resumoVerificacao(List<RevisaoAchado> manifestacoes, int totalAchados) {
+        if (totalAchados == 0) return "";
+        StringBuilder resumo = new StringBuilder("<br/><strong>Verificação</strong> ")
+                .append(Math.min(manifestacoes.size(), totalAchados)).append(" de ").append(totalAchados)
+                .append(totalAchados == 1 ? " apontamento respondido" : " apontamentos respondidos");
+        Map<DecisaoRevisao, Long> porDecisao = new java.util.EnumMap<>(DecisaoRevisao.class);
+        manifestacoes.forEach(revisao -> porDecisao.merge(revisao.decisao(), 1L, Long::sum));
+        if (!porDecisao.isEmpty()) {
+            resumo.append(" (");
+            resumo.append(String.join(" · ", porDecisao.entrySet().stream()
+                    .map(entrada -> escape(labelDecisao(entrada.getKey())) + ": " + entrada.getValue())
+                    .toList()));
+            resumo.append(")");
+        }
+        return resumo.toString();
+    }
+
     private String labelDecisao(DecisaoRevisao decisao) {
         return switch (decisao) {
             case CONCORDO -> "Registrado pelo cliente";
@@ -603,6 +657,7 @@ public class RelatorioPdfService {
               .achado-foto-wrap { margin: 8px 0; text-align: center; }
               .achado-foto { display: inline-block; max-width: 100%; border-radius: 6px; }
               .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: #9AA1B4; font-weight: bold; margin-top: 8px; }
+              .confianca { font-size: 10px; color: #6B7280; margin-top: 6px; }
               .valor { font-size: 11.5px; line-height: 1.5; }
               .manifestacao { background: #F9FAFB; border-left: 3px solid #0F766E; padding: 6px 10px; margin-top: 8px; font-size: 11px; }
               footer { margin-top: 30px; padding-top: 10px; border-top: 1px solid #E8EAF0; font-size: 9.5px; color: #9AA1B4; }

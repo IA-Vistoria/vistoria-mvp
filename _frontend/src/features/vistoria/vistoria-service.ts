@@ -90,6 +90,14 @@ export function buscarAnaliseImagem(vistoriaId: number, imagemId: number): Promi
   return apiFetch<ImagemAnaliseResponse>(`/vistorias/${vistoriaId}/imagens/${imagemId}/analise`);
 }
 
+export function removerImagem(vistoriaId: number, imagemId: number): Promise<void> {
+  return apiFetch<void>(`/vistorias/${vistoriaId}/imagens/${imagemId}`, { method: "DELETE" });
+}
+
+export function reanalisarImagem(vistoriaId: number, imagemId: number): Promise<ImagemAnaliseResponse> {
+  return apiFetch<ImagemAnaliseResponse>(`/vistorias/${vistoriaId}/imagens/${imagemId}/reanalise`, { method: "POST" });
+}
+
 export function buscarEvidenciaUrl(vistoriaId: number, imagemId: number): Promise<string> {
   return fetchEvidenceBlob(`/vistorias/${vistoriaId}/imagens/${imagemId}/conteudo`).then((blob) =>
     URL.createObjectURL(blob),

@@ -59,4 +59,21 @@ describe("GerandoScreen retry", () => {
     expect(router.replace).toHaveBeenCalledWith("/imovel/10/checklist");
     expect(screen.queryByRole("button", { name: "Tentar novamente" })).toBeNull();
   });
+
+  it("avisa a espera longa e consulta com intervalo crescente", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(resposta("AGUARDANDO_IA", 2));
+    render(<GerandoScreen vistoriaId={10} />);
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+    expect(screen.queryByText(/Está demorando mais que o normal/)).toBeNull();
+
+    // Com consultas a cada até 15 s, o aviso surge na primeira consulta depois de 60 s.
+    await act(async () => { await vi.advanceTimersByTimeAsync(40_000); });
+    expect(screen.getByText(
+      "Está demorando mais que o normal. Você pode sair: a análise continua e o resultado fica na sua vistoria.",
+    )).toBeDefined();
+    // Sem intervalo crescente seriam 28 consultas em 70 s.
+    expect(vi.mocked(buscarVistoria).mock.calls.length).toBeLessThan(15);
+  });
 });
+

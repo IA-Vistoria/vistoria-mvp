@@ -3,7 +3,6 @@ package br.com.vistoriapredial.usuario.application;
 import br.com.vistoriapredial.usuario.domain.AuthProviderEnum;
 import br.com.vistoriapredial.usuario.domain.PasswordResetToken;
 import br.com.vistoriapredial.usuario.persistence.PasswordResetTokenRepository;
-import br.com.vistoriapredial.usuario.persistence.UsuarioRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,7 +22,7 @@ import java.util.HexFormat;
 @Service
 public class PasswordRecoveryDelivery {
     private static final Logger LOG = LoggerFactory.getLogger(PasswordRecoveryDelivery.class);
-    private final UsuarioRepository users;
+    private final BuscaUsuarioPorEmail buscaPorEmail;
     private final PasswordResetTokenRepository tokens;
     private final PasswordMailSender mail;
     private final Clock clock;
@@ -31,10 +30,10 @@ public class PasswordRecoveryDelivery {
     private final TransactionTemplate transactions;
     private final SecureRandom random = new SecureRandom();
 
-    public PasswordRecoveryDelivery(UsuarioRepository users, PasswordResetTokenRepository tokens,
+    public PasswordRecoveryDelivery(BuscaUsuarioPorEmail buscaPorEmail, PasswordResetTokenRepository tokens,
             PasswordMailSender mail, Clock clock, TransactionTemplate transactions,
             @Value("${app.password-recovery.public-url:http://localhost:3000}") String publicUrl) {
-        this.users = users;
+        this.buscaPorEmail = buscaPorEmail;
         this.tokens = tokens;
         this.mail = mail;
         this.clock = clock;
@@ -43,7 +42,7 @@ public class PasswordRecoveryDelivery {
     }
 
     public void deliver(String email) {
-        Delivery delivery = transactions.execute(status -> users.findByEmail(email)
+        Delivery delivery = transactions.execute(status -> buscaPorEmail.buscar(email)
                 .filter(user -> user.getAuthProvider() == AuthProviderEnum.LOCAL)
                 .map(user -> {
                     byte[] raw = new byte[32];

@@ -181,6 +181,7 @@ public class ImagemVistoria {
 
     @PrePersist
     protected void onCreate() {
-        this.dataUpload = LocalDateTime.now();
+        // Quem cria a imagem já informa a data pelo relógio UTC; aqui só cobre a falta dela.
+        if (this.dataUpload == null) this.dataUpload = LocalDateTime.now(java.time.ZoneOffset.UTC);
     }
 }

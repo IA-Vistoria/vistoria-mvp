@@ -62,6 +62,15 @@ class PreLaudoParserTest {
         assertThat(achado.confiancaNormalizada()).isEqualTo(AnaliseVistoria.ConfiancaAchado.ALTA);
         assertThat(achado.recomendacao()).isEqualTo("Solicitar avaliação presencial da origem da umidade.");
         assertThat(achado.localizacao()).isEqualTo("parede ao lado da porta");
+        assertThat(achado.categoriaCodigo()).isEqualTo("MOFO");
+    }
+
+    @Test
+    void deveDesserializarCategoryCodeExplicitoQuandoPresenteEmAnaliseV2() {
+        String raw = analiseV2Valida().replace("\"mofo_aparente\",", "\"mofo_aparente\",\n                      \"categoryCode\": \"LIMPEZA_OBRA\",");
+        AnaliseVistoria result = parser.parse(vistoriaV2(), raw);
+        AnaliseVistoria.AchadoIa achado = result.imagens().getFirst().achados().getFirst();
+        assertThat(achado.categoriaCodigo()).isEqualTo("LIMPEZA_OBRA");
     }
 
     @Test

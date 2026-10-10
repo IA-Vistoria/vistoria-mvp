@@ -3,8 +3,11 @@ package br.com.vistoriapredial.vistoria.application.analysis;
 import br.com.vistoriapredial.vistoria.application.IaIntegrationService;
 import br.com.vistoriapredial.vistoria.application.ia.EvidenciaAnaliseIa;
 import br.com.vistoriapredial.vistoria.domain.AmbienteVistoria;
+import br.com.vistoriapredial.vistoria.domain.ElementoInspecao;
 import br.com.vistoriapredial.vistoria.domain.ImagemVistoria;
 import br.com.vistoriapredial.vistoria.domain.StatusAnaliseImagem;
+import br.com.vistoriapredial.vistoria.domain.TipoImovel;
+import br.com.vistoriapredial.vistoria.domain.Vistoria;
 import br.com.vistoriapredial.vistoria.persistence.ImagemVistoriaRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -13,7 +16,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 /**
  * Processa a análise de IA de uma imagem isolada (uma chamada ao provedor
@@ -200,13 +205,69 @@ public class ImagemAnaliseService {
         if (ambiente == null) {
             throw new IllegalArgumentException("Toda evidência enviada à IA deve possuir ambiente.");
         }
+        Vistoria vistoria = imagem.getVistoria();
+        TipoImovel tipoImovel = vistoria != null ? vistoria.getTipoImovel() : null;
+        List<String> elementosSugeridos = ElementoInspecao.elementosPara(ambiente.getTipo())
+                .stream().map(Enum::name).toList();
+
+        List<String> jaFotografados = List.of();
+        List<String> observacoesAnteriores = List.of();
+        if (vistoria != null && vistoria.getImagens() != null) {
+            jaFotografados = vistoria.getImagens().stream()
+                    .filter(img -> !Objects.equals(img.getId(), imagem.getId()) && img.getAmbiente() != null
+                            && Objects.equals(img.getAmbiente().getId(), ambiente.getId()))
+                    .filter(img -> img.getStatusAnalise() == StatusAnaliseImagem.CONCLUIDA && img.getAnaliseJson() != null)
+                    .map(img -> extrairElementosVisiveis(img.getAnaliseJson()))
+                    .flatMap(List::stream)
+                    .distinct()
+                    .toList();
+            observacoesAnteriores = vistoria.getImagens().stream()
+                    .filter(img -> !Objects.equals(img.getId(), imagem.getId()) && img.getAmbiente() != null
+                            && Objects.equals(img.getAmbiente().getId(), ambiente.getId()))
+                    .filter(img -> img.getStatusAnalise() == StatusAnaliseImagem.CONCLUIDA && img.getAnaliseJson() != null)
+                    .map(img -> extrairObservacoesAchados(img.getAnaliseJson()))
+                    .flatMap(List::stream)
+                    .limit(5)
+                    .toList();
+        }
+
         return new EvidenciaAnaliseIa(
                 imagem.getId(),
                 ambiente.getId(),
                 ambiente.getNome(),
                 imagem.getCategoria(),
                 imagem.getUrl(),
-                contentType(imagem.getUrl()));
+                contentType(imagem.getUrl()),
+                ambiente.getTipo(),
+                tipoImovel,
+                elementosSugeridos,
+                jaFotografados,
+                observacoesAnteriores);
+    }
+
+    private List<String> extrairElementosVisiveis(String json) {
+        try {
+            AnaliseVistoriaDocumentFactory.ObservacaoImagem obs = deserializar(json);
+            return obs != null && obs.elementosVisiveis() != null ? obs.elementosVisiveis() : List.of();
+        } catch (RuntimeException exception) {
+            return List.of();
+        }
+    }
+
+    private List<String> extrairObservacoesAchados(String json) {
+        try {
+            AnaliseVistoriaDocumentFactory.ObservacaoImagem obs = deserializar(json);
+            if (obs == null || obs.achados() == null) {
+                return List.of();
+            }
+            return obs.achados().stream()
+                    .filter(a -> a.confianca() == AnaliseVistoria.ConfiancaAchado.ALTA
+                            || a.confianca() == AnaliseVistoria.ConfiancaAchado.MEDIA)
+                    .map(a -> a.descricao() + " (confiança " + a.confianca().name() + ")")
+                    .toList();
+        } catch (RuntimeException exception) {
+            return List.of();
+        }
     }
 
     private String contentType(String storagePath) {
