@@ -2,8 +2,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { RelatorioScreen } from "./RelatorioScreen";
-import { buscarVistoria, concluirRelatorio, excluirVistoria } from "./vistoria-service";
+import { RelatorioScreen, montarTextoMensagem } from "./RelatorioScreen";
+import { baixarRelatorioPdf, buscarVistoria, concluirRelatorio, excluirVistoria } from "./vistoria-service";
 import type { VistoriaResponse } from "./types";
 
 const { router } = vi.hoisted(() => ({ router: { push: vi.fn(), replace: vi.fn() } }));
@@ -32,6 +32,8 @@ describe("RelatorioScreen", () => {
     vi.mocked(buscarVistoria).mockResolvedValue(vistoria());
     vi.mocked(concluirRelatorio).mockClear();
     vi.mocked(concluirRelatorio).mockResolvedValue(vistoria());
+    vi.mocked(baixarRelatorioPdf).mockReset();
+    vi.mocked(baixarRelatorioPdf).mockResolvedValue(new Blob(["pdf"]));
   });
 
   it("apresenta o relatório pronto no card editorial do v1", async () => {
@@ -308,6 +310,109 @@ describe("RelatorioScreen", () => {
       expect(excluirVistoria).not.toHaveBeenCalled();
       expect(router.replace).not.toHaveBeenCalled();
       confirmSpy.mockRestore();
+    });
+  });
+
+  describe("enviar à construtora (G4)", () => {
+    it("monta o texto sugerido com código de verificação quando presente", () => {
+      const v = {
+        ...vistoria(),
+        endereco: "Rua das Flores, 100",
+        dataConclusao: "2026-10-08T11:00:00",
+        relatorioCodigoVerificacao: "SHA-999",
+      };
+      const texto = montarTextoMensagem(v, 3);
+      expect(texto).toBe(
+        "Olá! Segue o relatório da vistoria de entrega do imóvel Rua das Flores, 100, feita em 08/10/2026. Peço a correção dos 3 pontos listados antes da assinatura do termo de recebimento. Código de verificação: SHA-999."
+      );
+    });
+
+    it("monta o texto sugerido sem código de verificação quando ausente", () => {
+      const v = {
+        ...vistoria(),
+        endereco: "Rua das Flores, 100",
+        dataConclusao: "2026-10-08T11:00:00",
+        relatorioCodigoVerificacao: null,
+      };
+      const texto = montarTextoMensagem(v, 2);
+      expect(texto).toBe(
+        "Olá! Segue o relatório da vistoria de entrega do imóvel Rua das Flores, 100, feita em 08/10/2026. Peço a correção dos 2 pontos listados antes da assinatura do termo de recebimento."
+      );
+    });
+
+    it("dispara navigator.share com o arquivo PDF e mensagem quando canShare suporta", async () => {
+      const user = userEvent.setup();
+      const canShare = vi.fn(({ files }: { files?: File[] }) => Boolean(files?.length));
+      const share = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, "canShare", { configurable: true, writable: true, value: canShare });
+      Object.defineProperty(navigator, "share", { configurable: true, writable: true, value: share });
+
+      try {
+        render(<RelatorioScreen vistoriaId={10} />);
+        const enviarBtn = await screen.findByRole("button", { name: "Enviar à construtora" });
+        await user.click(enviarBtn);
+
+        expect(share).toHaveBeenCalledWith({
+          files: [expect.any(File)],
+          title: "Relatório da vistoria",
+          text: expect.stringContaining("Olá! Segue o relatório"),
+        });
+      } finally {
+        Reflect.deleteProperty(navigator, "canShare");
+        Reflect.deleteProperty(navigator, "share");
+      }
+    });
+
+    it("faz fallback para download e copia texto no clipboard quando sem suporte a share", async () => {
+      const user = userEvent.setup();
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        writable: true,
+        value: { writeText },
+      });
+      const originalCreate = Object.getOwnPropertyDescriptor(URL, "createObjectURL");
+      const originalRevoke = Object.getOwnPropertyDescriptor(URL, "revokeObjectURL");
+      const createObjectURL = vi.fn(() => "blob:relatorio-pdf");
+      const revokeObjectURL = vi.fn();
+      Object.defineProperty(URL, "createObjectURL", { configurable: true, writable: true, value: createObjectURL });
+      Object.defineProperty(URL, "revokeObjectURL", { configurable: true, writable: true, value: revokeObjectURL });
+
+      try {
+        render(<RelatorioScreen vistoriaId={10} />);
+        const enviarBtn = await screen.findByRole("button", { name: "Enviar à construtora" });
+        await user.click(enviarBtn);
+
+        expect(writeText).toHaveBeenCalledWith(expect.stringContaining("Olá! Segue o relatório"));
+        expect(await screen.findByText(/PDF baixado e mensagem copiada/)).toBeDefined();
+        // Não revoga a URL no mesmo tique do clique
+        expect(revokeObjectURL).not.toHaveBeenCalled();
+      } finally {
+        Reflect.deleteProperty(navigator, "clipboard");
+        if (originalCreate) Object.defineProperty(URL, "createObjectURL", originalCreate);
+        if (originalRevoke) Object.defineProperty(URL, "revokeObjectURL", originalRevoke);
+      }
+    });
+
+    it("ignora cancelamento (AbortError) ao enviar à construtora", async () => {
+      const user = userEvent.setup();
+      const canShare = vi.fn(() => true);
+      const abortError = new Error("AbortError");
+      abortError.name = "AbortError";
+      const share = vi.fn().mockRejectedValue(abortError);
+      Object.defineProperty(navigator, "canShare", { configurable: true, writable: true, value: canShare });
+      Object.defineProperty(navigator, "share", { configurable: true, writable: true, value: share });
+
+      try {
+        render(<RelatorioScreen vistoriaId={10} />);
+        const enviarBtn = await screen.findByRole("button", { name: "Enviar à construtora" });
+        await user.click(enviarBtn);
+
+        expect(screen.queryByText(/Não foi possível enviar/)).toBeNull();
+      } finally {
+        Reflect.deleteProperty(navigator, "canShare");
+        Reflect.deleteProperty(navigator, "share");
+      }
     });
   });
 });

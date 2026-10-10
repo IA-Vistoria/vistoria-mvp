@@ -366,7 +366,7 @@ Material de apoio, em `.specs/fixtures/`:
 
 ### G4 · "Enviar à construtora" no relatório formalizado
 
-- [ ] Substitui a tarefa D1 do plano anterior. Se a D1 já foi feita, adapte o que existe.
+- [x] Substitui a tarefa D1 do plano anterior. Se a D1 já foi feita, adapte o que existe.
 - **Problema:** depois de formalizar, o botão principal da `RelatorioScreen` é um "Relatório formalizado" **desativado** (linha 176), um beco sem saída. O protótipo v1 (`prototipo/v1/telas/17-relatorio.png`) mostra "Enviar à construtora" e, abaixo, "Compartilhar ou baixar PDF".
 - **Fazer:**
   1. O botão principal, quando a vistoria está formalizada, é **"Enviar à construtora"**:

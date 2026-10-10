@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, CheckCircle2, FileText, Share2 } from "lucide-react";
+import { ArrowLeft, FileText, Send, Share2 } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
@@ -10,6 +10,16 @@ import { formatarDataVistoria } from "@/lib/date-time";
 import { baixarRelatorioPdf, buscarVistoria, concluirRelatorio, excluirVistoria } from "./vistoria-service";
 import { listarApontamentos } from "./apontamentos";
 import type { VistoriaResponse } from "./types";
+
+export function montarTextoMensagem(vistoria: VistoriaResponse, apontamentosCount: number): string {
+  const dataRef = (vistoria as { dataVistoria?: string | null }).dataVistoria || vistoria.dataConclusao || vistoria.dataCriacao;
+  const dataFormatada = dataRef ? formatarDataVistoria(dataRef) : "";
+  let texto = `Olá! Segue o relatório da vistoria de entrega do imóvel ${vistoria.endereco}, feita em ${dataFormatada}. Peço a correção dos ${apontamentosCount} pontos listados antes da assinatura do termo de recebimento.`;
+  if (vistoria.relatorioCodigoVerificacao) {
+    texto += ` Código de verificação: ${vistoria.relatorioCodigoVerificacao}.`;
+  }
+  return texto;
+}
 
 interface RelatorioScreenProps {
   vistoriaId: number;
@@ -24,6 +34,7 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
   const [enviando, setEnviando] = useState(false);
   const [baixando, setBaixando] = useState(false);
   const [compartilhando, setCompartilhando] = useState(false);
+  const [enviandoAConstrutora, setEnviandoAConstrutora] = useState(false);
   const [suportaCompartilhar] = useState(() => {
     if (typeof navigator !== "undefined" && typeof navigator.share === "function" && typeof navigator.canShare === "function") {
       try {
@@ -121,6 +132,54 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
       setTimeout(() => setToast(""), 2200);
     } finally {
       setCompartilhando(false);
+    }
+  }
+
+  async function enviarAConstrutora() {
+    if (enviandoAConstrutora || baixando || !pronto || !vistoria) return;
+    setEnviandoAConstrutora(true);
+    try {
+      const blob = await baixarRelatorioPdf(vistoriaId);
+      const arquivo = new File([blob], `vistoria-${vistoriaId}.pdf`, { type: "application/pdf" });
+      const naoContestados = apontamentos.filter((a) => a.decisao !== "CONTESTO" && a.decisao !== "REJEITADO").length;
+      const texto = montarTextoMensagem(vistoria, naoContestados);
+
+      const podeCompartilhar = typeof navigator !== "undefined" &&
+        Boolean(navigator.canShare?.({ files: [arquivo] })) &&
+        typeof navigator.share === "function";
+
+      if (podeCompartilhar) {
+        await navigator.share({
+          files: [arquivo],
+          title: "Relatório da vistoria",
+          text: texto,
+        });
+      } else {
+        const url = URL.createObjectURL(blob);
+        urlsCriadasRef.current.add(url);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `vistoria-${vistoriaId}.pdf`;
+        link.click();
+        setTimeout(() => {
+          if (urlsCriadasRef.current.has(url)) {
+            URL.revokeObjectURL?.(url);
+            urlsCriadasRef.current.delete(url);
+          }
+        }, 60_000);
+
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(texto);
+        }
+        setToast("PDF baixado e mensagem copiada. Cole no e-mail ou no WhatsApp da construtora.");
+        setTimeout(() => setToast(""), 4000);
+      }
+    } catch (reason: unknown) {
+      if (reason instanceof Error && reason.name === "AbortError") return;
+      setToast(reason instanceof ApiError ? reason.problem.detail : "Não foi possível enviar o relatório agora.");
+      setTimeout(() => setToast(""), 2200);
+    } finally {
+      setEnviandoAConstrutora(false);
     }
   }
 
@@ -266,10 +325,25 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
 
       <div className="screen__footer">
         {pronto ? (
-          <button className="button button--primary" disabled>
-            <CheckCircle2 size={18} strokeWidth={2.3} aria-hidden="true" />
-            Relatório formalizado
-          </button>
+          <>
+            <button
+              type="button"
+              className="button button--primary"
+              disabled={enviandoAConstrutora || baixando}
+              onClick={enviarAConstrutora}
+            >
+              <Send size={18} strokeWidth={2.3} aria-hidden="true" />
+              {enviandoAConstrutora ? "Preparando envio..." : "Enviar à construtora"}
+            </button>
+            <button
+              type="button"
+              className="button button--secondary"
+              disabled={enviandoAConstrutora || baixando}
+              onClick={baixarPdf}
+            >
+              {baixando ? "Gerando..." : "Baixar PDF"}
+            </button>
+          </>
         ) : (
           <button className="button button--primary" disabled={enviando || !podeFormalizar} onClick={formalizarRelatorio}>
             {enviando ? "Formalizando..." : "Formalizar relatório"}
