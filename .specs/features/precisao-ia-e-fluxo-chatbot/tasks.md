@@ -155,13 +155,13 @@ T6 → T7
 - Skill: `tlc-spec-driven`
 
 **Done when**:
-- [ ] Imagem com metadado EXIF Orientation 6 (90° CW) é automaticamente rotacionada para orientação vertical correta.
-- [ ] Imagem sem metadados EXIF ou normais é carregada sem falhas.
-- [ ] Gate check passa: `cd _backend && ./mvnw -Dtest=RelatorioPdfServiceTest test`.
+- [x] Imagem com metadado EXIF Orientation 6 (90° CW) é automaticamente rotacionada para orientação vertical correta.
+- [x] Imagem sem metadados EXIF ou normais é carregada sem falhas.
+- [x] Gate check passa: `cd _backend && ./mvnw -Dtest=RelatorioPdfServiceTest test`.
 
 **Tests**: unit  
 **Gate**: quick  
-**Commit**: `fix(relatorio): aplique auto rotacao exif em imagens antes de gerar o pdf`
+**Commit**: `fix(relatorio): aplique auto rotacao exif em fotos antes de gerar pdf`
 
 ---
 
