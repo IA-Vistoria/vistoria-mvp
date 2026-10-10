@@ -465,11 +465,6 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         {fotosVisaoGeral.length ? (
           <div className="chat-bubble chat-bubble--ai">{instrucao}</div>
         ) : null}
-        {fotosDetalhe.length ? (
-          <div className="chat-bubble chat-bubble--ai">
-            Você pode voltar aos ambientes ou enviar mais fotos de detalhe {doAmbiente(ambiente.nome)}.
-          </div>
-        ) : null}
       </div>
 
       <div className="screen__footer capture-screen__footer">

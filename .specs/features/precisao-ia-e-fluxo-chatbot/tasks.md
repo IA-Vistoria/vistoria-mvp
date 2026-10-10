@@ -203,13 +203,13 @@ T6 → T7
 - Skill: `tlc-spec-driven`
 
 **Done when**:
-- [ ] O card da foto do usuário exibe seu status de análise internamente.
-- [ ] O balão de instrução estática repetitiva é removido após o envio da primeira foto, deixando a condução para o assistente.
-- [ ] Gate check passa: `cd _frontend && npx vitest run src/features/vistoria/CapturaScreen.test.tsx`.
+- [x] O card da foto do usuário exibe seu status de análise internamente.
+- [x] O balão de instrução estática repetitiva é removido após o envio da primeira foto, deixando a condução para o assistente.
+- [x] Gate check passa: `cd _frontend && npx vitest run src/features/vistoria/CapturaScreen.test.tsx`.
 
 **Tests**: unit  
 **Gate**: quick  
-**Commit**: `refactor(captura): organize timeline do chat e remova instrucao estatica concorrente`
+**Commit**: `refactor(captura): organize timeline e remova instrucao concorrente`
 
 ---
 
