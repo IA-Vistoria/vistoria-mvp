@@ -8,6 +8,7 @@ import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoriaDocumentFactory;
 import br.com.vistoriapredial.vistoria.application.ia.EvidenciaAnaliseIa;
 import br.com.vistoriapredial.vistoria.application.ia.SolicitacaoAnaliseIa;
+import br.com.vistoriapredial.vistoria.domain.CategoriaAchado;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -309,8 +310,9 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 houver nada visualmente sustentado, e é melhor que inventar um achado.
 
                 Diferencie defeito de sujeira de obra (pó, respingo de massa fácil de
-                limpar), sombra, reflexo de luz e textura proposital do acabamento: esses
-                casos não são defeito. Na dúvida, registre com confiança "BAIXA".
+                limpar), sombra, reflexo de luz e textura proposital do acabamento. Caso
+                identifique sujeira ou resíduo de obra que necessite de limpeza, utilize
+                obrigatoriamente o código "LIMPEZA_OBRA" com severidade "BAIXA".
 
                 Seja prudente na severidade e na confiança: use "ALTA" confiança só
                 quando a evidência visual for inequívoca (contraste, textura ou padrão
@@ -357,7 +359,8 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                     {
                       "criterion": "sinal visual que sustenta o achado, sem citar normas",
                       "area": "parede, piso, teto, porta, janela etc",
-                      "category": "tipo do achado: mancha, rachadura, infiltração etc",
+                      "category": "descrição livre do tipo do achado (ex: fissura no reboco, sujeira de obra)",
+                      "categoryCode": "código exato da lista fechada: FISSURA, TRINCA, UMIDADE_INFILTRACAO, MOFO, EFLORESCENCIA, CORROSAO, PINTURA, REVESTIMENTO, REJUNTE, PISO, FORRO_TETO, ESQUADRIA, VIDRO, PORTA, LOUCA_METAL, ELETRICA, HIDRAULICA, RALO_CAIMENTO, LIMPEZA_OBRA ou OUTRO",
                       "description": "o que foi observado",
                       "evidence": "o que na imagem sustenta essa observação",
                       "impact": "impacto possível",
@@ -456,6 +459,15 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                     finding.severity(), finding.confidence());
             return null;
         }
+
+        CategoriaAchado categoriaNormalizada = (finding.categoryCode() != null && !finding.categoryCode().isBlank())
+                ? CategoriaAchado.normalizar(finding.categoryCode())
+                : CategoriaAchado.normalizar(finding.category());
+
+        if (categoriaNormalizada == CategoriaAchado.LIMPEZA_OBRA) {
+            severity = AnaliseVistoria.GravidadeAchado.BAIXA;
+        }
+
         return new AnaliseVistoriaDocumentFactory.ObservacaoAchado(
                 finding.criterion(),
                 finding.area(),
@@ -468,7 +480,8 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 finding.recommendation(),
                 finding.location(),
                 finding.guidance(),
-                converterAreaMarcada(finding.boundingBox()));
+                converterAreaMarcada(finding.boundingBox()),
+                categoriaNormalizada.name());
     }
 
     /**
@@ -599,13 +612,10 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
             String criterion,
             String area,
             String category,
+            String categoryCode,
             String description,
             String evidence,
             String impact,
-            // String, não o enum diretamente: o Gemini às vezes escreve "MÉDIA"/
-            // "CRÍTICA" com acento, e a desserialização direta pro enum falhava
-            // assim que via um valor fora da lista exata — normalizado depois em
-            // converterAchado() -> enumTolerante().
             String severity,
             String confidence,
             String recommendation,

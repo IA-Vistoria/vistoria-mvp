@@ -3,6 +3,7 @@ package br.com.vistoriapredial.vistoria.application.analysis;
 import br.com.vistoriapredial.vistoria.application.exception.FindingNotFoundException;
 import br.com.vistoriapredial.vistoria.application.exception.InvalidAiAnalysisException;
 import br.com.vistoriapredial.vistoria.domain.AmbienteVistoria;
+import br.com.vistoriapredial.vistoria.domain.CategoriaAchado;
 import br.com.vistoriapredial.vistoria.domain.CategoriaEvidencia;
 import br.com.vistoriapredial.vistoria.domain.ImagemVistoria;
 import br.com.vistoriapredial.vistoria.domain.Vistoria;
@@ -229,11 +230,17 @@ public class PreLaudoParser {
         if (!node.isObject()) {
             throw invalidContract();
         }
+        String type = requiredText(node, "type");
+        String categoryCode = optionalText(node, "categoryCode");
+        String resolvedCategoryCode = (categoryCode != null && !categoryCode.isBlank())
+                ? CategoriaAchado.normalizar(categoryCode).name()
+                : CategoriaAchado.normalizar(type).name();
+
         return new AnaliseVistoria.AchadoIa(
                 index,
                 requiredText(node, "criterion"),
                 requiredText(node, "area"),
-                requiredText(node, "type"),
+                type,
                 requiredText(node, "description"),
                 requiredText(node, "evidence"),
                 requiredText(node, "impact"),
@@ -242,7 +249,8 @@ public class PreLaudoParser {
                 requiredText(node, "recommendation"),
                 requiredText(node, "location"),
                 optionalText(node, "guidance"),
-                parseAreaMarcada(node.get("boundingBox")));
+                parseAreaMarcada(node.get("boundingBox")),
+                resolvedCategoryCode);
     }
 
     private AnaliseVistoria.AreaMarcada parseAreaMarcada(JsonNode node) {

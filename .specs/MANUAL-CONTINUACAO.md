@@ -31,6 +31,7 @@ Atualizado em 2026-10-09. Leia este arquivo inteiro antes de mexer no código.
 - [x] F4-3 · PDF mostra "Confiança da IA: alta/média/baixa" em cada achado (classe `.confianca`) e, no resumo do topo, "Verificação N de M apontamentos respondidos (Contestado: 1 · …)" agrupado por decisão.
 - [x] F1-2 (verificação) + F1-8 "Desfazer" · a verificação abre com "Oi, {primeiro nome}! Vou mostrar, um de cada vez…" (sem nome quando não há sessão) e a troca de ambiente diz "Boa, {nome}!". Botão "Desfazer última resposta" (no chat e na tela de troca de ambiente) volta ao item anterior; a nova resposta substitui a antiga pelo upsert já existente no backend. O nome nunca vai para a IA.
 - [x] F4-5 · `DataUtcSerializer` faz `dataCriacao`, `dataConclusao` e `dataUpload` saírem em UTC com "Z" (ex.: `2026-09-30T12:00:00Z`); registros antigos não são regravados. Corrigido também o `@PrePersist` de `ImagemVistoria`, que sobrescrevia a data do relógio UTC com `LocalDateTime.now()` do fuso do servidor.
+- [x] F3-2 · taxonomia fechada de achados: enum `CategoriaAchado` com 20 códigos canônicos, prioridade de patologia sobre superfície na normalização tolerante, categoria `LIMPEZA_OBRA` com gravidade `BAIXA` forçada, `categoriaCodigo` persistido no documento canônico da análise, exposto em `ImagemAnaliseResponseDto` e consumido nas opções guiadas da verificação no frontend.
 
 ## 3. Próximos itens, em ordem
 

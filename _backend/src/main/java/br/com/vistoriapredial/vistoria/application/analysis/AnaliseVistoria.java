@@ -1,5 +1,6 @@
 package br.com.vistoriapredial.vistoria.application.analysis;
 
+import br.com.vistoriapredial.vistoria.domain.CategoriaAchado;
 import br.com.vistoriapredial.vistoria.domain.CategoriaEvidencia;
 
 import java.time.Instant;
@@ -104,7 +105,14 @@ public record AnaliseVistoria(
             String recomendacao,
             String localizacao,
             String mensagemGuiada,
-            AreaMarcada areaMarcada) {
+            AreaMarcada areaMarcada,
+            String categoriaCodigo) {
+
+        public AchadoIa {
+            categoriaCodigo = (categoriaCodigo != null && !categoriaCodigo.isBlank())
+                    ? CategoriaAchado.normalizar(categoriaCodigo).name()
+                    : CategoriaAchado.normalizar(tipo).name();
+        }
 
         public AchadoIa(
                 int indice,
@@ -119,7 +127,7 @@ public record AnaliseVistoria(
             this(indice, null, area, tipo, descricao, evidencia, null,
                     gravidade, enumOpcional(GravidadeAchado.class, gravidade),
                     confianca, enumOpcional(ConfiancaAchado.class, confianca),
-                    recomendacao, localizacao, null, null);
+                    recomendacao, localizacao, null, null, null);
         }
 
         public AchadoIa(
@@ -139,7 +147,28 @@ public record AnaliseVistoria(
             this(indice, criterio, area, tipo, descricao, evidencia, impacto,
                     gravidade == null ? null : gravidade.name(), gravidade,
                     confianca == null ? null : confianca.name(), confianca,
-                    recomendacao, localizacao, mensagemGuiada, areaMarcada);
+                    recomendacao, localizacao, mensagemGuiada, areaMarcada, null);
+        }
+
+        public AchadoIa(
+                int indice,
+                String criterio,
+                String area,
+                String tipo,
+                String descricao,
+                String evidencia,
+                String impacto,
+                GravidadeAchado gravidade,
+                ConfiancaAchado confianca,
+                String recomendacao,
+                String localizacao,
+                String mensagemGuiada,
+                AreaMarcada areaMarcada,
+                String categoriaCodigo) {
+            this(indice, criterio, area, tipo, descricao, evidencia, impacto,
+                    gravidade == null ? null : gravidade.name(), gravidade,
+                    confianca == null ? null : confianca.name(), confianca,
+                    recomendacao, localizacao, mensagemGuiada, areaMarcada, categoriaCodigo);
         }
     }
 

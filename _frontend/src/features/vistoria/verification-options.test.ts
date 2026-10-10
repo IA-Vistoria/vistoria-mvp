@@ -53,6 +53,21 @@ describe("opcoesParaAchado", () => {
     for (const opcao of predefinidas) expect(opcao.contexto).toMatch(/\S/);
   });
 
+  it("utiliza categoriaCodigo quando informado diretamente", () => {
+    expect(
+      opcoesParaAchado({ tipo: "Outro texto", categoriaCodigo: "UMIDADE_INFILTRACAO" }).map((o) => o.label),
+    ).toEqual(UMIDADE);
+    expect(
+      opcoesParaAchado({ tipo: "Outro texto", categoriaCodigo: "MOFO" }).map((o) => o.label),
+    ).toEqual(UMIDADE);
+    expect(
+      opcoesParaAchado({ tipo: "Outro texto", categoriaCodigo: "FISSURA" }).map((o) => o.label),
+    ).toEqual(FISSURA.map((f) => f[0]));
+    expect(
+      opcoesParaAchado({ tipo: "Outro texto", categoriaCodigo: "TRINCA" }).map((o) => o.label),
+    ).toEqual(FISSURA.map((f) => f[0]));
+  });
+
   it("oferece 'Não consigo avaliar agora' com contexto fixo em qualquer tipo", () => {
     for (const tipo of ["Rachadura", "Infiltração", "Outro tipo"]) {
       const opcoes = opcoesParaAchado({ tipo });

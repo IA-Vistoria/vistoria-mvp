@@ -31,8 +31,20 @@ public record ImagemAnaliseResponseDto(
             String confianca,
             String localizacao,
             String mensagemGuiada,
-            AreaMarcadaDto areaMarcada
+            AreaMarcadaDto areaMarcada,
+            String categoriaCodigo
     ) {
+        public AchadoResponseDto(
+                int indice,
+                String tipo,
+                String descricao,
+                String gravidade,
+                String confianca,
+                String localizacao,
+                String mensagemGuiada,
+                AreaMarcadaDto areaMarcada) {
+            this(indice, tipo, descricao, gravidade, confianca, localizacao, mensagemGuiada, areaMarcada, null);
+        }
     }
 
     public record AreaMarcadaDto(double x, double y, double largura, double altura) {
@@ -66,6 +78,7 @@ public record ImagemAnaliseResponseDto(
                 achado.confianca() == null ? null : achado.confianca().name(),
                 achado.localizacao(),
                 achado.mensagemGuiada(),
-                AreaMarcadaDto.from(achado.areaMarcada()));
+                AreaMarcadaDto.from(achado.areaMarcada()),
+                achado.categoriaCodigo());
     }
 }

@@ -46,7 +46,14 @@ export function normalizarTipo(tipo: string): string {
   return tipo.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 }
 
-export function opcoesParaAchado(achado: Pick<AchadoIa, "tipo">): GuidedOption[] {
+export function opcoesParaAchado(
+  achado: Pick<AchadoIa, "tipo"> & { categoriaCodigo?: string | null }
+): GuidedOption[] {
+  if (achado.categoriaCodigo) {
+    const cod = achado.categoriaCodigo.toUpperCase();
+    if (cod === "UMIDADE_INFILTRACAO" || cod === "MOFO") return OPCOES_UMIDADE;
+    if (cod === "FISSURA" || cod === "TRINCA") return OPCOES_FISSURA;
+  }
   const tipo = normalizarTipo(achado.tipo);
   if (TERMOS_UMIDADE.some((termo) => tipo.includes(termo))) return OPCOES_UMIDADE;
   if (TERMOS_FISSURA.some((termo) => tipo.includes(termo))) return OPCOES_FISSURA;

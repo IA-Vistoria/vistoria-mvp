@@ -524,6 +524,71 @@ class OciGenAiIntegrationServiceTest {
     }
 
     @Test
+    void deveMapearCategoryCodeEForcarGravidadeBaixaParaLimpezaDeObra() throws Exception {
+        prepararResposta("""
+                {
+                  "imageQuality": "SUFICIENTE",
+                  "summary": "Sujeira de obra no piso.",
+                  "findings": [
+                    {
+                      "criterion": "visual",
+                      "area": "piso",
+                      "category": "resto de gesso",
+                      "categoryCode": "LIMPEZA_OBRA",
+                      "description": "gesso no piso",
+                      "evidence": "poeira branca",
+                      "impact": "estético",
+                      "severity": "ALTA",
+                      "confidence": "MEDIA",
+                      "recommendation": "limpar com espátula",
+                      "location": "canto da sala",
+                      "guidance": "veja se sai facilmente"
+                    }
+                  ]
+                }
+                """);
+
+        JsonNode imagem = objectMapper.readTree(service.analisar(solicitacaoPadrao())).path("images").get(0);
+
+        assertThat(imagem.path("findings")).hasSize(1);
+        JsonNode achado = imagem.path("findings").get(0);
+        assertThat(achado.path("categoryCode").textValue()).isEqualTo("LIMPEZA_OBRA");
+        assertThat(achado.path("severity").textValue()).isEqualTo("BAIXA");
+    }
+
+    @Test
+    void deveInferirCategoryCodeQuandoAusenteMasComCategoryMapeavel() throws Exception {
+        prepararResposta("""
+                {
+                  "imageQuality": "SUFICIENTE",
+                  "summary": "Trinca na parede.",
+                  "findings": [
+                    {
+                      "criterion": "visual",
+                      "area": "parede",
+                      "category": "fissura no reboco",
+                      "description": "linha contínua",
+                      "evidence": "traço fino",
+                      "impact": "estético",
+                      "severity": "MEDIA",
+                      "confidence": "ALTA",
+                      "recommendation": "monitorar",
+                      "location": "meio da parede",
+                      "guidance": "toque para ver se há desnível"
+                    }
+                  ]
+                }
+                """);
+
+        JsonNode imagem = objectMapper.readTree(service.analisar(solicitacaoPadrao())).path("images").get(0);
+
+        assertThat(imagem.path("findings")).hasSize(1);
+        JsonNode achado = imagem.path("findings").get(0);
+        assertThat(achado.path("categoryCode").textValue()).isEqualTo("FISSURA");
+        assertThat(achado.path("severity").textValue()).isEqualTo("MEDIA");
+    }
+
+    @Test
     void deveClassificarFalhaAoLerResourceSemChamarRede() throws Exception {
         ByteArrayResource resource = mock(ByteArrayResource.class);
         when(resource.getContentAsByteArray()).thenThrow(new IOException("conteúdo privado"));

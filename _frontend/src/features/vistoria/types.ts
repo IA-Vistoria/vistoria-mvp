@@ -90,6 +90,7 @@ export interface AchadoIa {
   localizacao: string | null;
   mensagemGuiada: string | null;
   areaMarcada: AreaMarcada | null;
+  categoriaCodigo?: string | null;
 }
 
 export interface AreaMarcada {
@@ -108,6 +109,7 @@ export interface AchadoAnaliseImagem {
   localizacao: string | null;
   mensagemGuiada: string | null;
   areaMarcada: AreaMarcada | null;
+  categoriaCodigo?: string | null;
 }
 
 export interface ImagemAnaliseResponse {

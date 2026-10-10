@@ -2,6 +2,7 @@ package br.com.vistoriapredial.vistoria.application.analysis;
 
 import br.com.vistoriapredial.vistoria.application.ia.EvidenciaAnaliseIa;
 import br.com.vistoriapredial.vistoria.application.ia.SolicitacaoAnaliseIa;
+import br.com.vistoriapredial.vistoria.domain.CategoriaAchado;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Component;
@@ -82,7 +83,8 @@ public class AnaliseVistoriaDocumentFactory {
                         achado.recomendacao(),
                         achado.localizacao(),
                         achado.mensagemGuiada(),
-                        achado.areaMarcada()));
+                        achado.areaMarcada(),
+                        achado.categoriaCodigo()));
             }
             imagens.add(new AnaliseVistoria.ImagemAnalise(
                     evidencia.imagemId(),
@@ -167,6 +169,7 @@ public class AnaliseVistoriaDocumentFactory {
         node.put("recommendation", achado.recomendacao());
         node.put("location", achado.localizacao());
         node.put("guidance", achado.mensagemGuiada());
+        node.put("categoryCode", achado.categoriaCodigo());
         node.put("boundingBox", boundingBoxNode(achado.areaMarcada()));
         return node;
     }
@@ -255,7 +258,25 @@ public class AnaliseVistoriaDocumentFactory {
             String recomendacao,
             String localizacao,
             String mensagemGuiada,
-            AnaliseVistoria.AreaMarcada areaMarcada) {
+            AnaliseVistoria.AreaMarcada areaMarcada,
+            String categoriaCodigo) {
+
+        public ObservacaoAchado(
+                String criterio,
+                String area,
+                String tipo,
+                String descricao,
+                String evidencia,
+                String impacto,
+                AnaliseVistoria.GravidadeAchado gravidade,
+                AnaliseVistoria.ConfiancaAchado confianca,
+                String recomendacao,
+                String localizacao,
+                String mensagemGuiada,
+                AnaliseVistoria.AreaMarcada areaMarcada) {
+            this(criterio, area, tipo, descricao, evidencia, impacto, gravidade, confianca,
+                    recomendacao, localizacao, mensagemGuiada, areaMarcada, null);
+        }
 
         public ObservacaoAchado {
             criterio = requiredText(criterio, "O critério do achado é obrigatório.");
@@ -277,6 +298,9 @@ public class AnaliseVistoriaDocumentFactory {
             // maior que a foto) só faz a gente não desenhar nada, nunca
             // derruba a análise inteira por causa de um campo cosmético.
             areaMarcada = validarAreaMarcada(areaMarcada);
+            categoriaCodigo = (categoriaCodigo != null && !categoriaCodigo.isBlank())
+                    ? CategoriaAchado.normalizar(categoriaCodigo).name()
+                    : CategoriaAchado.normalizar(tipo).name();
         }
     }
 
