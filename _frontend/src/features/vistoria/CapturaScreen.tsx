@@ -439,8 +439,13 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
               ) : null}
             </div>
             {consultas[foto.id] === "erro" ? null : (
-              <div data-testid={`resposta-${foto.id}`} className="chat-bubble chat-bubble--ai">
-                {respostaDaFoto(analise?.statusAnalise ?? foto.statusAnalise, analise)}
+              <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                <span data-testid={`citacao-${foto.id}`} className="chat-citacao" style={{ fontSize: "0.75rem", color: "var(--cor-mutted, #6b7280)", paddingLeft: 4 }}>
+                  Sobre a Foto {index + 1} ({foto.categoria === "VISAO_GERAL" ? "Visão geral" : "Detalhe"}):
+                </span>
+                <div data-testid={`resposta-${foto.id}`} className="chat-bubble chat-bubble--ai">
+                  {respostaDaFoto(analise?.statusAnalise ?? foto.statusAnalise, analise)}
+                </div>
               </div>
             )}
             {(analise?.statusAnalise ?? foto.statusAnalise) === "FALHOU" && consultas[foto.id] !== "erro" && !limitesReanalise[foto.id] ? (
@@ -463,7 +468,12 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
           </div>
         ) : null}
         {fotosVisaoGeral.length ? (
-          <div className="chat-bubble chat-bubble--ai">{instrucao}</div>
+          <div className="chat-bubble chat-bubble--ai chat-bubble--proximo-passo" style={{ borderLeft: "3px solid var(--cor-primaria, #2563eb)" }}>
+            <span style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", opacity: 0.8, marginBottom: 4 }}>
+              Próximo passo
+            </span>
+            {instrucao}
+          </div>
         ) : null}
       </div>
 

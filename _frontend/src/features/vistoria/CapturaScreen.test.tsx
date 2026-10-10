@@ -618,6 +618,17 @@ describe("CapturaScreen", () => {
         expect(screen.getByText("Sala")).toBeDefined();
       });
     });
+
+    it("exibe cabecalho com citacao da foto correspondente e destaque do proximo passo", async () => {
+      vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "CONCLUIDA", "VISAO_GERAL")]));
+      vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA", [achado]));
+      render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+      expect(await screen.findByTestId("citacao-100")).toBeDefined();
+      expect(screen.getByTestId("citacao-100").textContent).toContain("Sobre a Foto 1 (Visão geral)");
+      expect(screen.getByText("Próximo passo")).toBeDefined();
+      expect(screen.getByText(achado.mensagemGuiada!)).toBeDefined();
+    });
   });
 });
 

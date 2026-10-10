@@ -226,10 +226,10 @@ T6 → T7
 - Skill: `tlc-spec-driven`
 
 **Done when**:
-- [ ] O balão de resposta da IA exibe cabeçalho/citação com o número e categoria da foto correspondente.
-- [ ] O próximo passo orientado pela IA é renderizado com destaque e clareza para o comprador.
-- [ ] Gate check passa: `cd _frontend && npx vitest run src/features/vistoria/CapturaScreen.test.tsx`.
+- [x] O balão de resposta da IA exibe cabeçalho/citação com o número e categoria da foto correspondente.
+- [x] O próximo passo orientado pela IA é renderizado com destaque e clareza para o comprador.
+- [x] Gate check passa: `cd _frontend && npx vitest run src/features/vistoria/CapturaScreen.test.tsx`.
 
 **Tests**: unit  
 **Gate**: full  
-**Commit**: `feat(captura): adicione citacao da foto e proximo passo guiado no balao da ia`
+**Commit**: `feat(captura): adicione citacao da foto e proximo passo no balao da ia`
