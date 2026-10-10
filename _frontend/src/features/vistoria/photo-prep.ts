@@ -3,10 +3,18 @@ export const LADO_MAXIMO = 2048;
 const QUALIDADE_JPEG = 0.85;
 
 export class FormatoNaoSuportadoError extends Error {
-  constructor() {
-    super("Esse formato não é suportado. Tire a foto pelo botão da câmera.");
+  constructor(message = "Esse formato não é suportado. Tire a foto pelo botão da câmera.") {
+    super(message);
     this.name = "FormatoNaoSuportadoError";
   }
+}
+
+export function isHeic(file: File): boolean {
+  return (
+    file.type === "image/heic" ||
+    file.type === "image/heif" ||
+    /\.(heic|heif)$/i.test(file.name)
+  );
 }
 
 /**
@@ -19,6 +27,11 @@ export async function prepararFoto(file: File): Promise<File> {
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   } catch {
+    if (isHeic(file)) {
+      throw new FormatoNaoSuportadoError(
+        "Fotos no formato HEIC não são suportadas pelo navegador. Por favor, tire a foto diretamente pelo botão da câmera.",
+      );
+    }
     throw new FormatoNaoSuportadoError();
   }
   try {

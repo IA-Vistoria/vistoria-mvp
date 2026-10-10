@@ -229,9 +229,9 @@ T5 → T6 → T7 → T8
 - Skill: `tlc-spec-driven`
 
 **Done when**:
-- [ ] Falha ao processar arquivo HEIC lança mensagem específica orientando a tirar a foto pela câmera.
-- [ ] Formatos JPEG e PNG continuam convertidos e otimizados normalmente.
-- [ ] Gate check passa: `cd _frontend && npx vitest run src/features/vistoria/photo-prep.test.ts`.
+- [x] Falha ao processar arquivo HEIC lança mensagem específica orientando a tirar a foto pela câmera.
+- [x] Formatos JPEG e PNG continuam convertidos e otimizados normalmente.
+- [x] Gate check passa: `cd _frontend && npx vitest run src/features/vistoria/photo-prep.test.ts`.
 
 **Tests**: unit  
 **Gate**: quick  
