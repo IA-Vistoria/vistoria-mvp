@@ -13,6 +13,7 @@ import br.com.vistoriapredial.vistoria.application.exception.FindingNotFoundExce
 import br.com.vistoriapredial.vistoria.application.exception.IncompleteReviewException;
 import br.com.vistoriapredial.vistoria.application.exception.InvalidReviewException;
 import br.com.vistoriapredial.vistoria.application.exception.AnaliseNaoReprocessavelException;
+import br.com.vistoriapredial.vistoria.application.exception.AnaliseEmAndamentoException;
 import br.com.vistoriapredial.vistoria.application.exception.AnalysisRetryLimitException;
 import br.com.vistoriapredial.vistoria.application.exception.RelatorioNaoFormalizadoException;
 import br.com.vistoriapredial.vistoria.application.exception.RelatorioFinalizadoException;
@@ -232,6 +233,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 HttpStatus.CONFLICT,
                 ProblemTypes.REPORT_FINALIZED,
                 "Relatório já formalizado",
+                exception.getMessage(),
+                URI.create(request.getRequestURI())
+        );
+    }
+
+    @ExceptionHandler(AnaliseEmAndamentoException.class)
+    public ResponseEntity<ProblemDetail> handleAnaliseEmAndamento(
+            AnaliseEmAndamentoException exception,
+            HttpServletRequest request) {
+        return createResponse(
+                HttpStatus.CONFLICT,
+                ProblemTypes.ANALYSIS_IN_PROGRESS,
+                "Análise em andamento",
                 exception.getMessage(),
                 URI.create(request.getRequestURI())
         );

@@ -104,6 +104,15 @@ public class VistoriaController {
         return ResponseEntity.ok(responseMapper.toResponse(vistoria));
     }
 
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('CLIENTE')")
+    public ResponseEntity<Void> excluirVistoria(
+            @PathVariable Long id,
+            Authentication auth) {
+        vistoriaService.excluirVistoria(id, getUsuario(auth));
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/{id}/relatorio/pdf")
     @PreAuthorize("hasRole('CLIENTE')")
     public ResponseEntity<byte[]> baixarRelatorioPdf(

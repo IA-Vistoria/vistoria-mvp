@@ -2,13 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
-import { AlertTriangle, ArrowLeft, Check, Circle, LoaderCircle } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, Circle, LoaderCircle, MoreVertical } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
 import { CameraPermissionSheet } from "./CameraPermissionSheet";
 import { grantCameraPermission, hasCameraPermission } from "./camera-permission";
-import { buscarVistoria, submeterVistoria } from "./vistoria-service";
+import { buscarVistoria, excluirVistoria, submeterVistoria } from "./vistoria-service";
 import type { AmbienteVistoria, VistoriaResponse } from "./types";
 
 interface AmbientesScreenProps {
@@ -22,6 +22,7 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [pendingRoom, setPendingRoom] = useState<AmbienteVistoria | null>(null);
+  const [menuAberto, setMenuAberto] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -116,6 +117,21 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
     }
   }
 
+  async function handleExcluir() {
+    if (!vistoria) return;
+    setMenuAberto(false);
+    const msg = vistoria.status === "RELATORIO_DISPONIVEL"
+      ? "Tem certeza que deseja excluir esta vistoria? O relatório em PDF também será apagado. Baixe antes, se precisar."
+      : "Tem certeza que deseja excluir esta vistoria? Todas as fotos e dados serão apagados.";
+    if (!window.confirm(msg)) return;
+    try {
+      await excluirVistoria(vistoriaId);
+      router.replace("/?aviso=" + encodeURIComponent("Vistoria excluída"));
+    } catch (reason: unknown) {
+      setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível excluir a vistoria.");
+    }
+  }
+
   return (
     <main className="screen environments-screen">
       <header className="screen__header environments-screen__header">
@@ -123,7 +139,56 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
           <ArrowLeft size={20} aria-hidden="true" />
         </button>
         <span className="environments-screen__stage">Etapa 1 de 4</span>
-        <span className="badge badge--info">{pct}%</span>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <span className="badge badge--info">{pct}%</span>
+          <div style={{ position: "relative" }}>
+            <button
+              type="button"
+              className="button button--secondary"
+              style={{ width: 34, height: 34, padding: 0, display: "inline-flex", alignItems: "center", justifyContent: "center" }}
+              onClick={() => setMenuAberto((prev) => !prev)}
+              aria-label="Mais opções"
+            >
+              <MoreVertical size={18} aria-hidden="true" />
+            </button>
+            {menuAberto ? (
+              <div
+                style={{
+                  position: "absolute",
+                  right: 0,
+                  top: "100%",
+                  marginTop: 6,
+                  background: "var(--surface)",
+                  border: "1px solid var(--border)",
+                  borderRadius: 8,
+                  boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+                  zIndex: 20,
+                  minWidth: 160,
+                  padding: 4,
+                }}
+              >
+                <button
+                  type="button"
+                  style={{
+                    width: "100%",
+                    textAlign: "left",
+                    padding: "8px 12px",
+                    background: "none",
+                    border: "none",
+                    color: "var(--danger, #dc2626)",
+                    fontSize: 13,
+                    fontWeight: 500,
+                    cursor: "pointer",
+                    borderRadius: 4,
+                  }}
+                  onClick={handleExcluir}
+                >
+                  Excluir vistoria
+                </button>
+              </div>
+            ) : null}
+          </div>
+        </div>
       </header>
 
       <div className="screen__body screen--canvas environments-screen__body">

@@ -21,7 +21,9 @@ import br.com.vistoriapredial.vistoria.application.exception.EvidenceNotFoundExc
 import br.com.vistoriapredial.vistoria.application.exception.StaleInspectionException;
 import br.com.vistoriapredial.vistoria.application.exception.VistoriaAccessDeniedException;
 import br.com.vistoriapredial.vistoria.application.exception.RelatorioFinalizadoException;
+import br.com.vistoriapredial.vistoria.application.exception.AnaliseEmAndamentoException;
 import br.com.vistoriapredial.vistoria.application.exception.VistoriaNotFoundException;
+import br.com.vistoriapredial.vistoria.persistence.VistoriaLegadoRepository;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
 import br.com.vistoriapredial.vistoria.application.analysis.ConsolidadorAchados;
 import br.com.vistoriapredial.vistoria.application.review.RevisarLoteCommand;
@@ -41,6 +43,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -84,6 +87,7 @@ public class VistoriaService {
     private final Clock clock;
     private final RelatorioPdfService relatorioPdfService;
     private final ImagemAnaliseService imagemAnaliseService;
+    private final VistoriaLegadoRepository vistoriaLegadoRepository;
 
     public VistoriaService(
             VistoriaRepository vistoriaRepository,
@@ -95,6 +99,22 @@ public class VistoriaService {
             Clock clock,
             RelatorioPdfService relatorioPdfService,
             ImagemAnaliseService imagemAnaliseService) {
+        this(vistoriaRepository, storageService, evidenceFileValidator, eventPublisher,
+                preLaudoParser, reviewStore, clock, relatorioPdfService, imagemAnaliseService, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public VistoriaService(
+            VistoriaRepository vistoriaRepository,
+            StorageService storageService,
+            EvidenceFileValidator evidenceFileValidator,
+            ApplicationEventPublisher eventPublisher,
+            PreLaudoParser preLaudoParser,
+            RevisaoAchadoStore reviewStore,
+            Clock clock,
+            RelatorioPdfService relatorioPdfService,
+            ImagemAnaliseService imagemAnaliseService,
+            @org.springframework.beans.factory.annotation.Autowired(required = false) VistoriaLegadoRepository vistoriaLegadoRepository) {
         this.vistoriaRepository = vistoriaRepository;
         this.storageService = storageService;
         this.evidenceFileValidator = evidenceFileValidator;
@@ -104,6 +124,7 @@ public class VistoriaService {
         this.clock = clock;
         this.relatorioPdfService = relatorioPdfService;
         this.imagemAnaliseService = imagemAnaliseService;
+        this.vistoriaLegadoRepository = vistoriaLegadoRepository;
     }
 
     // Fluxo Cliente
@@ -250,6 +271,55 @@ public class VistoriaService {
             });
         } else {
             storageService.delete(storedPath);
+        }
+    }
+
+    /** Exclui uma vistoria, suas fotos, o PDF formalizado e registros legados. Bloqueia apenas em AGUARDANDO_IA. */
+    @Transactional
+    public void excluirVistoria(Long vistoriaId, Usuario cliente) {
+        Vistoria vistoria = buscarPorIdEValidarCliente(vistoriaId, cliente);
+        if (vistoria.getStatus() == VistoriaStatus.AGUARDANDO_IA) {
+            throw new AnaliseEmAndamentoException("Aguarde a análise terminar para excluir a vistoria.");
+        }
+
+        List<String> arquivosParaExcluir = new ArrayList<>();
+        if (vistoria.getImagens() != null) {
+            for (ImagemVistoria img : vistoria.getImagens()) {
+                if (img.getUrl() != null && !img.getUrl().isBlank()) {
+                    arquivosParaExcluir.add(img.getUrl());
+                }
+            }
+        }
+        if (vistoria.getRelatorioPdfPath() != null && !vistoria.getRelatorioPdfPath().isBlank()) {
+            arquivosParaExcluir.add(vistoria.getRelatorioPdfPath());
+        }
+
+        if (vistoriaLegadoRepository != null) {
+            vistoriaLegadoRepository.excluirPorVistoriaId(vistoriaId);
+        }
+        vistoriaRepository.delete(vistoria);
+
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    for (String arquivo : arquivosParaExcluir) {
+                        try {
+                            storageService.delete(arquivo);
+                        } catch (RuntimeException cleanupFailure) {
+                            LOGGER.error("Falha ao apagar o arquivo {} da vistoria {}.", arquivo, vistoriaId, cleanupFailure);
+                        }
+                    }
+                }
+            });
+        } else {
+            for (String arquivo : arquivosParaExcluir) {
+                try {
+                    storageService.delete(arquivo);
+                } catch (RuntimeException cleanupFailure) {
+                    LOGGER.error("Falha ao apagar o arquivo {} da vistoria {}.", arquivo, vistoriaId, cleanupFailure);
+                }
+            }
         }
     }
 

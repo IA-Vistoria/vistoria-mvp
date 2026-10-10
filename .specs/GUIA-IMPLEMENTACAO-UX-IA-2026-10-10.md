@@ -233,7 +233,8 @@ Material de apoio, em `.specs/fixtures/`:
 
 ### Q6 · Prompt novo: resposta do chat sem ciclo, memória do cômodo e códigos
 
-- [ ] **Versão:** suba `PROMPT_VERSION` para a próxima (`oci-gemini-evidencia-v5`, se a tarefa A2 do plano anterior já usou a v4). Atualize o teste que fixa a versão.
+- [x] **Concluído:** prompt v5 com `elementCode`, `defectCode`, memória recente sem sujeira, sem repetição de pedidos de foto e pedidos à construtora.
+- **Versão:** suba `PROMPT_VERSION` para a próxima (`oci-gemini-evidencia-v5`, se a tarefa A2 do plano anterior já usou a v4). Atualize o teste que fixa a versão.
 - **Contexto enviado à IA** (`ImagemAnaliseService.criarEvidencia`, linhas 203–246, e `EvidenciaAnaliseIa`; novos componentes no fim, mantendo os construtores):
   - `observacoesAnteriores`:
     - as **mais recentes primeiro**. Ordene explicitamente por `id` decrescente, porque `Vistoria.imagens` não tem `@OrderBy`;
@@ -317,7 +318,7 @@ Material de apoio, em `.specs/fixtures/`:
 
 ### G1 · Excluir vistoria
 
-- [ ] **Backend:** `DELETE /api/vistorias/{id}` → 204.
+- [x] **Backend:** `DELETE /api/vistorias/{id}` → 204.
   - Só o dono (`buscarPorIdEValidarCliente`).
   - Em `AGUARDANDO_IA`, 409 `urn:vistoria:problem:analysis-in-progress`: "Aguarde a análise terminar para excluir a vistoria."
   - Nos demais status, inclusive formalizada, é permitido. A decisão é da pessoa, e a tela avisa.

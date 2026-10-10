@@ -3,12 +3,17 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RelatorioScreen } from "./RelatorioScreen";
-import { buscarVistoria, concluirRelatorio } from "./vistoria-service";
+import { buscarVistoria, concluirRelatorio, excluirVistoria } from "./vistoria-service";
 import type { VistoriaResponse } from "./types";
 
-const { router } = vi.hoisted(() => ({ router: { push: vi.fn() } }));
+const { router } = vi.hoisted(() => ({ router: { push: vi.fn(), replace: vi.fn() } }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
-vi.mock("./vistoria-service", () => ({ buscarVistoria: vi.fn(), baixarRelatorioPdf: vi.fn(), concluirRelatorio: vi.fn() }));
+vi.mock("./vistoria-service", () => ({
+  buscarVistoria: vi.fn(),
+  baixarRelatorioPdf: vi.fn(),
+  concluirRelatorio: vi.fn(),
+  excluirVistoria: vi.fn(),
+}));
 
 function vistoria(): VistoriaResponse {
   return {
@@ -22,6 +27,8 @@ function vistoria(): VistoriaResponse {
 describe("RelatorioScreen", () => {
   beforeEach(() => {
     router.push.mockReset();
+    router.replace.mockReset();
+    vi.mocked(excluirVistoria).mockReset();
     vi.mocked(buscarVistoria).mockResolvedValue(vistoria());
     vi.mocked(concluirRelatorio).mockClear();
     vi.mocked(concluirRelatorio).mockResolvedValue(vistoria());
@@ -263,6 +270,44 @@ describe("RelatorioScreen", () => {
       expect(screen.queryByText("apontamentos")).toBeNull();
       expect(screen.getByText("Porta · dano superficial")).toBeDefined();
       expect(screen.getByText("Confirmado por você")).toBeDefined();
+    });
+  });
+
+  describe("exclusão de vistoria", () => {
+    it("exclui o relatório formalizado após confirmação com aviso sobre PDF e redireciona", async () => {
+      const user = userEvent.setup();
+      const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+      vi.mocked(excluirVistoria).mockResolvedValue(undefined);
+
+      render(<RelatorioScreen vistoriaId={10} />);
+      expect(await screen.findByRole("heading", { name: "Relatório pronto" })).toBeDefined();
+
+      const excluirBtn = screen.getByRole("button", { name: "Excluir vistoria" });
+      await user.click(excluirBtn);
+
+      expect(confirmSpy).toHaveBeenCalledWith(
+        expect.stringContaining("O relatório em PDF também será apagado. Baixe antes, se precisar.")
+      );
+      expect(excluirVistoria).toHaveBeenCalledWith(10);
+      expect(router.replace).toHaveBeenCalledWith("/?aviso=Vistoria%20exclu%C3%ADda");
+      confirmSpy.mockRestore();
+    });
+
+    it("não exclui o relatório quando a pessoa cancela a confirmação", async () => {
+      const user = userEvent.setup();
+      const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
+      vi.mocked(excluirVistoria).mockResolvedValue(undefined);
+
+      render(<RelatorioScreen vistoriaId={10} />);
+      expect(await screen.findByRole("heading", { name: "Relatório pronto" })).toBeDefined();
+
+      const excluirBtn = screen.getByRole("button", { name: "Excluir vistoria" });
+      await user.click(excluirBtn);
+
+      expect(confirmSpy).toHaveBeenCalled();
+      expect(excluirVistoria).not.toHaveBeenCalled();
+      expect(router.replace).not.toHaveBeenCalled();
+      confirmSpy.mockRestore();
     });
   });
 });

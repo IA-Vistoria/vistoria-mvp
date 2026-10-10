@@ -55,6 +55,19 @@ export function HomeScreen() {
   const [vistorias, setVistorias] = useState<VistoriaResponse[] | null>(null);
   const [view, setView] = useState<"ativas" | "concluidas">("ativas");
   const [erro, setErro] = useState("");
+  const [aviso] = useState<string | null>(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      return params.get("aviso");
+    }
+    return null;
+  });
+
+  useEffect(() => {
+    if (aviso && typeof window !== "undefined") {
+      window.history.replaceState({}, "", "/");
+    }
+  }, [aviso]);
 
   useEffect(() => {
     let active = true;
@@ -156,6 +169,7 @@ export function HomeScreen() {
           </div> : <p className="home-list-empty">Nenhum relatório emitido ainda.</p>
         )}
       </div>
+      {aviso ? <div className="toast">{aviso}</div> : null}
       <TabBar active="/" />
     </main>
   );

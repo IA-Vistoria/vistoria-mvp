@@ -7,7 +7,7 @@ import { ArrowLeft, CheckCircle2, FileText, Share2 } from "lucide-react";
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
 import { formatarDataVistoria } from "@/lib/date-time";
-import { baixarRelatorioPdf, buscarVistoria, concluirRelatorio } from "./vistoria-service";
+import { baixarRelatorioPdf, buscarVistoria, concluirRelatorio, excluirVistoria } from "./vistoria-service";
 import { listarApontamentos } from "./apontamentos";
 import type { VistoriaResponse } from "./types";
 
@@ -136,6 +136,19 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
     } finally {
       setEnviando(false);
       setTimeout(() => setToast(""), 2200);
+    }
+  }
+
+  async function handleExcluir() {
+    const msg = pronto
+      ? "Tem certeza que deseja excluir esta vistoria? O relatório em PDF também será apagado. Baixe antes, se precisar."
+      : "Tem certeza que deseja excluir esta vistoria? Todas as fotos e dados serão apagados.";
+    if (!window.confirm(msg)) return;
+    try {
+      await excluirVistoria(vistoriaId);
+      router.replace("/?aviso=" + encodeURIComponent("Vistoria excluída"));
+    } catch (err: unknown) {
+      setToast(err instanceof ApiError ? err.problem.detail : "Não foi possível excluir a vistoria.");
     }
   }
 
@@ -269,6 +282,14 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
         ) : null}
         <button className="button button--secondary" onClick={() => router.push("/")}>
           Voltar ao início
+        </button>
+        <button
+          type="button"
+          className="button button--secondary"
+          style={{ color: "var(--danger, #dc2626)" }}
+          onClick={handleExcluir}
+        >
+          Excluir vistoria
         </button>
       </div>
 

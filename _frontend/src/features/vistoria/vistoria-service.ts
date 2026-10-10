@@ -121,3 +121,7 @@ export function buscarEvidenciaUrl(vistoriaId: number, imagemId: number): Promis
 export function baixarRelatorioPdf(vistoriaId: number): Promise<Blob> {
   return fetchEvidenceBlob(`/vistorias/${vistoriaId}/relatorio/pdf`);
 }
+
+export function excluirVistoria(vistoriaId: number): Promise<void> {
+  return apiFetch<void>(`/vistorias/${vistoriaId}`, { method: "DELETE" });
+}
