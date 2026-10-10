@@ -11,6 +11,7 @@ import br.com.vistoriapredial.vistoria.application.ia.SolicitacaoAnaliseIa;
 import br.com.vistoriapredial.vistoria.domain.CategoriaAchado;
 import br.com.vistoriapredial.vistoria.domain.ElementoInspecao;
 import br.com.vistoriapredial.vistoria.domain.TipoDefeito;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -382,13 +383,12 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
 
                 Escreva também "visibleElements": códigos de elementosSugeridos visíveis nesta foto.
 
-                Inclua também "boundingBox": um retângulo aproximado de onde o achado está
-                NESTA imagem, em coordenadas normalizadas de 0 a 1 (0,0 é o canto superior
-                esquerdo da foto, 1,1 é o canto inferior direito), com "x" e "y" sendo o
-                canto superior esquerdo do retângulo e "width"/"height" sua largura/altura,
-                todos como frações da imagem. Só preencha se você tiver confiança razoável
-                de onde o achado está visualmente — é melhor devolver "boundingBox": null do
-                que arriscar marcar um lugar errado da foto.
+                Inclua também "box_2d": um retângulo de onde o achado está NESTA
+                imagem, no formato nativo [ymin, xmin, ymax, xmax] em inteiros de 0 a
+                1000 (onde 0,0 é o canto superior esquerdo e 1000,1000 é o canto inferior
+                direito). Só preencha se você tiver certeza inequívoca da localização
+                visual do defeito — se for uma área ampla, difusa ou houver dúvida,
+                preencha "box_2d": null. Nunca marque uma área vazia ou aproximada.
 
                 Responda APENAS com um objeto JSON válido, sem comentários e sem bloco de
                 código markdown (nunca use ```), seguindo exatamente este formato — troque
@@ -420,7 +420,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                       "guidance": "mensagem curta, conversacional e em primeira pessoa, guiando a pessoa a confirmar isso no local",
                       "verificationQuestion": "pergunta curta para a pessoa confirmar no local",
                       "answerOptions": [{"label": "rótulo até 30 chars", "decision": "CONCORDO", "context": "contexto até 120 chars"}],
-                      "boundingBox": {"x": 0.0, "y": 0.0, "width": 0.0, "height": 0.0} ou null se não tiver confiança
+                      "box_2d": [100, 200, 500, 800] ou null se não tiver certeza
                     }
                   ]
                 }
@@ -627,7 +627,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 finding.recommendation(),
                 finding.location(),
                 finding.guidance(),
-                converterAreaMarcada(finding.boundingBox()),
+                converterAreaMarcada(finding.box2d(), finding.boundingBox()),
                 categoriaNormalizada.name(),
                 verificationQuestion,
                 answerOptions,
@@ -657,11 +657,28 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
         }
     }
 
-    private AnaliseVistoria.AreaMarcada converterAreaMarcada(ModelBoundingBox box) {
-        if (box == null || box.x() == null || box.y() == null || box.width() == null || box.height() == null) {
-            return null;
+    private AnaliseVistoria.AreaMarcada converterAreaMarcada(List<Number> box2d, ModelBoundingBox box) {
+        if (box2d != null && box2d.size() == 4 && box2d.stream().allMatch(Objects::nonNull)) {
+            int ymin = clampInt(box2d.get(0).intValue(), 0, 1000);
+            int xmin = clampInt(box2d.get(1).intValue(), 0, 1000);
+            int ymax = clampInt(box2d.get(2).intValue(), 0, 1000);
+            int xmax = clampInt(box2d.get(3).intValue(), 0, 1000);
+            if (xmax > xmin && ymax > ymin) {
+                double x = xmin / 1000.0;
+                double y = ymin / 1000.0;
+                double width = (xmax - xmin) / 1000.0;
+                double height = (ymax - ymin) / 1000.0;
+                return new AnaliseVistoria.AreaMarcada(x, y, width, height);
+            }
         }
-        return new AnaliseVistoria.AreaMarcada(box.x(), box.y(), box.width(), box.height());
+        if (box != null && box.x() != null && box.y() != null && box.width() != null && box.height() != null) {
+            return new AnaliseVistoria.AreaMarcada(box.x(), box.y(), box.width(), box.height());
+        }
+        return null;
+    }
+
+    private static int clampInt(int val, int min, int max) {
+        return Math.max(min, Math.min(max, val));
     }
 
     private String textoResposta(ChatResponse response) {
@@ -780,7 +797,8 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
             String guidance,
             String verificationQuestion,
             List<ModelAnswerOption> answerOptions,
-            ModelBoundingBox boundingBox) {
+            ModelBoundingBox boundingBox,
+            @JsonProperty("box_2d") List<Number> box2d) {
     }
 
     private record ModelBoundingBox(Double x, Double y, Double width, Double height) {

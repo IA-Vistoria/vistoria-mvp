@@ -850,6 +850,85 @@ class OciGenAiIntegrationServiceTest {
                 .build();
     }
 
+    @Test
+    void deveConverterBox2dEmAreaMarcadaComSucesso() throws Exception {
+        String respostaComBox2d = """
+                {
+                  "imageQuality": "SUFICIENTE",
+                  "summary": "Parede com tomada.",
+                  "findings": [
+                    {
+                      "elementCode": "ELETRICA_TOMADA",
+                      "defectCode": "PECA_FALTANDO",
+                      "criterion": "fios expostos",
+                      "area": "parede",
+                      "category": "eletrica",
+                      "categoryCode": "ELETRICA",
+                      "description": "Ponto de tomada sem espelho",
+                      "evidence": "caixa aberta",
+                      "impact": "risco de choque",
+                      "severity": "ALTA",
+                      "confidence": "ALTA",
+                      "recommendation": "Instalar espelho de tomada",
+                      "location": "parede",
+                      "guidance": "Verifique a tomada",
+                      "box_2d": [100, 200, 500, 800]
+                    }
+                  ]
+                }
+                """;
+        chatClient.responder(respostaComBox2d);
+        armazenar("uploads/tomada.jpg", MediaType.IMAGE_JPEG, new byte[]{1, 2, 3});
+        SolicitacaoAnaliseIa solicitacao = new SolicitacaoAnaliseIa(1L, List.of(
+                evidencia(10L, 100L, "Quarto", CategoriaEvidencia.DETALHE, "uploads/tomada.jpg", "image/jpeg")));
+
+        String json = service.analisar(solicitacao);
+        JsonNode finding = objectMapper.readTree(json).path("images").get(0).path("findings").get(0);
+        JsonNode boundingBox = finding.path("boundingBox");
+
+        assertThat(boundingBox.path("x").asDouble()).isEqualTo(0.2);
+        assertThat(boundingBox.path("y").asDouble()).isEqualTo(0.1);
+        assertThat(boundingBox.path("width").asDouble()).isEqualTo(0.6);
+        assertThat(boundingBox.path("height").asDouble()).isEqualTo(0.4);
+    }
+
+    @Test
+    void deveTratarBox2dNuloOuInvalidoComoAreaMarcadaAusente() throws Exception {
+        String respostaSemBox2d = """
+                {
+                  "imageQuality": "SUFICIENTE",
+                  "summary": "Parede normal.",
+                  "findings": [
+                    {
+                      "elementCode": "PAREDE",
+                      "defectCode": "MANCHA",
+                      "criterion": "sombra",
+                      "area": "parede",
+                      "category": "pintura",
+                      "categoryCode": "PINTURA",
+                      "description": "Sombra suave",
+                      "evidence": "luz",
+                      "impact": "nenhum",
+                      "severity": "BAIXA",
+                      "confidence": "BAIXA",
+                      "recommendation": "Nenhuma acao",
+                      "location": "parede",
+                      "guidance": "Sem acao",
+                      "box_2d": null
+                    }
+                  ]
+                }
+                """;
+        chatClient.responder(respostaSemBox2d);
+        armazenar("uploads/parede.jpg", MediaType.IMAGE_JPEG, new byte[]{1, 2, 3});
+        SolicitacaoAnaliseIa solicitacao = new SolicitacaoAnaliseIa(1L, List.of(
+                evidencia(11L, 101L, "Sala", CategoriaEvidencia.VISAO_GERAL, "uploads/parede.jpg", "image/jpeg")));
+
+        String json = service.analisar(solicitacao);
+        JsonNode finding = objectMapper.readTree(json).path("images").get(0).path("findings").get(0);
+        assertThat(finding.get("boundingBox").isNull()).isTrue();
+    }
+
     private static final class FakeChatClient implements OciGenAiChatClient {
         private final List<ChatRequest> requisicoes = new ArrayList<>();
         private final ArrayDeque<Object> respostas = new ArrayDeque<>();

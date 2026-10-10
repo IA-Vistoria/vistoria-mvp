@@ -84,9 +84,9 @@ T6 → T7
 - Skill: `tlc-spec-driven`
 
 **Done when**:
-- [ ] Parse de resposta com `box_2d` válido `[100, 200, 500, 800]` converte com sucesso para `AreaMarcada(0.2, 0.1, 0.6, 0.4)`.
-- [ ] Resposta com `box_2d` nulo ou com dimensões inválidas gera `AreaMarcada` nula com segurança.
-- [ ] Gate check passa: `cd _backend && ./mvnw -Dtest=OciGenAiIntegrationServiceTest test`.
+- [x] Parse de resposta com `box_2d` válido `[100, 200, 500, 800]` converte com sucesso para `AreaMarcada(0.2, 0.1, 0.6, 0.4)`.
+- [x] Resposta com `box_2d` nulo ou com dimensões inválidas gera `AreaMarcada` nula com segurança.
+- [x] Gate check passa: `cd _backend && ./mvnw -Dtest=OciGenAiIntegrationServiceTest test`.
 
 **Tests**: unit  
 **Gate**: quick  
