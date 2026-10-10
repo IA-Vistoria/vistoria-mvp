@@ -55,6 +55,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const pendentesRef = useRef(new Set<number>());
   // Análise CONCLUIDA ou FALHOU não muda mais: novos envios não voltam a consultá-la.
   const terminaisRef = useRef(new Set<number>());
+  const categoriaProximaFotoRef = useRef<CategoriaEvidencia | null>(null);
 
   const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
   const [ambiente, setAmbiente] = useState<AmbienteVistoria | null>(null);
@@ -212,6 +213,28 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     }
   }
 
+  async function substituirFoto(foto: ImagemVistoria) {
+    if (!window.confirm("Substituir esta foto por uma nova?")) return;
+    try {
+      await removerImagem(vistoriaId, foto.id);
+      if (!mountedRef.current) return;
+      const url = miniaturasRef.current.get(foto.id);
+      if (url) URL.revokeObjectURL?.(url);
+      miniaturasRef.current.delete(foto.id);
+      terminaisRef.current.delete(foto.id);
+      setLimitesReanalise((current) => {
+        const next = { ...current };
+        delete next[foto.id];
+        return next;
+      });
+      setVistoria((atual) => atual && { ...atual, imagens: atual.imagens.filter((img) => img.id !== foto.id) });
+      categoriaProximaFotoRef.current = foto.categoria;
+      cameraInputRef.current?.click();
+    } catch (reason: unknown) {
+      if (mountedRef.current) setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível remover a foto.");
+    }
+  }
+
   async function pedirNovaAnalise(imagemId: number) {
     try {
       const pendente = await reanalisarImagem(vistoriaId, imagemId);
@@ -236,7 +259,8 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   async function onFilesSelected(files: FileList | null) {
     if (!files?.length || !ambiente || !vistoria) return;
     const scope = scopeRef.current;
-    const categoria = etapa;
+    const categoria = categoriaProximaFotoRef.current ?? etapa;
+    categoriaProximaFotoRef.current = null;
     let current = vistoria;
     let enviados = 0;
     setBusy(true);
@@ -272,6 +296,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         setError(enviados ? `${enviados} foto(s) confirmada(s). ${detalhe}` : detalhe);
       }
     } finally {
+      categoriaProximaFotoRef.current = null;
       previas.forEach((url) => { if (url && !confirmadas.has(url)) URL.revokeObjectURL?.(url); });
       if (mountedRef.current) setEnviando([]);
       if (mountedRef.current && scopeRef.current === scope) setBusy(false);
@@ -357,6 +382,16 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
               >
                 Remover foto
               </button>
+              {analises[foto.id]?.qualidade === "INSUFICIENTE" ? (
+                <button
+                  type="button"
+                  className="button button--secondary"
+                  disabled={busy}
+                  onClick={() => { void substituirFoto(foto); }}
+                >
+                  Substituir foto
+                </button>
+              ) : null}
               <span role="status">{textoStatus(foto, analises[foto.id], consultas[foto.id])}</span>
               {consultas[foto.id] ? (
                 <button type="button" className="button button--secondary" onClick={() => {
@@ -407,11 +442,11 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         {error ? <div className="form-alert" role="alert">{error}</div> : null}
         {busy ? <p className="capture-screen__busy">Enviando fotos…</p> : (
           <>
-            <button className="button button--primary" onClick={() => cameraInputRef.current?.click()}>
+            <button className="button button--primary" onClick={() => { categoriaProximaFotoRef.current = null; cameraInputRef.current?.click(); }}>
               <Camera size={20} aria-hidden="true" />
               {refazerFoto ? "Refazer visão geral" : etapa === "VISAO_GERAL" ? "Tirar fotos da visão geral" : "Tirar fotos de detalhe"}
             </button>
-            <button className="capture-screen__gallery" onClick={() => galleryInputRef.current?.click()}>
+            <button className="capture-screen__gallery" onClick={() => { categoriaProximaFotoRef.current = null; galleryInputRef.current?.click(); }}>
               Escolher da galeria
             </button>
             {fotosDetalhe.length ? (
