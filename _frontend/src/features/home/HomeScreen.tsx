@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Calendar, FileText, Plus } from "lucide-react";
@@ -102,6 +102,16 @@ export function HomeScreen() {
 
   const [view, setView] = useState<"ativas" | "agendadas" | "concluidas">("ativas");
   const [erro, setErro] = useState("");
+  const [tentativa, setTentativa] = useState(0);
+
+  const recarregar = useCallback(() => {
+    setErro("");
+    setAtivas(null);
+    setAgendadas(null);
+    setConcluidas(null);
+    setTentativa((t) => t + 1);
+  }, []);
+
   const [aviso] = useState<string | null>(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
@@ -170,7 +180,7 @@ export function HomeScreen() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [tentativa]);
 
   async function carregarMaisAtivas() {
     const proximaPag = paginaAtivas + 1;
@@ -270,7 +280,20 @@ export function HomeScreen() {
     return (
       <main className="screen home-screen">
         {header}
-        <AsyncState role="alert" title="Não foi possível carregar" description={erro} />
+        <AsyncState
+          role="alert"
+          title="Não foi possível carregar"
+          description={erro}
+          action={
+            <button
+              type="button"
+              className="button button--primary"
+              onClick={recarregar}
+            >
+              Tentar novamente
+            </button>
+          }
+        />
         <TabBar active="/" />
       </main>
     );
