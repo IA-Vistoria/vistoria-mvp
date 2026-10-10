@@ -118,11 +118,22 @@ public class PreLaudoParser {
                 ));
             }
 
+            AnaliseVistoria.AmbienteImagem ambienteImagem = null;
+            if (image.getAmbiente() != null) {
+                ambienteImagem = new AnaliseVistoria.AmbienteImagem(
+                        image.getAmbiente().getId(),
+                        image.getAmbiente().getNome(),
+                        image.getCategoria());
+            }
+
             images.add(new AnaliseVistoria.ImagemAnalise(
                     image.getId(),
+                    storagePath,
                     optionalLegacyText(imageNode, "analysisId"),
+                    ambienteImagem,
                     optionalLegacyText(imageNode, "overallSummary"),
                     legacyTextList(imageNode.path("limitations")),
+                    null,
                     new AnaliseVistoria.QualidadeImagem(
                             qualityNode.path("usable").booleanValue(),
                             legacyTextList(qualityNode.path("issues"))),

@@ -463,6 +463,226 @@ class RelatorioPdfServiceTest {
         assertThat(closed).isTrue();
     }
 
+    @Test
+    void deveConsolidarAchadosRepetidosEExibirVistoEm4FotosEMostrarOQuePedirAConstrutoraESepararLimpezaSemOkNaFoto() throws Exception {
+        Vistoria vistoria = new Vistoria();
+        vistoria.setCliente(clienteDeTeste());
+        vistoria.setStatus(VistoriaStatus.RELATORIO_DISPONIVEL);
+        vistoria.setEndereco("Rua das Palmeiras, 500");
+
+        AmbienteVistoria quarto = AmbienteVistoria.criar(TipoAmbiente.QUARTO, "Quarto", 0);
+        ReflectionTestUtils.setField(quarto, "id", 10L);
+        vistoria.configurarRoteiro(TipoImovel.APARTAMENTO, List.of(quarto));
+
+        for (long id = 101L; id <= 107L; id++) {
+            ImagemVistoria img = new ImagemVistoria(
+                    vistoria, quarto, CategoriaEvidencia.DETALHE,
+                    "uploads/foto-" + id + ".webp", LocalDateTime.of(2026, 10, 1, 10, (int) (id - 100)));
+            ReflectionTestUtils.setField(img, "id", id);
+            vistoria.getImagens().add(img);
+        }
+
+        String jsonAnalise = """
+                {
+                  "version": 2,
+                  "execution": {
+                    "provider": "oci",
+                    "model": "google.gemini-2.5-flash",
+                    "promptVersion": "vistoria-visual-v2",
+                    "analysisId": "ana-q5",
+                    "completedAt": "2026-10-01T10:30:00Z"
+                  },
+                  "images": [
+                    {
+                      "imageId": 101,
+                      "storagePath": "uploads/foto-101.webp",
+                      "environment": {"id": 10, "name": "Quarto", "category": "DETALHE"},
+                      "imageQuality": "SUFICIENTE",
+                      "summary": "Foto analisada.",
+                      "findings": [{
+                        "criterion": "Porta",
+                        "area": "porta",
+                        "type": "dano_porta",
+                        "description": "Porta com lasca e amassado",
+                        "evidence": "Foto em detalhe da porta.",
+                        "impact": "Dano estético na folha da porta.",
+                        "severity": "ALTA",
+                        "confidence": "ALTA",
+                        "recommendation": "Substituir folha da porta.",
+                        "location": "canto inferior",
+                        "boundingBox": {"x": 0.1, "y": 0.1, "width": 0.2, "height": 0.2}
+                      }]
+                    },
+                    {
+                      "imageId": 102,
+                      "storagePath": "uploads/foto-102.webp",
+                      "environment": {"id": 10, "name": "Quarto", "category": "DETALHE"},
+                      "imageQuality": "SUFICIENTE",
+                      "summary": "Foto analisada.",
+                      "findings": [{
+                        "criterion": "Porta",
+                        "area": "porta",
+                        "type": "dano_porta",
+                        "description": "Porta com amassado no meio",
+                        "evidence": "Foto em detalhe da porta.",
+                        "impact": "Dano estético na folha da porta.",
+                        "severity": "MEDIA",
+                        "confidence": "MEDIA",
+                        "recommendation": "Reparar folha da porta.",
+                        "location": "meio da folha"
+                      }]
+                    },
+                    {
+                      "imageId": 103,
+                      "storagePath": "uploads/foto-103.webp",
+                      "environment": {"id": 10, "name": "Quarto", "category": "DETALHE"},
+                      "imageQuality": "SUFICIENTE",
+                      "summary": "Foto analisada.",
+                      "findings": [{
+                        "criterion": "Porta",
+                        "area": "porta",
+                        "type": "dano_porta",
+                        "description": "Porta com lasca na borda",
+                        "evidence": "Foto em detalhe da porta.",
+                        "impact": "Dano estético na folha da porta.",
+                        "severity": "BAIXA",
+                        "confidence": "BAIXA",
+                        "recommendation": "Pintar folha da porta.",
+                        "location": "borda da folha"
+                      }]
+                    },
+                    {
+                      "imageId": 104,
+                      "storagePath": "uploads/foto-104.webp",
+                      "environment": {"id": 10, "name": "Quarto", "category": "DETALHE"},
+                      "imageQuality": "SUFICIENTE",
+                      "summary": "Foto analisada.",
+                      "findings": [{
+                        "criterion": "Porta",
+                        "area": "porta",
+                        "type": "dano_porta",
+                        "description": "Porta com furo pequeno",
+                        "evidence": "Foto em detalhe da porta.",
+                        "impact": "Dano estético na folha da porta.",
+                        "severity": "BAIXA",
+                        "confidence": "BAIXA",
+                        "recommendation": "Preencher furo.",
+                        "location": "painel superior"
+                      }]
+                    },
+                    {
+                      "imageId": 105,
+                      "storagePath": "uploads/foto-105.webp",
+                      "environment": {"id": 10, "name": "Quarto", "category": "DETALHE"},
+                      "imageQuality": "SUFICIENTE",
+                      "summary": "Foto analisada.",
+                      "findings": [{
+                        "criterion": "Parede",
+                        "area": "parede",
+                        "type": "trinca",
+                        "description": "Parede com trinca vertical",
+                        "evidence": "Trinca visível na parede.",
+                        "impact": "Possível risco estrutural.",
+                        "severity": "CRITICA",
+                        "confidence": "ALTA",
+                        "recommendation": "Solicitar laudo estrutural da trinca.",
+                        "location": "acima da porta"
+                      }]
+                    },
+                    {
+                      "imageId": 106,
+                      "storagePath": "uploads/foto-106.webp",
+                      "environment": {"id": 10, "name": "Quarto", "category": "DETALHE"},
+                      "imageQuality": "SUFICIENTE",
+                      "summary": "Foto analisada.",
+                      "findings": [{
+                        "criterion": "Piso",
+                        "area": "piso",
+                        "type": "poeira",
+                        "categoryCode": "LIMPEZA_OBRA",
+                        "description": "Piso com acúmulo de poeira e resíduos de obra",
+                        "evidence": "Pó visível sobre o piso.",
+                        "impact": "Limpeza pendente.",
+                        "severity": "BAIXA",
+                        "confidence": "ALTA",
+                        "recommendation": "Fazer limpeza fina do piso.",
+                        "location": "todo o quarto"
+                      }]
+                    },
+                    {
+                      "imageId": 107,
+                      "storagePath": "uploads/foto-107.webp",
+                      "environment": {"id": 10, "name": "Quarto", "category": "DETALHE"},
+                      "imageQuality": "SUFICIENTE",
+                      "summary": "Foto analisada.",
+                      "findings": [{
+                        "criterion": "Tomada",
+                        "area": "parede",
+                        "type": "tomada_torta",
+                        "description": "Tomada desalinhada na parede",
+                        "evidence": "Espelho da tomada inclinado.",
+                        "impact": "Acabamento desalinhado.",
+                        "severity": "BAIXA",
+                        "confidence": "MEDIA",
+                        "recommendation": "Alinhar espelho da tomada.",
+                        "location": "ao lado da cama"
+                      }]
+                    }
+                  ],
+                  "environments": [{
+                    "id": 10,
+                    "name": "Quarto",
+                    "result": "NAO_APROVADO",
+                    "resultReason": "Achados identificados."
+                  }],
+                  "overallResult": "NAO_APROVADO",
+                  "overallReason": "Achados identificados."
+                }
+                """;
+        vistoria.setPreLaudoIa(jsonAnalise);
+
+        // Configura respostas:
+        // Porta (101..104): CONCORDO
+        // Parede (105): CONTESTO
+        // Tomada (107): CONCORDO
+        var store = new RevisaoAchadoStore(JsonMapper.builder().findAndAddModules().build());
+        String revisoesJson = null;
+        for (long id = 101L; id <= 104L; id++) {
+            revisoesJson = store.upsert(revisoesJson, new RevisaoAchado(id, 0, DecisaoRevisao.CONCORDO, "Concordo plenamente", null, java.time.Instant.parse("2026-10-01T11:00:00Z")));
+        }
+        revisoesJson = store.upsert(revisoesJson, new RevisaoAchado(105L, 0, DecisaoRevisao.CONTESTO, "Não é estrutural", null, java.time.Instant.parse("2026-10-01T11:05:00Z")));
+        revisoesJson = store.upsert(revisoesJson, new RevisaoAchado(107L, 0, DecisaoRevisao.CONCORDO, "Ajustar espelho", null, java.time.Instant.parse("2026-10-01T11:10:00Z")));
+        vistoria.setRevisaoUsuario(revisoesJson);
+
+        try (PDDocument document = Loader.loadPDF(pdfService.gerar(vistoria))) {
+            String text = new PDFTextStripper().getText(document).replaceAll("\\s+", " ");
+
+            // 1. Total no cabeçalho: 3 apontamentos consolidados (parede, porta, tomada; sujeira não conta)
+            assertThat(text).contains("3 apontamentos");
+
+            // 2. Apontamento da porta consolidou os 4 achados em 1 cartão com "Visto em 4 fotos"
+            assertThat(text).contains("Visto em 4 fotos");
+
+            // 3. Seção "O que pedir à construtora":
+            assertThat(text).containsIgnoringCase("O que pedir à construtora");
+            // Contém a porta (não contestado):
+            assertThat(text).contains("Quarto · Porta · lasca, furo ou amassado");
+            assertThat(text).contains("Pedido: Substituir folha da porta.");
+            // Contém a tomada (não contestado):
+            assertThat(text).contains("Quarto · Tomadas e interruptores · desalinhado ou solto");
+            assertThat(text).contains("Pedido: Alinhar espelho da tomada.");
+            // NÃO contém o apontamento contestado (Parede):
+            assertThat(text).doesNotContain("Pedido: Solicitar laudo estrutural da trinca.");
+
+            // 4. Limpeza final pendente aparece no cômodo
+            assertThat(text).contains("Limpeza final pendente: Piso e rodapé");
+
+            // 5. Selo "Leve" presente (na tomada) e nunca "OK na foto"
+            assertThat(text).contains("Leve");
+            assertThat(text).doesNotContain("OK na foto");
+        }
+    }
+
     private String assinaturaPdf(byte[] pdf) {
         return new String(pdf, 0, 4, StandardCharsets.ISO_8859_1);
     }
