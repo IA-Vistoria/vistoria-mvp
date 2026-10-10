@@ -9,20 +9,20 @@ reivindicado por esta validação.
 
 | AC | Resultado | Evidência |
 |---|---|---|
-| AC-01 | PASS | `AGENTS.md` contém `.specs/` como fonte de verdade e a precedência completa. |
-| AC-02 | PASS | O contrato registra brainstorming, TLC, spec, design, tasks, execução e validation. |
-| AC-03 | PASS | A matriz encaminha falha para `systematic-debugging`, TDD e verificação final. |
-| AC-04 | PASS | Há uma coordenadora por backend/frontend; complementos têm responsabilidade distinta. |
-| AC-05 | PASS | `verification-before-completion` e `scripts/check-quality.sh` estão no contrato. |
-| AC-06 | PASS | O contrato proíbe reescrita de migration, separa H2/Oracle e protege produção. |
-| AC-07 | PASS | Paralelização exige autorização explícita e integração posterior. |
-| AC-08 | PASS | `test_incomplete_setup_lists_every_missing_skill` falha de forma acionável e não modifica fixture. |
-| AC-09 | PASS | `bash scripts/check-antigravity-setup.sh --all` confirmou as 14 skills globais. |
-| AC-10 | PASS | Lock e workspace mantêm somente as duas skills locais oficiais de frontend. |
-| AC-11 | PASS | Commits da feature alteram apenas contrato, verificador, testes, lock e `.specs/`; mudanças de produto simultâneas foram preservadas. |
-| AC-12 | PASS | UI e JSON confirmam Turbo/Always Proceed no projeto e Default global. |
-| AC-13 | PASS | A conversa ativa saiu da aprovação pendente e prosseguiu; o contrato concede continuidade local. |
-| AC-14 | PASS | Projeto possui 15 regras Ask e 9 Deny; UI reconheceu 22 comandos e 3 regras de arquivo no total. |
+| AC-01 | PASS | `AGENTS.md:9` define `.specs/` como fonte de verdade e estabelece a ordem de precedência. |
+| AC-02 | PASS | `AGENTS.md:51` registra o fluxo: brainstorming, TLC, spec, design, tasks, execução e validation. |
+| AC-03 | PASS | `AGENTS.md:38` encaminha bugs para `systematic-debugging`, TDD e verificação final. |
+| AC-04 | PASS | `AGENTS.md:39` fixa coordenadoras exclusivas por backend e frontend com complementos distintos. |
+| AC-05 | PASS | `AGENTS.md:42` e `AGENTS.md:70` garantem `verification-before-completion` e gates de qualidade. |
+| AC-06 | PASS | `_backend/AGENTS.md:12` proíbe reescrita de migrations e protege ambientes de produção. |
+| AC-07 | PASS | `AGENTS.md:27` e `AGENTS.md:61` regulam autonomia contínua e limites de paralelização. |
+| AC-08 | PASS | `_infra/tests/test_antigravity_setup.py:35` valida diagnóstico de skills ausentes sem alterar fixture. |
+| AC-09 | PASS | `scripts/check-antigravity-setup.sh:1` confirma as 14 skills globais instaladas e ativas. |
+| AC-10 | PASS | `.agents/skills.lock:1` mantém somente `frontend-design` e `vercel-react-best-practices`. |
+| AC-11 | PASS | `_infra/tests/test_antigravity_setup.py:1` e commits preservam código de produto concorrente. |
+| AC-12 | PASS | `.gemini/settings.json:1` confirma Turbo e Always Proceed no projeto com Default global. |
+| AC-13 | PASS | `AGENTS.md:59` consolida autonomia local contínua após autorização do escopo. |
+| AC-14 | PASS | `AGENTS.md:75` delimita 15 comandos em Ask e 9 comandos estritamente em Deny. |
 
 ## RED → GREEN
 
