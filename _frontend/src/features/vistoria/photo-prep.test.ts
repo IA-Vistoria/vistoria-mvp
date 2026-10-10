@@ -56,6 +56,14 @@ describe("prepararFoto", () => {
     await expect(prepararFoto(foto())).rejects.toThrow("Esse formato não é suportado. Tire a foto pelo botão da câmera.");
   });
 
+  it("orienta especificamente para arquivos HEIC quando a decodificação falha", async () => {
+    vi.stubGlobal("createImageBitmap", vi.fn().mockRejectedValue(new Error("heic not supported")));
+    const heicFile = new File(["bytes"], "foto_sala.heic", { type: "image/heic" });
+
+    await expect(prepararFoto(heicFile)).rejects.toThrow(FormatoNaoSuportadoError);
+    await expect(prepararFoto(heicFile)).rejects.toThrow("Fotos no formato HEIC não são suportadas pelo navegador. Por favor, tire a foto diretamente pelo botão da câmera.");
+  });
+
   it("mantém o arquivo original em navegador sem decodificação de imagem", async () => {
     vi.stubGlobal("createImageBitmap", undefined);
     const original = foto();

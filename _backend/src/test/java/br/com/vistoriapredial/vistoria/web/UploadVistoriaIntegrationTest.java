@@ -249,4 +249,46 @@ class UploadVistoriaIntegrationTest extends FotosIntegrationSupport {
         assertThat(storedFiles()).isEqualTo(files);
         verify(ia, never()).analisarImagem(any(), any());
     }
+
+    @Test
+    void uploadAcimaDoLimitePorAmbienteRetorna422() throws Exception {
+        var owner = user(); var v = create(owner); long id = v.get("id").longValue();
+        long room = v.get("ambientes").get(0).get("id").longValue();
+        mutate(id, vistoria -> {
+            var ambiente = vistoria.getAmbientes().stream().filter(a -> a.getId().equals(room)).findFirst().orElseThrow();
+            for (int i = 0; i < 30; i++) {
+                var img = new ImagemVistoria(vistoria, ambiente, CategoriaEvidencia.DETALHE, "uploads/" + id + "_" + i + ".jpg", java.time.LocalDateTime.now());
+                images.save(img);
+            }
+        });
+        var response = upload(owner, id, room, "DETALHE", "excesso.jpg", "image/jpeg", picture("image/jpeg"));
+        assertThat(response.statusCode()).isEqualTo(422);
+        var json = mapper.readTree(response.body());
+        assertThat(json.get("type").asText()).isEqualTo("urn:vistoria:problem:quota-exceeded");
+    }
+
+    @Test
+    void uploadAcimaDoLimiteGlobalDaVistoriaRetorna422() throws Exception {
+        var owner = user(); var v = create(owner); long id = v.get("id").longValue();
+        long room1 = v.get("ambientes").get(0).get("id").longValue();
+        long room2 = v.get("ambientes").get(1).get("id").longValue();
+        mutate(id, vistoria -> {
+            var a1 = vistoria.getAmbientes().stream().filter(a -> a.getId().equals(room1)).findFirst().orElseThrow();
+            var a2 = vistoria.getAmbientes().stream().filter(a -> a.getId().equals(room2)).findFirst().orElseThrow();
+            for (int i = 0; i < 20; i++) {
+                images.save(new ImagemVistoria(vistoria, a1, CategoriaEvidencia.DETALHE, "uploads/" + id + "_a1_" + i + ".jpg", java.time.LocalDateTime.now()));
+            }
+            for (int i = 0; i < 20; i++) {
+                images.save(new ImagemVistoria(vistoria, a2, CategoriaEvidencia.DETALHE, "uploads/" + id + "_a2_" + i + ".jpg", java.time.LocalDateTime.now()));
+            }
+            for (int i = 40; i < 120; i++) {
+                images.save(new ImagemVistoria(vistoria, "uploads/" + id + "_leg_" + i + ".jpg", "ITEM_" + i, java.time.LocalDateTime.now()));
+            }
+        });
+        var response = upload(owner, id, room1, "DETALHE", "excesso_global.jpg", "image/jpeg", picture("image/jpeg"));
+        assertThat(response.statusCode()).isEqualTo(422);
+        var json = mapper.readTree(response.body());
+        assertThat(json.get("type").asText()).isEqualTo("urn:vistoria:problem:quota-exceeded");
+    }
 }
+

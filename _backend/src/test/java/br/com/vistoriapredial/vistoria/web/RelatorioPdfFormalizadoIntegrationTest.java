@@ -152,4 +152,54 @@ class RelatorioPdfFormalizadoIntegrationTest extends RelatorioIntegrationSupport
 
         read(owner, id).andExpect(jsonPath("$.relatorioCodigoVerificacao").value(expectedCod));
     }
+
+    @Test
+    void downloadsSimultaneosDeVistoriaSemPdfPreGravadoConcluemSemErroDeTransacao() throws Exception {
+        var owner = user();
+        var v = analyzed(owner);
+        long id = v.get("id").longValue();
+        reviewAll(owner, id);
+
+        command(owner, id, "relatorio").andExpect(status().isOk());
+
+        // Simula registro formalizado antigo limpando os campos
+        mutate(id, vistoria -> {
+            vistoria.setRelatorioPdfPath(null);
+            vistoria.setRelatorioPdfSha256(null);
+        });
+
+        int threads = 4;
+        var executorService = java.util.concurrent.Executors.newFixedThreadPool(threads);
+        var latch = new java.util.concurrent.CountDownLatch(1);
+        var results = new java.util.concurrent.CopyOnWriteArrayList<org.springframework.test.web.servlet.MvcResult>();
+        var errors = new java.util.concurrent.CopyOnWriteArrayList<Throwable>();
+
+        java.util.List<java.util.concurrent.Future<?>> futures = new java.util.ArrayList<>();
+        for (int i = 0; i < threads; i++) {
+            futures.add(executorService.submit(() -> {
+                try {
+                    latch.await();
+                    var res = mvc.perform(get("/api/vistorias/" + id + "/relatorio/pdf")
+                                    .header("Authorization", bearer(owner)))
+                            .andReturn();
+                    results.add(res);
+                } catch (Throwable t) {
+                    errors.add(t);
+                }
+            }));
+        }
+
+        latch.countDown();
+        for (var f : futures) {
+            f.get(10, java.util.concurrent.TimeUnit.SECONDS);
+        }
+        executorService.shutdown();
+
+        assertThat(errors).isEmpty();
+        assertThat(results).hasSize(threads);
+        for (var res : results) {
+            assertThat(res.getResponse().getStatus()).isEqualTo(200);
+            assertThat(res.getResponse().getContentAsByteArray()).isNotEmpty();
+        }
+    }
 }

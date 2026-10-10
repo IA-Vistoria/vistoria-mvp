@@ -595,6 +595,29 @@ describe("CapturaScreen", () => {
       expect(removerImagem).not.toHaveBeenCalled();
       expect(clickSpy).not.toHaveBeenCalled();
     });
+
+    it("exibe cabecalho com botao voltar e botao tentar novamente ao falhar carregamento", async () => {
+      vi.mocked(buscarVistoria).mockRejectedValueOnce(new Error("Erro de rede"));
+      render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+      await waitFor(() => {
+        expect(screen.getByRole("alert")).toBeDefined();
+      });
+
+      const backBtn = screen.getByRole("button", { name: /voltar/i });
+      expect(backBtn).toBeDefined();
+      fireEvent.click(backBtn);
+      expect(push).toHaveBeenCalledWith("/imovel/10/ambientes");
+
+      vi.mocked(buscarVistoria).mockResolvedValueOnce(vistoria());
+      const retryBtn = screen.getByRole("button", { name: /tentar novamente/i });
+      fireEvent.click(retryBtn);
+
+      await waitFor(() => {
+        expect(screen.queryByRole("alert")).toBeNull();
+        expect(screen.getByText("Sala")).toBeDefined();
+      });
+    });
   });
 });
 

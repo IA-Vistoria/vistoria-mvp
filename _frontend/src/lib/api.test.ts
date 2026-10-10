@@ -118,6 +118,32 @@ describe("cliente HTTP", () => {
     const request = fetchMock.mock.calls[0][1] as RequestInit;
     expect(new Headers(request.headers).get("Authorization")).toBe("Bearer jwt-cliente");
   });
+
+  it("aborta requisição após timeout configurado com mensagem amigável", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchMock = vi.fn().mockImplementation((_url, init?: RequestInit) => {
+        return new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            const err = new DOMException("The operation was aborted due to timeout", "TimeoutError");
+            reject(err);
+          });
+        });
+      });
+      vi.stubGlobal("fetch", fetchMock);
+
+      const promise = apiFetch("/vistorias", { timeoutMs: 1000 });
+      const errorPromise = promise.catch((reason: unknown) => reason);
+      await vi.advanceTimersByTimeAsync(1005);
+
+      const error = await errorPromise;
+      expect(error).toBeInstanceOf(ApiError);
+      expect((error as ApiError).problem.status).toBe(504);
+      expect((error as ApiError).problem.detail).toContain("conexão");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 // QA-07: o mesmo contrato precisa funcionar atrás do proxy e em API absoluta.

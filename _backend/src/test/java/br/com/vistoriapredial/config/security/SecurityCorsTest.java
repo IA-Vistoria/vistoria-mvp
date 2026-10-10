@@ -42,6 +42,18 @@ class SecurityCorsTest {
     }
 
     @Test
+    void shouldAllowDeleteAndPatchOnPreflight() throws Exception {
+        mockMvc.perform(options("/api/vistorias/1/imagens/1")
+                        .header(HttpHeaders.ORIGIN, "http://frontend.test")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, HttpMethod.DELETE.name()))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://frontend.test"))
+                .andExpect(header().string(
+                        HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS,
+                        containsString(HttpMethod.DELETE.name())));
+    }
+
+    @Test
     void shouldBlockOriginOutsideConfiguration() throws Exception {
         mockMvc.perform(options("/api/vistorias")
                         .header(HttpHeaders.ORIGIN, "http://localhost:3000")

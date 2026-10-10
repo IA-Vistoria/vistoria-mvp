@@ -36,6 +36,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.slf4j.Logger;
@@ -78,6 +81,8 @@ import java.util.stream.IntStream;
 public class VistoriaService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(VistoriaService.class);
+    public static final int MAX_FOTOS_POR_AMBIENTE = 30;
+    public static final int MAX_FOTOS_POR_VISTORIA = 120;
 
     private final VistoriaRepository vistoriaRepository;
     private final StorageService storageService;
@@ -89,6 +94,8 @@ public class VistoriaService {
     private final RelatorioPdfService relatorioPdfService;
     private final ImagemAnaliseService imagemAnaliseService;
     private final VistoriaLegadoRepository vistoriaLegadoRepository;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PlatformTransactionManager transactionManager;
 
     public VistoriaService(
             VistoriaRepository vistoriaRepository,
@@ -253,6 +260,7 @@ public class VistoriaService {
         }
 
         AmbienteVistoria ambiente = validarAmbiente(vistoria, command);
+        validarCotasDeUpload(vistoria, ambiente);
         CategoriaEvidencia categoria = validarCategoria(command);
 
         ValidatedEvidence validated = evidenceFileValidator.validate(file);
@@ -295,6 +303,20 @@ public class VistoriaService {
                 throw new StaleInspectionException();
             }
             throw persistenceFailure;
+        }
+    }
+
+    private void validarCotasDeUpload(Vistoria vistoria, AmbienteVistoria ambiente) {
+        if (vistoria.getImagens().size() >= MAX_FOTOS_POR_VISTORIA) {
+            throw new br.com.vistoriapredial.vistoria.application.exception.QuotaFotosExcedidaException(
+                    "Esta vistoria já atingiu o limite máximo de " + MAX_FOTOS_POR_VISTORIA + " fotos.");
+        }
+        long fotosNoAmbiente = vistoria.getImagens().stream()
+                .filter(img -> img.getAmbiente() != null && img.getAmbiente().getId().equals(ambiente.getId()))
+                .count();
+        if (fotosNoAmbiente >= MAX_FOTOS_POR_AMBIENTE) {
+            throw new br.com.vistoriapredial.vistoria.application.exception.QuotaFotosExcedidaException(
+                    "O ambiente '" + ambiente.getNome() + "' já atingiu o limite máximo de " + MAX_FOTOS_POR_AMBIENTE + " fotos.");
         }
     }
 
@@ -733,48 +755,84 @@ public class VistoriaService {
         Vistoria vistoria = vistoriaRepository.findById(vistoriaId)
                 .orElseThrow(VistoriaNotFoundException::new);
         autorizarAcessoAVistoria(vistoria, usuario);
-        vistoria.getAmbientes().size();
+        vistoria.getAmbientes().forEach(AmbienteVistoria::getNome);
+        vistoria.getImagens().forEach(img -> {
+            if (img.getAmbiente() != null) {
+                img.getAmbiente().getNome();
+            }
+        });
         return vistoria;
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public RelatorioPdfDownload gerarRelatorioPdf(Long vistoriaId, Usuario usuario) {
         Vistoria vistoria = buscarVistoria(vistoriaId, usuario);
         if (vistoria.getStatus() != VistoriaStatus.RELATORIO_DISPONIVEL) {
             throw new RelatorioNaoFormalizadoException();
         }
         if (vistoria.getRelatorioPdfPath() != null) {
-            StoredFile file = storageService.load(vistoria.getRelatorioPdfPath());
-            try {
-                byte[] conteudo = file.resource().getInputStream().readAllBytes();
-                return new RelatorioPdfDownload(conteudo, vistoria.getRelatorioPdfSha256());
-            } catch (IOException e) {
-                throw new StorageException("Falha ao ler PDF formalizado", e);
-            }
+            return carregarRelatorioPdfDoStorage(vistoria.getRelatorioPdfPath(), vistoria.getRelatorioPdfSha256());
         }
         byte[] pdfBytes = relatorioPdfService.gerar(vistoria);
         String sha256 = calcularSha256(pdfBytes);
         String sha8 = sha256.substring(0, 8);
         String fileName = "relatorios/vistoria-" + vistoria.getId() + "-" + sha8 + ".pdf";
         String storedPath = storageService.storeBytes(pdfBytes, fileName);
-        compensarArquivoSeTransacaoNaoConcluir(storedPath, vistoria.getId());
-        vistoria.registrarRelatorioFormalizado(storedPath, sha256);
         try {
-            salvarComControleConcorrencia(vistoria);
-            return new RelatorioPdfDownload(pdfBytes, sha256);
-        } catch (StaleInspectionException stale) {
-            Vistoria recarregada = vistoriaRepository.findById(vistoriaId)
-                    .orElseThrow(VistoriaNotFoundException::new);
-            if (recarregada.getRelatorioPdfPath() != null) {
-                StoredFile file = storageService.load(recarregada.getRelatorioPdfPath());
+            return salvarPdfFormalizadoTransacional(vistoriaId, storedPath, sha256, pdfBytes);
+        } catch (RuntimeException stale) {
+            for (int i = 0; i < 10; i++) {
                 try {
-                    byte[] conteudo = file.resource().getInputStream().readAllBytes();
-                    return new RelatorioPdfDownload(conteudo, recarregada.getRelatorioPdfSha256());
-                } catch (IOException e) {
-                    throw new StorageException("Falha ao ler PDF formalizado", e);
+                    Thread.sleep(50);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+                Vistoria recarregada = buscarVistoriaAtualizadaEmNovaTransacao(vistoriaId);
+                if (recarregada != null && recarregada.getRelatorioPdfPath() != null) {
+                    return carregarRelatorioPdfDoStorage(recarregada.getRelatorioPdfPath(), recarregada.getRelatorioPdfSha256());
                 }
             }
             throw stale;
+        }
+    }
+
+    public RelatorioPdfDownload salvarPdfFormalizadoTransacional(Long vistoriaId, String storedPath, String sha256, byte[] pdfBytes) {
+        if (transactionManager != null) {
+            TransactionTemplate template = new TransactionTemplate(transactionManager);
+            template.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            return template.execute(status -> executarGravacaoPdfFormalizado(vistoriaId, storedPath, sha256, pdfBytes));
+        }
+        return executarGravacaoPdfFormalizado(vistoriaId, storedPath, sha256, pdfBytes);
+    }
+
+    private RelatorioPdfDownload executarGravacaoPdfFormalizado(Long vistoriaId, String storedPath, String sha256, byte[] pdfBytes) {
+        Vistoria vistoria = vistoriaRepository.findById(vistoriaId)
+                .orElseThrow(VistoriaNotFoundException::new);
+        if (vistoria.getRelatorioPdfPath() != null) {
+            return carregarRelatorioPdfDoStorage(vistoria.getRelatorioPdfPath(), vistoria.getRelatorioPdfSha256());
+        }
+        vistoria.registrarRelatorioFormalizado(storedPath, sha256);
+        salvarComControleConcorrencia(vistoria);
+        return new RelatorioPdfDownload(pdfBytes, sha256);
+    }
+
+    private Vistoria buscarVistoriaAtualizadaEmNovaTransacao(Long vistoriaId) {
+        if (transactionManager != null) {
+            TransactionTemplate template = new TransactionTemplate(transactionManager);
+            template.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            return template.execute(status -> vistoriaRepository.findById(vistoriaId).orElse(null));
+        }
+        return vistoriaRepository.findById(vistoriaId).orElse(null);
+    }
+
+    private RelatorioPdfDownload carregarRelatorioPdfDoStorage(String path, String sha256) {
+        StoredFile file = storageService.load(path);
+        try {
+            byte[] conteudo = file.resource().getInputStream().readAllBytes();
+            return new RelatorioPdfDownload(conteudo, sha256);
+        } catch (IOException e) {
+            throw new StorageException("Falha ao ler PDF formalizado", e);
         }
     }
 

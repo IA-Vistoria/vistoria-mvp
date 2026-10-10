@@ -67,6 +67,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const [retry, setRetry] = useState(0);
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState<{ scope: string; message: string } | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [error, setError] = useState("");
   const [limitesReanalise, setLimitesReanalise] = useState<Record<number, boolean>>({});
 
@@ -99,7 +100,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         setLoadError({ scope, message: reason instanceof ApiError ? reason.problem.detail : "Não foi possível carregar este ambiente." });
       });
     return () => { active = false; };
-  }, [vistoriaId, ambienteId]);
+  }, [vistoriaId, ambienteId, reloadKey]);
 
   const fotos = vistoria?.imagens.filter((img) => img.ambienteId === ambienteId) ?? [];
   const ids = fotos.map((img) => img.id).join(",");
@@ -306,7 +307,40 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   }
 
   if (loadError?.scope === `${vistoriaId}:${ambienteId}`) {
-    return <main className="screen"><AsyncState role="alert" title="Não foi possível continuar" description={loadError.message} /></main>;
+    return (
+      <main className="screen capture-screen">
+        <header className="screen__header capture-screen__header">
+          <button
+            className="back-button"
+            onClick={() => router.push(`/imovel/${vistoriaId}/ambientes`)}
+            aria-label="Voltar"
+          >
+            <ArrowLeft size={20} aria-hidden="true" />
+          </button>
+          <div className="capture-screen__title">
+            <strong>Ambiente</strong>
+            <span>Erro de carregamento</span>
+          </div>
+        </header>
+        <AsyncState
+          role="alert"
+          title="Não foi possível continuar"
+          description={loadError.message}
+          action={
+            <button
+              type="button"
+              className="button button--primary"
+              onClick={() => {
+                setLoadError(null);
+                setReloadKey((k) => k + 1);
+              }}
+            >
+              Tentar novamente
+            </button>
+          }
+        />
+      </main>
+    );
   }
   if (!ready || !vistoria || !ambiente) {
     return <main className="screen"><AsyncState title="Carregando" description="Preparando a captura deste ambiente…" /></main>;
