@@ -48,11 +48,28 @@ function percentualReal(vistoria: VistoriaResponse): number {
   return 100;
 }
 
+const TAMANHO_PAGINA_ATIVAS = 50;
+const TAMANHO_PAGINA_CONCLUIDAS = 20;
+
 export function HomeScreen() {
   const router = useRouter();
   const session = getSession();
   const nome = primeiroNome(session) ?? "você";
-  const [vistorias, setVistorias] = useState<VistoriaResponse[] | null>(null);
+
+  const [ativas, setAtivas] = useState<VistoriaResponse[] | null>(null);
+  const [totalAtivas, setTotalAtivas] = useState(0);
+  const [paginaAtivas, setPaginaAtivas] = useState(0);
+  const [temMaisAtivas, setTemMaisAtivas] = useState(false);
+  const [carregandoMaisAtivas, setCarregandoMaisAtivas] = useState(false);
+  const [erroMaisAtivas, setErroMaisAtivas] = useState("");
+
+  const [concluidas, setConcluidas] = useState<VistoriaResponse[] | null>(null);
+  const [totalConcluidas, setTotalConcluidas] = useState(0);
+  const [paginaConcluidas, setPaginaConcluidas] = useState(0);
+  const [temMaisConcluidas, setTemMaisConcluidas] = useState(false);
+  const [carregandoMaisConcluidas, setCarregandoMaisConcluidas] = useState(false);
+  const [erroMaisConcluidas, setErroMaisConcluidas] = useState("");
+
   const [view, setView] = useState<"ativas" | "concluidas">("ativas");
   const [erro, setErro] = useState("");
   const [aviso] = useState<string | null>(() => {
@@ -71,11 +88,34 @@ export function HomeScreen() {
 
   useEffect(() => {
     let active = true;
-    listarMinhasVistorias({ size: 10 })
-      .then((pagina) => {
+    Promise.all([
+      listarMinhasVistorias({ ativas: true, page: 0, size: TAMANHO_PAGINA_ATIVAS }),
+      listarMinhasVistorias({ status: "RELATORIO_DISPONIVEL", page: 0, size: TAMANHO_PAGINA_CONCLUIDAS }),
+    ])
+      .then(([resAtivas, resConcluidas]) => {
         if (!active) return;
-        setVistorias(pagina.content);
-        if (pagina.content.length && pagina.content.every((item) => item.status === "RELATORIO_DISPONIVEL")) setView("concluidas");
+        const ativasValidas = resAtivas.content.filter((v) => v.status !== "RELATORIO_DISPONIVEL");
+        const concluidasValidas = resConcluidas.content.filter((v) => v.status === "RELATORIO_DISPONIVEL");
+        const totalAtivasNum = resAtivas.content.length > 0 && ativasValidas.length === 0
+          ? 0
+          : resAtivas.totalElementos;
+        const totalConcluidasNum = resConcluidas.content.length > 0 && concluidasValidas.length === 0
+          ? 0
+          : resConcluidas.totalElementos;
+
+        setAtivas(ativasValidas);
+        setTotalAtivas(totalAtivasNum);
+        setPaginaAtivas(0);
+        setTemMaisAtivas(1 < resAtivas.totalPaginas);
+
+        setConcluidas(concluidasValidas);
+        setTotalConcluidas(totalConcluidasNum);
+        setPaginaConcluidas(0);
+        setTemMaisConcluidas(1 < resConcluidas.totalPaginas);
+
+        if (totalAtivasNum === 0 && totalConcluidasNum > 0) {
+          setView("concluidas");
+        }
       })
       .catch((reason: unknown) => {
         if (!active) return;
@@ -84,11 +124,47 @@ export function HomeScreen() {
     return () => { active = false; };
   }, []);
 
-  const ativas = vistorias?.filter((v) => v.status !== "RELATORIO_DISPONIVEL") ?? [];
-  const concluidas = vistorias?.filter((v) => v.status === "RELATORIO_DISPONIVEL") ?? [];
-  const subtitle = !vistorias ? "Preparando seu início…"
-    : ativas.length ? `${ativas.length} ${ativas.length === 1 ? "vistoria em andamento" : "vistorias em andamento"}.`
-      : concluidas.length ? "Seus relatórios estão prontos." : "Vamos começar sua primeira vistoria?";
+  async function carregarMaisAtivas() {
+    const proxima = paginaAtivas + 1;
+    setCarregandoMaisAtivas(true);
+    setErroMaisAtivas("");
+    try {
+      const res = await listarMinhasVistorias({ ativas: true, page: proxima, size: TAMANHO_PAGINA_ATIVAS });
+      setAtivas((atuais) => {
+        const exibidas = new Set((atuais ?? []).map((v) => v.id));
+        return [...(atuais ?? []), ...res.content.filter((v) => !exibidas.has(v.id))];
+      });
+      setPaginaAtivas(proxima);
+      setTemMaisAtivas(proxima + 1 < res.totalPaginas);
+    } catch (reason: unknown) {
+      setErroMaisAtivas(reason instanceof ApiError ? reason.problem.detail : "Não foi possível carregar mais vistorias.");
+    } finally {
+      setCarregandoMaisAtivas(false);
+    }
+  }
+
+  async function carregarMaisConcluidas() {
+    const proxima = paginaConcluidas + 1;
+    setCarregandoMaisConcluidas(true);
+    setErroMaisConcluidas("");
+    try {
+      const res = await listarMinhasVistorias({ status: "RELATORIO_DISPONIVEL", page: proxima, size: TAMANHO_PAGINA_CONCLUIDAS });
+      setConcluidas((atuais) => {
+        const exibidas = new Set((atuais ?? []).map((v) => v.id));
+        return [...(atuais ?? []), ...res.content.filter((v) => !exibidas.has(v.id))];
+      });
+      setPaginaConcluidas(proxima);
+      setTemMaisConcluidas(proxima + 1 < res.totalPaginas);
+    } catch (reason: unknown) {
+      setErroMaisConcluidas(reason instanceof ApiError ? reason.problem.detail : "Não foi possível carregar mais relatórios.");
+    } finally {
+      setCarregandoMaisConcluidas(false);
+    }
+  }
+
+  const subtitle = ativas === null || concluidas === null ? "Preparando seu início…"
+    : totalAtivas > 0 ? `${totalAtivas} ${totalAtivas === 1 ? "vistoria em andamento" : "vistorias em andamento"}.`
+    : totalConcluidas > 0 ? "Seus relatórios estão prontos." : "Vamos começar sua primeira vistoria?";
 
   const header = (
     <header className="home-header">
@@ -106,9 +182,9 @@ export function HomeScreen() {
   );
 
   if (erro) return <main className="screen home-screen">{header}<AsyncState role="alert" title="Não foi possível carregar" description={erro} /><TabBar active="/" /></main>;
-  if (!vistorias) return <main className="screen home-screen">{header}<AsyncState title="Carregando" description="Buscando suas vistorias…" /><TabBar active="/" /></main>;
+  if (!ativas || !concluidas) return <main className="screen home-screen">{header}<AsyncState title="Carregando" description="Buscando suas vistorias…" /><TabBar active="/" /></main>;
 
-  if (!ativas.length && !concluidas.length) {
+  if (totalAtivas === 0 && totalConcluidas === 0) {
     return (
       <main className="screen home-screen">
         {header}
@@ -135,38 +211,54 @@ export function HomeScreen() {
           <Plus size={20} strokeWidth={2.8} aria-hidden="true" /> Nova vistoria
         </button>
         <div className="home-filters" role="group" aria-label="Filtrar vistorias">
-          <button type="button" className={view === "ativas" ? "is-active" : ""} aria-pressed={view === "ativas"} onClick={() => setView("ativas")}>Ativas {ativas.length}</button>
-          <button type="button" className={view === "concluidas" ? "is-active" : ""} aria-pressed={view === "concluidas"} onClick={() => setView("concluidas")}>Concluídas {concluidas.length}</button>
+          <button type="button" className={view === "ativas" ? "is-active" : ""} aria-pressed={view === "ativas"} onClick={() => setView("ativas")}>Ativas {totalAtivas}</button>
+          <button type="button" className={view === "concluidas" ? "is-active" : ""} aria-pressed={view === "concluidas"} onClick={() => setView("concluidas")}>Concluídas {totalConcluidas}</button>
         </div>
         {view === "ativas" ? (
-          ativas.length ? <div className="home-inspections">
-            {ativas.map((vistoria, index) => {
-              const progresso = progressoDe(vistoria);
-              const pct = percentualReal(vistoria);
-              return (
-                <button key={vistoria.id} type="button" className={`home-inspection-card${index === 0 ? " is-featured" : ""}`} onClick={() => router.push(progresso.rota)}>
-                  <span className="home-inspection-card__percent">{pct}%</span>
+          ativas.length ? (
+            <div className="home-inspections">
+              {ativas.map((vistoria, index) => {
+                const progresso = progressoDe(vistoria);
+                const pct = percentualReal(vistoria);
+                return (
+                  <button key={vistoria.id} type="button" className={`home-inspection-card${index === 0 ? " is-featured" : ""}`} onClick={() => router.push(progresso.rota)}>
+                    <span className="home-inspection-card__percent">{pct}%</span>
+                    <span className="home-inspection-card__details">
+                      <strong>{vistoria.endereco}</strong>
+                      <small>{session?.nome ? `${session.nome} · ` : ""}{progresso.linha}</small>
+                      <span className="progress-bar"><span className="progress-bar__fill" style={{ width: `${pct}%` }} /></span>
+                    </span>
+                  </button>
+                );
+              })}
+              {erroMaisAtivas ? <div className="form-alert" role="alert">{erroMaisAtivas}</div> : null}
+              {temMaisAtivas ? (
+                <button type="button" className="button button--secondary" onClick={carregarMaisAtivas} disabled={carregandoMaisAtivas}>
+                  {carregandoMaisAtivas ? "Carregando…" : "Carregar mais"}
+                </button>
+              ) : null}
+            </div>
+          ) : <p className="home-list-empty">Nenhuma vistoria em andamento.</p>
+        ) : (
+          concluidas.length ? (
+            <div className="home-inspections">
+              {concluidas.map((vistoria) => (
+                <button key={vistoria.id} type="button" className="home-inspection-card home-inspection-card--report" onClick={() => router.push(`/imovel/${vistoria.id}/relatorio`)}>
+                  <span className="home-inspection-card__report-icon"><FileText size={22} aria-hidden="true" /></span>
                   <span className="home-inspection-card__details">
                     <strong>{vistoria.endereco}</strong>
-                    <small>{session?.nome ? `${session.nome} · ` : ""}{progresso.linha}</small>
-                    <span className="progress-bar"><span className="progress-bar__fill" style={{ width: `${pct}%` }} /></span>
+                    <small>{vistoria.dataConclusao ? `Formalizado em ${formatarDataVistoria(vistoria.dataConclusao)}` : "Relatório formalizado"}</small>
                   </span>
                 </button>
-              );
-            })}
-          </div> : <p className="home-list-empty">Nenhuma vistoria em andamento.</p>
-        ) : (
-          concluidas.length ? <div className="home-inspections">
-            {concluidas.map((vistoria) => (
-              <button key={vistoria.id} type="button" className="home-inspection-card home-inspection-card--report" onClick={() => router.push(`/imovel/${vistoria.id}/relatorio`)}>
-                <span className="home-inspection-card__report-icon"><FileText size={22} aria-hidden="true" /></span>
-                <span className="home-inspection-card__details">
-                  <strong>{vistoria.endereco}</strong>
-                  <small>{vistoria.dataConclusao ? `Formalizado em ${formatarDataVistoria(vistoria.dataConclusao)}` : "Relatório formalizado"}</small>
-                </span>
-              </button>
-            ))}
-          </div> : <p className="home-list-empty">Nenhum relatório emitido ainda.</p>
+              ))}
+              {erroMaisConcluidas ? <div className="form-alert" role="alert">{erroMaisConcluidas}</div> : null}
+              {temMaisConcluidas ? (
+                <button type="button" className="button button--secondary" onClick={carregarMaisConcluidas} disabled={carregandoMaisConcluidas}>
+                  {carregandoMaisConcluidas ? "Carregando…" : "Carregar mais"}
+                </button>
+              ) : null}
+            </div>
+          ) : <p className="home-list-empty">Nenhum relatório emitido ainda.</p>
         )}
       </div>
       {aviso ? <div className="toast">{aviso}</div> : null}

@@ -352,7 +352,7 @@ Material de apoio, em `.specs/fixtures/`:
 
 ### G3 · Tela inicial sem o limite de 10 vistorias
 
-- [ ] **Problema real:** a Home carrega só as 10 mais recentes (`listarMinhasVistorias({ size: 10 })`). A aba Relatórios só mostra as formalizadas. Uma 11ª vistoria **em andamento** fica sem acesso pela interface.
+- [x] **Problema real:** a Home carrega só as 10 mais recentes (`listarMinhasVistorias({ size: 10 })`). A aba Relatórios só mostra as formalizadas. Uma 11ª vistoria **em andamento** fica sem acesso pela interface.
 - **Backend:** `GET /api/vistorias/minhas?ativas=true` → status diferente de `RELATORIO_DISPONIVEL`.
   - Repository `findByClienteAndStatusNot`, no mesmo padrão de `findByClienteAndStatus`, mantendo `comImagensCarregadas`.
   - `status` e `ativas` juntos → 400.

@@ -185,6 +185,18 @@ public class VistoriaService {
                 vistoriaRepository.findByClienteAndStatus(cliente, status, pageable));
     }
 
+    @Transactional(readOnly = true)
+    public Page<Vistoria> listarVistoriasClienteAtivas(
+            Usuario cliente,
+            Pageable pageable) {
+        if (cliente.getPerfil() != PerfilEnum.ROLE_CLIENTE) {
+            throw new IllegalArgumentException("Somente clientes podem listar suas vistorias");
+        }
+        return comImagensCarregadas(
+                vistoriaRepository.findByClienteAndStatusNot(
+                        cliente, VistoriaStatus.RELATORIO_DISPONIVEL, pageable));
+    }
+
     @Transactional
     public Vistoria uploadImagem(
             Long vistoriaId,

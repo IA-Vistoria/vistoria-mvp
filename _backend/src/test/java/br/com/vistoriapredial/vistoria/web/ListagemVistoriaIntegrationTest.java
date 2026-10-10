@@ -71,6 +71,29 @@ class ListagemVistoriaIntegrationTest extends VistoriaIntegrationSupport {
         list(owner, "?page=9&size=2").andExpect(status().isOk()).andExpect(jsonPath("$.content").isEmpty())
                 .andExpect(jsonPath("$.pagina").value(9)).andExpect(jsonPath("$.totalElementos").value(1));
     }
+    @Test
+    void filtraAtivasExcluindoRelatorioDisponivel() throws Exception {
+        var owner = user();
+        var draft = create(owner);
+        var inReview = create(owner);
+        mutate(inReview.get("id").longValue(), v -> v.setStatus(VistoriaStatus.REVISAO_PENDENTE));
+        var done = create(owner);
+        mutate(done.get("id").longValue(), v -> v.setStatus(VistoriaStatus.RELATORIO_DISPONIVEL));
+
+        var res = list(owner, "?ativas=true").andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElementos").value(2))
+                .andExpect(jsonPath("$.content.length()").value(2));
+        var content = json(res).get("content");
+        List<Long> ids = List.of(content.get(0).get("id").longValue(), content.get(1).get("id").longValue());
+        assertThat(ids).containsExactlyInAnyOrder(draft.get("id").longValue(), inReview.get("id").longValue());
+    }
+
+    @Test
+    void combinarStatusEAtivasRetorna400() throws Exception {
+        list(user(), "?status=EM_RASCUNHO&ativas=true").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
+
     @ParameterizedTest @ValueSource(strings = {"?status=INVALIDO", "?page=abc", "?size=abc", "?page=-1", "?size=0"})
     void parametrosInvalidosRetornam400(String query) throws Exception {
         list(user(), query).andExpect(status().isBadRequest()).andExpect(jsonPath("$.status").value(400))

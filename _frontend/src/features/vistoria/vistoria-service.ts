@@ -33,11 +33,13 @@ export function atualizarRoteiro(
 
 export function listarMinhasVistorias(options: {
   status?: VistoriaStatus;
+  ativas?: boolean;
   page?: number;
   size?: number;
 } = {}): Promise<PaginaResponse<VistoriaResponse>> {
   const params = new URLSearchParams();
   if (options.status) params.set("status", options.status);
+  if (options.ativas) params.set("ativas", "true");
   params.set("page", String(options.page ?? 0));
   params.set("size", String(options.size ?? 5));
   return apiFetch<PaginaResponse<VistoriaResponse>>(`/vistorias/minhas?${params.toString()}`);

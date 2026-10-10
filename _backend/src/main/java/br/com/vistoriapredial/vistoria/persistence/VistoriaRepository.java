@@ -34,6 +34,11 @@ public interface VistoriaRepository extends JpaRepository<Vistoria, Long> {
             VistoriaStatus status,
             Pageable pageable);
 
+    Page<Vistoria> findByClienteAndStatusNot(
+            Usuario cliente,
+            VistoriaStatus status,
+            Pageable pageable);
+
     @EntityGraph(attributePaths = "imagens")
     List<Vistoria> findByIdIn(List<Long> ids);
 

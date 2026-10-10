@@ -74,9 +74,23 @@ describe("HomeScreen", () => {
   });
 
   it("filtra vistorias ativas e relatórios reais sem exibir agendamentos fictícios", async () => {
-    vi.mocked(listarMinhasVistorias).mockResolvedValue({
-      content: [vistoria([]), { ...vistoria([]), id: 11, endereco: "Casa concluída", status: "RELATORIO_DISPONIVEL" }],
-      pagina: 0, tamanho: 10, totalElementos: 2, totalPaginas: 1,
+    vi.mocked(listarMinhasVistorias).mockImplementation(async (options) => {
+      if (options?.ativas) {
+        return {
+          content: [vistoria([])],
+          pagina: 0,
+          tamanho: 50,
+          totalElementos: 1,
+          totalPaginas: 1,
+        };
+      }
+      return {
+        content: [{ ...vistoria([]), id: 11, endereco: "Casa concluída", status: "RELATORIO_DISPONIVEL" }],
+        pagina: 0,
+        tamanho: 20,
+        totalElementos: 1,
+        totalPaginas: 1,
+      };
     });
     const user = userEvent.setup();
     render(<HomeScreen />);
@@ -143,5 +157,54 @@ describe("HomeScreen", () => {
     expect(await screen.findByText(/0 de 1 apontamentos conferidos/)).toBeDefined();
     expect(screen.queryByText(/4 de 4/)).toBeNull();
     expect(screen.queryByText(/5 de 5/)).toBeNull();
+  });
+
+  it("exibe todas as 12 vistorias ativas e suporta Carregar mais", async () => {
+    const dozeVistorias: VistoriaResponse[] = Array.from({ length: 12 }, (_, i) => ({
+      ...vistoria([]),
+      id: 100 + i,
+      endereco: `Apto ${100 + i}`,
+    }));
+
+    vi.mocked(listarMinhasVistorias).mockImplementation(async (options) => {
+      if (options?.ativas) {
+        const page = options.page ?? 0;
+        if (page === 0) {
+          return {
+            content: dozeVistorias.slice(0, 10),
+            pagina: 0,
+            tamanho: 10,
+            totalElementos: 12,
+            totalPaginas: 2,
+          };
+        } else {
+          return {
+            content: dozeVistorias.slice(10, 12),
+            pagina: 1,
+            tamanho: 10,
+            totalElementos: 12,
+            totalPaginas: 2,
+          };
+        }
+      }
+      return { content: [], pagina: 0, tamanho: 20, totalElementos: 0, totalPaginas: 0 };
+    });
+
+    const user = userEvent.setup();
+    render(<HomeScreen />);
+
+    expect(await screen.findByRole("button", { name: "Ativas 12" })).toBeDefined();
+    expect(screen.getByRole("button", { name: /Apto 100/ })).toBeDefined();
+    expect(screen.getByRole("button", { name: /Apto 109/ })).toBeDefined();
+    expect(screen.queryByRole("button", { name: /Apto 110/ })).toBeNull();
+
+    const carregarMaisBtn = screen.getByRole("button", { name: "Carregar mais" });
+    await user.click(carregarMaisBtn);
+
+    expect(await screen.findByRole("button", { name: /Apto 110/ })).toBeDefined();
+    expect(screen.getByRole("button", { name: /Apto 111/ })).toBeDefined();
+    for (let i = 0; i < 12; i++) {
+      expect(screen.getByRole("button", { name: new RegExp(`Apto ${100 + i}`) })).toBeDefined();
+    }
   });
 });

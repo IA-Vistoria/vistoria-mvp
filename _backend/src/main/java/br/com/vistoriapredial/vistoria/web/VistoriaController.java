@@ -81,16 +81,25 @@ public class VistoriaController {
     public ResponseEntity<PaginaResponseDto<VistoriaResponseDto>> listarMinhas(
             Authentication auth,
             @RequestParam(required = false) VistoriaStatus status,
+            @RequestParam(required = false) Boolean ativas,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         if (page < 0 || size < 1) {
             throw new IllegalArgumentException("Página deve ser não negativa e tamanho deve ser positivo.");
         }
+        if (status != null && Boolean.TRUE.equals(ativas)) {
+            throw new IllegalArgumentException("Não é permitido combinar os filtros status e ativas.");
+        }
         Usuario cliente = getUsuario(auth);
         Pageable paginacao = PageRequest.of(page, Math.min(size, TAMANHO_MAXIMO_PAGINA), ORDENACAO_VISTORIAS);
-        Page<Vistoria> minhas = status == null
-                ? vistoriaService.listarVistoriasCliente(cliente, paginacao)
-                : vistoriaService.listarVistoriasClientePorStatus(cliente, status, paginacao);
+        Page<Vistoria> minhas;
+        if (Boolean.TRUE.equals(ativas)) {
+            minhas = vistoriaService.listarVistoriasClienteAtivas(cliente, paginacao);
+        } else if (status != null) {
+            minhas = vistoriaService.listarVistoriasClientePorStatus(cliente, status, paginacao);
+        } else {
+            minhas = vistoriaService.listarVistoriasCliente(cliente, paginacao);
+        }
         return ResponseEntity.ok(PaginaResponseDto.from(minhas, responseMapper::toResponse));
     }
 
