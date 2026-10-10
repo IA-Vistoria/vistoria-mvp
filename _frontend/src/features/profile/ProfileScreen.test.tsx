@@ -147,4 +147,18 @@ describe("ProfileScreen", () => {
     expect(screen.getByRole("dialog")).toBeDefined();
     expect(screen.getByLabelText("Senha atual")).toBeDefined();
   });
+
+  it("exibe opção de excluir conta em vermelho e permite abrir folha de exclusão", async () => {
+    const user = userEvent.setup();
+    render(<ProfileScreen />);
+
+    const excluirBtn = screen.getByRole("button", { name: /Excluir conta/i });
+    expect(excluirBtn).toBeDefined();
+
+    await user.click(excluirBtn);
+
+    expect(screen.getByRole("dialog")).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Excluir conta" })).toBeDefined();
+    expect(screen.getByText(/Baixe seus relatórios antes/i)).toBeDefined();
+  });
 });

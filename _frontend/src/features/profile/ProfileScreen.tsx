@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, HelpCircle, KeyRound, LogOut } from "lucide-react";
+import { FileText, HelpCircle, KeyRound, LogOut, Trash2 } from "lucide-react";
 
 import { TabBar } from "@/components/nav/TabBar";
 import { getSession, removeSession, setSession } from "@/lib/auth";
 import { buscarPerfil, atualizarPerfil, type PerfilResponse } from "./profile-service";
 import { EditarNomeSheet } from "./EditarNomeSheet";
 import { TrocarSenhaSheet } from "./TrocarSenhaSheet";
+import { ExcluirContaSheet } from "./ExcluirContaSheet";
 
 const ROWS = [
   { t: "Meus imóveis", d: "Consulte suas vistorias pela página inicial", icon: FileText },
@@ -21,6 +22,7 @@ export function ProfileScreen() {
   const [perfil, setPerfil] = useState<PerfilResponse | null>(null);
   const [editandoNome, setEditandoNome] = useState(false);
   const [trocandoSenha, setTrocandoSenha] = useState(false);
+  const [excluindoConta, setExcluindoConta] = useState(false);
   const [avisoSucesso, setAvisoSucesso] = useState<string | null>(null);
 
   useEffect(() => {
@@ -59,6 +61,11 @@ export function ProfileScreen() {
   function handleSucessoTrocarSenha(msg: string) {
     setAvisoSucesso(msg);
     setTrocandoSenha(false);
+  }
+
+  function handleSucessoExcluirConta() {
+    removeSession();
+    router.replace("/login?aviso=conta-excluida");
   }
 
   return (
@@ -138,6 +145,32 @@ export function ProfileScreen() {
               </div>
             );
           })}
+
+          <button
+            type="button"
+            className="profile-option"
+            onClick={() => setExcluindoConta(true)}
+            style={{
+              width: "100%",
+              background: "none",
+              border: "none",
+              textAlign: "left",
+              cursor: "pointer",
+              padding: 0,
+            }}
+          >
+            <span
+              className="profile-option__icon"
+              style={{ background: "rgba(220, 38, 38, 0.1)", color: "#dc2626" }}
+              aria-hidden="true"
+            >
+              <Trash2 size={18} />
+            </span>
+            <div>
+              <strong style={{ color: "#dc2626" }}>Excluir conta</strong>
+              <span>Apague todos os seus dados e vistorias</span>
+            </div>
+          </button>
         </section>
 
         <div className="profile-screen__notice" role="note">
@@ -162,6 +195,14 @@ export function ProfileScreen() {
         <TrocarSenhaSheet
           onClose={() => setTrocandoSenha(false)}
           onSucesso={handleSucessoTrocarSenha}
+        />
+      ) : null}
+
+      {excluindoConta ? (
+        <ExcluirContaSheet
+          isLocal={perfil?.provedorLogin === "LOCAL"}
+          onClose={() => setExcluindoConta(false)}
+          onSucesso={handleSucessoExcluirConta}
         />
       ) : null}
 

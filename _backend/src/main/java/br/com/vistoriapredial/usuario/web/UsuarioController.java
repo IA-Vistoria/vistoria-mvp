@@ -69,4 +69,14 @@ public class UsuarioController {
         AuthResponseDto response = usuarioService.trocarSenha(usuario, request);
         return ResponseEntity.ok(response);
     }
+
+    @DeleteMapping("/me")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Void> excluirConta(
+            @RequestBody(required = false) br.com.vistoriapredial.usuario.web.dto.ExcluirContaRequestDto request,
+            Authentication auth) {
+        Usuario usuario = getUsuario(auth);
+        usuarioService.excluirConta(usuario, request);
+        return ResponseEntity.noContent().build();
+    }
 }

@@ -2,6 +2,7 @@ package br.com.vistoriapredial.usuario.application;
 
 import br.com.vistoriapredial.config.demo.DemoDataSeeder;
 import br.com.vistoriapredial.config.security.JwtService;
+import br.com.vistoriapredial.storage.StorageService;
 import br.com.vistoriapredial.usuario.application.dto.AuthResponseDto;
 import br.com.vistoriapredial.usuario.application.dto.LoginRequestDto;
 import br.com.vistoriapredial.usuario.application.dto.RegisterRequestDto;
@@ -9,22 +10,39 @@ import br.com.vistoriapredial.usuario.application.exception.UsuarioConflictExcep
 import br.com.vistoriapredial.usuario.application.exception.InvalidGoogleTokenException;
 import br.com.vistoriapredial.usuario.application.exception.PasswordNotApplicableException;
 import br.com.vistoriapredial.usuario.application.exception.TrocaSenhaInvalidaException;
-import br.com.vistoriapredial.usuario.web.dto.TrocarSenhaRequestDto;
 import br.com.vistoriapredial.usuario.domain.PerfilEnum;
 import br.com.vistoriapredial.usuario.domain.AuthProviderEnum;
 import br.com.vistoriapredial.usuario.domain.Usuario;
+import br.com.vistoriapredial.usuario.persistence.PasswordResetTokenRepository;
+import br.com.vistoriapredial.usuario.persistence.UsuarioLegadoRepository;
 import br.com.vistoriapredial.usuario.persistence.UsuarioRepository;
+import br.com.vistoriapredial.usuario.web.dto.ExcluirContaRequestDto;
+import br.com.vistoriapredial.usuario.web.dto.TrocarSenhaRequestDto;
+import br.com.vistoriapredial.vistoria.application.exception.AnaliseEmAndamentoException;
+import br.com.vistoriapredial.vistoria.domain.ImagemVistoria;
+import br.com.vistoriapredial.vistoria.domain.Vistoria;
+import br.com.vistoriapredial.vistoria.domain.VistoriaStatus;
+import br.com.vistoriapredial.vistoria.persistence.VistoriaLegadoRepository;
+import br.com.vistoriapredial.vistoria.persistence.VistoriaRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 @Service
 public class UsuarioService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(UsuarioService.class);
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
@@ -33,19 +51,47 @@ public class UsuarioService {
     private final BuscaUsuarioPorEmail buscaPorEmail;
     private final boolean demoModeEnabled;
 
+    private final VistoriaRepository vistoriaRepository;
+    private final VistoriaLegadoRepository vistoriaLegadoRepository;
+    private final UsuarioLegadoRepository usuarioLegadoRepository;
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final StorageService storageService;
+
+    @Autowired
     public UsuarioService(
             UsuarioRepository usuarioRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             GoogleTokenVerifier googleTokenVerifier,
             BuscaUsuarioPorEmail buscaPorEmail,
-            @Value("${app.demo.mode:false}") boolean demoModeEnabled) {
+            @Value("${app.demo.mode:false}") boolean demoModeEnabled,
+            VistoriaRepository vistoriaRepository,
+            VistoriaLegadoRepository vistoriaLegadoRepository,
+            UsuarioLegadoRepository usuarioLegadoRepository,
+            PasswordResetTokenRepository passwordResetTokenRepository,
+            StorageService storageService) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.googleTokenVerifier = googleTokenVerifier;
         this.buscaPorEmail = buscaPorEmail;
         this.demoModeEnabled = demoModeEnabled;
+        this.vistoriaRepository = vistoriaRepository;
+        this.vistoriaLegadoRepository = vistoriaLegadoRepository;
+        this.usuarioLegadoRepository = usuarioLegadoRepository;
+        this.passwordResetTokenRepository = passwordResetTokenRepository;
+        this.storageService = storageService;
+    }
+
+    public UsuarioService(
+            UsuarioRepository usuarioRepository,
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService,
+            GoogleTokenVerifier googleTokenVerifier,
+            BuscaUsuarioPorEmail buscaPorEmail,
+            boolean demoModeEnabled) {
+        this(usuarioRepository, passwordEncoder, jwtService, googleTokenVerifier, buscaPorEmail, demoModeEnabled,
+                null, null, null, null, null);
     }
 
     @Transactional
@@ -90,15 +136,6 @@ public class UsuarioService {
         return new AuthResponseDto(token, usuario.getId(), usuario.getNome(), usuario.getPerfil().name());
     }
 
-    /**
-     * Login/registro via Google: o id_token já chega validado pela porta
-     * GoogleTokenVerifier. Cria a conta na primeira vez (perfil cliente,
-     * sem senha local) e reaproveita contas GOOGLE nas seguintes. Conta LOCAL
-     * com exatamente o mesmo e-mail é assumida pelo Google (AD-010): a senha
-     * deixa de valer e as sessões anteriores são revogadas. O response sinaliza
-     * a criação pra o front levar a conta nova pro onboarding, igual um
-     * cadastro comum.
-     */
     @Transactional
     public AuthResponseDto loginComGoogle(String idToken) {
         GoogleTokenVerifier.GoogleIdentity identidade = googleTokenVerifier.verificar(idToken);
@@ -119,7 +156,6 @@ public class UsuarioService {
             }
             return respostaGoogle(usuario, false);
         }
-        // Conta antiga que só difere na caixa não é assumida: qualquer uma com senha entre os equivalentes bloqueia.
         List<Usuario> equivalentes = buscaPorEmail.equivalentes(email);
         if (equivalentes.stream().anyMatch(conta -> conta.getAuthProvider() != AuthProviderEnum.GOOGLE)) {
             throw new UsuarioConflictException(
@@ -173,6 +209,92 @@ public class UsuarioService {
                 atualizado.getPerfil().name(),
                 false
         );
+    }
+
+    @Transactional
+    public void excluirConta(Usuario usuario, ExcluirContaRequestDto request) {
+        if (DemoDataSeeder.DEMO_EMAIL.equalsIgnoreCase(usuario.getEmail())) {
+            throw new UsuarioConflictException("Conta demo não pode ser excluída.");
+        }
+
+        if (request == null || !"EXCLUIR".equals(request.confirmacao())) {
+            throw new TrocaSenhaInvalidaException("Digite EXCLUIR para confirmar.", "#/confirmacao");
+        }
+
+        if (usuario.getAuthProvider() == AuthProviderEnum.LOCAL) {
+            if (request.senhaAtual() == null || request.senhaAtual().isBlank()) {
+                throw new TrocaSenhaInvalidaException("Senha atual é obrigatória.", "#/senhaAtual");
+            }
+            if (!passwordEncoder.matches(request.senhaAtual(), usuario.getSenha())) {
+                throw new TrocaSenhaInvalidaException("Senha atual incorreta.", "#/senhaAtual");
+            }
+        }
+
+        List<Vistoria> vistorias = vistoriaRepository != null
+                ? vistoriaRepository.findAllByCliente(usuario)
+                : List.of();
+
+        for (Vistoria vistoria : vistorias) {
+            if (vistoria.getStatus() == VistoriaStatus.AGUARDANDO_IA) {
+                throw new AnaliseEmAndamentoException("Aguarde a análise terminar para excluir a conta.");
+            }
+        }
+
+        List<String> arquivosParaExcluir = new ArrayList<>();
+        for (Vistoria vistoria : vistorias) {
+            if (vistoria.getImagens() != null) {
+                for (ImagemVistoria img : vistoria.getImagens()) {
+                    if (img.getUrl() != null && !img.getUrl().isBlank()) {
+                        arquivosParaExcluir.add(img.getUrl());
+                    }
+                }
+            }
+            if (vistoria.getRelatorioPdfPath() != null && !vistoria.getRelatorioPdfPath().isBlank()) {
+                arquivosParaExcluir.add(vistoria.getRelatorioPdfPath());
+            }
+            if (vistoriaLegadoRepository != null) {
+                vistoriaLegadoRepository.excluirPorVistoriaId(vistoria.getId());
+            }
+        }
+
+        if (usuarioLegadoRepository != null) {
+            usuarioLegadoRepository.excluirPorUsuarioId(usuario.getId());
+        }
+
+        if (passwordResetTokenRepository != null) {
+            passwordResetTokenRepository.deleteByUsuarioId(usuario.getId());
+        }
+
+        if (vistoriaRepository != null) {
+            vistoriaRepository.deleteAll(vistorias);
+        }
+
+        usuarioRepository.delete(usuario);
+
+        if (storageService != null) {
+            if (TransactionSynchronizationManager.isSynchronizationActive()) {
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        for (String arquivo : arquivosParaExcluir) {
+                            try {
+                                storageService.delete(arquivo);
+                            } catch (RuntimeException cleanupFailure) {
+                                LOGGER.error("Falha ao apagar arquivo {} na exclusão da conta {}.", arquivo, usuario.getId(), cleanupFailure);
+                            }
+                        }
+                    }
+                });
+            } else {
+                for (String arquivo : arquivosParaExcluir) {
+                    try {
+                        storageService.delete(arquivo);
+                    } catch (RuntimeException cleanupFailure) {
+                        LOGGER.error("Falha ao apagar arquivo {} na exclusão da conta {}.", arquivo, usuario.getId(), cleanupFailure);
+                    }
+                }
+            }
+        }
     }
 
     private String generateAuthToken(Usuario usuario) {

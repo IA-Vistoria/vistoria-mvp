@@ -93,8 +93,15 @@ export function AuthForm({ mode }: AuthFormProps) {
     () => new URLSearchParams(window.location.search).get("motivo") === "sessao-expirada",
     () => false,
   );
+  const contaExcluida = useSyncExternalStore(
+    subscribeLocation,
+    () => new URLSearchParams(window.location.search).get("aviso") === "conta-excluida",
+    () => false,
+  );
   const notice = !isRegister && expiredSession
     ? "Sua sessão expirou. Entre novamente para continuar."
+    : !isRegister && contaExcluida
+    ? "Sua conta foi excluída."
     : "";
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {

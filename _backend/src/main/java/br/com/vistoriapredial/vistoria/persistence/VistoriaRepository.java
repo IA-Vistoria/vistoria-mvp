@@ -49,4 +49,7 @@ public interface VistoriaRepository extends JpaRepository<Vistoria, Long> {
     @Override
     @EntityGraph(attributePaths = "imagens")
     Optional<Vistoria> findById(Long id);
+
+    @EntityGraph(attributePaths = "imagens")
+    List<Vistoria> findAllByCliente(Usuario cliente);
 }

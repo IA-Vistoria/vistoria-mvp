@@ -44,3 +44,15 @@ export async function trocarSenha(dados: TrocarSenhaRequest): Promise<TrocarSenh
     body: JSON.stringify(dados),
   });
 }
+
+export interface ExcluirContaRequest {
+  confirmacao: string;
+  senhaAtual?: string;
+}
+
+export async function excluirConta(dados: ExcluirContaRequest): Promise<void> {
+  await apiFetch<void>("/api/usuarios/me", {
+    method: "DELETE",
+    body: JSON.stringify(dados),
+  });
+}

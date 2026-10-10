@@ -520,7 +520,7 @@ Material de apoio, em `.specs/fixtures/`:
 
 ### CT3 · Excluir conta
 
-- [ ] **Backend:** `DELETE /api/usuarios/me`, com corpo `{ "confirmacao": "EXCLUIR", "senhaAtual": "..." }` → 204.
+- [x] **Backend:** `DELETE /api/usuarios/me`, com corpo `{ "confirmacao": "EXCLUIR", "senhaAtual": "..." }` → 204.
   - A senha é obrigatória para `LOCAL`. Errada devolve 422.
   - A conta demo (`DemoDataSeeder.DEMO_EMAIL`) devolve 409.
   - Vistoria em `AGUARDANDO_IA` devolve 409: "Aguarde a análise terminar."
