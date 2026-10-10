@@ -249,6 +249,14 @@ export function AuthForm({ mode }: AuthFormProps) {
             </button>
           ) : null}
         </div>
+        <div style={{ marginTop: 12, textAlign: "center" }}>
+          <Link
+            href="/privacidade"
+            style={{ fontSize: 12, color: "var(--text-secondary)", textDecoration: "underline" }}
+          >
+            Política de privacidade
+          </Link>
+        </div>
       </div>
     </main>
   );

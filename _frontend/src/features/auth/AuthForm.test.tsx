@@ -294,4 +294,11 @@ describe("AuthForm", () => {
     expect((screen.getByRole("button", { name: "Entrar como demo" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  it("exibe link para a política de privacidade no cadastro e login", () => {
+    render(<AuthForm mode="register" />);
+    const link = screen.getByRole("link", { name: /política de privacidade/i });
+    expect(link).toBeDefined();
+    expect(link.getAttribute("href")).toBe("/privacidade");
+  });
+
 });

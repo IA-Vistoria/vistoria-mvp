@@ -545,7 +545,7 @@ Material de apoio, em `.specs/fixtures/`:
 
 ### CT4 · Ajuda e Privacidade
 
-- [ ] **`/ajuda`** (dentro do app):
+- [x] **`/ajuda`** (dentro do app):
   - como funciona, em 3 passos;
   - dicas de foto: luz acesa, uma foto ampla e depois os detalhes, a um passo de distância;
   - o que a IA faz e o que não faz: aponta indícios visuais, não é laudo;
