@@ -155,6 +155,21 @@ class VistoriaAnaliseTest {
         assertThat(vistoria.getStatus()).isEqualTo(VistoriaStatus.AGUARDANDO_IA);
     }
 
+    @Test
+    void deveRegistrarRelatorioFormalizadoUmaUnicaVez() {
+        Vistoria vistoria = new Vistoria();
+        vistoria.setStatus(VistoriaStatus.REVISAO_PENDENTE);
+        vistoria.disponibilizarRelatorio(CONCLUIDA_EM);
+
+        vistoria.registrarRelatorioFormalizado("uploads/relatorios/vistoria-1-sha.pdf", "a".repeat(64));
+        assertThat(vistoria.getRelatorioPdfPath()).isEqualTo("uploads/relatorios/vistoria-1-sha.pdf");
+        assertThat(vistoria.getRelatorioPdfSha256()).isEqualTo("a".repeat(64));
+
+        assertThatThrownBy(() -> vistoria.registrarRelatorioFormalizado("outro.pdf", "b".repeat(64)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Relatório formalizado já possui PDF registrado.");
+    }
+
     private Vistoria aguardandoAnalise() {
         Vistoria vistoria = new Vistoria();
         vistoria.setStatus(VistoriaStatus.AGUARDANDO_IA);

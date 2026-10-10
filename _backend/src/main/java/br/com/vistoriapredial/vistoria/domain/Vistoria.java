@@ -66,6 +66,12 @@ public class Vistoria {
 
     private LocalDateTime dataConclusao;
 
+    @Column(name = "relatorio_pdf_path")
+    private String relatorioPdfPath;
+
+    @Column(name = "relatorio_pdf_sha256")
+    private String relatorioPdfSha256;
+
     public Vistoria() {
     }
 
@@ -382,6 +388,30 @@ public class Vistoria {
         dataConclusao = null;
         revisaoUsuario = null;
         imagens.forEach(ImagemVistoria::resetarAnalise);
+    }
+
+    public String getRelatorioPdfPath() {
+        return relatorioPdfPath;
+    }
+
+    public void setRelatorioPdfPath(String relatorioPdfPath) {
+        this.relatorioPdfPath = relatorioPdfPath;
+    }
+
+    public String getRelatorioPdfSha256() {
+        return relatorioPdfSha256;
+    }
+
+    public void setRelatorioPdfSha256(String relatorioPdfSha256) {
+        this.relatorioPdfSha256 = relatorioPdfSha256;
+    }
+
+    public void registrarRelatorioFormalizado(String path, String sha256) {
+        if (this.relatorioPdfPath != null) {
+            throw new IllegalStateException("Relatório formalizado já possui PDF registrado.");
+        }
+        this.relatorioPdfPath = Objects.requireNonNull(path, "path não pode ser nulo");
+        this.relatorioPdfSha256 = Objects.requireNonNull(sha256, "sha256 não pode ser nulo");
     }
 
     @PrePersist

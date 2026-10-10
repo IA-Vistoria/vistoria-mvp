@@ -22,6 +22,16 @@ public interface StorageService {
     String store(MultipartFile file, String fileName);
 
     /**
+     * Armazena um array de bytes (ex: PDF gerado) e retorna o caminho relativo acessível.
+     *
+     * @param conteudo bytes do arquivo
+     * @param fileName nome ou caminho de destino (ex: {@code "relatorios/vistoria-1-abc.pdf"})
+     * @return caminho relativo ao diretório de uploads
+     * @throws StorageException quando a gravação falha por motivo de I/O
+     */
+    String storeBytes(byte[] conteudo, String fileName);
+
+    /**
      * Carrega um arquivo previamente persistido sem expor seu caminho físico.
      *
      * @param relativePath caminho opaco retornado por {@link #store}

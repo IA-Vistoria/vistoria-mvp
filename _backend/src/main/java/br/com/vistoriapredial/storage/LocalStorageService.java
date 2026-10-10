@@ -61,10 +61,39 @@ public class LocalStorageService implements StorageService {
     }
 
     @Override
-    public void delete(String relativePath) {
+    public String storeBytes(byte[] conteudo, String fileName) {
+        validateBytes(conteudo, fileName);
+
         try {
-            String fileName = Paths.get(relativePath).getFileName().toString();
-            Files.deleteIfExists(uploadDir.resolve(fileName).normalize());
+            Path destination = uploadDir.resolve(fileName).normalize();
+            if (destination.getParent() != null) {
+                Files.createDirectories(destination.getParent());
+            }
+            Files.write(destination, conteudo,
+                    java.nio.file.StandardOpenOption.CREATE,
+                    java.nio.file.StandardOpenOption.TRUNCATE_EXISTING);
+            return uploadDir.getFileName().toString() + "/" + fileName;
+        } catch (IOException exception) {
+            throw new StorageException("Falha ao gravar arquivo: " + fileName, exception);
+        }
+    }
+
+    @Override
+    public void delete(String relativePath) {
+        if (relativePath == null || relativePath.isBlank()) {
+            return;
+        }
+        try {
+            Path path = Paths.get(relativePath);
+            Path target;
+            if (path.isAbsolute() && path.startsWith(uploadDir)) {
+                target = path.normalize();
+            } else {
+                target = resolveStoredPath(relativePath);
+            }
+            Files.deleteIfExists(target);
+        } catch (StorageException ignored) {
+            // idempotente para caminhos inválidos ou inexistentes em delete
         } catch (IOException exception) {
             throw new StorageException("Falha ao excluir arquivo: " + relativePath, exception);
         }
@@ -92,6 +121,21 @@ public class LocalStorageService implements StorageService {
     private void validateFile(MultipartFile file, String fileName) {
         if (file == null || file.isEmpty()) {
             throw new StorageException("Arquivo de foto não pode estar vazio");
+        }
+
+        Path destination = uploadDir.resolve(fileName).normalize();
+        if (!destination.startsWith(uploadDir)) {
+            throw new StorageException(
+                    "Nome de arquivo inválido — tentativa de path traversal detectada: " + fileName);
+        }
+    }
+
+    private void validateBytes(byte[] conteudo, String fileName) {
+        if (conteudo == null || conteudo.length == 0) {
+            throw new StorageException("Arquivo de foto não pode estar vazio");
+        }
+        if (fileName == null || fileName.isBlank()) {
+            throw new StorageException("Nome de arquivo inválido.");
         }
 
         Path destination = uploadDir.resolve(fileName).normalize();
@@ -132,12 +176,12 @@ public class LocalStorageService implements StorageService {
             }
         }
 
-        Path fileName = requested.getFileName();
-        if (fileName == null) {
-            throw new StorageException("Caminho de evidência inválido.");
-        }
+        Path relativeToUploadDir = requested.getNameCount() > 1
+                && requested.getName(0).toString().equals(uploadDir.getFileName().toString())
+                ? requested.subpath(1, requested.getNameCount())
+                : requested;
 
-        Path source = uploadDir.resolve(fileName).normalize();
+        Path source = uploadDir.resolve(relativeToUploadDir).normalize();
         if (!source.startsWith(uploadDir)) {
             throw new StorageException("Caminho de evidência inválido.");
         }
@@ -154,6 +198,9 @@ public class LocalStorageService implements StorageService {
         }
         if (normalized.endsWith(".webp")) {
             return MediaType.parseMediaType("image/webp");
+        }
+        if (normalized.endsWith(".pdf")) {
+            return MediaType.APPLICATION_PDF;
         }
         throw new StorageException("O tipo do arquivo de evidência não é permitido.");
     }

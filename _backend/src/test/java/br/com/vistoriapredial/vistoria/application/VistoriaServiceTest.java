@@ -114,6 +114,8 @@ class VistoriaServiceTest {
                 relatorioPdfService,
                 imagemAnaliseService);
 
+        when(relatorioPdfService.gerar(any())).thenReturn(new byte[]{1, 2, 3});
+        when(storageService.storeBytes(any(), any())).thenAnswer(i -> i.getArgument(1));
     }
 
     @Test

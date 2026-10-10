@@ -6,6 +6,7 @@ import br.com.vistoriapredial.usuario.domain.Usuario;
 import br.com.vistoriapredial.usuario.persistence.UsuarioRepository;
 import br.com.vistoriapredial.vistoria.application.VistoriaService;
 import br.com.vistoriapredial.vistoria.application.EvidenceContent;
+import br.com.vistoriapredial.vistoria.application.RelatorioPdfDownload;
 import br.com.vistoriapredial.vistoria.application.exception.EvidenceAccessDeniedException;
 import br.com.vistoriapredial.vistoria.application.exception.EvidenceNotFoundException;
 import br.com.vistoriapredial.vistoria.application.exception.InvalidEvidenceException;
@@ -511,12 +512,14 @@ class VistoriaControllerTest {
     @WithMockUser(username = "client@test.com", roles = "CLIENTE")
     void shouldDownloadPdfReport() throws Exception {
         byte[] fakePdf = {'%', 'P', 'D', 'F', '-', '1', '.', '4'};
-        when(vistoriaService.gerarRelatorioPdf(10L, cliente)).thenReturn(fakePdf);
+        String fakeSha = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+        when(vistoriaService.gerarRelatorioPdf(10L, cliente)).thenReturn(new RelatorioPdfDownload(fakePdf, fakeSha));
 
         mockMvc.perform(get("/api/vistorias/10/relatorio/pdf"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_PDF))
                 .andExpect(header().string("Content-Disposition", "attachment; filename=\"vistoria-10.pdf\""))
+                .andExpect(header().string("X-Relatorio-Sha256", fakeSha))
                 .andExpect(content().bytes(fakePdf));
     }
 

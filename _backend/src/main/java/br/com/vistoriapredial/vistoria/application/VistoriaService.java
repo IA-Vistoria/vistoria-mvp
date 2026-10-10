@@ -56,6 +56,11 @@ import br.com.vistoriapredial.vistoria.application.review.RevisaoAchado;
 import br.com.vistoriapredial.vistoria.application.review.RevisaoAchadoStore;
 import br.com.vistoriapredial.vistoria.application.review.RevisarAchadoCommand;
 import br.com.vistoriapredial.vistoria.application.report.RelatorioPdfService;
+import br.com.vistoriapredial.storage.StorageException;
+import java.io.IOException;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.stream.IntStream;
@@ -352,7 +357,25 @@ public class VistoriaService {
         // TIMESTAMP usa microssegundos nos schemas H2/Oracle; a primeira
         // resposta deve ter o mesmo instante que a leitura após o commit.
         vistoria.disponibilizarRelatorio(LocalDateTime.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MICROS));
+        if (vistoria.getRelatorioPdfPath() == null) {
+            byte[] pdfBytes = relatorioPdfService.gerar(vistoria);
+            String sha256 = calcularSha256(pdfBytes);
+            String sha8 = sha256.substring(0, 8);
+            String fileName = "relatorios/vistoria-" + vistoria.getId() + "-" + sha8 + ".pdf";
+            String storedPath = storageService.storeBytes(pdfBytes, fileName);
+            compensarArquivoSeTransacaoNaoConcluir(storedPath, vistoria.getId());
+            vistoria.registrarRelatorioFormalizado(storedPath, sha256);
+        }
         return salvarComControleConcorrencia(vistoria);
+    }
+
+    private String calcularSha256(byte[] bytes) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(md.digest(bytes));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("Algoritmo SHA-256 indisponível", e);
+        }
     }
 
     // O índice do achado é sua posição na lista, o mesmo critério de PreLaudoParser.requireFinding.
@@ -515,13 +538,45 @@ public class VistoriaService {
         return vistoria;
     }
 
-    @Transactional(readOnly = true)
-    public byte[] gerarRelatorioPdf(Long vistoriaId, Usuario usuario) {
+    @Transactional
+    public RelatorioPdfDownload gerarRelatorioPdf(Long vistoriaId, Usuario usuario) {
         Vistoria vistoria = buscarVistoria(vistoriaId, usuario);
         if (vistoria.getStatus() != VistoriaStatus.RELATORIO_DISPONIVEL) {
             throw new RelatorioNaoFormalizadoException();
         }
-        return relatorioPdfService.gerar(vistoria);
+        if (vistoria.getRelatorioPdfPath() != null) {
+            StoredFile file = storageService.load(vistoria.getRelatorioPdfPath());
+            try {
+                byte[] conteudo = file.resource().getInputStream().readAllBytes();
+                return new RelatorioPdfDownload(conteudo, vistoria.getRelatorioPdfSha256());
+            } catch (IOException e) {
+                throw new StorageException("Falha ao ler PDF formalizado", e);
+            }
+        }
+        byte[] pdfBytes = relatorioPdfService.gerar(vistoria);
+        String sha256 = calcularSha256(pdfBytes);
+        String sha8 = sha256.substring(0, 8);
+        String fileName = "relatorios/vistoria-" + vistoria.getId() + "-" + sha8 + ".pdf";
+        String storedPath = storageService.storeBytes(pdfBytes, fileName);
+        compensarArquivoSeTransacaoNaoConcluir(storedPath, vistoria.getId());
+        vistoria.registrarRelatorioFormalizado(storedPath, sha256);
+        try {
+            salvarComControleConcorrencia(vistoria);
+            return new RelatorioPdfDownload(pdfBytes, sha256);
+        } catch (StaleInspectionException stale) {
+            Vistoria recarregada = vistoriaRepository.findById(vistoriaId)
+                    .orElseThrow(VistoriaNotFoundException::new);
+            if (recarregada.getRelatorioPdfPath() != null) {
+                StoredFile file = storageService.load(recarregada.getRelatorioPdfPath());
+                try {
+                    byte[] conteudo = file.resource().getInputStream().readAllBytes();
+                    return new RelatorioPdfDownload(conteudo, recarregada.getRelatorioPdfSha256());
+                } catch (IOException e) {
+                    throw new StorageException("Falha ao ler PDF formalizado", e);
+                }
+            }
+            throw stale;
+        }
     }
 
     /**

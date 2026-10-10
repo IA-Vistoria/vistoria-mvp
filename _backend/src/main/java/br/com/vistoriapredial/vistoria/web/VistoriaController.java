@@ -4,6 +4,7 @@ import br.com.vistoriapredial.usuario.domain.Usuario;
 import br.com.vistoriapredial.usuario.persistence.UsuarioRepository;
 import br.com.vistoriapredial.vistoria.application.VistoriaService;
 import br.com.vistoriapredial.vistoria.application.EvidenceContent;
+import br.com.vistoriapredial.vistoria.application.RelatorioPdfDownload;
 import br.com.vistoriapredial.vistoria.application.analysis.ImagemAnaliseService;
 import br.com.vistoriapredial.vistoria.application.command.RegistrarEvidenciaCommand;
 import br.com.vistoriapredial.vistoria.domain.Vistoria;
@@ -109,11 +110,14 @@ public class VistoriaController {
             @PathVariable Long id,
             Authentication auth) {
         Usuario usuario = getUsuario(auth);
-        byte[] pdf = vistoriaService.gerarRelatorioPdf(id, usuario);
-        return ResponseEntity.ok()
+        RelatorioPdfDownload download = vistoriaService.gerarRelatorioPdf(id, usuario);
+        var responseBuilder = ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"vistoria-" + id + ".pdf\"")
-                .body(pdf);
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"vistoria-" + id + ".pdf\"");
+        if (download.sha256() != null && !download.sha256().isBlank()) {
+            responseBuilder.header("X-Relatorio-Sha256", download.sha256());
+        }
+        return responseBuilder.body(download.conteudo());
     }
 
     @PostMapping("/{id}/imagens")

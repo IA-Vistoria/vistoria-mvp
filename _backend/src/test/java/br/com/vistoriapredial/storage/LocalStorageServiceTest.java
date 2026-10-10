@@ -169,4 +169,31 @@ class LocalStorageServiceTest {
                 .isInstanceOf(StorageException.class)
                 .hasMessageContaining("tipo");
     }
+
+    @Test
+    void storeBytes_shouldPersistPdfAndLoadWithPdfMediaType() throws IOException {
+        byte[] pdfContent = "%PDF-1.4 Fake PDF Content".getBytes();
+        String relativePath = storageService.storeBytes(pdfContent, "relatorios/vistoria-1-test.pdf");
+
+        assertThat(relativePath).endsWith("relatorios/vistoria-1-test.pdf");
+        StoredFile loaded = storageService.load(relativePath);
+        assertThat(loaded.resource().getContentAsByteArray()).isEqualTo(pdfContent);
+        assertThat(loaded.mediaType()).isEqualTo(MediaType.APPLICATION_PDF);
+
+        storageService.delete(relativePath);
+        assertThatThrownBy(() -> storageService.load(relativePath))
+                .isInstanceOf(StorageFileNotFoundException.class);
+    }
+
+    @Test
+    void storeBytes_shouldRejectEmptyOrInvalidPath() {
+        assertThatThrownBy(() -> storageService.storeBytes(new byte[0], "relatorio.pdf"))
+                .isInstanceOf(StorageException.class)
+                .hasMessageContaining("vazio");
+
+        assertThatThrownBy(() -> storageService.storeBytes("abc".getBytes(), "../relatorio.pdf"))
+                .isInstanceOf(StorageException.class)
+                .hasMessageContaining("path traversal");
+    }
 }
+
