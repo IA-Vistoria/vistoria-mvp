@@ -82,6 +82,12 @@
   continuam em Ask ou Deny. Autonomia vale para especificação, edição, testes,
   validação e commits locais dentro do escopo autorizado.
 
+### AD-012: Blindagem técnica e finalização do MVP
+
+- Data: 2026-10-10. Usuário exigiu uso de Superpowers e TLC Spec-Driven para desenhar especificações e executar linearmente correções e blindagem do MVP.
+- Decisão: implementar e validar formalmente as 8 tarefas críticas de blindagem (SEC-01 CORS DELETE/PATCH, SEC-02 cota de upload 30/120 com HTTP 422, DOM-01/DOM-02 resiliência concorrente no download de PDF sem rollback nem exclusão acidental, IA-01/IA-02 calibração para não reprovar ambientes por baixa confiança ou limpeza de obra, UX-01 timeout 30s no frontend, UX-02 recuperação em erro de captura com Voltar e Tentar Novamente, UX-03 orientação para HEIC e UX-04 safe-area-inset-bottom no rodapé iOS).
+- Limites: branch local `claude/sweet-cori-kucm6b`. Commits locais atômicos com Conventional Commits. Nenhum push, PR, merge ou deploy remoto executado sem autorização explícita.
+
 ## Handoff
 
 - **Feature**: `.specs/features/conformidade-aplicacao/spec.md`; preparação SMTP na subspec de recuperação.
@@ -152,3 +158,13 @@
   `auth*.spec.ts`, `captura.spec.ts`) não rodaram localmente; ficam para o CI.
   `./mvnw` não baixa a distribuição pelo proxy desta sessão; usou-se `mvn`.
 - **Lições**: L-001 a L-004 registradas como candidatas em `.specs/LESSONS.md`.
+
+## Handoff posterior — finalização do MVP e blindagem
+
+- **Data**: 2026-10-10. Feature `.specs/features/finalizacao-mvp-e-blindagem/` executada via metodologia `tlc-spec-driven` e `superpowers`.
+- **Branch**: `claude/sweet-cori-kucm6b`, 10 commits à frente de `origin/claude/sweet-cori-kucm6b`. Sem push ou deploy.
+- **Entregue**: 8 tarefas atômicas concluídas (T1 a T8) e 1 correção de concorrência/fixtures (`5d76e53`).
+- **Validação**: verificador independente PASS (`validation.md`); 10/10 critérios com evidência direta `file:line`; backend 825 testes (824 PASS, 1 skip pré-existente documentação, 0 falhas, 0 erros); frontend 300 testes (300 PASS, 0 falhas); ESLint 0 erros, TypeScript 0 erros, `next build` concluído com sucesso (Turbopack).
+- **Sensores de Discriminação**: Mutantes em backend (cota de upload de fotos) e frontend (código de erro de timeout 504) eliminados com falhas estritas nos testes e restauração do baseline com working tree perfeitamente limpa.
+- **Abertos / Próximos Passos**: Submeter alterações ao repositório remoto (`git push`) ou abrir PR para `main` mediante confirmação explícita do usuário.
+
