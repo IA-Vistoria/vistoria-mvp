@@ -1,14 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { FileText, HelpCircle, LogOut, ShieldCheck } from "lucide-react";
+import { FileText, HelpCircle, LogOut } from "lucide-react";
 
 import { TabBar } from "@/components/nav/TabBar";
 import { getSession, removeSession } from "@/lib/auth";
 
 const ROWS = [
   { t: "Meus imóveis", d: "Consulte suas vistorias pela página inicial", icon: FileText },
-  { t: "Prazo de garantia", d: "Informações sobre prazos de garantia", icon: ShieldCheck },
   { t: "Ajuda", d: "Central de ajuda e suporte", icon: HelpCircle },
 ];
 

@@ -14,6 +14,7 @@ import { formatarDataVistoria } from "@/lib/date-time";
 import { baixarIcs } from "@/features/vistoria/calendario";
 import { listarMinhasVistorias } from "@/features/vistoria/vistoria-service";
 import { resumoVerificacao } from "@/features/vistoria/apontamentos";
+import { calcularPrazoReclamacao } from "@/features/vistoria/prazos";
 import { classificarVistorias, formatarCartaoProxima } from "./classificacao";
 import type { VistoriaResponse } from "@/features/vistoria/types";
 
@@ -84,6 +85,7 @@ export function HomeScreen() {
   const [ativas, setAtivas] = useState<VistoriaResponse[] | null>(null);
   const [agendadas, setAgendadas] = useState<VistoriaResponse[] | null>(null);
   const [proxima, setProxima] = useState<VistoriaResponse | null>(null);
+  const [agora] = useState(() => new Date());
   const [totalAtivas, setTotalAtivas] = useState(0);
   const [totalAgendadas, setTotalAgendadas] = useState(0);
   const [paginaAtivas, setPaginaAtivas] = useState(0);
@@ -503,6 +505,14 @@ export function HomeScreen() {
                       ? `Formalizado em ${formatarDataVistoria(vistoria.dataConclusao)}`
                       : "Relatório formalizado"}
                   </small>
+                  {(() => {
+                    const prazo = calcularPrazoReclamacao(vistoria, agora);
+                    return prazo ? (
+                      <small style={{ color: prazo.expirado ? "var(--text-secondary)" : "var(--primary)" }}>
+                        {prazo.mensagemHome}
+                      </small>
+                    ) : null;
+                  })()}
                 </span>
               </button>
             ))}

@@ -59,6 +59,28 @@ describe("RelatorioScreen", () => {
     expect(await screen.findByText(/Vistoria em 15\/10\/2026.*10:30/)).toBeDefined();
   });
 
+  it("exibe o cartão Prazos para reclamar no relatório formalizado com limite de 90 dias", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue({
+      ...vistoria(),
+      dataVistoria: "2026-10-15T13:30:00Z",
+    });
+    render(<RelatorioScreen vistoriaId={10} />);
+    expect(await screen.findByRole("heading", { name: "Prazos para reclamar" })).toBeDefined();
+    expect(screen.getByText(/reclame à construtora em até 90 dias da entrega — até 13\/01\/2027/)).toBeDefined();
+    expect(screen.getByText(/Código Civil, art\. 618/)).toBeDefined();
+  });
+
+  it("não exibe o cartão Prazos para reclamar quando o relatório ainda não está formalizado", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue({
+      ...vistoria(),
+      status: "REVISAO_PENDENTE",
+      dataConclusao: null,
+    });
+    render(<RelatorioScreen vistoriaId={10} />);
+    await screen.findByRole("heading", { name: "Relatório ainda não formalizado" });
+    expect(screen.queryByRole("heading", { name: "Prazos para reclamar" })).toBeNull();
+  });
+
   it("não anuncia PDF pronto antes da formalização e só oferece download depois", async () => {
     const user = userEvent.setup();
     vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria(), status: "REVISAO_PENDENTE", dataConclusao: null });

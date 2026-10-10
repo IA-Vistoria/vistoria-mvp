@@ -470,7 +470,7 @@ Material de apoio, em `.specs/fixtures/`:
 
 ### AG5 · Prazos para reclamar (informativo)
 
-- [ ] Helper `_frontend/src/features/vistoria/prazos.ts`:
+- [x] Helper `_frontend/src/features/vistoria/prazos.ts`:
   - base = `dataVistoria ?? dataConclusao`;
   - limite para defeitos aparentes = base + 90 dias, calculado em datas de `America/Sao_Paulo`.
 - **Cartão "Prazos para reclamar"** na `RelatorioScreen` formalizada. Texto, **a revisar por alguém com formação jurídica antes de publicar**:

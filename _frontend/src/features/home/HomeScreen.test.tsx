@@ -318,4 +318,29 @@ describe("HomeScreen", () => {
       inicio: dataFutura,
     });
   });
+
+  it("exibe prazo de defeitos aparentes nos cartões de vistorias concluídas", async () => {
+    vi.mocked(listarMinhasVistorias).mockImplementation(async (options) => {
+      if (options?.ativas) {
+        return { content: [], pagina: 0, tamanho: 50, totalElementos: 0, totalPaginas: 0 };
+      }
+      return {
+        content: [{
+          ...vistoria([]),
+          id: 11,
+          endereco: "Casa concluída",
+          status: "RELATORIO_DISPONIVEL",
+          dataVistoria: "2099-10-15T13:30:00Z",
+          dataConclusao: "2099-10-15T15:00:00Z",
+        }],
+        pagina: 0,
+        tamanho: 20,
+        totalElementos: 1,
+        totalPaginas: 1,
+      };
+    });
+    render(<HomeScreen />);
+
+    expect(await screen.findByText(/Prazo para defeitos aparentes: até 13\/01\/2100/)).toBeDefined();
+  });
 });
