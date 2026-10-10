@@ -126,5 +126,88 @@ describe("RelatorioScreen", () => {
     render(<RelatorioScreen vistoriaId={10} />);
     expect(await screen.findByText("Código de verificação: ABCD1234EF56")).toBeDefined();
   });
+
+  describe("Download iOS e Compartilhamento (D1)", () => {
+    it("não revoga a URL do objeto no mesmo tique do clique e limpa ao desmontar", async () => {
+      const user = userEvent.setup();
+      const createObjectURL = vi.fn(() => "blob:relatorio-pdf");
+      const revokeObjectURL = vi.fn();
+      const originalCreate = Object.getOwnPropertyDescriptor(URL, "createObjectURL");
+      const originalRevoke = Object.getOwnPropertyDescriptor(URL, "revokeObjectURL");
+      Object.defineProperty(URL, "createObjectURL", { configurable: true, writable: true, value: createObjectURL });
+      Object.defineProperty(URL, "revokeObjectURL", { configurable: true, writable: true, value: revokeObjectURL });
+
+      try {
+        const { unmount } = render(<RelatorioScreen vistoriaId={10} />);
+        const baixarBtn = (await screen.findAllByRole("button", { name: "Baixar PDF" }))[0];
+
+        await user.click(baixarBtn);
+
+        expect(createObjectURL).toHaveBeenCalled();
+        // Não pode revogar no mesmo tique para não quebrar Safari do iOS
+        expect(revokeObjectURL).not.toHaveBeenCalled();
+
+        unmount();
+        // Ao desmontar a tela, deve revogar as URLs criadas
+        expect(revokeObjectURL).toHaveBeenCalledWith("blob:relatorio-pdf");
+      } finally {
+        if (originalCreate) Object.defineProperty(URL, "createObjectURL", originalCreate);
+        if (originalRevoke) Object.defineProperty(URL, "revokeObjectURL", originalRevoke);
+      }
+    });
+
+    it("exibe botão Compartilhar quando suportado e invoca navigator.share com o arquivo PDF", async () => {
+      const user = userEvent.setup();
+      const canShare = vi.fn(({ files }: { files?: File[] }) => Boolean(files?.length));
+      const share = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, "canShare", { configurable: true, writable: true, value: canShare });
+      Object.defineProperty(navigator, "share", { configurable: true, writable: true, value: share });
+
+      try {
+        render(<RelatorioScreen vistoriaId={10} />);
+        const compartilharBtn = await screen.findByRole("button", { name: /Compartilhar/i });
+        expect(compartilharBtn).toBeDefined();
+
+        await user.click(compartilharBtn);
+
+        expect(share).toHaveBeenCalledWith({
+          files: [expect.any(File)],
+          title: "Relatório da vistoria",
+        });
+      } finally {
+        Reflect.deleteProperty(navigator, "canShare");
+        Reflect.deleteProperty(navigator, "share");
+      }
+    });
+
+    it("ignora cancelamento pelo usuário (AbortError) sem exibir toast de erro", async () => {
+      const user = userEvent.setup();
+      const canShare = vi.fn(() => true);
+      const abortError = new Error("AbortError");
+      abortError.name = "AbortError";
+      const share = vi.fn().mockRejectedValue(abortError);
+      Object.defineProperty(navigator, "canShare", { configurable: true, writable: true, value: canShare });
+      Object.defineProperty(navigator, "share", { configurable: true, writable: true, value: share });
+
+      try {
+        render(<RelatorioScreen vistoriaId={10} />);
+        const compartilharBtn = await screen.findByRole("button", { name: /Compartilhar/i });
+
+        await user.click(compartilharBtn);
+
+        expect(screen.queryByText(/Não foi possível compartilhar/)).toBeNull();
+      } finally {
+        Reflect.deleteProperty(navigator, "canShare");
+        Reflect.deleteProperty(navigator, "share");
+      }
+    });
+
+    it("não exibe botão Compartilhar quando navigator.canShare não suporta arquivos", async () => {
+      render(<RelatorioScreen vistoriaId={10} />);
+      await screen.findByRole("heading", { name: "Relatório pronto" });
+
+      expect(screen.queryByRole("button", { name: /Compartilhar/i })).toBeNull();
+    });
+  });
 });
 

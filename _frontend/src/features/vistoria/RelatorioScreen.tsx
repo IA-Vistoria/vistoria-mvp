@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { ArrowLeft, CheckCircle2, FileText } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, CheckCircle2, FileText, Share2 } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
@@ -16,11 +16,32 @@ interface RelatorioScreenProps {
 
 export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
   const router = useRouter();
+  const urlsCriadasRef = useRef<Set<string>>(new Set());
   const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [baixando, setBaixando] = useState(false);
+  const [compartilhando, setCompartilhando] = useState(false);
+  const [suportaCompartilhar] = useState(() => {
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function" && typeof navigator.canShare === "function") {
+      try {
+        const dummy = new File([""], "teste.pdf", { type: "application/pdf" });
+        return Boolean(navigator.canShare({ files: [dummy] }));
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  });
+
+  useEffect(() => {
+    const urls = urlsCriadasRef.current;
+    return () => {
+      urls.forEach((url) => URL.revokeObjectURL?.(url));
+      urls.clear();
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -60,21 +81,46 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
   const podeFormalizar = vistoria.status === "REVISAO_PENDENTE" && faltamRevisar === 0;
 
   async function baixarPdf() {
-    if (baixando || !pronto) return;
+    if (baixando || compartilhando || !pronto) return;
     setBaixando(true);
     try {
       const blob = await baixarRelatorioPdf(vistoriaId);
       const url = URL.createObjectURL(blob);
+      urlsCriadasRef.current.add(url);
       const link = document.createElement("a");
       link.href = url;
       link.download = `vistoria-${vistoriaId}.pdf`;
       link.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => {
+        if (urlsCriadasRef.current.has(url)) {
+          URL.revokeObjectURL?.(url);
+          urlsCriadasRef.current.delete(url);
+        }
+      }, 60_000);
     } catch (reason: unknown) {
       setToast(reason instanceof ApiError ? reason.problem.detail : "Não foi possível gerar o PDF agora.");
       setTimeout(() => setToast(""), 2200);
     } finally {
       setBaixando(false);
+    }
+  }
+
+  async function compartilharPdf() {
+    if (compartilhando || baixando || !pronto) return;
+    setCompartilhando(true);
+    try {
+      const blob = await baixarRelatorioPdf(vistoriaId);
+      const arquivo = new File([blob], `vistoria-${vistoriaId}.pdf`, { type: "application/pdf" });
+      await navigator.share({
+        files: [arquivo],
+        title: "Relatório da vistoria",
+      });
+    } catch (reason: unknown) {
+      if (reason instanceof Error && reason.name === "AbortError") return;
+      setToast(reason instanceof ApiError ? reason.problem.detail : "Não foi possível compartilhar o PDF agora.");
+      setTimeout(() => setToast(""), 2200);
+    } finally {
+      setCompartilhando(false);
     }
   }
 
@@ -166,9 +212,29 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
                 {pronto ? "Gerado pelo servidor, com as fotos e os apontamentos." : "Disponível após conferir os apontamentos e formalizar."}
               </div>
             </div>
-            <button className="button button--secondary" style={{ width: "auto", padding: "8px 14px" }} disabled={baixando || !pronto} onClick={baixarPdf}>
-              {baixando ? "Gerando..." : "Baixar PDF"}
-            </button>
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              {suportaCompartilhar ? (
+                <button
+                  type="button"
+                  className="button button--secondary"
+                  style={{ width: "auto", padding: "8px 14px", display: "inline-flex", alignItems: "center", gap: 6 }}
+                  disabled={compartilhando || baixando || !pronto}
+                  onClick={compartilharPdf}
+                >
+                  <Share2 size={16} strokeWidth={2.2} aria-hidden="true" />
+                  {compartilhando ? "Compartilhando..." : "Compartilhar"}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="button button--secondary"
+                style={{ width: "auto", padding: "8px 14px" }}
+                disabled={compartilhando || baixando || !pronto}
+                onClick={baixarPdf}
+              >
+                {baixando ? "Gerando..." : "Baixar PDF"}
+              </button>
+            </div>
           </div>
           {vistoria.relatorioCodigoVerificacao ? (
             <p style={{ fontSize: 12, color: "var(--text-secondary)", fontFamily: "monospace", margin: 0 }}>
