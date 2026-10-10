@@ -490,7 +490,7 @@ Material de apoio, em `.specs/fixtures/`:
 
 ### CT1 · Perfil com dados reais
 
-- [ ] **Backend:** novo `usuario/web/UsuarioController`, para pessoa autenticada:
+- [x] **Backend:** novo `usuario/web/UsuarioController`, para pessoa autenticada:
   - `GET /api/usuarios/me` → `PerfilResponseDto(id, nome, email, provedorLogin, criadoEm)`. `provedorLogin` é `LOCAL` ou `GOOGLE` (`AuthProviderEnum`);
   - `PUT /api/usuarios/me`, com corpo `AtualizarPerfilRequestDto(nome)`:
     - `@NotBlank` e `@Size(min = 2, max = 150)`, sem espaços nas pontas;
