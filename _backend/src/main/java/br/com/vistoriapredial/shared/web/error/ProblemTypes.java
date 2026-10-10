@@ -61,6 +61,8 @@ public final class ProblemTypes {
             URI.create("urn:vistoria:problem:internal-error");
     public static final URI PASSWORD_NOT_APPLICABLE =
             URI.create("urn:vistoria:problem:password-not-applicable");
+    public static final URI QUOTA_EXCEEDED =
+            URI.create("urn:vistoria:problem:quota-exceeded");
 
     private ProblemTypes() {
     }

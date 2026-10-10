@@ -78,6 +78,8 @@ import java.util.stream.IntStream;
 public class VistoriaService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(VistoriaService.class);
+    public static final int MAX_FOTOS_POR_AMBIENTE = 30;
+    public static final int MAX_FOTOS_POR_VISTORIA = 120;
 
     private final VistoriaRepository vistoriaRepository;
     private final StorageService storageService;
@@ -253,6 +255,7 @@ public class VistoriaService {
         }
 
         AmbienteVistoria ambiente = validarAmbiente(vistoria, command);
+        validarCotasDeUpload(vistoria, ambiente);
         CategoriaEvidencia categoria = validarCategoria(command);
 
         ValidatedEvidence validated = evidenceFileValidator.validate(file);
@@ -295,6 +298,20 @@ public class VistoriaService {
                 throw new StaleInspectionException();
             }
             throw persistenceFailure;
+        }
+    }
+
+    private void validarCotasDeUpload(Vistoria vistoria, AmbienteVistoria ambiente) {
+        if (vistoria.getImagens().size() >= MAX_FOTOS_POR_VISTORIA) {
+            throw new br.com.vistoriapredial.vistoria.application.exception.QuotaFotosExcedidaException(
+                    "Esta vistoria já atingiu o limite máximo de " + MAX_FOTOS_POR_VISTORIA + " fotos.");
+        }
+        long fotosNoAmbiente = vistoria.getImagens().stream()
+                .filter(img -> img.getAmbiente() != null && img.getAmbiente().getId().equals(ambiente.getId()))
+                .count();
+        if (fotosNoAmbiente >= MAX_FOTOS_POR_AMBIENTE) {
+            throw new br.com.vistoriapredial.vistoria.application.exception.QuotaFotosExcedidaException(
+                    "O ambiente '" + ambiente.getNome() + "' já atingiu o limite máximo de " + MAX_FOTOS_POR_AMBIENTE + " fotos.");
         }
     }
 

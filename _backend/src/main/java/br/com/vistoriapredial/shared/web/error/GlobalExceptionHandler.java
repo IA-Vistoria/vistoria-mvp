@@ -213,6 +213,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         );
     }
 
+    @ExceptionHandler(br.com.vistoriapredial.vistoria.application.exception.QuotaFotosExcedidaException.class)
+    public ResponseEntity<ProblemDetail> handleQuotaFotosExcedida(
+            br.com.vistoriapredial.vistoria.application.exception.QuotaFotosExcedidaException exception,
+            HttpServletRequest request) {
+        return createResponse(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                ProblemTypes.QUOTA_EXCEEDED,
+                "Limite de fotos excedido",
+                exception.getMessage(),
+                URI.create(request.getRequestURI())
+        );
+    }
+
     @ExceptionHandler(RelatorioNaoFormalizadoException.class)
     public ResponseEntity<ProblemDetail> handleRelatorioNaoFormalizado(
             RelatorioNaoFormalizadoException exception,

@@ -110,9 +110,9 @@ T5 → T6 → T7 → T8
 - Skill: `tlc-spec-driven`
 
 **Done when**:
-- [ ] Upload da 31ª foto em um mesmo ambiente lança QuotaExcedidaException e devolve HTTP 422 com `urn:vistoria:problem:quota-exceeded`.
-- [ ] Upload da 121ª foto na vistoria global lança QuotaExcedidaException e devolve HTTP 422.
-- [ ] Gate check passa: `cd _backend && ./mvnw -Dtest=VistoriaServiceIntegrationTest test`.
+- [x] Upload da 31ª foto em um mesmo ambiente lança QuotaExcedidaException e devolve HTTP 422 com `urn:vistoria:problem:quota-exceeded`.
+- [x] Upload da 121ª foto na vistoria global lança QuotaExcedidaException e devolve HTTP 422.
+- [x] Gate check passa: `cd _backend && ./mvnw -Dtest=VistoriaServiceIntegrationTest test`.
 
 **Tests**: integration  
 **Gate**: full  

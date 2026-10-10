@@ -122,7 +122,7 @@ Each requirement gets a unique ID for tracking across design, tasks, and validat
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
 | SEC-01 | P1: Blindagem de Segurança e Controle de Cota | Tasks | Verified |
-| SEC-02 | P1: Blindagem de Segurança e Controle de Cota | Tasks | Pending |
+| SEC-02 | P1: Blindagem de Segurança e Controle de Cota | Tasks | Verified |
 | DOM-01 | P1: Resiliência de Download do PDF Formalizado | Tasks | Pending |
 | DOM-02 | P1: Resiliência de Download do PDF Formalizado | Tasks | Pending |
 | IA-01 | P1: Calibração da Avaliação da IA no Backend | Tasks | Pending |
