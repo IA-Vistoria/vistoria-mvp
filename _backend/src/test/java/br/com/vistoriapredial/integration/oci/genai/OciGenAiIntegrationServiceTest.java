@@ -38,6 +38,10 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import org.slf4j.LoggerFactory;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;
@@ -617,6 +621,41 @@ class OciGenAiIntegrationServiceTest {
         assertThat(prompt).contains("CATEGORIA DA FOTO: VISAO_GERAL");
         assertThat(prompt).contains("visualAssessment");
         assertThat(prompt).contains("box_2d");
+    }
+
+    @Test
+    void deveRedimensionarImagemMaiorQue1920pxMantendoProporcao() throws Exception {
+        BufferedImage grande = new BufferedImage(3000, 2000, BufferedImage.TYPE_INT_RGB);
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        ImageIO.write(grande, "jpg", baos);
+
+        var original = new OciGenAiIntegrationService.ImagemCarregada("image/jpeg", baos.toByteArray());
+        var otimizada = service.otimizarParaIa(original);
+
+        assertThat(otimizada.mediaType()).isEqualTo("image/jpeg");
+        BufferedImage resultado = ImageIO.read(new ByteArrayInputStream(otimizada.bytes()));
+        assertThat(resultado.getWidth()).isEqualTo(1920);
+        assertThat(resultado.getHeight()).isEqualTo(1280);
+    }
+
+    @Test
+    void devePreservarImagemMenorQue1920pxSemRedimensionar() throws Exception {
+        BufferedImage normal = new BufferedImage(800, 600, BufferedImage.TYPE_INT_RGB);
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        ImageIO.write(normal, "jpg", baos);
+
+        var original = new OciGenAiIntegrationService.ImagemCarregada("image/jpeg", baos.toByteArray());
+        var otimizada = service.otimizarParaIa(original);
+
+        assertThat(otimizada.bytes()).isSameAs(original.bytes());
+    }
+
+    @Test
+    void deveManterBytesOriginaisSeImagemNaoForDecodificavel() {
+        var invalida = new OciGenAiIntegrationService.ImagemCarregada("image/jpeg", new byte[]{1, 2, 3});
+        var resultado = service.otimizarParaIa(invalida);
+
+        assertThat(resultado.bytes()).isSameAs(invalida.bytes());
     }
 
     @Test

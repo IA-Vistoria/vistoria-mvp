@@ -130,13 +130,13 @@ T6 → T7
 - Skill: `tlc-spec-driven`
 
 **Done when**:
-- [ ] Imagens maiores que 1920px no maior lado são redimensionadas proporcionalmente antes da conversão para Base64.
-- [ ] Imagens menores que 1920px mantêm seu tamanho original sem distorção.
-- [ ] Gate check passa: `cd _backend && ./mvnw -Dtest=OciGenAiIntegrationServiceTest test`.
+- [x] Imagens maiores que 1920px no maior lado são redimensionadas proporcionalmente antes da conversão para Base64.
+- [x] Imagens menores que 1920px mantêm seu tamanho original sem distorção.
+- [x] Gate check passa: `cd _backend && ./mvnw -Dtest=OciGenAiIntegrationServiceTest test`.
 
 **Tests**: unit  
 **Gate**: quick  
-**Commit**: `perf(ia): redimensione imagens para 1920px antes da chamada multimodal na oci`
+**Commit**: `perf(ia): redimensione imagens para 1920px antes da chamada multimodal`
 
 ---
 

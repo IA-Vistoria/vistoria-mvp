@@ -37,6 +37,13 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 
+import javax.imageio.ImageIO;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
@@ -56,6 +63,7 @@ import java.util.function.Supplier;
 public class OciGenAiIntegrationService implements IaIntegrationService {
 
     static final long MAX_IMAGE_BYTES = 7L * 1024 * 1024;
+    static final int MAX_DIMENSAO_IMAGEM_IA = 1920;
     // Sem isso, o default do modelo truncava a resposta no meio de um valor
     // de string sempre que a foto real tinha vários achados detalhados (uma
     // foto sintética simples nunca gera resposta longa o bastante pra expor
@@ -287,10 +295,59 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
         }
     }
 
+    ImagemCarregada otimizarParaIa(ImagemCarregada imagem) {
+        if (imagem == null || imagem.bytes() == null || imagem.bytes().length == 0) {
+            return imagem;
+        }
+        try {
+            BufferedImage original = ImageIO.read(new ByteArrayInputStream(imagem.bytes()));
+            if (original == null) {
+                return imagem;
+            }
+            int largura = original.getWidth();
+            int altura = original.getHeight();
+            if (largura <= MAX_DIMENSAO_IMAGEM_IA && altura <= MAX_DIMENSAO_IMAGEM_IA) {
+                return imagem;
+            }
+
+            int novaLargura;
+            int novaAltura;
+            if (largura >= altura) {
+                novaLargura = MAX_DIMENSAO_IMAGEM_IA;
+                novaAltura = Math.max(1, (int) Math.round(((double) altura * MAX_DIMENSAO_IMAGEM_IA) / largura));
+            } else {
+                novaAltura = MAX_DIMENSAO_IMAGEM_IA;
+                novaLargura = Math.max(1, (int) Math.round(((double) largura * MAX_DIMENSAO_IMAGEM_IA) / altura));
+            }
+
+            BufferedImage redimensionada = new BufferedImage(novaLargura, novaAltura, BufferedImage.TYPE_INT_RGB);
+            Graphics2D g2d = redimensionada.createGraphics();
+            try {
+                g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                g2d.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+                g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2d.drawImage(original, 0, 0, novaLargura, novaAltura, Color.WHITE, null);
+            } finally {
+                g2d.dispose();
+            }
+
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            boolean sucesso = ImageIO.write(redimensionada, "jpg", baos);
+            if (sucesso && baos.size() > 0) {
+                return new ImagemCarregada(MediaType.IMAGE_JPEG_VALUE, baos.toByteArray());
+            }
+            return imagem;
+        } catch (Exception exception) {
+            LOGGER.warn("Não foi possível otimizar imagem para IA; usando original: {}", exception.getMessage());
+            return imagem;
+        }
+    }
+
     private ChatRequest request(
             Long vistoriaId,
             EvidenciaAnaliseIa evidencia,
-            ImagemCarregada imagem) {
+            ImagemCarregada imagemOriginal) {
+        ImagemCarregada imagem = otimizarParaIa(imagemOriginal);
         String listaElementos = java.util.Arrays.stream(ElementoInspecao.values())
                 .map(Enum::name)
                 .collect(java.util.stream.Collectors.joining(", "));
@@ -789,7 +846,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 "A resposta da IA está vazia ou não atende ao contrato esperado.");
     }
 
-    private record ImagemCarregada(String mediaType, byte[] bytes) {
+    record ImagemCarregada(String mediaType, byte[] bytes) {
     }
 
     private record ModelResponse(
