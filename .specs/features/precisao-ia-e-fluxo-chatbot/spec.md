@@ -127,16 +127,16 @@ Each requirement gets a unique ID for tracking across design, tasks, and validat
 
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
-| IAP-01 | P1: Assertividade e Grounding Visual da Inteligência Artificial | Tasks | In Design |
-| IAP-02 | P1: Assertividade e Grounding Visual da Inteligência Artificial | Tasks | In Design |
-| IAC-01 | P1: Assertividade e Grounding Visual da Inteligência Artificial | Tasks | In Design |
-| IAC-02 | P1: Assertividade e Grounding Visual da Inteligência Artificial | Tasks | In Design |
-| EXIF-01 | P1: Orientação EXIF e Renderização Fidedigna no Relatório PDF | Tasks | In Design |
-| PDF-01 | P1: Orientação EXIF e Renderização Fidedigna no Relatório PDF | Tasks | In Design |
-| CHAT-01 | P1: Linha do Tempo e Fluidez Conversacional no Chatbot Mobile | Tasks | In Design |
-| CHAT-02 | P1: Linha do Tempo e Fluidez Conversacional no Chatbot Mobile | Tasks | In Design |
-| CHAT-03 | P1: Linha do Tempo e Fluidez Conversacional no Chatbot Mobile | Tasks | In Design |
-| OPT-01 | P2: Otimização de Imagens e Performance Multimodal | Tasks | In Design |
+| IAP-01 | P1: Assertividade e Grounding Visual da Inteligência Artificial | Validation | Verified |
+| IAP-02 | P1: Assertividade e Grounding Visual da Inteligência Artificial | Validation | Verified |
+| IAC-01 | P1: Assertividade e Grounding Visual da Inteligência Artificial | Validation | Verified |
+| IAC-02 | P1: Assertividade e Grounding Visual da Inteligência Artificial | Validation | Verified |
+| EXIF-01 | P1: Orientação EXIF e Renderização Fidedigna no Relatório PDF | Validation | Verified |
+| PDF-01 | P1: Orientação EXIF e Renderização Fidedigna no Relatório PDF | Validation | Verified |
+| CHAT-01 | P1: Linha do Tempo e Fluidez Conversacional no Chatbot Mobile | Validation | Verified |
+| CHAT-02 | P1: Linha do Tempo e Fluidez Conversacional no Chatbot Mobile | Validation | Verified |
+| CHAT-03 | P1: Linha do Tempo e Fluidez Conversacional no Chatbot Mobile | Validation | Verified |
+| OPT-01 | P2: Otimização de Imagens e Performance Multimodal | Validation | Verified |
 
 **Status values:** Pending → In Design → In Tasks → Implementing → Verified
 
