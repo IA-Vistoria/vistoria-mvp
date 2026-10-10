@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import { requestPasswordRecovery } from "@/features/auth/auth-service";
+import { ApiError } from "@/lib/api";
+import { getPublicConfig, requestPasswordRecovery } from "@/features/auth/auth-service";
 import { BrandMark } from "@/components/brand/BrandMark";
 
 export default function RecuperarSenhaPage() {
@@ -10,6 +11,26 @@ export default function RecuperarSenhaPage() {
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [indisponivel, setIndisponivel] = useState(false);
+  const [emailSuporte, setEmailSuporte] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    getPublicConfig()
+      .then((config) => {
+        if (!active) return;
+        if (config.recuperacaoSenhaDisponivel === false) {
+          setIndisponivel(true);
+        }
+        if (config.emailSuporte) {
+          setEmailSuporte(config.emailSuporte);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -18,8 +39,15 @@ export default function RecuperarSenhaPage() {
     try {
       await requestPasswordRecovery(email.trim());
       setDone(true);
-    } catch {
-      setError("Não foi possível processar a solicitação. Tente novamente.");
+    } catch (err) {
+      if (
+        err instanceof ApiError &&
+        err.problem?.type === "urn:vistoria:problem:password-recovery-unavailable"
+      ) {
+        setIndisponivel(true);
+      } else {
+        setError("Não foi possível processar a solicitação. Tente novamente.");
+      }
     } finally {
       setBusy(false);
     }
@@ -36,7 +64,16 @@ export default function RecuperarSenhaPage() {
         <BrandMark />
         <h1>Recuperar senha</h1>
         <p className="password-recovery-screen__intro">Receba um link seguro para criar uma nova senha.</p>
-        {done ? (
+        {indisponivel ? (
+          <section className="password-recovery-screen__result" role="alert">
+            <p>A recuperação de senha por e-mail está indisponível no momento.</p>
+            {emailSuporte ? (
+              <p>
+                Fale com o suporte: <a href={`mailto:${emailSuporte}`}>{emailSuporte}</a>
+              </p>
+            ) : null}
+          </section>
+        ) : done ? (
           <section className="password-recovery-screen__result">
             <p role="status">
               Se existir uma conta local, enviaremos instruções para este e-mail.

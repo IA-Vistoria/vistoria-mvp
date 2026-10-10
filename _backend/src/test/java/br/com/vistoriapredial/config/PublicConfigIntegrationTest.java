@@ -26,7 +26,9 @@ class PublicConfigIntegrationTest {
                 .andExpect(jsonPath("$.googleClientId").value("config-publico.apps.googleusercontent.com"))
                 .andReturn().getResponse();
         var fields = mapper.readTree(response.getContentAsString());
-        assertThat(fields.size()).isEqualTo(2);
+        assertThat(fields.size()).isEqualTo(4);
+        assertThat(fields.has("recuperacaoSenhaDisponivel")).isTrue();
+        assertThat(fields.has("emailSuporte")).isTrue();
         assertThat(fields.has("jwtSecret")).isFalse();
         assertThat(fields.has("password")).isFalse();
         assertThat(fields.has("codigoConvite")).isFalse();

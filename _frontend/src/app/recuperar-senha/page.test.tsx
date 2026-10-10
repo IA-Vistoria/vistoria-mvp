@@ -3,16 +3,22 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api";
-import { requestPasswordRecovery } from "@/features/auth/auth-service";
+import { getPublicConfig, requestPasswordRecovery } from "@/features/auth/auth-service";
 import RecuperarSenhaPage from "./page";
 
 vi.mock("@/features/auth/auth-service", () => ({
   requestPasswordRecovery: vi.fn(),
+  getPublicConfig: vi.fn(),
 }));
 
 describe("RecuperarSenhaPage", () => {
   beforeEach(() => {
     vi.mocked(requestPasswordRecovery).mockReset();
+    vi.mocked(getPublicConfig).mockReset();
+    vi.mocked(getPublicConfig).mockResolvedValue({
+      demoMode: false,
+      recuperacaoSenhaDisponivel: true,
+    });
   });
 
   it("envia a solicitação pelo teclado e exibe confirmação neutra", async () => {
@@ -61,5 +67,63 @@ describe("RecuperarSenhaPage", () => {
 
     await user.click(screen.getByRole("button", { name: "Enviar instruções" }));
     await waitFor(() => expect(requestPasswordRecovery).toHaveBeenCalledTimes(3));
+  });
+
+  it("mostra aviso de indisponibilidade e esconde formulário quando recuperacaoSenhaDisponivel for false", async () => {
+    vi.mocked(getPublicConfig).mockResolvedValue({
+      demoMode: false,
+      recuperacaoSenhaDisponivel: false,
+      emailSuporte: "suporte@vistoriapredial.com.br",
+    });
+    render(<RecuperarSenhaPage />);
+
+    expect(
+      await screen.findByText("A recuperação de senha por e-mail está indisponível no momento."),
+    ).toBeDefined();
+    expect(screen.getByText(/Fale com o suporte:/).textContent).toContain("suporte@vistoriapredial.com.br");
+    expect(screen.queryByLabelText("E-mail")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Enviar instruções" })).toBeNull();
+  });
+
+  it("mostra aviso de indisponibilidade se submit retornar 503 com erro de recuperação indisponível", async () => {
+    vi.mocked(getPublicConfig).mockResolvedValue({
+      demoMode: false,
+      recuperacaoSenhaDisponivel: true,
+      emailSuporte: "ajuda@vistoria.test",
+    });
+    vi.mocked(requestPasswordRecovery).mockRejectedValueOnce(
+      new ApiError({
+        type: "urn:vistoria:problem:password-recovery-unavailable",
+        title: "Indisponível",
+        status: 503,
+        detail: "Serviço de e-mail indisponível.",
+      }),
+    );
+    const user = userEvent.setup();
+    render(<RecuperarSenhaPage />);
+
+    const emailInput = screen.getByLabelText("E-mail");
+    await user.type(emailInput, "usuario@example.test");
+    await user.click(screen.getByRole("button", { name: "Enviar instruções" }));
+
+    expect(
+      await screen.findByText("A recuperação de senha por e-mail está indisponível no momento."),
+    ).toBeDefined();
+    expect(screen.getByText(/Fale com o suporte:/).textContent).toContain("ajuda@vistoria.test");
+    expect(screen.queryByLabelText("E-mail")).toBeNull();
+  });
+
+  it("mostra aviso de indisponibilidade sem link de suporte quando emailSuporte estiver vazio", async () => {
+    vi.mocked(getPublicConfig).mockResolvedValue({
+      demoMode: false,
+      recuperacaoSenhaDisponivel: false,
+      emailSuporte: "",
+    });
+    render(<RecuperarSenhaPage />);
+
+    expect(
+      await screen.findByText("A recuperação de senha por e-mail está indisponível no momento."),
+    ).toBeDefined();
+    expect(screen.queryByText(/Fale com o suporte:/)).toBeNull();
   });
 });

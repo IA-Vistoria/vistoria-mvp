@@ -50,6 +50,8 @@ export function loginGoogle(idToken: string): Promise<GoogleLoginResponse> {
 export interface PublicConfig {
   demoMode: boolean;
   googleClientId?: string;
+  recuperacaoSenhaDisponivel?: boolean;
+  emailSuporte?: string;
 }
 
 export function getPublicConfig(): Promise<PublicConfig> {

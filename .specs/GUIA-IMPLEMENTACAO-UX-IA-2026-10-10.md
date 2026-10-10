@@ -386,7 +386,7 @@ Material de apoio, em `.specs/fixtures/`:
 
 ### G5 · Recuperação de senha honesta
 
-- [ ] **Problema:** se o SMTP estiver desligado em produção, o backend responde 503 (`urn:vistoria:problem:password-recovery-unavailable`). A tela `app/recuperar-senha/page.tsx` (linhas 21–22) mostra "Tente novamente", e a pessoa tenta para sempre.
+- [x] **Problema:** se o SMTP estiver desligado em produção, o backend responde 503 (`urn:vistoria:problem:password-recovery-unavailable`). A tela `app/recuperar-senha/page.tsx` (linhas 21–22) mostra "Tente novamente", e a pessoa tenta para sempre.
 - **Backend:** `ConfigController` (`PublicConfigDto`) ganha dois campos:
   - `recuperacaoSenhaDisponivel`, vindo de `PasswordMailSender.isAvailable()`;
   - `emailSuporte`, da propriedade `app.suporte.email` (variável `APP_SUPORTE_EMAIL`, vazio por padrão).
