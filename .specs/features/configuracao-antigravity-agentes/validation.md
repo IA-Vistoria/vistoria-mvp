@@ -40,11 +40,18 @@ reivindicado por esta validação.
 - **GREEN**: cinco testes passaram e o verificador confirmou exatamente
   `frontend-design` e `vercel-react-best-practices`.
 
+### Design e plano concluído
+
+- **RED**: a revisão final detectou um componente documental descrito de forma
+  ambígua e o plano ainda estava marcado como aprovado, com critérios abertos.
+- **GREEN**: o design passou a apontar somente para os artefatos versionados reais;
+  o plano foi marcado como concluído e um sexto teste impede regressão desse estado.
+
 ## Gates executados
 
 ```text
 python3 -m unittest _infra.tests.test_antigravity_setup -v
-Ran 5 tests — OK
+Ran 6 tests — OK
 
 bash scripts/check-antigravity-setup.sh --all
 14 skills obrigatórias — OK

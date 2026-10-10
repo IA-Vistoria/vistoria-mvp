@@ -3,7 +3,7 @@
 > **Para agentes executores:** usar `superpowers:executing-plans` para implementar
 > este plano tarefa por tarefa. Não criar subagentes sem autorização explícita.
 
-**Status**: Approved — autorização contínua local concedida em 2026-10-09.
+**Status**: Done — implementado e validado em 2026-10-09.
 **Goal**: Tornar o fluxo local do Vistoria MVP autônomo, previsível e seguro, com
 `.specs/` como fonte de verdade e uma única coordenadora por tipo de trabalho.
 **Architecture**: O repositório versiona o contrato, o lock mínimo e um verificador
@@ -90,12 +90,12 @@ da interface nativa.
 - **Produces**: preset do projeto `Turbo`, revisão `Always Proceed` e proteções
   explícitas, sem alterar o global.
 **Done when**:
-- [ ] O projeto mostra `Permission Preset: Turbo` e
+- [x] O projeto mostra `Permission Preset: Turbo` e
   `Plan Review Policy: Always Proceed`.
-- [ ] `sudo`, alterações internas do Git/SSH, reset/clean destrutivos e push forçado
+- [x] `sudo`, alterações internas do Git/SSH, reset/clean destrutivos e push forçado
   estão negados.
-- [ ] remoção recursiva, push, PR/merge, deploy e migrations externas exigem revisão.
-- [ ] o preset global continua `Default` e a conversa ativa não é reiniciada.
+- [x] remoção recursiva, push, PR/merge, deploy e migrations externas exigem revisão.
+- [x] o preset global continua `Default` e a conversa ativa não é reiniciada.
 **Tests**: inspeção da UI e dos campos não sensíveis do JSON após salvar; comparação
 com o global antes/depois.
 **Gate**: Quick — evidência de configuração, sem executar ações perigosas.
@@ -113,11 +113,11 @@ e limites externos.
 - **Produces**: matriz de ativação e autorização contínua local consumidas por novas
   conversas do AntiGravity.
 **Done when**:
-- [ ] `AGENTS.md` contém precedência, matriz de ativação, gates, autonomia contínua,
+- [x] `AGENTS.md` contém precedência, matriz de ativação, gates, autonomia contínua,
   limites externos e referências aos contratos específicos.
-- [ ] O documento nomeia as skills obrigatórias sem caminhos absolutos de máquina.
-- [ ] Operações locais autorizadas não introduzem novas aprovações de etapa.
-- [ ] Ações remotas, destrutivas e de produção continuam fora da autorização local.
+- [x] O documento nomeia as skills obrigatórias sem caminhos absolutos de máquina.
+- [x] Operações locais autorizadas não introduzem novas aprovações de etapa.
+- [x] Ações remotas, destrutivas e de produção continuam fora da autorização local.
 **Tests**: revisão estática inicial; teste automatizado
 `test_contract_contains_required_sections` será adicionado em T3.
 **Gate**: Quick.
@@ -136,14 +136,15 @@ incompleto e com espaços no caminho.
   [--skills|--check-contract|--check-lock|--all]`, código zero em sucesso e código
   diferente de zero com diagnóstico acionável em falha.
 **Done when**:
-- [ ] O teste incompleto falha primeiro, lista todas as skills ausentes e não altera
+- [x] O teste incompleto falha primeiro, lista todas as skills ausentes e não altera
   o diretório de fixture.
-- [ ] O teste completo passa e o teste com espaços no caminho também passa.
-- [ ] Teste estático valida as seções obrigatórias do contrato raiz.
-- [ ] O verificador real confirma a instalação atual sem imprimir segredos.
+- [x] O teste completo passa e o teste com espaços no caminho também passa.
+- [x] Teste estático valida as seções obrigatórias do contrato raiz.
+- [x] O verificador real confirma a instalação atual sem imprimir segredos.
 **Tests**: `_infra/tests/test_antigravity_setup.py` com
 `test_complete_setup_passes`, `test_incomplete_setup_lists_every_missing_skill`,
 `test_skills_path_with_spaces` e `test_contract_contains_required_sections`.
+O fechamento também executa `test_completed_plan_matches_versioned_design`.
 **Gate**: Quick e Full.
 
 ### T4: Reduzir o conjunto local de skills
@@ -159,13 +160,13 @@ stack e integrações externas não usadas.
 - **Produces**: lock versão 1 com exatamente duas entradas; backup recuperável das
   pastas locais descartadas fora do workspace.
 **Done when**:
-- [ ] O lock mantém apenas as duas entradas aprovadas, sem alterar fonte ou hash.
-- [ ] O verificador recusa `tdd`, `springboot-patterns`, `jpa-patterns` e outras
+- [x] O lock mantém apenas as duas entradas aprovadas, sem alterar fonte ou hash.
+- [x] O verificador recusa `tdd`, `springboot-patterns`, `jpa-patterns` e outras
   coordenadoras descartadas no lock.
-- [ ] Depois de a conversa ativa terminar, pastas locais descartadas são movidas para
+- [x] Depois de a conversa ativa terminar, pastas locais descartadas são movidas para
   backup recuperável; se ela ainda estiver ativa, a pendência fica registrada e não
   se move conteúdo em uso.
-- [ ] Nenhum código de produto é alterado por esta tarefa.
+- [x] Nenhum código de produto é alterado por esta tarefa.
 **Tests**: adicionar `test_lock_has_no_competing_coordinators`; auditoria JSON e
 `git diff --name-only` limitado aos arquivos da feature/configuração.
 **Gate**: Full.
@@ -182,13 +183,13 @@ arquitetural e qualquer limitação remanescente.
 - **Consumes**: saídas dos gates T1–T3 e diff final.
 - **Produces**: `validation.md` com PASS/FAIL por AC e AD nova em `STATE.md`.
 **Done when**:
-- [ ] Validadores TLC terminam sem erro ou aviso.
-- [ ] Testes do verificador e checagens reais terminam com código zero.
-- [ ] O diff da feature não contém código de produto; mudanças simultâneas são
+- [x] Validadores TLC terminam sem erro ou aviso.
+- [x] Testes do verificador e checagens reais terminam com código zero.
+- [x] O diff da feature não contém código de produto; mudanças simultâneas são
   identificadas como alheias e preservadas.
-- [ ] Não se declara o gate completo do produto executado, pois a feature não altera
+- [x] Não se declara o gate completo do produto executado, pois a feature não altera
   produto; essa limitação fica explícita.
-- [ ] O status final só é PASS se AC-01 a AC-14 possuírem evidência.
+- [x] O status final só é PASS se AC-01 a AC-14 possuírem evidência.
 **Tests**: Build e revisão de evidência por critério.
 **Gate**: Full e Build.
 

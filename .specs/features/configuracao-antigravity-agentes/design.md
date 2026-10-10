@@ -46,11 +46,11 @@ Será o roteador, não um segundo manual extenso. Deve conter:
 - limites de banco, serviços externos, publicação e paralelização;
 - referências a `_backend/AGENTS.md`, `_frontend/AGENTS.md`, `.specs/` e scripts.
 
-### 2. Manifesto humano de setup
+### 2. Dependências versionadas
 
-Um documento curto em `.specs/features/configuracao-antigravity-agentes/` registrará
-as skills obrigatórias, suas responsabilidades e a política de atualização. O
-documento não conterá caminhos absolutos, credenciais nem cópias das skills.
+O `AGENTS.md` nomeia as skills obrigatórias e suas responsabilidades; o lock mantém
+somente as dependências locais reprodutíveis. Esta feature registra a decisão e a
+política de atualização sem caminhos absolutos, credenciais ou cópias das skills.
 
 ### 3. Verificador de setup
 
@@ -124,7 +124,8 @@ mudar materialmente ou se a ação cruzar um dos limites acima.
 - A limpeza lógica é feita no lockfile versionado; arquivos locais ignorados só são
   removidos após conferir que correspondem às entradas descartadas e podem ser
   restaurados pelo instalador.
-- A conversa ativa do AntiGravity permanece intocada durante esta configuração.
+- A conversa ativa do AntiGravity não recebe mensagens nem tem sua execução
+  reiniciada ou interrompida durante esta configuração.
 
 ## Estratégia de validação
 

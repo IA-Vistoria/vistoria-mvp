@@ -10,6 +10,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts/check-antigravity-setup.sh"
 CONTRACT = ROOT / "AGENTS.md"
+DESIGN = ROOT / ".specs/features/configuracao-antigravity-agentes/design.md"
+TASKS = ROOT / ".specs/features/configuracao-antigravity-agentes/tasks.md"
 
 REQUIRED_SKILLS = (
     "using-superpowers",
@@ -110,6 +112,14 @@ class AntigravitySetupTest(unittest.TestCase):
 
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("somente as duas skills locais aprovadas", result.stdout)
+
+    def test_completed_plan_matches_versioned_design(self):
+        design = DESIGN.read_text(encoding="utf-8")
+        tasks = TASKS.read_text(encoding="utf-8")
+
+        self.assertIn("### 2. Dependências versionadas", design)
+        self.assertIn("**Status**: Done", tasks)
+        self.assertNotIn("- [ ]", tasks)
 
 
 if __name__ == "__main__":
