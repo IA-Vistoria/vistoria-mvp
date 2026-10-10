@@ -2,6 +2,8 @@
 
 Atualizado em 2026-10-09. Leia este arquivo inteiro antes de mexer no código.
 
+> **Próximo passo (2026-10-10):** o PR #19 foi mergeado. As pendências estão em `.specs/PLANO-IMPLEMENTACAO-2026-10-10.md`. Siga esse plano.
+
 ## 1. Onde estamos
 
 - Branch: `claude/sweet-cori-kucm6b`, com o PR aberto em https://github.com/IA-Vistoria/vistoria-mvp/pull/19. Merge e deploy são feitos pelo dono do projeto.
