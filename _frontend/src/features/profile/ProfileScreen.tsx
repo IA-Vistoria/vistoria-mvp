@@ -8,9 +8,9 @@ import { getSession, removeSession } from "@/lib/auth";
 
 const ROWS = [
   { t: "Meus imóveis", d: "Consulte suas vistorias pela página inicial", icon: FileText },
-  { t: "Lembretes", d: "Ainda não disponíveis", icon: Bell },
-  { t: "Prazo de garantia", d: "Ainda não disponível", icon: ShieldCheck },
-  { t: "Ajuda", d: "Ainda não disponível", icon: HelpCircle },
+  { t: "Lembretes", d: "Notificações e calendário da vistoria", icon: Bell },
+  { t: "Prazo de garantia", d: "Informações sobre prazos de garantia", icon: ShieldCheck },
+  { t: "Ajuda", d: "Central de ajuda e suporte", icon: HelpCircle },
 ];
 
 export function ProfileScreen() {

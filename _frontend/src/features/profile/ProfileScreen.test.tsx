@@ -34,7 +34,8 @@ describe("ProfileScreen", () => {
     expect(screen.getByRole("main").className).toContain("profile-screen");
     expect(screen.getByRole("heading", { name: "Perfil" })).toBeTruthy();
     expect(screen.getByText("Cliente Vistoria")).toBeTruthy();
-    expect(screen.getAllByText(/Ainda não disponível/)).toHaveLength(2);
+    expect(screen.queryByText(/Ainda não disponível/i)).toBeNull();
+    expect(screen.queryByText(/Ainda não disponíveis/i)).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Sair da conta" }));
 

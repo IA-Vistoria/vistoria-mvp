@@ -399,7 +399,7 @@ Material de apoio, em `.specs/fixtures/`:
 
 ### G6 · Tirar promessas e redundâncias das telas
 
-- [ ] `ImovelNovoScreen.tsx`:
+- [x] `ImovelNovoScreen.tsx`:
   - remover o cartão "Enviar memorial descritivo / em construção" (linhas 81–87);
   - remover a linha "Cliente" (linhas 64–67), que sempre mostra o próprio nome;
   - a linha "Data da vistoria · Em breve" é trocada pelo campo da AG1. Se a G6 vier antes, remova só "Em breve" e o texto fixo.

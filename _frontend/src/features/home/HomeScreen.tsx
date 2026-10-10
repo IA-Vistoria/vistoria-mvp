@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FileText, Plus } from "lucide-react";
 
@@ -170,9 +171,9 @@ export function HomeScreen() {
     <header className="home-header">
       <div className="home-header__top">
         <BrandMark size="sm" withName={false} />
-        <span className="home-header__avatar" aria-label={`Perfil de ${session?.nome ?? "usuário"}`}>
+        <Link href="/perfil" className="home-header__avatar" aria-label="Abrir perfil">
           {nome.charAt(0).toUpperCase()}
-        </span>
+        </Link>
       </div>
       <div className="home-header__greeting">
         <h1>Oi, {nome}</h1>
@@ -220,12 +221,23 @@ export function HomeScreen() {
               {ativas.map((vistoria, index) => {
                 const progresso = progressoDe(vistoria);
                 const pct = percentualReal(vistoria);
+                const detalheLinha = vistoria.status === "EM_RASCUNHO"
+                  ? (() => {
+                      const fotografados = new Set(
+                        vistoria.imagens
+                          .filter((img) => img.categoria === "VISAO_GERAL")
+                          .map((img) => img.ambienteId)
+                      );
+                      const proximo = vistoria.ambientes.find((amb) => !fotografados.has(amb.id));
+                      return proximo ? `próximo: ${proximo.nome}` : progresso.linha;
+                    })()
+                  : progresso.linha;
                 return (
                   <button key={vistoria.id} type="button" className={`home-inspection-card${index === 0 ? " is-featured" : ""}`} onClick={() => router.push(progresso.rota)}>
                     <span className="home-inspection-card__percent">{pct}%</span>
                     <span className="home-inspection-card__details">
                       <strong>{vistoria.endereco}</strong>
-                      <small>{session?.nome ? `${session.nome} · ` : ""}{progresso.linha}</small>
+                      <small>{detalheLinha}</small>
                       <span className="progress-bar"><span className="progress-bar__fill" style={{ width: `${pct}%` }} /></span>
                     </span>
                   </button>

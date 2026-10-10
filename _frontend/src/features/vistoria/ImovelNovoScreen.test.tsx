@@ -31,8 +31,9 @@ describe("ImovelNovoScreen", () => {
     expect(screen.getByRole("main").classList.contains("new-inspection")).toBe(true);
     expect(screen.getByRole("heading", { name: "Nova vistoria" })).toBeDefined();
     expect(screen.getByLabelText("Imóvel")).toBeDefined();
-    expect(screen.getByText("Carla Dias")).toBeDefined();
-    expect(screen.getByText(/leitura automática do memorial ainda está em construção/i)).toBeDefined();
+    expect(screen.queryByText("Cliente")).toBeNull();
+    expect(screen.queryByText(/memorial/i)).toBeNull();
+    expect(screen.queryByText(/em breve/i)).toBeNull();
     expect(screen.queryByRole("button", { name: "Aumentar quartos" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Sacada" })).toBeNull();
     expect(screen.queryByText("Planta")).toBeNull();

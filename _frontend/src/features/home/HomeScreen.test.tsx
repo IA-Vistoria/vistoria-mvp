@@ -207,4 +207,17 @@ describe("HomeScreen", () => {
       expect(screen.getByRole("button", { name: new RegExp(`Apto ${100 + i}`) })).toBeDefined();
     }
   });
+
+  it("mostra próximo ambiente a fotografar e avatar com link para perfil", async () => {
+    vi.mocked(listarMinhasVistorias).mockResolvedValue({
+      content: [vistoria([])], pagina: 0, tamanho: 10, totalElementos: 1, totalPaginas: 1,
+    });
+    render(<HomeScreen />);
+
+    const linkPerfil = await screen.findByRole("link", { name: "Abrir perfil" });
+    expect(linkPerfil.getAttribute("href")).toBe("/perfil");
+
+    expect(screen.getByText("próximo: Sala")).toBeDefined();
+    expect(screen.queryByText(/Marcelo ·/)).toBeNull();
+  });
 });
