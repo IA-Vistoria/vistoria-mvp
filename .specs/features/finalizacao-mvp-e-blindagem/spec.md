@@ -130,7 +130,7 @@ Each requirement gets a unique ID for tracking across design, tasks, and validat
 | UX-01 | P1: Resiliência e Usabilidade no Cliente Mobile | Tasks | Verified |
 | UX-02 | P1: Resiliência e Usabilidade no Cliente Mobile | Tasks | Verified |
 | UX-03 | P1: Resiliência e Usabilidade no Cliente Mobile | Tasks | Verified |
-| UX-04 | P1: Resiliência e Usabilidade no Cliente Mobile | Tasks | Pending |
+| UX-04 | P1: Resiliência e Usabilidade no Cliente Mobile | Tasks | Verified |
 
 **Status values:** Pending → In Design → In Tasks → Implementing → Verified
 

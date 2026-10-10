@@ -252,9 +252,9 @@ T5 → T6 → T7 → T8
 - Skill: `tlc-spec-driven`
 
 **Done when**:
-- [ ] Classe `.screen__footer` inclui `calc(24px + env(safe-area-inset-bottom, 0px))`.
-- [ ] Teste unitário valida a declaração de safe-area no CSS compilado.
-- [ ] Gate check passa: `cd _frontend && npm run lint && npx tsc --noEmit && npm test && npm run build`.
+- [x] Classe `.screen__footer` inclui `calc(24px + env(safe-area-inset-bottom, 0px))`.
+- [x] Teste unitário valida a declaração de safe-area no CSS compilado.
+- [x] Gate check passa: `cd _frontend && npm run lint && npx tsc --noEmit && npm test && npm run build`.
 
 **Tests**: unit  
 **Gate**: build  

@@ -30,4 +30,10 @@ describe("fundações visuais", () => {
     expect(css).toMatch(/\.tab-bar__item[\s\S]*?min-height:\s*44px/);
     expect(css).toMatch(/\.chip[\s\S]*?min-height:\s*44px/);
   });
+
+  it("adapta o rodapé da tela à safe-area do iOS", () => {
+    const css = readFileSync("src/app/globals.css", "utf8");
+
+    expect(css).toMatch(/\.screen__footer[\s\S]*?env\(safe-area-inset-bottom/);
+  });
 });
