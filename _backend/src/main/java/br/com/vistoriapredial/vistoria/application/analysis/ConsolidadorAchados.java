@@ -104,8 +104,8 @@ public class ConsolidadorAchados {
 
             if (imagem.achados() != null) {
                 for (AnaliseVistoria.AchadoIa achado : imagem.achados()) {
-                    ElementoInspecao elemento = ElementoInspecao.inferir(null, achado.area(), achado.descricao());
-                    TipoDefeito defeito = TipoDefeito.inferir(null, achado.categoriaCodigo(), achado.descricao());
+                    ElementoInspecao elemento = ElementoInspecao.inferir(achado.elementCode(), achado.area(), achado.descricao());
+                    TipoDefeito defeito = TipoDefeito.inferir(achado.defectCode(), achado.categoriaCodigo(), achado.descricao());
 
                     AnaliseVistoria.GravidadeAchado gravidade = achado.gravidadeNormalizada();
                     if (gravidade == null && achado.gravidade() != null) {

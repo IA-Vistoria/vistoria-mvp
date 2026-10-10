@@ -9,6 +9,8 @@ import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoriaDocum
 import br.com.vistoriapredial.vistoria.application.ia.EvidenciaAnaliseIa;
 import br.com.vistoriapredial.vistoria.application.ia.SolicitacaoAnaliseIa;
 import br.com.vistoriapredial.vistoria.domain.CategoriaAchado;
+import br.com.vistoriapredial.vistoria.domain.ElementoInspecao;
+import br.com.vistoriapredial.vistoria.domain.TipoDefeito;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -39,6 +41,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -58,7 +61,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
     // uma aspa que nunca chegou.
     private static final int MAX_OUTPUT_TOKENS = 8192;
     private static final String PROVIDER = "oci";
-    private static final String PROMPT_VERSION = "oci-gemini-evidencia-v4";
+    private static final String PROMPT_VERSION = "oci-gemini-evidencia-v5";
     private static final Set<String> SUPPORTED_MEDIA_TYPES = Set.of(
             MediaType.IMAGE_JPEG_VALUE,
             MediaType.IMAGE_PNG_VALUE,
@@ -286,6 +289,13 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
             Long vistoriaId,
             EvidenciaAnaliseIa evidencia,
             ImagemCarregada imagem) {
+        String listaElementos = java.util.Arrays.stream(ElementoInspecao.values())
+                .map(Enum::name)
+                .collect(java.util.stream.Collectors.joining(", "));
+        String listaDefeitos = java.util.Arrays.stream(TipoDefeito.values())
+                .map(Enum::name)
+                .collect(java.util.stream.Collectors.joining(", "));
+
         String prompt = """
                 <contexto>
                 %s
@@ -315,10 +325,10 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 categorias — devolver "findings" vazio é a resposta certa quando não
                 houver nada visualmente sustentado, e é melhor que inventar um achado.
 
-                Diferencie defeito de sujeira de obra (pó, respingo de massa fácil de
-                limpar), sombra, reflexo de luz e textura proposital do acabamento. Caso
-                identifique sujeira ou resíduo de obra que necessite de limpeza, utilize
-                obrigatoriamente o código "LIMPEZA_OBRA" com severidade "BAIXA".
+                Diferencie defeito de sombra, reflexo de luz e textura proposital do acabamento.
+                Sujeira de obra (pó, resíduo, respingo fácil de limpar) não é defeito. Registre no máximo UM achado
+                de sujeira por foto, com categoryCode "LIMPEZA_OBRA", defectCode "SUJEIRA" e severidade "BAIXA",
+                citando as áreas na descrição.
 
                 Seja prudente na severidade e na confiança: use "ALTA" confiança só
                 quando a evidência visual for inequívoca (contraste, textura ou padrão
@@ -327,6 +337,17 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 confiança, nem o contrário — as duas escalas são independentes. Isto não
                 é um laudo técnico: você está apontando indícios visuais para revisão
                 humana, não medindo nem certificando nada.
+
+                Descreva cada achado de forma concreta: o tipo, o elemento, a posição e o tamanho aproximado em
+                relação ao próprio elemento (ex: "pequena, perto da maçaneta"; "ocupa um quarto da largura da
+                folha"). Nunca invente medidas em centímetros.
+
+                Escreva a recomendação como o pedido que a pessoa fará à construtora (ex: "Solicitar à construtora
+                o reparo ou a troca da folha da porta antes de assinar o termo de recebimento"). Evite "avaliar a
+                extensão".
+
+                Para cada achado, preencha "elementCode" (um destes: %s ou OUTRO) e
+                "defectCode" (um destes: %s).
 
                 Além dos campos técnicos do achado (que vão só pro relatório final), escreva
                 também um campo "guidance": uma mensagem curta (1 a 2 frases, no máximo
@@ -338,9 +359,26 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 ver se aquilo já existia antes). Nunca repita a recomendação técnica nem o
                 impacto nessa mensagem.
 
-                Escreva também "reply": até 180 caracteres, para a pessoa que tirou a foto, em
-                tom de conversa e sem jargão. Diga o que aparece NESTA foto e sugira UMA próxima
-                foto ou ação. Só mencione um problema se a confiança dele for "MEDIA" ou "ALTA".
+                Escreva também "reply": até 200 caracteres, para a pessoa que tirou a foto, em tom de conversa e
+                sem jargão. Não comece com "A foto mostra", "Sua foto mostra" nem "Nesta foto". Siga esta ordem:
+                1. Se imageQuality for INSUFICIENTE: diga em uma frase o que impediu a análise e como refazer.
+                2. Se houver achado com confiança MEDIA ou ALTA: nomeie o mais importante de forma concreta, com o
+                   tipo (lasca, furo, risco, mancha, fissura, desalinhamento…), o elemento e onde está. Se esse
+                   problema já estiver em observacoesAnteriores, diga que ele já está registrado, sem descrevê-lo
+                   de novo.
+                3. Termine com UM próximo passo, escolhido assim:
+                   - peça uma foto ampla só se o elemento do problema NÃO estiver em elementosComFotoAmpla;
+                   - peça uma foto de perto só se esta foto for ampla (etapa VISAO_GERAL) e o problema estiver
+                     pequeno ou cortado;
+                   - nos demais casos, diga que está registrado e sugira um item de faltaFotografar; se a lista
+                     estiver vazia, diga que o ambiente pode ser concluído.
+                Nunca peça foto de perto de um problema que esta foto já mostra de perto e com nitidez.
+                Não fale de poeira nem de sujeira de obra no reply.
+                Exemplos de reply:
+                - "Achei uma lasca na folha da porta, perto da maçaneta. Já tenho a foto ampla, então ficou registrado. Agora mostre a janela."
+                - "Essa lasca da porta já está registrada. Pode seguir para as tomadas."
+                - "Não vi problema na parede. Falta fotografar: teto e janela."
+                - "Ficou escura e não dá para ver o rodapé. Acenda a luz e fotografe de novo, a um passo de distância."
 
                 Escreva também "visibleElements": códigos de elementosSugeridos visíveis nesta foto.
 
@@ -362,10 +400,12 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                   "summary": "resumo geral da imagem em uma ou duas frases",
                   "limitations": ["limitações da análise, pode ser uma lista vazia"],
                   "captureGuidance": "orientação pra nova foto se imageQuality for INSUFICIENTE, ou null caso contrário",
-                  "reply": "resposta curta e conversacional sobre esta foto, com uma próxima ação",
+                  "reply": "resposta conversacional seguindo as regras acima",
                   "visibleElements": ["códigos de elementosSugeridos visíveis nesta foto"],
                   "findings": [
                     {
+                      "elementCode": "um elemento da lista fechada ou OUTRO",
+                      "defectCode": "um defeito da lista fechada ou OUTRO",
                       "criterion": "sinal visual que sustenta o achado, sem citar normas",
                       "area": "parede, piso, teto, porta, janela etc",
                       "category": "descrição livre do tipo do achado (ex: fissura no reboco, sujeira de obra)",
@@ -375,7 +415,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                       "impact": "impacto possível",
                       "severity": "BAIXA, MEDIA, ALTA ou CRITICA",
                       "confidence": "BAIXA, MEDIA ou ALTA",
-                      "recommendation": "recomendação prudente",
+                      "recommendation": "pedido à construtora",
                       "location": "localização específica dentro do ambiente",
                       "guidance": "mensagem curta, conversacional e em primeira pessoa, guiando a pessoa a confirmar isso no local",
                       "verificationQuestion": "pergunta curta para a pessoa confirmar no local",
@@ -389,7 +429,9 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 vistoriaId,
                 evidencia.ambienteNome(),
                 evidencia.tipoAmbiente() == null ? "" : "\n                Tipo do ambiente: " + evidencia.tipoAmbiente().name(),
-                evidencia.categoria().name());
+                evidencia.categoria().name(),
+                listaElementos,
+                listaDefeitos);
         String dataUri = "data:" + imagem.mediaType() + ";base64,"
                 + Base64.getEncoder().encodeToString(imagem.bytes());
         UserMessage message = UserMessage.builder()
@@ -418,26 +460,43 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 .build();
     }
 
-    private static String formatarContexto(EvidenciaAnaliseIa evidencia) {
+    private String formatarContexto(EvidenciaAnaliseIa evidencia) {
+        return formatarContexto(evidencia, this.objectMapper);
+    }
+
+    static String formatarContexto(EvidenciaAnaliseIa evidencia, ObjectMapper mapper) {
         StringBuilder json = new StringBuilder();
         json.append("{\n");
         json.append("  \"cenario\": \"entrega de chaves de imóvel novo\",\n");
         json.append("  \"imovel\": {\"tipo\": \"").append(evidencia.tipoImovel() == null ? "NAO_INFORMADO" : evidencia.tipoImovel().name()).append("\"},\n");
         json.append("  \"ambiente\": {\"tipo\": \"").append(evidencia.tipoAmbiente() == null ? "OUTRO" : evidencia.tipoAmbiente().name())
-                .append("\", \"nome\": \"").append(evidencia.ambienteNome().replace("\"", "\\\"")).append("\"},\n");
+                .append("\", \"nome\": ").append(mapperValor(mapper, evidencia.ambienteNome())).append("},\n");
         json.append("  \"etapa\": \"").append(evidencia.categoria().name()).append("\",\n");
-        json.append("  \"elementosSugeridos\": ").append(listaParaJson(evidencia.elementosSugeridos())).append(",\n");
-        json.append("  \"jaFotografados\": ").append(listaParaJson(evidencia.jaFotografados())).append(",\n");
-        json.append("  \"observacoesAnteriores\": ").append(listaParaJson(evidencia.observacoesAnteriores())).append("\n");
+        json.append("  \"elementosSugeridos\": ").append(listaParaJson(evidencia.elementosSugeridos(), mapper)).append(",\n");
+        json.append("  \"jaFotografados\": ").append(listaParaJson(evidencia.jaFotografados(), mapper)).append(",\n");
+        json.append("  \"faltaFotografar\": ").append(listaParaJson(evidencia.faltaFotografar(), mapper)).append(",\n");
+        int vg = evidencia.fotosNoAmbiente() != null ? evidencia.fotosNoAmbiente().visaoGeral() : 0;
+        int dt = evidencia.fotosNoAmbiente() != null ? evidencia.fotosNoAmbiente().detalhe() : 0;
+        json.append("  \"fotosNoAmbiente\": {\"visaoGeral\": ").append(vg).append(", \"detalhe\": ").append(dt).append("},\n");
+        json.append("  \"elementosComFotoAmpla\": ").append(listaParaJson(evidencia.elementosComFotoAmpla(), mapper)).append(",\n");
+        json.append("  \"observacoesAnteriores\": ").append(listaParaJson(evidencia.observacoesAnteriores(), mapper)).append("\n");
         json.append("}");
         return json.toString();
     }
 
-    private static String listaParaJson(List<String> itens) {
+    private static String listaParaJson(List<String> itens, ObjectMapper mapper) {
         if (itens == null || itens.isEmpty()) {
             return "[]";
         }
-        return "[" + itens.stream().map(i -> "\"" + i.replace("\"", "\\\"") + "\"").collect(java.util.stream.Collectors.joining(", ")) + "]";
+        return "[" + itens.stream().map(i -> mapperValor(mapper, i)).collect(java.util.stream.Collectors.joining(", ")) + "]";
+    }
+
+    private static String mapperValor(ObjectMapper mapper, Object value) {
+        try {
+            return mapper.writeValueAsString(value == null ? "" : value);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Falha ao formatar valor para o contexto", e);
+        }
     }
 
     private AnaliseVistoriaDocumentFactory.ObservacaoImagem converterResposta(
@@ -538,6 +597,24 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                     .toList();
         }
 
+        String elementCode = null;
+        if (finding.elementCode() != null && !finding.elementCode().isBlank()) {
+            try {
+                elementCode = ElementoInspecao.normalizar(finding.elementCode()).name();
+            } catch (Exception e) {
+                elementCode = ElementoInspecao.OUTRO.name();
+            }
+        }
+
+        String defectCode = null;
+        if (finding.defectCode() != null && !finding.defectCode().isBlank()) {
+            try {
+                defectCode = TipoDefeito.normalizar(finding.defectCode()).name();
+            } catch (Exception e) {
+                defectCode = TipoDefeito.OUTRO.name();
+            }
+        }
+
         return new AnaliseVistoriaDocumentFactory.ObservacaoAchado(
                 finding.criterion(),
                 finding.area(),
@@ -553,7 +630,9 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 converterAreaMarcada(finding.boundingBox()),
                 categoriaNormalizada.name(),
                 verificationQuestion,
-                answerOptions);
+                answerOptions,
+                elementCode,
+                defectCode);
     }
 
     /**
@@ -685,6 +764,8 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
     }
 
     private record ModelFinding(
+            String elementCode,
+            String defectCode,
             String criterion,
             String area,
             String category,

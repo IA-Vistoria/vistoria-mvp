@@ -133,13 +133,17 @@ public record AnaliseVistoria(
             AreaMarcada areaMarcada,
             String categoriaCodigo,
             String perguntaVerificacao,
-            List<OpcaoResposta> opcoesResposta) {
+            List<OpcaoResposta> opcoesResposta,
+            String elementCode,
+            String defectCode) {
 
         public AchadoIa {
             categoriaCodigo = (categoriaCodigo != null && !categoriaCodigo.isBlank())
                     ? CategoriaAchado.normalizar(categoriaCodigo).name()
                     : CategoriaAchado.normalizar(tipo).name();
             opcoesResposta = opcoesResposta == null ? List.of() : List.copyOf(opcoesResposta);
+            elementCode = (elementCode != null && !elementCode.isBlank()) ? elementCode.strip() : null;
+            defectCode = (defectCode != null && !defectCode.isBlank()) ? defectCode.strip() : null;
         }
 
         public AchadoIa(
@@ -155,7 +159,7 @@ public record AnaliseVistoria(
             this(indice, null, area, tipo, descricao, evidencia, null,
                     gravidade, enumOpcional(GravidadeAchado.class, gravidade),
                     confianca, enumOpcional(ConfiancaAchado.class, confianca),
-                    recomendacao, localizacao, null, null, null, null, List.of());
+                    recomendacao, localizacao, null, null, null, null, List.of(), null, null);
         }
 
         public AchadoIa(
@@ -175,7 +179,7 @@ public record AnaliseVistoria(
             this(indice, criterio, area, tipo, descricao, evidencia, impacto,
                     gravidade == null ? null : gravidade.name(), gravidade,
                     confianca == null ? null : confianca.name(), confianca,
-                    recomendacao, localizacao, mensagemGuiada, areaMarcada, null, null, List.of());
+                    recomendacao, localizacao, mensagemGuiada, areaMarcada, null, null, List.of(), null, null);
         }
 
         public AchadoIa(
@@ -196,7 +200,7 @@ public record AnaliseVistoria(
             this(indice, criterio, area, tipo, descricao, evidencia, impacto,
                     gravidade == null ? null : gravidade.name(), gravidade,
                     confianca == null ? null : confianca.name(), confianca,
-                    recomendacao, localizacao, mensagemGuiada, areaMarcada, categoriaCodigo, null, List.of());
+                    recomendacao, localizacao, mensagemGuiada, areaMarcada, categoriaCodigo, null, List.of(), null, null);
         }
 
         public AchadoIa(
@@ -220,7 +224,33 @@ public record AnaliseVistoria(
                     gravidade == null ? null : gravidade.name(), gravidade,
                     confianca == null ? null : confianca.name(), confianca,
                     recomendacao, localizacao, mensagemGuiada, areaMarcada, categoriaCodigo,
-                    perguntaVerificacao, opcoesResposta);
+                    perguntaVerificacao, opcoesResposta, null, null);
+        }
+
+        public AchadoIa(
+                int indice,
+                String criterio,
+                String area,
+                String tipo,
+                String descricao,
+                String evidencia,
+                String impacto,
+                GravidadeAchado gravidade,
+                ConfiancaAchado confianca,
+                String recomendacao,
+                String localizacao,
+                String mensagemGuiada,
+                AreaMarcada areaMarcada,
+                String categoriaCodigo,
+                String perguntaVerificacao,
+                List<OpcaoResposta> opcoesResposta,
+                String elementCode,
+                String defectCode) {
+            this(indice, criterio, area, tipo, descricao, evidencia, impacto,
+                    gravidade == null ? null : gravidade.name(), gravidade,
+                    confianca == null ? null : confianca.name(), confianca,
+                    recomendacao, localizacao, mensagemGuiada, areaMarcada, categoriaCodigo,
+                    perguntaVerificacao, opcoesResposta, elementCode, defectCode);
         }
     }
 

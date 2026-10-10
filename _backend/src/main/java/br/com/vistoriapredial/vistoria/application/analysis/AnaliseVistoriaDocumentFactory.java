@@ -93,7 +93,9 @@ public class AnaliseVistoriaDocumentFactory {
                         achado.areaMarcada(),
                         achado.categoriaCodigo(),
                         achado.perguntaVerificacao(),
-                        opcoes));
+                        opcoes,
+                        achado.elementCode(),
+                        achado.defectCode()));
             }
             imagens.add(new AnaliseVistoria.ImagemAnalise(
                     evidencia.imagemId(),
@@ -184,6 +186,8 @@ public class AnaliseVistoriaDocumentFactory {
         node.put("answerOptions", achado.opcoesResposta() == null
                 ? List.of()
                 : achado.opcoesResposta().stream().map(this::answerOptionNode).toList());
+        node.put("elementCode", achado.elementCode());
+        node.put("defectCode", achado.defectCode());
         return node;
     }
 
@@ -308,7 +312,9 @@ public class AnaliseVistoriaDocumentFactory {
             AnaliseVistoria.AreaMarcada areaMarcada,
             String categoriaCodigo,
             String perguntaVerificacao,
-            List<OpcaoResposta> opcoesResposta) {
+            List<OpcaoResposta> opcoesResposta,
+            String elementCode,
+            String defectCode) {
 
         public ObservacaoAchado(
                 String criterio,
@@ -324,7 +330,7 @@ public class AnaliseVistoriaDocumentFactory {
                 String mensagemGuiada,
                 AnaliseVistoria.AreaMarcada areaMarcada) {
             this(criterio, area, tipo, descricao, evidencia, impacto, gravidade, confianca,
-                    recomendacao, localizacao, mensagemGuiada, areaMarcada, null, null, List.of());
+                    recomendacao, localizacao, mensagemGuiada, areaMarcada, null, null, List.of(), null, null);
         }
 
         public ObservacaoAchado(
@@ -342,7 +348,28 @@ public class AnaliseVistoriaDocumentFactory {
                 AnaliseVistoria.AreaMarcada areaMarcada,
                 String categoriaCodigo) {
             this(criterio, area, tipo, descricao, evidencia, impacto, gravidade, confianca,
-                    recomendacao, localizacao, mensagemGuiada, areaMarcada, categoriaCodigo, null, List.of());
+                    recomendacao, localizacao, mensagemGuiada, areaMarcada, categoriaCodigo, null, List.of(), null, null);
+        }
+
+        public ObservacaoAchado(
+                String criterio,
+                String area,
+                String tipo,
+                String descricao,
+                String evidencia,
+                String impacto,
+                AnaliseVistoria.GravidadeAchado gravidade,
+                AnaliseVistoria.ConfiancaAchado confianca,
+                String recomendacao,
+                String localizacao,
+                String mensagemGuiada,
+                AnaliseVistoria.AreaMarcada areaMarcada,
+                String categoriaCodigo,
+                String perguntaVerificacao,
+                List<OpcaoResposta> opcoesResposta) {
+            this(criterio, area, tipo, descricao, evidencia, impacto, gravidade, confianca,
+                    recomendacao, localizacao, mensagemGuiada, areaMarcada, categoriaCodigo,
+                    perguntaVerificacao, opcoesResposta, null, null);
         }
 
         public ObservacaoAchado {
@@ -370,6 +397,8 @@ public class AnaliseVistoriaDocumentFactory {
                     : CategoriaAchado.normalizar(tipo).name();
             perguntaVerificacao = optionalText(perguntaVerificacao);
             opcoesResposta = opcoesResposta == null ? List.of() : List.copyOf(opcoesResposta);
+            elementCode = optionalText(elementCode);
+            defectCode = optionalText(defectCode);
         }
     }
 
