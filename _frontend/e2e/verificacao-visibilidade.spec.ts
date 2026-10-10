@@ -4,20 +4,20 @@ import { resolve } from "node:path";
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-function achado(mensagemGuiada: string) {
+function achado(mensagemGuiada: string, area = "Parede") {
   return {
-    indice: 0, criterio: null, area: "Parede", tipo: "UMIDADE", descricao: "Mancha na parede",
+    indice: 0, criterio: null, area, tipo: "UMIDADE", descricao: "Mancha na parede",
     evidencia: "Foto da sala", impacto: null, gravidade: "MEDIA", gravidadeNormalizada: "MEDIA",
     confianca: "ALTA", confiancaNormalizada: "ALTA", recomendacao: "Conferir de perto",
     localizacao: "Ao lado da janela", mensagemGuiada, areaMarcada: { x: 0.2, y: 0.25, largura: 0.3, altura: 0.25 },
   };
 }
 
-function imagemAnalisada(imagemId: number, mensagemGuiada: string) {
+function imagemAnalisada(imagemId: number, mensagemGuiada: string, area = "Parede") {
   return {
     imagemId, storagePath: null, identificadorAnalise: null,
     ambiente: { id: 1, nome: "Sala", categoria: "VISAO_GERAL" }, resumoGeral: null, limitacoes: [],
-    orientacaoNovaCaptura: null, qualidade: null, achados: [achado(mensagemGuiada)],
+    orientacaoNovaCaptura: null, qualidade: null, achados: [achado(mensagemGuiada, area)],
   };
 }
 
@@ -28,9 +28,9 @@ const vistoria = {
     dataUpload: "2026-10-08T10:10:00", conteudoUrl: `/api/vistorias/21/imagens/${id}/conteudo`, statusAnalise: "CONCLUIDA" })),
   analiseIa: { version: 1, execucao: null, resultadoGeral: "APROVADO_COM_RESSALVAS", motivoResultadoGeral: null,
     ambientes: [{ id: 1, nome: "Sala", resultado: "APROVADO_COM_RESSALVAS", motivoResultado: "Conferir manchas" }],
-    imagens: [imagemAnalisada(201, "Primeiro item: notei uma mancha escura perto do box. Toque para ver se está úmida."),
-      imagemAnalisada(202, "Segundo item: notei uma mancha escura perto da porta. Toque para ver se está úmida."),
-      imagemAnalisada(203, "Terceiro item: notei uma mancha escura no rodapé. Toque para ver se está úmida.")] },
+    imagens: [imagemAnalisada(201, "Primeiro item: notei uma mancha escura perto do box. Toque para ver se está úmida.", "Box"),
+      imagemAnalisada(202, "Segundo item: notei uma mancha escura perto da porta. Toque para ver se está úmida.", "Porta"),
+      imagemAnalisada(203, "Terceiro item: notei uma mancha escura no rodapé. Toque para ver se está úmida.", "Rodapé")] },
   manifestacoes: [],
 };
 
@@ -39,7 +39,7 @@ async function abrirVerificacao(page: Page) {
   await page.route("**/api/vistorias/21", (route) => route.fulfill({
     status: 200, contentType: "application/json", body: JSON.stringify(vistoria),
   }));
-  await page.route("**/api/vistorias/21/revisao", (route) => route.fulfill({
+  await page.route("**/api/vistorias/21/revisao*", (route) => route.fulfill({
     status: 200, contentType: "application/json", body: JSON.stringify(vistoria),
   }));
   await page.route("**/api/vistorias/21/imagens/201/conteudo", (route) => route.fulfill({

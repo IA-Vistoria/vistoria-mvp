@@ -135,7 +135,7 @@ test("contestação e contexto adicional exigem texto e ficam persistidos", asyn
   expect(final.manifestacoes.map((item) => item.contexto)).toEqual(["Contexto 0", "Contexto 1"]);
 });
 
-test("reabertura remove análise e manifestações mas mantém foto e bytes", async ({ request }) => {
+test("reabertura preserva análise e manifestações mas limpa pré-laudo", async ({ request }) => {
   const { headers, vistoria } = await preparar(request);
   const enviada = await enviarComAchado(request, vistoria.id, vistoria.ambientes[0].id, headers);
   await request.post(`/api/vistorias/${vistoria.id}/submeter`, { headers });
@@ -151,7 +151,8 @@ test("reabertura remove análise e manifestações mas mantém foto e bytes", as
   const final = await buscar(request, vistoria.id, headers);
   expect(final.status).toBe("EM_RASCUNHO");
   expect(final.analiseIa).toBeNull();
-  expect(final.manifestacoes).toEqual([]);
+  expect(final.manifestacoes).toHaveLength(1);
+  expect(final.manifestacoes[0].decisao).toBe("CONCORDO");
   expect(final.imagens.map((img) => img.id)).toEqual(enviada.imagens.map((img) => img.id));
   const conteudo = await request.get(`/api/vistorias/${vistoria.id}/imagens/${enviada.imagens[0].id}/conteudo`, { headers });
   expect(conteudo.status()).toBe(200);
@@ -177,7 +178,8 @@ test("formalização muda estado persistido e PDF tem assinatura e conteúdo", a
   await page.goto(`/imovel/${vistoria.id}/checklist`);
   await page.getByRole("button", { name: "Finalizar vistoria" }).click();
   await expect(page).toHaveURL(new RegExp(`/imovel/${vistoria.id}/relatorio$`));
-  await expect(page.getByRole("button", { name: /Relatório formalizado/ })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /Enviar à construtora/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Baixar PDF/ })).toBeVisible();
   expect((await buscar(request, vistoria.id, headers)).status).toBe("RELATORIO_DISPONIVEL");
   const pdf = await request.get(`/api/vistorias/${vistoria.id}/relatorio/pdf`, { headers });
   expect(pdf.status()).toBe(200);
