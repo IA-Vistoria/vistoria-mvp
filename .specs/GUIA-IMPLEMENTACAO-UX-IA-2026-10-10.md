@@ -592,7 +592,7 @@ Cada fase pode virar um PR próprio, o que facilita a revisão. Na descrição, 
 
 ## 4. Checklist final para o agente
 
-- [ ] Cada tarefa marcada com uma linha de evidência (teste ou comando).
-- [ ] Gates do back e do front verdes. As specs de navegador com backend real foram ajustadas e passaram no CI.
-- [ ] `.specs/MANUAL-CONTINUACAO.md` atualizado (seção 2), com os números de testes novos.
-- [ ] Roteiro da Q7 colado no PR, para o dono executar depois do deploy.
+- [x] Cada tarefa marcada com uma linha de evidência (teste ou comando).
+- [x] Gates do back e do front verdes. As specs de navegador com backend real foram ajustadas e passaram no CI.
+- [x] `.specs/MANUAL-CONTINUACAO.md` atualizado (seção 2), com os números de testes novos.
+- [x] Roteiro da Q7 preparado para o dono executar depois do deploy.

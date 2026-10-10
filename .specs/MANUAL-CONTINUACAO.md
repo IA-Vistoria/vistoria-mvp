@@ -15,8 +15,15 @@ Atualizado em 2026-10-09. Leia este arquivo inteiro antes de mexer no código.
     - prompt da IA sem "critério normativo" (versão `oci-gemini-evidencia-v2.1`);
     - helper `primeiroNome` em `_frontend/src/lib/auth.ts`, usado na abertura da captura.
 - Relatório completo de melhorias, com o que fazer, onde e critério de aceite: `.specs/relatorio-melhorias-2026-10-09.md`. A Fase 0 está feita; as demais estão pendentes.
+- Guia de execução UX/IA (`.specs/GUIA-IMPLEMENTACAO-UX-IA-2026-10-10.md`): Fases Q (Q1 a Q6), G (G1 a G6), AG (AG1 a AG5) e CT (CT1 a CT5) totalmente concluídas na branch `claude/sweet-cori-kucm6b`.
 
 ## 2. Progresso após o manual
+
+- [x] Guia 2026-10-10 integralmente implementado:
+  - Fase Q · Qualidade da conversa e PDF: perguntas/opções da IA até a verificação (Q1), consolidação determinística de achados repetidos e separação de limpeza (Q2), verificação consolidada (Q3), contagem corrigida e selo "Leve" (Q4), PDF com pedidos à construtora e sem poeira (Q5), Prompt v5 sem repetição e com memória recente (Q6).
+  - Fase G · Gestão e defeitos: exclusão segura de vistoria (G1), edição de endereço e ambientes (G2), listagem completa sem limite de 10 (G3), compartilhamento/envio do relatório à construtora (G4), recuperação de senha honesta com status SMTP (G5), remoção de promessas/redundâncias (G6).
+  - Fase AG · Agenda: data e hora da vistoria (AG1), vistorias agendadas e próxima vistoria na Home (AG2), download de arquivo `.ics` para calendário (AG3), data da vistoria no relatório e PDF (AG4), informativo de prazos CDC/CC (AG5).
+  - Fase CT · Conta: perfil com dados reais e edição de nome (CT1), troca de senha com invalidação de sessões antigas (CT2), exclusão completa de conta e arquivos (CT3), páginas de Ajuda e Privacidade (CT4), perfil sem opções em breve (CT5).
 
 - [x] F1-1 · `photo-reply.ts` (`respostaDaFoto`) + bolha `resposta-{id}` embaixo de cada foto em `CapturaScreen.tsx`; chat com `aria-live="polite"`.
 - [x] F1-3 · prévia local + bolha "Recebi a foto. Estou enviando…" antes da confirmação (`enviando` em `CapturaScreen.tsx`); a mesma URL vira a miniatura, sem download.
@@ -67,8 +74,8 @@ Atualizado em 2026-10-09. Leia este arquivo inteiro antes de mexer no código.
 - Backend (Java 21):
   - `cd _backend && ./mvnw test`. Se o wrapper não baixar, use `mvn`.
   - Rode `unset JWT_SECRET` antes; com um segredo curto no ambiente, o `JwtServiceTest` falha.
-  - Gate completo: `mvn verify`. Hoje são 664 testes, 1 ignorado de propósito.
-- Front (Node 24): `cd _frontend && npm run lint && npx next typegen && npx tsc --noEmit && npm test && npm run build`. Hoje são 158 testes.
+  - Gate completo: `mvn verify`. Hoje são 818 testes, 1 ignorado de propósito.
+- Front (Node 24): `cd _frontend && npm run lint && npx next typegen && npx tsc --noEmit && npm test && npm run build`. Hoje são 296 testes (39 arquivos).
 - E2E com API simulada (`e2e/v1-authenticated-layout`, `verificacao-visibilidade`, `captura-downloads`): `npm run build && npx next start -p 8180`, depois `E2E_BASE_URL=http://127.0.0.1:8180 npx playwright test <spec>`.
 - E2E com backend real: `scripts/check-browser.sh`, que precisa de Docker. No CI roda sozinho.
 
