@@ -107,13 +107,13 @@ T6 → T7
 - Skill: `tlc-spec-driven`
 
 **Done when**:
-- [ ] Prompt enviado à OCI inclui os exemplos contrastantes de defeito real versus iluminação/sombras/textura.
-- [ ] Prompt orienta foco macro para `VISAO_GERAL` e detalhado para `DETALHE`.
-- [ ] Gate check passa: `cd _backend && ./mvnw -Dtest=OciGenAiIntegrationServiceTest test`.
+- [x] Prompt enviado à OCI inclui os exemplos contrastantes de defeito real versus iluminação/sombras/textura.
+- [x] Prompt orienta foco macro para `VISAO_GERAL` e detalhado para `DETALHE`.
+- [x] Gate check passa: `cd _backend && ./mvnw -Dtest=OciGenAiIntegrationServiceTest test`.
 
 **Tests**: unit  
 **Gate**: quick  
-**Commit**: `feat(ia): calibre prompt v6 com raciocinio preliminar e escopo por tipo de foto`
+**Commit**: `feat(ia): calibre prompt v6 com raciocinio e escopo por tipo de foto`
 
 ---
 

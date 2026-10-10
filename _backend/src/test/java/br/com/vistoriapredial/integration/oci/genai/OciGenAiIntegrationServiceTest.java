@@ -599,7 +599,24 @@ class OciGenAiIntegrationServiceTest {
 
     @Test
     void deveExporVersaoDoPromptUsadaNaAnalise() {
-        assertThat(service.versaoPrompt()).isEqualTo("oci-gemini-evidencia-v5");
+        assertThat(service.versaoPrompt()).isEqualTo("oci-gemini-evidencia-v6");
+    }
+
+    @Test
+    void deveIncluirDiretrizesDoPromptV6NaRequisicao() throws Exception {
+        chatClient.responder(RESPOSTA_VALIDA);
+        armazenar("uploads/sala-visao-geral.jpg", MediaType.IMAGE_JPEG, new byte[]{1, 2, 3});
+        SolicitacaoAnaliseIa solicitacao = new SolicitacaoAnaliseIa(1L, List.of(
+                evidencia(1L, 10L, "Sala", CategoriaEvidencia.VISAO_GERAL, "uploads/sala-visao-geral.jpg", "image/jpeg")));
+
+        service.analisar(solicitacao);
+
+        String prompt = textoDa(chatClient.ultimaRequisicao());
+
+        assertThat(prompt).contains("ANTI-FALSOS POSITIVOS");
+        assertThat(prompt).contains("CATEGORIA DA FOTO: VISAO_GERAL");
+        assertThat(prompt).contains("visualAssessment");
+        assertThat(prompt).contains("box_2d");
     }
 
     @Test

@@ -9,6 +9,7 @@ import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoriaDocum
 import br.com.vistoriapredial.vistoria.application.ia.EvidenciaAnaliseIa;
 import br.com.vistoriapredial.vistoria.application.ia.SolicitacaoAnaliseIa;
 import br.com.vistoriapredial.vistoria.domain.CategoriaAchado;
+import br.com.vistoriapredial.vistoria.domain.CategoriaEvidencia;
 import br.com.vistoriapredial.vistoria.domain.ElementoInspecao;
 import br.com.vistoriapredial.vistoria.domain.TipoDefeito;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -62,7 +63,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
     // uma aspa que nunca chegou.
     private static final int MAX_OUTPUT_TOKENS = 8192;
     private static final String PROVIDER = "oci";
-    private static final String PROMPT_VERSION = "oci-gemini-evidencia-v5";
+    private static final String PROMPT_VERSION = "oci-gemini-evidencia-v6";
     private static final Set<String> SUPPORTED_MEDIA_TYPES = Set.of(
             MediaType.IMAGE_JPEG_VALUE,
             MediaType.IMAGE_PNG_VALUE,
@@ -297,6 +298,20 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 .map(Enum::name)
                 .collect(java.util.stream.Collectors.joining(", "));
 
+        String instrucaoCategoria = evidencia.categoria() == CategoriaEvidencia.VISAO_GERAL
+                ? """
+                  CATEGORIA DA FOTO: VISAO_GERAL (foto ampla do cômodo).
+                  Seu objetivo é avaliar a integridade macro do ambiente: esquadrias completas, alinhamento de portas/janelas,
+                  grandes manchas de umidade/infiltração, forro/teto, pontos elétricos visíveis e elementos faltantes.
+                  É ESTRITAMENTE PROIBIDO apontar micro-fissuras, micro-lascas ou pequenas irregularidades de acabamento
+                  a partir de fotos amplas, pois a distância e a resolução geram alucinações. Para detalhes finos, aguarde fotos de DETALHE.
+                  """
+                : """
+                  CATEGORIA DA FOTO: DETALHE (foto aproximada de elemento específico).
+                  Avalie com foco e precisão o elemento fotografado de perto: trincas, fissuras, rejunte, acabamento de pintura,
+                  espelhos de tomada, vedação de silicone ou riscos em louças/metais.
+                  """;
+
         String prompt = """
                 <contexto>
                 %s
@@ -308,6 +323,9 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 Vistoria: %d
                 Ambiente: %s%s
                 Categoria: %s
+
+                %s
+
                 Descreva somente elementos visualmente sustentados pela imagem, em português.
                 Para cada achado, explique o que foi observado, onde, o critério visual,
                 o impacto possível e a recomendação prudente. Não invente causas ocultas,
@@ -326,10 +344,11 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 categorias — devolver "findings" vazio é a resposta certa quando não
                 houver nada visualmente sustentado, e é melhor que inventar um achado.
 
-                Diferencie defeito de sombra, reflexo de luz e textura proposital do acabamento.
-                Sujeira de obra (pó, resíduo, respingo fácil de limpar) não é defeito. Registre no máximo UM achado
-                de sujeira por foto, com categoryCode "LIMPEZA_OBRA", defectCode "SUJEIRA" e severidade "BAIXA",
-                citando as áreas na descrição.
+                REGRAS DE CONTRASTE E DISTINÇÃO VISUAL (ANTI-FALSOS POSITIVOS):
+                - SOMBRAS vs DEFEITO: Degradês suaves de luz, sombras projetadas de batentes, móveis ou janelas, e luz rasante NÃO são manchas de umidade, mofo nem falha de pintura. Para apontar mancha ou umidade, exija alteração de cor substancial com bordas definidas ou eflorescência visível.
+                - TEXTURA MANUAL vs DEFEITO: Leves ondulações manuais de massa, textura suave de rolo de pintura e emendas normais de forro/gesso NÃO são defeitos. Só aponte defeito se houver descontinuidade física clara (furo, lasca, descascamento, trinca).
+                - POEIRA E SUJEIRA: Resíduos passageiros de obra (pó, gesso seco no chão) NÃO são defeito de acabamento. Se houver sujeira, registre no máximo UM achado com categoryCode "LIMPEZA_OBRA", defectCode "SUJEIRA" e severidade "BAIXA".
+                - PRINCÍPIO DA DÚVIDA FAVORÁVEL: Na dúvida razoável entre imperfeição da foto (reflexo, compressão, sombra) e defeito real, classifique a superfície como ÍNTEGRA e retorne findings: []. Um relatório sem falsos positivos tem credibilidade técnica; inventar defeitos desmoraliza a vistoria perante a construtora.
 
                 Seja prudente na severidade e na confiança: use "ALTA" confiança só
                 quando a evidência visual for inequívoca (contraste, textura ou padrão
@@ -364,15 +383,15 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 sem jargão. Não comece com "A foto mostra", "Sua foto mostra" nem "Nesta foto". Siga esta ordem:
                 1. Se imageQuality for INSUFICIENTE: diga em uma frase o que impediu a análise e como refazer.
                 2. Se houver achado com confiança MEDIA ou ALTA: nomeie o mais importante de forma concreta, com o
-                   tipo (lasca, furo, risco, mancha, fissura, desalinhamento…), o elemento e onde está. Se esse
-                   problema já estiver em observacoesAnteriores, diga que ele já está registrado, sem descrevê-lo
-                   de novo.
+                    tipo (lasca, furo, risco, mancha, fissura, desalinhamento…), o elemento e onde está. Se esse
+                    problema já estiver em observacoesAnteriores, diga que ele já está registrado, sem descrevê-lo
+                    de novo.
                 3. Termine com UM próximo passo, escolhido assim:
-                   - peça uma foto ampla só se o elemento do problema NÃO estiver em elementosComFotoAmpla;
-                   - peça uma foto de perto só se esta foto for ampla (etapa VISAO_GERAL) e o problema estiver
-                     pequeno ou cortado;
-                   - nos demais casos, diga que está registrado e sugira um item de faltaFotografar; se a lista
-                     estiver vazia, diga que o ambiente pode ser concluído.
+                    - peça uma foto ampla só se o elemento do problema NÃO estiver em elementosComFotoAmpla;
+                    - peça uma foto de perto só se esta foto for ampla (etapa VISAO_GERAL) e o problema estiver
+                      pequeno ou cortado;
+                    - nos demais casos, diga que está registrado e sugira um item de faltaFotografar; se a lista
+                      estiver vazia, diga que o ambiente pode ser concluído.
                 Nunca peça foto de perto de um problema que esta foto já mostra de perto e com nitidez.
                 Não fale de poeira nem de sujeira de obra no reply.
                 Exemplos de reply:
@@ -402,6 +421,11 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                   "captureGuidance": "orientação pra nova foto se imageQuality for INSUFICIENTE, ou null caso contrário",
                   "reply": "resposta conversacional seguindo as regras acima",
                   "visibleElements": ["códigos de elementosSugeridos visíveis nesta foto"],
+                  "visualAssessment": {
+                    "lighting": "condições de iluminação (natural uniforme, sombra, reflexo)",
+                    "surfaceState": "integridade observada da superfície",
+                    "focalObjects": ["elementos construtivos nítidos"]
+                  },
                   "findings": [
                     {
                       "elementCode": "um elemento da lista fechada ou OUTRO",
@@ -430,6 +454,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 evidencia.ambienteNome(),
                 evidencia.tipoAmbiente() == null ? "" : "\n                Tipo do ambiente: " + evidencia.tipoAmbiente().name(),
                 evidencia.categoria().name(),
+                instrucaoCategoria,
                 listaElementos,
                 listaDefeitos);
         String dataUri = "data:" + imagem.mediaType() + ";base64,"
