@@ -127,7 +127,7 @@ Each requirement gets a unique ID for tracking across design, tasks, and validat
 | DOM-02 | P1: Resiliência de Download do PDF Formalizado | Tasks | Verified |
 | IA-01 | P1: Calibração da Avaliação da IA no Backend | Tasks | Verified |
 | IA-02 | P1: Calibração da Avaliação da IA no Backend | Tasks | Verified |
-| UX-01 | P1: Resiliência e Usabilidade no Cliente Mobile | Tasks | Pending |
+| UX-01 | P1: Resiliência e Usabilidade no Cliente Mobile | Tasks | Verified |
 | UX-02 | P1: Resiliência e Usabilidade no Cliente Mobile | Tasks | Pending |
 | UX-03 | P1: Resiliência e Usabilidade no Cliente Mobile | Tasks | Pending |
 | UX-04 | P1: Resiliência e Usabilidade no Cliente Mobile | Tasks | Pending |

@@ -183,9 +183,9 @@ T5 → T6 → T7 → T8
 - Skill: `tlc-spec-driven`
 
 **Done when**:
-- [ ] Requisições que demoram mais de 30s são abortadas automaticamente.
-- [ ] Erro gerado possui mensagem clara orientando o usuário a verificar a rede.
-- [ ] Gate check passa: `cd _frontend && npx vitest run src/lib/api.test.ts`.
+- [x] Requisições que demoram mais de 30s são abortadas automaticamente.
+- [x] Erro gerado possui mensagem clara orientando o usuário a verificar a rede.
+- [x] Gate check passa: `cd _frontend && npx vitest run src/lib/api.test.ts`.
 
 **Tests**: unit  
 **Gate**: quick  

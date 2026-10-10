@@ -21,6 +21,7 @@ export interface ProblemDetails {
 export interface ApiRequestInit extends RequestInit {
   auth?: boolean;
   responseType?: "json" | "blob";
+  timeoutMs?: number;
 }
 
 export class ApiError extends Error {
@@ -35,6 +36,7 @@ export async function apiFetch<T>(endpoint: string, options: ApiRequestInit = {}
     auth = true,
     responseType = "json",
     headers: customHeaders,
+    timeoutMs = 30_000,
     ...requestOptions
   } = options;
   const headers = new Headers(customHeaders);
@@ -50,10 +52,58 @@ export async function apiFetch<T>(endpoint: string, options: ApiRequestInit = {}
     }
   }
 
-  const response = await fetch(resolveEndpoint(endpoint), {
-    ...requestOptions,
-    headers,
-  });
+  const controller = new AbortController();
+  const callerSignal = requestOptions.signal;
+  let timedOut = false;
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
+  if (timeoutMs > 0) {
+    timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort(new DOMException("Tempo limite da requisição esgotado.", "TimeoutError"));
+    }, timeoutMs);
+  }
+
+  if (callerSignal) {
+    if (callerSignal.aborted) {
+      controller.abort(callerSignal.reason);
+    } else {
+      callerSignal.addEventListener(
+        "abort",
+        () => {
+          controller.abort(callerSignal.reason);
+        },
+        { once: true },
+      );
+    }
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(resolveEndpoint(endpoint), {
+      ...requestOptions,
+      headers,
+      signal: controller.signal,
+    });
+  } catch (error: unknown) {
+    if (
+      timedOut ||
+      (error instanceof Error && (error.name === "TimeoutError" || (error.name === "AbortError" && timedOut))) ||
+      (controller.signal.aborted && timedOut)
+    ) {
+      throw new ApiError({
+        type: "urn:vistoria:problem:timeout",
+        title: "Tempo limite esgotado",
+        status: 504,
+        detail: "A conexão demorou muito para responder. Verifique sua conexão com a internet e tente novamente.",
+      });
+    }
+    throw error;
+  } finally {
+    if (timeoutId) {
+      clearTimeout(timeoutId);
+    }
+  }
 
   if (!response.ok) {
     if (response.status === 401 && auth) {
