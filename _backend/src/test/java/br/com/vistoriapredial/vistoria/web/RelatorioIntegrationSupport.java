@@ -5,6 +5,7 @@ import br.com.vistoriapredial.usuario.domain.Usuario;
 import br.com.vistoriapredial.vistoria.application.IaIntegrationService;
 import br.com.vistoriapredial.vistoria.application.VistoriaService;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
+import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoriaDocumentFactory;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoriaDocumentFactory.ObservacaoAchado;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoriaDocumentFactory.ObservacaoImagem;
 import br.com.vistoriapredial.vistoria.application.ia.*;
@@ -158,7 +159,13 @@ abstract class RelatorioIntegrationSupport extends VistoriaIntegrationSupport {
                         List.of(new ObservacaoAchado("Superfície","parede","FISSURA_APARENTE","Linha fina no revestimento",
                                 "Traço laranja no topo","Requer acompanhamento",AnaliseVistoria.GravidadeAchado.MEDIA,
                                 AnaliseVistoria.ConfiancaAchado.ALTA,"Solicitar avaliação presencial","Topo da parede",null,
-                                new AnaliseVistoria.AreaMarcada(125.0/300,20.0/500,50.0/300,30.0/500)))));
+                                new AnaliseVistoria.AreaMarcada(125.0/300,20.0/500,50.0/300,30.0/500),
+                                "FISSURA",
+                                "A fissura parece recente?",
+                                List.of(
+                                        new AnaliseVistoriaDocumentFactory.OpcaoResposta("Sim, recente", "CONCORDO", "Fissura recente."),
+                                        new AnaliseVistoriaDocumentFactory.OpcaoResposta("Não", "CONTESTO", "Já existia.")
+                                )))));
             } catch(InterruptedException e) { Thread.currentThread().interrupt();throw new IllegalStateException(e); }
               catch(com.fasterxml.jackson.core.JsonProcessingException e) { throw new IllegalStateException(e); }
         }

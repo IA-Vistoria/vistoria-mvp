@@ -236,6 +236,9 @@ public class PreLaudoParser {
                 ? CategoriaAchado.normalizar(categoryCode).name()
                 : CategoriaAchado.normalizar(type).name();
 
+        String verificationQuestion = optionalText(node, "verificationQuestion");
+        List<AnaliseVistoria.OpcaoResposta> answerOptions = parseAnswerOptions(node.get("answerOptions"));
+
         return new AnaliseVistoria.AchadoIa(
                 index,
                 requiredText(node, "criterion"),
@@ -250,7 +253,32 @@ public class PreLaudoParser {
                 requiredText(node, "location"),
                 optionalText(node, "guidance"),
                 parseAreaMarcada(node.get("boundingBox")),
-                resolvedCategoryCode);
+                resolvedCategoryCode,
+                verificationQuestion,
+                answerOptions);
+    }
+
+    private List<AnaliseVistoria.OpcaoResposta> parseAnswerOptions(JsonNode node) {
+        if (node == null || node.isNull() || !node.isArray()) {
+            return List.of();
+        }
+        List<AnaliseVistoria.OpcaoResposta> options = new ArrayList<>();
+        for (JsonNode item : node) {
+            if (!item.isObject()) {
+                continue;
+            }
+            String label = optionalText(item, "label");
+            String decision = optionalText(item, "decision");
+            String context = optionalText(item, "context");
+            AnaliseVistoria.OpcaoResposta validada = AnaliseVistoria.OpcaoResposta.validar(label, decision, context);
+            if (validada != null) {
+                options.add(validada);
+            }
+            if (options.size() == 3) {
+                break;
+            }
+        }
+        return List.copyOf(options);
     }
 
     private AnaliseVistoria.AreaMarcada parseAreaMarcada(JsonNode node) {

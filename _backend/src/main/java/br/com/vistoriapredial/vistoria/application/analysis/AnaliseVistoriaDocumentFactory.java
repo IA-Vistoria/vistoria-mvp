@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Component
 public class AnaliseVistoriaDocumentFactory {
@@ -70,6 +71,12 @@ public class AnaliseVistoriaDocumentFactory {
             List<AnaliseVistoria.AchadoIa> achados = new ArrayList<>();
             for (int index = 0; index < observacao.achados().size(); index++) {
                 ObservacaoAchado achado = observacao.achados().get(index);
+                List<AnaliseVistoria.OpcaoResposta> opcoes = achado.opcoesResposta() == null
+                        ? List.of()
+                        : achado.opcoesResposta().stream()
+                                .map(opt -> AnaliseVistoria.OpcaoResposta.validar(opt.rotulo(), opt.decisao(), opt.contexto()))
+                                .filter(Objects::nonNull)
+                                .toList();
                 achados.add(new AnaliseVistoria.AchadoIa(
                         index,
                         achado.criterio(),
@@ -84,7 +91,9 @@ public class AnaliseVistoriaDocumentFactory {
                         achado.localizacao(),
                         achado.mensagemGuiada(),
                         achado.areaMarcada(),
-                        achado.categoriaCodigo()));
+                        achado.categoriaCodigo(),
+                        achado.perguntaVerificacao(),
+                        opcoes));
             }
             imagens.add(new AnaliseVistoria.ImagemAnalise(
                     evidencia.imagemId(),
@@ -171,6 +180,18 @@ public class AnaliseVistoriaDocumentFactory {
         node.put("guidance", achado.mensagemGuiada());
         node.put("categoryCode", achado.categoriaCodigo());
         node.put("boundingBox", boundingBoxNode(achado.areaMarcada()));
+        node.put("verificationQuestion", achado.perguntaVerificacao());
+        node.put("answerOptions", achado.opcoesResposta() == null
+                ? List.of()
+                : achado.opcoesResposta().stream().map(this::answerOptionNode).toList());
+        return node;
+    }
+
+    private Map<String, Object> answerOptionNode(AnaliseVistoria.OpcaoResposta opcao) {
+        Map<String, Object> node = new LinkedHashMap<>();
+        node.put("label", opcao.rotulo());
+        node.put("decision", opcao.decisao());
+        node.put("context", opcao.contexto());
         return node;
     }
 

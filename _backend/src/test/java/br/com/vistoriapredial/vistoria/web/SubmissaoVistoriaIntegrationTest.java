@@ -74,4 +74,21 @@ class SubmissaoVistoriaIntegrationTest extends RelatorioIntegrationSupport {
         mvc.perform(post("/api/vistorias/"+id+"/submeter")).andExpect(status().isUnauthorized());
         assertThat(inspections.findById(id).orElseThrow().getStatus()).isEqualTo(VistoriaStatus.EM_RASCUNHO);
     }
+
+    @Test void analiseIaExpoePerguntaVerificacaoEOpcoesDaIaSimulada() throws Exception {
+        var owner = user();
+        var v = create(owner);
+        long id = v.get("id").longValue();
+        seedImage(v, 0, CategoriaEvidencia.VISAO_GERAL);
+        submit(owner, id, true).andExpect(status().isAccepted());
+        await(() -> inspections.findById(id).orElseThrow().getStatus() == VistoriaStatus.REVISAO_PENDENTE);
+
+        var response = json(read(owner, id));
+        var achado = response.path("analiseIa").path("imagens").get(0).path("achados").get(0);
+        assertThat(achado.path("perguntaVerificacao").asText()).isNotEmpty();
+        assertThat(achado.path("opcoesResposta").isArray()).isTrue();
+        assertThat(achado.path("opcoesResposta").size()).isGreaterThanOrEqualTo(1);
+        assertThat(achado.path("opcoesResposta").get(0).path("rotulo").asText()).isNotEmpty();
+        assertThat(achado.path("opcoesResposta").get(0).path("decisao").asText()).isIn("CONCORDO", "CONTESTO", "CONTEXTO_ADICIONAL");
+    }
 }
