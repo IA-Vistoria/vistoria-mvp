@@ -43,6 +43,8 @@ abstract class FotosIntegrationSupport extends VistoriaIntegrationSupport {
     }
     @BeforeEach
     void configureIa() {
+        when(ia.versaoPrompt()).thenReturn("mock-prompt-v4");
+        when(ia.modelo()).thenReturn("mock-model-test");
         when(ia.analisarImagem(any(), any())).thenAnswer(invocation -> observation(invocation.getArgument(1)));
     }
     String observation(EvidenciaAnaliseIa evidence) throws Exception {

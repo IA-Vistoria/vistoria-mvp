@@ -223,4 +223,41 @@ class AnaliseVistoriaDocumentFactoryTest {
                         "Notei um possível sinal de umidade na parede. Pode tocar a região pra ver se está úmida?",
                         new AnaliseVistoria.AreaMarcada(0.2, 0.3, 0.4, 0.25))));
     }
+
+    @Test
+    void deveDesserializarObservacaoImagemLegadaSemVersaoPromptNemModelo() throws Exception {
+        String jsonLegado = """
+                {
+                  "storagePath": "uploads/sala.jpg",
+                  "qualidade": "SUFICIENTE",
+                  "resumo": "Sala em bom estado.",
+                  "limitacoes": [],
+                  "achados": []
+                }
+                """;
+        AnaliseVistoriaDocumentFactory.ObservacaoImagem obs =
+                objectMapper.readValue(jsonLegado, AnaliseVistoriaDocumentFactory.ObservacaoImagem.class);
+        assertThat(obs.storagePath()).isEqualTo("uploads/sala.jpg");
+        assertThat(obs.versaoPrompt()).isNull();
+        assertThat(obs.modelo()).isNull();
+    }
+
+    @Test
+    void deveDesserializarObservacaoImagemComVersaoPromptEModelo() throws Exception {
+        String jsonNovo = """
+                {
+                  "storagePath": "uploads/sala.jpg",
+                  "qualidade": "SUFICIENTE",
+                  "resumo": "Sala em bom estado.",
+                  "limitacoes": [],
+                  "achados": [],
+                  "versaoPrompt": "oci-gemini-evidencia-v4",
+                  "modelo": "google.gemini-2.5-flash"
+                }
+                """;
+        AnaliseVistoriaDocumentFactory.ObservacaoImagem obs =
+                objectMapper.readValue(jsonNovo, AnaliseVistoriaDocumentFactory.ObservacaoImagem.class);
+        assertThat(obs.versaoPrompt()).isEqualTo("oci-gemini-evidencia-v4");
+        assertThat(obs.modelo()).isEqualTo("google.gemini-2.5-flash");
+    }
 }

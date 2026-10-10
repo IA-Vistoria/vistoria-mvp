@@ -69,7 +69,8 @@ Estado de partida, verificado em 2026-10-10:
 
 ### A2 · Subir a versão do prompt e gravá-la em cada foto (inclui F3-12)
 
-- [ ] **Problema:** depois do PR #19, o formato da resposta da IA mudou (`verificationQuestion`, `answerOptions`, `visibleElements`, bloco `<contexto>`), mas `PROMPT_VERSION` continua `oci-gemini-evidencia-v3`. Além disso, a versão só é gravada na montagem final (`VistoriaAnalysisProcessor`). Se houver um deploy entre o envio da foto e a submissão, a versão registrada fica errada (F3-12 do relatório).
+- [x] Concluído: prompt v4 na OCI, componentes de auditoria versaoPrompt e modelo em ObservacaoImagem e ImagemAnaliseService, compatibilidade retroativa e cobertura JUnit.
+- **Problema:** depois do PR #19, o formato da resposta da IA mudou (`verificationQuestion`, `answerOptions`, `visibleElements`, bloco `<contexto>`), mas `PROMPT_VERSION` continua `oci-gemini-evidencia-v3`. Além disso, a versão só é gravada na montagem final (`VistoriaAnalysisProcessor`). Se houver um deploy entre o envio da foto e a submissão, a versão registrada fica errada (F3-12 do relatório).
 - **Fazer:**
   1. Em `_backend/src/main/java/br/com/vistoriapredial/integration/oci/genai/OciGenAiIntegrationService.java`, trocar `PROMPT_VERSION` para `"oci-gemini-evidencia-v4"`. Atualizar o teste que fixa a versão (`OciGenAiIntegrationServiceTest`, por volta da linha 601).
   2. Conferir se `MockIaIntegrationService.versaoPrompt()` precisa de versão própria. Ele não deve fingir ser a OCI: mantenha um valor distinto, como `mock-...`.

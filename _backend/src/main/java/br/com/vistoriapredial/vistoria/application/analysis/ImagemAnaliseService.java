@@ -149,10 +149,33 @@ public class ImagemAnaliseService {
         }
         try {
             String json = iaIntegrationService.analisarImagem(pendente.vistoriaId(), pendente.evidencia());
-            validarObservacao(json, pendente.evidencia().storagePath());
+            AnaliseVistoriaDocumentFactory.ObservacaoImagem observacao =
+                    validarObservacao(json, pendente.evidencia().storagePath());
+            AnaliseVistoriaDocumentFactory.ObservacaoImagem comAuditoria =
+                    new AnaliseVistoriaDocumentFactory.ObservacaoImagem(
+                            observacao.storagePath(),
+                            observacao.qualidade(),
+                            observacao.resumo(),
+                            observacao.limitacoes(),
+                            observacao.orientacaoNovaCaptura(),
+                            observacao.achados(),
+                            observacao.respostaConversa(),
+                            observacao.elementosVisiveis(),
+                            observacao.versaoPrompt() != null && !observacao.versaoPrompt().isBlank()
+                                    ? observacao.versaoPrompt()
+                                    : iaIntegrationService.versaoPrompt(),
+                            observacao.modelo() != null && !observacao.modelo().isBlank()
+                                    ? observacao.modelo()
+                                    : iaIntegrationService.modelo());
+            String jsonFinal;
+            try {
+                jsonFinal = objectMapper.writeValueAsString(comAuditoria);
+            } catch (JsonProcessingException exception) {
+                throw new IllegalStateException("Não foi possível serializar a observação da imagem com auditoria.", exception);
+            }
             transactionTemplate.execute(status -> {
                 imagemRepository.findById(imagemId).ifPresent(img -> {
-                    img.registrarAnaliseIndividual(json);
+                    img.registrarAnaliseIndividual(jsonFinal);
                     imagemRepository.saveAndFlush(img);
                 });
                 return null;

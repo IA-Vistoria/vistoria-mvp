@@ -99,6 +99,8 @@ class AnaliseFotoIntegrationTest extends FotosIntegrationSupport {
         var stored = images.findById(photo.image()).orElseThrow();
         assertThat(stored.getStatusAnalise()).isEqualTo(StatusAnaliseImagem.CONCLUIDA);
         assertThat(mapper.readTree(stored.getAnaliseJson()).get("storagePath").asText()).isEqualTo(stored.getUrl());
+        assertThat(mapper.readTree(stored.getAnaliseJson()).path("versaoPrompt").asText()).isEqualTo("mock-prompt-v4");
+        assertThat(mapper.readTree(stored.getAnaliseJson()).path("modelo").asText()).isEqualTo("mock-model-test");
         assertThat(inspections.findById(photo.inspection()).orElseThrow().getStatus()).isEqualTo(VistoriaStatus.EM_RASCUNHO);
         assertThat(json.toString()).doesNotContain(stored.getUrl(), "hash-fixture", "storagePath");
     }

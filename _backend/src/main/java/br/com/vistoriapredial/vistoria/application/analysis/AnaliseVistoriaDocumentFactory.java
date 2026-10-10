@@ -223,19 +223,28 @@ public class AnaliseVistoriaDocumentFactory {
             String orientacaoNovaCaptura,
             List<ObservacaoAchado> achados,
             String respostaConversa,
-            List<String> elementosVisiveis) {
+            List<String> elementosVisiveis,
+            String versaoPrompt,
+            String modelo) {
 
         /** Observação sem resposta conversacional nem elementos visíveis (prompt v2 e anteriores). */
         public ObservacaoImagem(String storagePath, AnaliseVistoria.QualidadeEvidencia qualidade, String resumo,
                 List<String> limitacoes, String orientacaoNovaCaptura, List<ObservacaoAchado> achados) {
-            this(storagePath, qualidade, resumo, limitacoes, orientacaoNovaCaptura, achados, null, List.of());
+            this(storagePath, qualidade, resumo, limitacoes, orientacaoNovaCaptura, achados, null, List.of(), null, null);
         }
 
         /** Observação com resposta conversacional (prompt v2.3 / v3 inicial). */
         public ObservacaoImagem(String storagePath, AnaliseVistoria.QualidadeEvidencia qualidade, String resumo,
                 List<String> limitacoes, String orientacaoNovaCaptura, List<ObservacaoAchado> achados,
                 String respostaConversa) {
-            this(storagePath, qualidade, resumo, limitacoes, orientacaoNovaCaptura, achados, respostaConversa, List.of());
+            this(storagePath, qualidade, resumo, limitacoes, orientacaoNovaCaptura, achados, respostaConversa, List.of(), null, null);
+        }
+
+        /** Observação com elementos visíveis (v3 e compatibilidade sem auditoria). */
+        public ObservacaoImagem(String storagePath, AnaliseVistoria.QualidadeEvidencia qualidade, String resumo,
+                List<String> limitacoes, String orientacaoNovaCaptura, List<ObservacaoAchado> achados,
+                String respostaConversa, List<String> elementosVisiveis) {
+            this(storagePath, qualidade, resumo, limitacoes, orientacaoNovaCaptura, achados, respostaConversa, elementosVisiveis, null, null);
         }
 
         @com.fasterxml.jackson.annotation.JsonCreator
@@ -252,6 +261,8 @@ public class AnaliseVistoriaDocumentFactory {
             }
             achados = List.copyOf(achados);
             elementosVisiveis = elementosVisiveis == null ? List.of() : List.copyOf(elementosVisiveis);
+            versaoPrompt = optionalText(versaoPrompt);
+            modelo = optionalText(modelo);
         }
     }
 
