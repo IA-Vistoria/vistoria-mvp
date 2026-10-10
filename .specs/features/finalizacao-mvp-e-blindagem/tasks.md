@@ -206,9 +206,9 @@ T5 → T6 → T7 → T8
 - Skill: `tlc-spec-driven`
 
 **Done when**:
-- [ ] Tela em estado de erro não fica em branco nem sem opção de retorno.
-- [ ] Botão de tentar novamente recarrega o estado do ambiente e retoma o fluxo.
-- [ ] Gate check passa: `cd _frontend && npx vitest run src/features/vistoria/CapturaScreen.test.tsx`.
+- [x] Tela em estado de erro não fica em branco nem sem opção de retorno.
+- [x] Botão de tentar novamente recarrega o estado do ambiente e retoma o fluxo.
+- [x] Gate check passa: `cd _frontend && npx vitest run src/features/vistoria/CapturaScreen.test.tsx`.
 
 **Tests**: unit  
 **Gate**: quick  
