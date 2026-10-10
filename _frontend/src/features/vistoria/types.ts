@@ -49,6 +49,7 @@ export interface AmbienteVistoria {
   tipo: TipoAmbiente;
   nome: string;
   ordem: number;
+  elementosSugeridos?: string[];
 }
 
 export interface CriarVistoriaRequest {
@@ -120,6 +121,8 @@ export interface ImagemAnaliseResponse {
   achados: AchadoAnaliseImagem[];
   /** Resposta curta da IA para a pessoa (prompt v3); ausente em análises antigas. */
   respostaConversa?: string | null;
+  /** Elementos de inspeção identificados como visíveis nesta foto. */
+  elementosVisiveis?: string[];
 }
 
 export interface QualidadeImagem {
