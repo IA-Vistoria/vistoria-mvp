@@ -45,6 +45,8 @@ public final class ProblemTypes {
             URI.create("urn:vistoria:problem:report-not-formalized");
     public static final URI ANALYSIS_NOT_RETRYABLE =
             URI.create("urn:vistoria:problem:analysis-not-retryable");
+    public static final URI ANALYSIS_RETRY_LIMIT =
+            URI.create("urn:vistoria:problem:analysis-retry-limit");
     public static final URI INVALID_REVIEW =
             URI.create("urn:vistoria:problem:invalid-review");
     public static final URI INVALID_ROUTE =

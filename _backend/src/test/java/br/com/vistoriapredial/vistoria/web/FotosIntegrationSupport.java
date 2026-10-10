@@ -85,6 +85,13 @@ abstract class FotosIntegrationSupport extends VistoriaIntegrationSupport {
             return client.send(request.GET().build(), HttpResponse.BodyHandlers.ofByteArray());
         }
     }
+    HttpResponse<byte[]> httpPost(Usuario owner, String path) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).timeout(Duration.ofSeconds(15));
+        if (owner != null) request.header("Authorization", bearer(owner));
+        try (var client = HttpClient.newHttpClient()) {
+            return client.send(request.POST(HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofByteArray());
+        }
+    }
     void field(ByteArrayOutputStream body, String boundary, String name, String value) throws Exception {
         body.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"" + name + "\"\r\n\r\n" + value + "\r\n")
                 .getBytes(StandardCharsets.UTF_8));

@@ -1,5 +1,6 @@
 package br.com.vistoriapredial.vistoria.domain;
 
+import br.com.vistoriapredial.vistoria.application.exception.AnalysisRetryLimitException;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
@@ -40,6 +41,9 @@ public class ImagemVistoria {
     @Lob
     @Column(name = "analise_json", columnDefinition = "CLOB")
     private String analiseJson;
+
+    @Column(name = "tentativas_reanalise", nullable = false)
+    private Integer tentativasReanalise = 0;
 
     public ImagemVistoria() {
     }
@@ -177,6 +181,26 @@ public class ImagemVistoria {
         }
         this.analiseJson = null;
         this.statusAnalise = StatusAnaliseImagem.PENDENTE;
+    }
+
+    public Integer getTentativasReanalise() {
+        return tentativasReanalise != null ? tentativasReanalise : 0;
+    }
+
+    public void setTentativasReanalise(Integer tentativasReanalise) {
+        this.tentativasReanalise = tentativasReanalise != null ? tentativasReanalise : 0;
+    }
+
+    /**
+     * Registra uma tentativa de reanálise da imagem (máximo 3).
+     * A partir da 4ª tentativa, lança AnalysisRetryLimitException.
+     */
+    public void registrarReanalise() {
+        if (getTentativasReanalise() >= 3) {
+            throw new AnalysisRetryLimitException();
+        }
+        this.tentativasReanalise = getTentativasReanalise() + 1;
+        resetarAnalise();
     }
 
     @PrePersist

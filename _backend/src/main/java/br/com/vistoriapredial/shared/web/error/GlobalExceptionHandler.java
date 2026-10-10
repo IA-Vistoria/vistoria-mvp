@@ -13,6 +13,7 @@ import br.com.vistoriapredial.vistoria.application.exception.FindingNotFoundExce
 import br.com.vistoriapredial.vistoria.application.exception.IncompleteReviewException;
 import br.com.vistoriapredial.vistoria.application.exception.InvalidReviewException;
 import br.com.vistoriapredial.vistoria.application.exception.AnaliseNaoReprocessavelException;
+import br.com.vistoriapredial.vistoria.application.exception.AnalysisRetryLimitException;
 import br.com.vistoriapredial.vistoria.application.exception.RelatorioNaoFormalizadoException;
 import br.com.vistoriapredial.vistoria.application.exception.RelatorioFinalizadoException;
 import br.com.vistoriapredial.vistoria.domain.RoteiroVistoriaConflitoException;
@@ -192,6 +193,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 HttpStatus.CONFLICT,
                 ProblemTypes.ANALYSIS_NOT_RETRYABLE,
                 "Análise não pode ser refeita",
+                exception.getMessage(),
+                URI.create(request.getRequestURI())
+        );
+    }
+
+    @ExceptionHandler(AnalysisRetryLimitException.class)
+    public ResponseEntity<ProblemDetail> handleAnalysisRetryLimit(
+            AnalysisRetryLimitException exception,
+            HttpServletRequest request) {
+        return createResponse(
+                HttpStatus.CONFLICT,
+                ProblemTypes.ANALYSIS_RETRY_LIMIT,
+                "Limite de reanálises excedido",
                 exception.getMessage(),
                 URI.create(request.getRequestURI())
         );

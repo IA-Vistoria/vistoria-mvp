@@ -67,6 +67,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState<{ scope: string; message: string } | null>(null);
   const [error, setError] = useState("");
+  const [limitesReanalise, setLimitesReanalise] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
     mountedRef.current = true;
@@ -200,6 +201,11 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
       if (url) URL.revokeObjectURL?.(url);
       miniaturasRef.current.delete(imagemId);
       terminaisRef.current.delete(imagemId);
+      setLimitesReanalise((current) => {
+        const next = { ...current };
+        delete next[imagemId];
+        return next;
+      });
       setVistoria((atual) => atual && { ...atual, imagens: atual.imagens.filter((img) => img.id !== imagemId) });
     } catch (reason: unknown) {
       if (mountedRef.current) setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível remover a foto.");
@@ -214,7 +220,12 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
       setAnalises((current) => ({ ...current, [imagemId]: pendente }));
       setRetry((current) => current + 1);
     } catch (reason: unknown) {
-      if (mountedRef.current) setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível pedir nova análise.");
+      if (mountedRef.current) {
+        if (reason instanceof ApiError && reason.problem.type === "urn:vistoria:problem:analysis-retry-limit") {
+          setLimitesReanalise((current) => ({ ...current, [imagemId]: true }));
+        }
+        setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível pedir nova análise.");
+      }
     }
   }
 
@@ -338,7 +349,12 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
                 // eslint-disable-next-line @next/next/no-img-element
                 : <img src={miniatura} alt={`Foto ${index + 1} ${doAmbiente(ambiente.nome)}`} onLoad={manterUltimaOrientacaoVisivel} style={{ width: "100%", maxHeight: 180, objectFit: "cover", borderRadius: 10 }} />}
               <span>Foto {index + 1} · {foto.categoria === "VISAO_GERAL" ? "Visão geral" : "Detalhe"}</span>
-              <button type="button" className="button button--ghost" disabled={busy} onClick={() => { void removerFoto(foto.id); }}>
+              <button
+                type="button"
+                className={`button ${limitesReanalise[foto.id] ? "button--primary" : "button--ghost"}`}
+                disabled={busy}
+                onClick={() => { void removerFoto(foto.id); }}
+              >
                 Remover foto
               </button>
               <span role="status">{textoStatus(foto, analises[foto.id], consultas[foto.id])}</span>
@@ -358,7 +374,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
                 {respostaDaFoto(analise?.statusAnalise ?? foto.statusAnalise, analise)}
               </div>
             )}
-            {(analise?.statusAnalise ?? foto.statusAnalise) === "FALHOU" && consultas[foto.id] !== "erro" ? (
+            {(analise?.statusAnalise ?? foto.statusAnalise) === "FALHOU" && consultas[foto.id] !== "erro" && !limitesReanalise[foto.id] ? (
               <button type="button" className="button button--secondary" onClick={() => { void pedirNovaAnalise(foto.id); }}>
                 Tentar analisar de novo
               </button>

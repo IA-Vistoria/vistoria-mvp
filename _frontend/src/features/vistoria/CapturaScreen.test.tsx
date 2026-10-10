@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CapturaScreen, POLL_INTERVAL_MS, POLL_TIMEOUT_MS } from "./CapturaScreen";
 import { buscarAnaliseImagem, buscarEvidenciaUrl, buscarVistoria, enviarImagem, reanalisarImagem, removerImagem } from "./vistoria-service";
 import type { AchadoAnaliseImagem, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
+import { ApiError } from "@/lib/api";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -191,6 +192,29 @@ describe("CapturaScreen", () => {
     await waitFor(() => expect(reanalisarImagem).toHaveBeenCalledWith(10, 100));
     await waitFor(() => expect(screen.getByTestId("resposta-100").textContent).toBe("Agora deu para ver a parede inteira."));
     expect(screen.queryByRole("button", { name: "Tentar analisar de novo" })).toBeNull();
+  });
+
+  it("esconde o botão de tentar de novo e destaca o botão de remover quando atinge o limite de 3 reanálises", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "FALHOU")]));
+    vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("FALHOU"));
+    vi.mocked(reanalisarImagem).mockRejectedValue(
+      new ApiError({
+        type: "urn:vistoria:problem:analysis-retry-limit",
+        title: "Limite de reanálises excedido",
+        detail: "Esta foto já foi analisada de novo 3 vezes. Remova e tire outra.",
+        status: 409,
+      })
+    );
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+    const retryBtn = await screen.findByRole("button", { name: "Tentar analisar de novo" });
+    fireEvent.click(retryBtn);
+
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Tentar analisar de novo" })).toBeNull());
+    expect(screen.getByText("Esta foto já foi analisada de novo 3 vezes. Remova e tire outra.")).toBeDefined();
+
+    const removerBtn = await within(screen.getByTestId("foto-100")).findByRole("button", { name: "Remover foto" });
+    expect(removerBtn.className).toContain("button--primary");
   });
 
   it("remove uma foto depois de confirmar e tira ela da conversa", async () => {

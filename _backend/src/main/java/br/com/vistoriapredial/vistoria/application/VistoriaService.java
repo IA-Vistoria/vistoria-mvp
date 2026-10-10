@@ -506,7 +506,7 @@ public class VistoriaService {
         if (imagem.getStatusAnalise() != StatusAnaliseImagem.FALHOU) {
             throw new AnaliseNaoReprocessavelException();
         }
-        imagem.resetarAnalise();
+        imagem.registrarReanalise();
         vistoriaRepository.saveAndFlush(vistoria);
         eventPublisher.publishEvent(new ImagemEnviadaEvent(imagem.getId()));
         return new ImagemAnaliseService.ResultadoImagemAnalise(StatusAnaliseImagem.PENDENTE, null);
