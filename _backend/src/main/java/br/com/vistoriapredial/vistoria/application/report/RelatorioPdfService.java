@@ -16,6 +16,7 @@ import br.com.vistoriapredial.vistoria.web.VistoriaResponseMapper;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import org.springframework.stereotype.Service;
 
+import java.util.Objects;
 import javax.imageio.ImageIO;
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -187,6 +188,12 @@ public class RelatorioPdfService {
         List<AnaliseVistoria.ImagemAnalise> imagensAnalise =
                 vistoria.analiseIa() == null ? List.of() : vistoria.analiseIa().imagens();
         int totalAchados = imagensAnalise.stream().mapToInt(img -> img.achados().size()).sum();
+        List<RevisaoAchado> manifestacoesValidas = vistoria.manifestacoes().stream()
+                .filter(manifestacao -> imagensAnalise.stream()
+                        .anyMatch(img -> Objects.equals(img.imagemId(), manifestacao.imagemId())
+                                && manifestacao.indiceAchado() >= 0
+                                && manifestacao.indiceAchado() < img.achados().size()))
+                .toList();
 
         StringBuilder html = new StringBuilder();
         html.append(CABECALHO_HTML);
@@ -209,7 +216,7 @@ public class RelatorioPdfService {
                     .append(formatar(vistoria.dataConclusao()));
         }
         html.append("<br/><strong>Status</strong> ").append(escape(rotuloStatus(vistoria.status())));
-        html.append(resumoVerificacao(vistoria.manifestacoes(), totalAchados));
+        html.append(resumoVerificacao(manifestacoesValidas, totalAchados));
         html.append("</div>");
 
         for (AmbienteVistoriaResponseDto ambiente : vistoria.ambientes()) {
@@ -249,7 +256,7 @@ public class RelatorioPdfService {
 
             for (AnaliseVistoria.ImagemAnalise imagemAnalise : imagensDoAmbiente) {
                 for (AnaliseVistoria.AchadoIa achado : imagemAnalise.achados()) {
-                    html.append(cardAchado(ambiente, achado, imagemAnalise.imagemId(), fotos, vistoria.manifestacoes()));
+                    html.append(cardAchado(ambiente, achado, imagemAnalise.imagemId(), fotos, manifestacoesValidas));
                 }
             }
         }

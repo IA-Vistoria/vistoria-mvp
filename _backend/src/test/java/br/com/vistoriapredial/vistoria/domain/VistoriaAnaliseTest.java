@@ -107,19 +107,27 @@ class VistoriaAnaliseTest {
     }
 
     @Test
-    void deveReabrirVistoriaComRevisaoPendenteLimpandoAnaliseEManifestacoes() {
+    void deveReabrirVistoriaComRevisaoPendentePreservandoManifestacoesEAnalisesDeImagens() {
         Vistoria vistoria = new Vistoria();
         vistoria.setStatus(VistoriaStatus.REVISAO_PENDENTE);
         vistoria.setPreLaudoIa(DOCUMENTO_VALIDO);
         vistoria.setDataConclusao(CONCLUIDA_EM);
         vistoria.setRevisaoUsuario("{\"algumaManifestacao\":true}");
 
+        ImagemVistoria img = new ImagemVistoria();
+        img.setUrl("uploads/foto.jpg");
+        img.registrarAnaliseIndividual("{\"findings\":[]}");
+        vistoria.getImagens().add(img);
+
         vistoria.reabrirParaNovasFotos();
 
         assertThat(vistoria.getStatus()).isEqualTo(VistoriaStatus.EM_RASCUNHO);
         assertThat(vistoria.getPreLaudoIa()).isNull();
         assertThat(vistoria.getDataConclusao()).isNull();
-        assertThat(vistoria.getRevisaoUsuario()).isNull();
+        assertThat(vistoria.getRevisaoUsuario()).isEqualTo("{\"algumaManifestacao\":true}");
+        assertThat(vistoria.getImagens()).hasSize(1);
+        assertThat(vistoria.getImagens().getFirst().getStatusAnalise()).isEqualTo(StatusAnaliseImagem.CONCLUIDA);
+        assertThat(vistoria.getImagens().getFirst().getAnaliseJson()).isEqualTo("{\"findings\":[]}");
     }
 
     @Test

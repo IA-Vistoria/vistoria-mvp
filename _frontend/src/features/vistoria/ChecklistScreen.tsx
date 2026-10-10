@@ -198,7 +198,7 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
                   : `${pendentes.length} ambientes ficaram sem foto nesta vistoria`}
               </p>
               <p style={{ marginTop: 6, fontSize: 12.8, lineHeight: 1.55, color: "#7a4a06" }}>
-                Dá pra voltar e fotografar agora — isso reabre a vistoria e refaz a análise com as fotos novas.
+                Dá pra voltar e fotografar agora — isso reabre a vistoria. Só as fotos novas serão analisadas e suas respostas continuam salvas.
               </p>
               <button
                 type="button"

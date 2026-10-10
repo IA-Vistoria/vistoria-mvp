@@ -371,12 +371,12 @@ public class Vistoria {
     }
 
     /**
-     * Reabre a vistoria pra permitir fotografar ambientes que ficaram sem
+     * Reabre a vistoria para permitir fotografar ambientes que ficaram sem
      * foto (submissão parcial) ou tentar de novo com fotos diferentes depois
-     * de uma falha. As fotos já enviadas são preservadas; a análise e as
-     * manifestações anteriores são descartadas porque uma reanálise completa
-     * vai gerar índices de achados novos, que não correspondem mais aos
-     * antigos.
+     * de uma falha. As fotos já enviadas e suas análises concluídas são
+     * preservadas, assim como as manifestações já registradas pelo usuário.
+     * O pré-laudo consolidado é limpo porque a consolidação será refeita com as
+     * novas fotos.
      */
     public void reabrirParaNovasFotos() {
         if (status != VistoriaStatus.REVISAO_PENDENTE
@@ -386,8 +386,6 @@ public class Vistoria {
         status = VistoriaStatus.EM_RASCUNHO;
         preLaudoIa = null;
         dataConclusao = null;
-        revisaoUsuario = null;
-        imagens.forEach(ImagemVistoria::resetarAnalise);
     }
 
     public String getRelatorioPdfPath() {

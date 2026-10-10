@@ -230,17 +230,22 @@ public class VistoriaService {
                 .orElseThrow(EvidenceNotFoundException::new);
         String storedPath = imagem.getUrl();
         vistoria.getImagens().remove(imagem);
+        vistoria.setRevisaoUsuario(reviewStore.removerDaImagem(vistoria.getRevisaoUsuario(), imagemId));
         vistoriaRepository.saveAndFlush(vistoria);
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                try {
-                    storageService.delete(storedPath);
-                } catch (RuntimeException cleanupFailure) {
-                    LOGGER.error("Falha ao apagar o arquivo da foto removida da vistoria {}.", vistoriaId, cleanupFailure);
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    try {
+                        storageService.delete(storedPath);
+                    } catch (RuntimeException cleanupFailure) {
+                        LOGGER.error("Falha ao apagar o arquivo da foto removida da vistoria {}.", vistoriaId, cleanupFailure);
+                    }
                 }
-            }
-        });
+            });
+        } else {
+            storageService.delete(storedPath);
+        }
     }
 
     private void compensarArquivoSeTransacaoNaoConcluir(String storedPath, Long vistoriaId) {

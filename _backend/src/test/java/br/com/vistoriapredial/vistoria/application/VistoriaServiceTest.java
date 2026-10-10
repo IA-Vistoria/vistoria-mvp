@@ -738,6 +738,19 @@ class VistoriaServiceTest {
         verifyNoInteractions(imagemAnaliseService);
     }
 
+    @Test
+    void shouldRemoveImageAndCleanItsReviewsWhenDraft() {
+        Vistoria vistoria = inspectionWithEvidence(VistoriaStatus.EM_RASCUNHO);
+        vistoria.setRevisaoUsuario(manifestacoes(0, 1));
+        when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(vistoria));
+
+        vistoriaService.removerImagem(10L, 20L, cliente);
+
+        assertThat(vistoria.getImagens()).isEmpty();
+        assertThat(vistoria.getRevisaoUsuario()).isNull();
+        verify(vistoriaRepository).saveAndFlush(vistoria);
+    }
+
     private Vistoria editableInspection() {
         Vistoria vistoria = new Vistoria();
         vistoria.setId(10L);

@@ -40,4 +40,26 @@ class RevisaoAchadoStoreTest {
         assertThat(store.read(replaced).getFirst().decisao()).isEqualTo(DecisaoRevisao.CORRIGIDO);
         assertThat(store.read(replaced).get(1).decisao()).isEqualTo(DecisaoRevisao.REJEITADO);
     }
+
+    @Test
+    void shouldRemoveReviewsBelongingToGivenImage() {
+        String doc = store.upsert(null, new RevisaoAchado(
+                20L, 0, DecisaoRevisao.CONFIRMADO, "Confirmado", null,
+                Instant.parse("2026-09-30T10:00:00Z")));
+        doc = store.upsert(doc, new RevisaoAchado(
+                21L, 0, DecisaoRevisao.CONCORDO, "Ok", null,
+                Instant.parse("2026-09-30T10:01:00Z")));
+        doc = store.upsert(doc, new RevisaoAchado(
+                20L, 1, DecisaoRevisao.REJEITADO, "Reflexo", null,
+                Instant.parse("2026-09-30T10:02:00Z")));
+
+        String after20 = store.removerDaImagem(doc, 20L);
+        var remaining = store.read(after20);
+        assertThat(remaining).hasSize(1);
+        assertThat(remaining.getFirst().imagemId()).isEqualTo(21L);
+
+        String after21 = store.removerDaImagem(after20, 21L);
+        assertThat(after21).isNull();
+        assertThat(store.read(after21)).isEmpty();
+    }
 }
