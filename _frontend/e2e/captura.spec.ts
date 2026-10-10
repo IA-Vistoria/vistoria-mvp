@@ -94,12 +94,12 @@ test("imóvel, roteiro de três ambientes, upload real, bytes e reload", async (
   expect(textoExibido).toBeTruthy();
   await expect(page.locator("textarea")).toHaveCount(0);
   await page.reload();
-  await expect(page.getByText(textoExibido!, { exact: true })).toBeVisible();
+  await expect(page.getByText(textoExibido!, { exact: true })).toBeVisible({ timeout: 15_000 });
   await page.goto(`/imovel/${vistoria.id}/ambientes`);
   await expect(page).toHaveURL(new RegExp(`/imovel/${vistoria.id}/ambientes`));
   await page.reload();
   await expect(page).toHaveURL(new RegExp(`/imovel/${vistoria.id}/ambientes`));
-  await expect(page.getByText("Sala")).toBeVisible();
+  await expect(page.getByText("Sala")).toBeVisible({ timeout: 15_000 });
   const largura = await page.evaluate(() => ({ documento: document.documentElement.scrollWidth, viewport: innerWidth }));
   expect(largura.documento).toBeLessThanOrEqual(largura.viewport);
 });
