@@ -598,7 +598,7 @@ class OciGenAiIntegrationServiceTest {
 
     @Test
     void deveExporVersaoDoPromptUsadaNaAnalise() {
-        assertThat(service.versaoPrompt()).isEqualTo("oci-gemini-evidencia-v3");
+        assertThat(service.versaoPrompt()).isEqualTo("oci-gemini-evidencia-v4");
     }
 
     @Test

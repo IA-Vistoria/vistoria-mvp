@@ -58,7 +58,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
     // uma aspa que nunca chegou.
     private static final int MAX_OUTPUT_TOKENS = 8192;
     private static final String PROVIDER = "oci";
-    private static final String PROMPT_VERSION = "oci-gemini-evidencia-v3";
+    private static final String PROMPT_VERSION = "oci-gemini-evidencia-v4";
     private static final Set<String> SUPPORTED_MEDIA_TYPES = Set.of(
             MediaType.IMAGE_JPEG_VALUE,
             MediaType.IMAGE_PNG_VALUE,
