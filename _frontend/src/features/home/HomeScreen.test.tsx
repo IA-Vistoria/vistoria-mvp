@@ -343,4 +343,27 @@ describe("HomeScreen", () => {
 
     expect(await screen.findByText(/Prazo para defeitos aparentes: até 13\/01\/2100/)).toBeDefined();
   });
+
+  it("exibe mensagem e botão tentar novamente quando falha e recupera ao clicar", async () => {
+    const user = userEvent.setup();
+    let chamada = 0;
+    vi.mocked(listarMinhasVistorias).mockImplementation(async () => {
+      chamada++;
+      if (chamada <= 2) {
+        throw new Error("Erro de conexão");
+      }
+      return { content: [vistoria([])], pagina: 0, tamanho: 50, totalElementos: 1, totalPaginas: 1 };
+    });
+
+    render(<HomeScreen />);
+
+    expect(await screen.findByRole("heading", { name: "Não foi possível carregar" })).toBeDefined();
+    const tentarNovamenteBtn = screen.getByRole("button", { name: "Tentar novamente" });
+    expect(tentarNovamenteBtn).toBeDefined();
+
+    await user.click(tentarNovamenteBtn);
+
+    expect(await screen.findByRole("button", { name: /Apto 704/ })).toBeDefined();
+    expect(screen.queryByRole("heading", { name: "Não foi possível carregar" })).toBeNull();
+  });
 });

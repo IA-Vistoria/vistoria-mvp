@@ -12,6 +12,8 @@ import br.com.vistoriapredial.vistoria.domain.Vistoria;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -27,6 +29,7 @@ import java.util.stream.Collectors;
 @Component
 public class PreLaudoParser {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(PreLaudoParser.class);
     private static final int LEGACY_VERSION = 1;
     private static final int CANONICAL_VERSION = 2;
     private static final int MAX_FINDINGS = 100;
@@ -358,14 +361,12 @@ public class PreLaudoParser {
             }
         }
 
-        if (declared.size() != calculado.ambientes().size()) {
-            throw incompatibleResult();
-        }
         for (AnaliseVistoria.AmbienteResultado environment : calculado.ambientes()) {
             DeclaredEnvironmentResult informed = declared.get(environment.id());
-            if (informed == null || !informed.name().equals(environment.nome())
-                    || informed.result() != environment.resultado()) {
-                throw incompatibleResult();
+            if (informed != null && informed.result() != environment.resultado()) {
+                LOGGER.info(
+                        "Resultado declarado para ambiente {} ({}) diverge do cálculo canônico ({}); adotando cálculo canônico.",
+                        environment.id(), informed.result(), environment.resultado());
             }
         }
 
@@ -373,7 +374,9 @@ public class PreLaudoParser {
                 root, "overallResult", AnaliseVistoria.ResultadoAnalise.class);
         requiredText(root, "overallReason");
         if (overall != calculado.resultadoGeral()) {
-            throw incompatibleResult();
+            LOGGER.info(
+                    "Resultado geral declarado ({}) diverge do cálculo canônico ({}); adotando cálculo canônico.",
+                    overall, calculado.resultadoGeral());
         }
     }
 
@@ -521,11 +524,6 @@ public class PreLaudoParser {
     private InvalidAiAnalysisException unknownEvidence() {
         return new InvalidAiAnalysisException(
                 "A análise da IA referencia uma evidência desconhecida.");
-    }
-
-    private InvalidAiAnalysisException incompatibleResult() {
-        return new InvalidAiAnalysisException(
-                "A análise da IA apresenta resultado incompatível com as evidências.");
     }
 
     private InvalidAiAnalysisException unsupportedVersion() {

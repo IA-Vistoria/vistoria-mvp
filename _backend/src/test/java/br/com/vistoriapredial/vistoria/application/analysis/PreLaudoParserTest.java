@@ -224,18 +224,25 @@ class PreLaudoParserTest {
     }
 
     @Test
-    void deveRejeitarResultadoDoAmbienteContraditorioNoV2() {
-        assertV2Invalido(analiseV2Valida().replace(
-                        "\"result\": \"NAO_APROVADO\"", "\"result\": \"APROVADO\""),
-                "A análise da IA apresenta resultado incompatível com as evidências.");
+    void deveTolerarResultadoDoAmbienteLegadoOuDivergenteEPrevalecerCalculoCanonicoNoV2() {
+        String raw = analiseV2Valida().replace(
+                "\"result\": \"NAO_APROVADO\"", "\"result\": \"APROVADO\"");
+        AnaliseVistoria result = parser.parse(vistoriaV2(), raw);
+
+        assertThat(result.ambientes().getFirst().resultado())
+                .isEqualTo(AnaliseVistoria.ResultadoAnalise.NAO_APROVADO);
+        assertThat(result.resultadoGeral())
+                .isEqualTo(AnaliseVistoria.ResultadoAnalise.NAO_APROVADO);
     }
 
     @Test
-    void deveRejeitarResultadoGeralContraditorioNoV2() {
+    void deveTolerarResultadoGeralLegadoOuDivergenteEPrevalecerCalculoCanonicoNoV2() {
         String raw = analiseV2Valida().replace(
                 "\"overallResult\": \"NAO_APROVADO\"", "\"overallResult\": \"APROVADO\"");
+        AnaliseVistoria result = parser.parse(vistoriaV2(), raw);
 
-        assertV2Invalido(raw, "A análise da IA apresenta resultado incompatível com as evidências.");
+        assertThat(result.resultadoGeral())
+                .isEqualTo(AnaliseVistoria.ResultadoAnalise.NAO_APROVADO);
     }
 
     @Test

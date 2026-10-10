@@ -6,6 +6,8 @@ import br.com.vistoriapredial.vistoria.application.analysis.PreLaudoParser;
 import br.com.vistoriapredial.vistoria.application.review.RevisaoAchado;
 import br.com.vistoriapredial.vistoria.application.review.RevisaoAchadoStore;
 import br.com.vistoriapredial.vistoria.domain.Vistoria;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -13,6 +15,8 @@ import java.util.Locale;
 
 @Component
 public class VistoriaResponseMapper {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(VistoriaResponseMapper.class);
 
     private final PreLaudoParser preLaudoParser;
     private final RevisaoAchadoStore reviewStore;
@@ -77,6 +81,11 @@ public class VistoriaResponseMapper {
         if (raw == null || raw.isBlank() || !raw.stripLeading().startsWith("{")) {
             return null;
         }
-        return preLaudoParser.parse(vistoria, raw);
+        try {
+            return preLaudoParser.parse(vistoria, raw);
+        } catch (Exception exception) {
+            LOGGER.warn("Falha ao interpretar pre_laudo_ia da vistoria {}: {}", vistoria.getId(), exception.getMessage());
+            return null;
+        }
     }
 }
