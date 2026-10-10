@@ -10,7 +10,7 @@ Este plano é para outro agente executar. Leia antes, nesta ordem:
 Estado de partida, verificado em 2026-10-10:
 - Backend: `mvn verify` com 745 testes, 1 ignorado de propósito.
 - Frontend: lint, typecheck e Vitest com 203 testes, tudo verde.
-- Última migration: `V13__add_auth_version_and_password_reset.sql`, em `migration-h2` e `migration-oracle`. A próxima é a **V14**.
+- Migrations: o Flyway lê a pasta comum `db/migration/` junto com a do fornecedor (`db/migration-h2/` localmente, `db/migration-oracle/` em produção). A última é `V15__bind_password_reset_to_auth_version.sql`, na pasta **comum**. A próxima livre é a **V16**. Não use V14 nem V15: já existem, e versão repetida derruba o Flyway.
 
 ## 0. Decisões do dono do projeto (já tomadas, não reabrir)
 
@@ -30,7 +30,7 @@ Estado de partida, verificado em 2026-10-10:
   - frontend: `cd _frontend && npm run lint && npx tsc --noEmit && npm test && npm run build`.
 - Não enfraqueça nem apague testes. Um teste que codifica o comportamento antigo pode ser **atualizado**, desde que a tarefa abaixo diga isso explicitamente (as decisões da seção 0 já autorizam).
 - Erros HTTP seguem RFC 9457 (`ProblemDetail`), no padrão `urn:vistoria:problem:<tipo>` já usado no projeto.
-- Toda migration nova vai em **dois** arquivos: `db/migration-h2/` e `db/migration-oracle/`. Use tipos compatíveis com Oracle (`VARCHAR2`, `NUMBER`, `TIMESTAMP`) na versão Oracle.
+- Migration nova simples (`ALTER TABLE ... ADD`) vai em **um** arquivo na pasta comum `db/migration/`, no estilo da V15, com tipos Oracle (`VARCHAR2`, `NUMBER`, `TIMESTAMP`), que o H2 aceita em `MODE=Oracle`. Use as pastas por fornecedor só quando o SQL precisar ser diferente. Antes de criar, confira o maior número existente nas três pastas.
 - Ao terminar cada tarefa, marque `[x]` neste arquivo com uma linha sobre o que foi feito.
 
 ---
@@ -107,12 +107,12 @@ Estado de partida, verificado em 2026-10-10:
 ### B2 · Gerar o PDF uma vez, guardar e servir sempre o mesmo arquivo
 
 - [ ] **Fazer:**
-  1. **Migration V14** (H2 e Oracle): na tabela `tb_vistoria`, colunas `relatorio_pdf_path` (`VARCHAR2(255)`, nulo) e `relatorio_pdf_sha256` (`VARCHAR2(64)`, nulo).
+  1. **Migration V16** (pasta comum, `V16__guardar_relatorio_formalizado.sql`): na tabela `tb_vistoria`, colunas `relatorio_pdf_path` (`VARCHAR2(255)`, nulo) e `relatorio_pdf_sha256` (`VARCHAR2(64)`, nulo).
   2. **Entidade `Vistoria`:** campos correspondentes, com getters e um método de domínio `registrarRelatorioFormalizado(String path, String sha256)` que só aceita ser chamado uma vez (lança `IllegalStateException` se já houver path).
   3. **`StorageService`:** novo método `String storeBytes(byte[] conteudo, String fileName)`.
      - Em `LocalStorageService`, reutilize a proteção contra path traversal de `validateFile`.
      - Em `mediaTypeFor`, aceite `.pdf` → `application/pdf`.
-     - Grave o PDF em subpasta própria, por exemplo `relatorios/vistoria-{id}-{sha8}.pdf`, para não se misturar às fotos.
+     - **Não use subpasta.** O `LocalStorageService` resolve `load` e `delete` só pelo nome do arquivo, na raiz da pasta de uploads (`resolveStoredPath` usa `getFileName()`), e o `store` não cria diretórios. Grave na mesma pasta das fotos, com prefixo próprio: `relatorio-vistoria-{id}-{sha8}.pdf`. O path devolvido segue o padrão das fotos (`uploads/<nome>`).
   4. **`VistoriaService.concluirRelatorio`:** depois de `disponibilizarRelatorio(...)`:
      - gerar o PDF com `relatorioPdfService.gerar(vistoria)`;
      - calcular o SHA-256;
@@ -167,7 +167,7 @@ Estado de partida, verificado em 2026-10-10:
 ### C1 · Limite de 3 reanálises por foto (resto do F1-6)
 
 - [ ] **Fazer:**
-  - Migration **V15** (H2 e Oracle): coluna `tentativas_reanalise` (`NUMBER(3)`, padrão 0, não nula) na tabela `tb_imagem_vistoria`.
+  - Migration **V17** (pasta comum, `V17__limitar_reanalise_por_foto.sql`): coluna `tentativas_reanalise` (`NUMBER(3)`, padrão 0, não nula) na tabela `tb_imagem_vistoria`.
   - `ImagemVistoria`: método `registrarReanalise()` que incrementa a contagem e lança exceção a partir da 4ª.
   - `VistoriaService.reanalisarImagem`: chamar esse método. No limite, 409 com `urn:vistoria:problem:analysis-retry-limit` e o texto "Esta foto já foi analisada de novo 3 vezes. Remova e tire outra."
   - Front (`CapturaScreen.tsx`): com esse erro, esconder "Tentar analisar de novo" e destacar "Remover foto".
@@ -254,4 +254,4 @@ Nenhuma exige Oracle nem infraestrutura. Faça na ordem; pare onde o dono decidi
 - [ ] Fases A, B e C concluídas, cada uma com testes e o gate verde.
 - [ ] Fase D até onde o dono autorizar (D5 só com confirmação explícita).
 - [ ] `.specs/MANUAL-CONTINUACAO.md` atualizado: itens marcados e números de testes novos.
-- [ ] PR aberto com descrição por fase, apontando as migrations V14 e V15 e as mudanças de comportamento (B1 e B3), que alteram testes antigos com autorização.
+- [ ] PR aberto com descrição por fase, apontando as migrations V16 e V17 e as mudanças de comportamento (B1 e B3), que alteram testes antigos com autorização.
