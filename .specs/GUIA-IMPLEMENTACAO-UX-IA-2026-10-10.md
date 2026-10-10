@@ -566,7 +566,7 @@ Material de apoio, em `.specs/fixtures/`:
 
 ### CT5 · Perfil sem "em breve"
 
-- [ ] Em `ProfileScreen.tsx` (`ROWS`, linhas 9–14):
+- [x] Em `ProfileScreen.tsx` (`ROWS`, linhas 9–14):
   - remover "Meus imóveis" (não é ação), "Lembretes" (virou AG3) e "Prazo de garantia" (virou AG5);
   - opções novas: Editar nome, Trocar senha (só `LOCAL`), Ajuda, Privacidade, Excluir conta e Sair;
   - manter o aviso de que o app não substitui avaliação profissional.

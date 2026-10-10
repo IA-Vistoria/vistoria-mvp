@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, HelpCircle, KeyRound, LogOut, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { HelpCircle, KeyRound, LogOut, Shield, Trash2 } from "lucide-react";
 
 import { TabBar } from "@/components/nav/TabBar";
 import { getSession, removeSession, setSession } from "@/lib/auth";
@@ -10,11 +11,6 @@ import { buscarPerfil, atualizarPerfil, type PerfilResponse } from "./profile-se
 import { EditarNomeSheet } from "./EditarNomeSheet";
 import { TrocarSenhaSheet } from "./TrocarSenhaSheet";
 import { ExcluirContaSheet } from "./ExcluirContaSheet";
-
-const ROWS = [
-  { t: "Meus imóveis", d: "Consulte suas vistorias pela página inicial", icon: FileText },
-  { t: "Ajuda", d: "Central de ajuda e suporte", icon: HelpCircle },
-];
 
 export function ProfileScreen() {
   const router = useRouter();
@@ -133,18 +129,33 @@ export function ProfileScreen() {
             </button>
           ) : null}
 
-          {ROWS.map((row) => {
-            const Icon = row.icon;
-            return (
-              <div key={row.t} className="profile-option">
-                <span className="profile-option__icon" aria-hidden="true"><Icon size={18} /></span>
-                <div>
-                  <strong>{row.t}</strong>
-                  <span>{row.d}</span>
-                </div>
-              </div>
-            );
-          })}
+          <Link
+            href="/ajuda"
+            className="profile-option"
+            style={{ textDecoration: "none", color: "inherit", width: "100%", display: "flex" }}
+          >
+            <span className="profile-option__icon" aria-hidden="true">
+              <HelpCircle size={18} />
+            </span>
+            <div>
+              <strong>Ajuda</strong>
+              <span>Central de ajuda e suporte</span>
+            </div>
+          </Link>
+
+          <Link
+            href="/privacidade"
+            className="profile-option"
+            style={{ textDecoration: "none", color: "inherit", width: "100%", display: "flex" }}
+          >
+            <span className="profile-option__icon" aria-hidden="true">
+              <Shield size={18} />
+            </span>
+            <div>
+              <strong>Privacidade</strong>
+              <span>Política de privacidade e proteção de dados</span>
+            </div>
+          </Link>
 
           <button
             type="button"

@@ -53,6 +53,9 @@ describe("ProfileScreen", () => {
     expect(screen.queryByText(/Ainda não disponíveis/i)).toBeNull();
     expect(screen.queryByText("Lembretes")).toBeNull();
     expect(screen.queryByText("Prazo de garantia")).toBeNull();
+    expect(screen.queryByText("Meus imóveis")).toBeNull();
+    expect(screen.getByRole("link", { name: /ajuda/i })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /privacidade/i })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Sair da conta" }));
 
