@@ -125,8 +125,8 @@ Each requirement gets a unique ID for tracking across design, tasks, and validat
 | SEC-02 | P1: Blindagem de Segurança e Controle de Cota | Tasks | Verified |
 | DOM-01 | P1: Resiliência de Download do PDF Formalizado | Tasks | Verified |
 | DOM-02 | P1: Resiliência de Download do PDF Formalizado | Tasks | Verified |
-| IA-01 | P1: Calibração da Avaliação da IA no Backend | Tasks | Pending |
-| IA-02 | P1: Calibração da Avaliação da IA no Backend | Tasks | Pending |
+| IA-01 | P1: Calibração da Avaliação da IA no Backend | Tasks | Verified |
+| IA-02 | P1: Calibração da Avaliação da IA no Backend | Tasks | Verified |
 | UX-01 | P1: Resiliência e Usabilidade no Cliente Mobile | Tasks | Pending |
 | UX-02 | P1: Resiliência e Usabilidade no Cliente Mobile | Tasks | Pending |
 | UX-03 | P1: Resiliência e Usabilidade no Cliente Mobile | Tasks | Pending |

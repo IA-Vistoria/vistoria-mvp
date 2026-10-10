@@ -158,9 +158,9 @@ T5 → T6 → T7 → T8
 - Skill: `tlc-spec-driven`
 
 **Done when**:
-- [ ] Ambiente com achado ALTA e confiança BAIXA resulta em APROVADO_COM_RESSALVAS.
-- [ ] Ambiente contendo exclusivamente LIMPEZA_OBRA resulta em APROVADO.
-- [ ] Gate check passa: `cd _backend && ./mvnw -Dtest=ResultadoAnaliseCalculatorTest test`.
+- [x] Ambiente com achado ALTA e confiança BAIXA resulta em APROVADO_COM_RESSALVAS.
+- [x] Ambiente contendo exclusivamente LIMPEZA_OBRA resulta em APROVADO.
+- [x] Gate check passa: `cd _backend && ./mvnw -Dtest=ResultadoAnaliseCalculatorTest test`.
 
 **Tests**: unit  
 **Gate**: quick  

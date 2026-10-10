@@ -156,6 +156,79 @@ class ResultadoAnaliseCalculatorTest {
         return gravidade.ordinal();
     }
 
+    @Test
+    void ambienteComAchadoAltaEConfiancaBaixaResultaEmAprovadoComRessalvas() {
+        var resultado = calculator.calcular(List.of(imagemComAchado(1L,
+                AnaliseVistoria.QualidadeEvidencia.SUFICIENTE,
+                AnaliseVistoria.GravidadeAchado.ALTA,
+                AnaliseVistoria.ConfiancaAchado.BAIXA)));
+
+        assertThat(resultado.ambientes().getFirst().resultado())
+                .isEqualTo(AnaliseVistoria.ResultadoAnalise.APROVADO_COM_RESSALVAS);
+    }
+
+    @Test
+    void ambienteComAchadoAltaEConfiancaMediaResultaEmNaoAprovado() {
+        var resultado = calculator.calcular(List.of(imagemComAchado(1L,
+                AnaliseVistoria.QualidadeEvidencia.SUFICIENTE,
+                AnaliseVistoria.GravidadeAchado.ALTA,
+                AnaliseVistoria.ConfiancaAchado.MEDIA)));
+
+        assertThat(resultado.ambientes().getFirst().resultado())
+                .isEqualTo(AnaliseVistoria.ResultadoAnalise.NAO_APROVADO);
+    }
+
+    @Test
+    void ambienteContendoExclusivamenteLimpezaObraResultaEmAprovado() {
+        var resultado = calculator.calcular(List.of(imagemComLimpeza(1L,
+                AnaliseVistoria.QualidadeEvidencia.SUFICIENTE)));
+
+        assertThat(resultado.ambientes().getFirst().resultado())
+                .isEqualTo(AnaliseVistoria.ResultadoAnalise.APROVADO);
+    }
+
+    private AnaliseVistoria.ImagemAnalise imagemComAchado(
+            long ambienteId,
+            AnaliseVistoria.QualidadeEvidencia qualidade,
+            AnaliseVistoria.GravidadeAchado gravidade,
+            AnaliseVistoria.ConfiancaAchado confianca) {
+        var achado = new AnaliseVistoria.AchadoIa(
+                0, "Critério", "Parede", "INDICIO", "Descrição", "Evidência",
+                "Impacto", gravidade, confianca,
+                "Recomendação", "Parede ao fundo", "Orientação curta.", null);
+        return new AnaliseVistoria.ImagemAnalise(
+                ambienteId * 10,
+                "vistorias/7/ambiente-" + ambienteId + ".jpg",
+                "ana-" + ambienteId,
+                new AnaliseVistoria.AmbienteImagem(
+                        ambienteId, "Ambiente " + ambienteId, CategoriaEvidencia.VISAO_GERAL),
+                "Resumo",
+                List.of(),
+                null,
+                new AnaliseVistoria.QualidadeImagem(qualidade, List.of()),
+                List.of(achado));
+    }
+
+    private AnaliseVistoria.ImagemAnalise imagemComLimpeza(
+            long ambienteId,
+            AnaliseVistoria.QualidadeEvidencia qualidade) {
+        var achado = new AnaliseVistoria.AchadoIa(
+                0, "Critério", "Piso", "LIMPEZA_OBRA", "Poeira de obra no piso", "Poeira branca",
+                "Estético", AnaliseVistoria.GravidadeAchado.BAIXA, AnaliseVistoria.ConfiancaAchado.ALTA,
+                "Limpeza", "Piso da sala", "Limpar.", null);
+        return new AnaliseVistoria.ImagemAnalise(
+                ambienteId * 10,
+                "vistorias/7/ambiente-" + ambienteId + ".jpg",
+                "ana-" + ambienteId,
+                new AnaliseVistoria.AmbienteImagem(
+                        ambienteId, "Ambiente " + ambienteId, CategoriaEvidencia.VISAO_GERAL),
+                "Resumo",
+                List.of(),
+                null,
+                new AnaliseVistoria.QualidadeImagem(qualidade, List.of()),
+                List.of(achado));
+    }
+
     private AnaliseVistoria.AchadoIa achado(AnaliseVistoria.GravidadeAchado gravidade, int indice) {
         return new AnaliseVistoria.AchadoIa(
                 indice, "Critério", "Parede", "INDICIO", "Descrição", "Evidência",

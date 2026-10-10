@@ -1,5 +1,6 @@
 package br.com.vistoriapredial.vistoria.application.analysis;
 
+import br.com.vistoriapredial.vistoria.domain.TipoDefeito;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -55,14 +56,18 @@ public class ResultadoAnaliseCalculator {
             List<AnaliseVistoria.AchadoIa> achados = suficientes.stream()
                     .flatMap(imagem -> imagem.achados().stream())
                     .toList();
-            boolean temAltaOuCritica = achados.stream()
-                    .map(AnaliseVistoria.AchadoIa::gravidadeNormalizada)
-                    .anyMatch(gravidade -> gravidade == AnaliseVistoria.GravidadeAchado.ALTA
-                            || gravidade == AnaliseVistoria.GravidadeAchado.CRITICA);
-            if (temAltaOuCritica) {
+
+            List<AnaliseVistoria.AchadoIa> achadosDefeito = achados.stream()
+                    .filter(a -> !isLimpezaObra(a))
+                    .toList();
+
+            boolean temAltaOuCriticaReprovavel = achadosDefeito.stream()
+                    .anyMatch(this::reprovaAmbiente);
+
+            if (temAltaOuCriticaReprovavel) {
                 resultado = AnaliseVistoria.ResultadoAnalise.NAO_APROVADO;
                 motivo = "Foi identificado ao menos um achado de alta ou crítica gravidade.";
-            } else if (!achados.isEmpty()) {
+            } else if (!achadosDefeito.isEmpty()) {
                 resultado = AnaliseVistoria.ResultadoAnalise.APROVADO_COM_RESSALVAS;
                 motivo = "Foram identificados achados de baixa ou média gravidade.";
             } else {
@@ -73,6 +78,25 @@ public class ResultadoAnaliseCalculator {
 
         return new AnaliseVistoria.AmbienteResultado(
                 grupo.id(), grupo.nome(), resultado, motivo);
+    }
+
+    private boolean isLimpezaObra(AnaliseVistoria.AchadoIa achado) {
+        if ("LIMPEZA_OBRA".equalsIgnoreCase(achado.tipo())
+                || "LIMPEZA_OBRA".equalsIgnoreCase(achado.categoriaCodigo())
+                || "LIMPEZA_OBRA".equalsIgnoreCase(achado.defectCode())) {
+            return true;
+        }
+        TipoDefeito defeito = TipoDefeito.inferir(achado.defectCode(), achado.categoriaCodigo(), achado.descricao());
+        return defeito == TipoDefeito.SUJEIRA;
+    }
+
+    private boolean reprovaAmbiente(AnaliseVistoria.AchadoIa achado) {
+        AnaliseVistoria.GravidadeAchado gravidade = achado.gravidadeNormalizada();
+        if (gravidade != AnaliseVistoria.GravidadeAchado.ALTA && gravidade != AnaliseVistoria.GravidadeAchado.CRITICA) {
+            return false;
+        }
+        AnaliseVistoria.ConfiancaAchado confianca = achado.confiancaNormalizada();
+        return confianca == AnaliseVistoria.ConfiancaAchado.ALTA || confianca == AnaliseVistoria.ConfiancaAchado.MEDIA;
     }
 
     private int prioridade(AnaliseVistoria.ResultadoAnalise resultado) {
