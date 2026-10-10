@@ -178,6 +178,34 @@ export interface RevisaoAchado {
   revisadoEm: string;
 }
 
+export interface MembroApontamento {
+  imagemId: number;
+  indiceAchado: number;
+}
+
+export interface Apontamento {
+  id: string;
+  ambienteId: number | null;
+  ambienteNome: string;
+  elemento: string;
+  defeito: string;
+  titulo: string;
+  gravidade: GravidadeAchado;
+  confianca: ConfiancaAchado;
+  representante: MembroApontamento;
+  membros: MembroApontamento[];
+  fotos: number[];
+  respondido: boolean;
+  decisao: string | null;
+}
+
+export interface LimpezaPendente {
+  ambienteId: number | null;
+  ambienteNome: string;
+  elementos: string[];
+  membros: MembroApontamento[];
+}
+
 export interface VistoriaResponse {
   id: number;
   version: number;
@@ -192,6 +220,8 @@ export interface VistoriaResponse {
   analiseIa: AnaliseVistoria | null;
   manifestacoes: RevisaoAchado[];
   relatorioCodigoVerificacao?: string | null;
+  apontamentos?: Apontamento[];
+  limpezaPendente?: LimpezaPendente[];
 }
 
 export interface PaginaResponse<T> {

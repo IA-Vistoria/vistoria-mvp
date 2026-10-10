@@ -100,4 +100,91 @@ class RevisaoVistoriaIntegrationTest extends RelatorioIntegrationSupport {
         var reviews=mapper.readTree(after.getRevisaoUsuario()).get("revisoes");assertThat(reviews).hasSize(1);
         assertThat(reviews.get(0).get("contexto").asText()).isEqualTo("Contexto preservado");assertThat(after.getPreLaudoIa()).isEqualTo(before.getPreLaudoIa());
     }
+
+    ResultActions editBatch(Usuario owner, long id, Object input) throws Exception {
+        return mvc.perform(put("/api/vistorias/" + id + "/revisao/lote").header("Authorization", bearer(owner))
+                .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsBytes(input)));
+    }
+
+    @Test void revisaoLoteGravaTodosOsMembros() throws Exception {
+        var owner = user();
+        var v = create(owner);
+        long id = v.get("id").longValue();
+        long img1 = seedImage(v, 0, CategoriaEvidencia.VISAO_GERAL);
+        long img2 = seedImage(v, 1, CategoriaEvidencia.VISAO_GERAL);
+        submit(owner, id, true).andExpect(status().isAccepted());
+        await(() -> inspections.findById(id).orElseThrow().getStatus() == VistoriaStatus.REVISAO_PENDENTE);
+
+        var batchInput = Map.of(
+                "membros", List.of(
+                        Map.of("imagemId", img1, "indiceAchado", 0),
+                        Map.of("imagemId", img2, "indiceAchado", 0)
+                ),
+                "decisao", "CONCORDO",
+                "contexto", "Verificado em conjunto"
+        );
+
+        var result = json(editBatch(owner, id, batchInput).andExpect(status().isOk()));
+        assertThat(result.path("manifestacoes")).hasSize(2);
+        var stored = inspections.findById(id).orElseThrow();
+        var reviews = mapper.readTree(stored.getRevisaoUsuario()).get("revisoes");
+        assertThat(reviews).hasSize(2);
+    }
+
+    @Test void revisaoLoteRejeitaMembroInexistenteSemGravarNenhum() throws Exception {
+        var owner = user();
+        var v = analyzed(owner);
+        long id = v.get("id").longValue();
+        long imgValida = v.get("imagens").get(0).get("id").longValue();
+
+        var batchInput = Map.of(
+                "membros", List.of(
+                        Map.of("imagemId", imgValida, "indiceAchado", 0),
+                        Map.of("imagemId", 999999L, "indiceAchado", 0)
+                ),
+                "decisao", "CONCORDO"
+        );
+
+        editBatch(owner, id, batchInput).andExpect(status().isNotFound());
+        var after = inspections.findById(id).orElseThrow();
+        assertThat(after.getRevisaoUsuario()).isNull();
+    }
+
+    @Test void revisaoLoteRejeitaMembrosDuplicadosCom422() throws Exception {
+        var owner = user();
+        var v = analyzed(owner);
+        long id = v.get("id").longValue();
+        long imgValida = v.get("imagens").get(0).get("id").longValue();
+
+        var batchInput = Map.of(
+                "membros", List.of(
+                        Map.of("imagemId", imgValida, "indiceAchado", 0),
+                        Map.of("imagemId", imgValida, "indiceAchado", 0)
+                ),
+                "decisao", "CONCORDO"
+        );
+
+        editBatch(owner, id, batchInput).andExpect(status().isUnprocessableEntity());
+        var after = inspections.findById(id).orElseThrow();
+        assertThat(after.getRevisaoUsuario()).isNull();
+    }
+
+    @Test void revisaoLoteEmStatusInvalidoRetorna409() throws Exception {
+        var owner = user();
+        var v = analyzed(owner);
+        long id = v.get("id").longValue();
+        long imgValida = v.get("imagens").get(0).get("id").longValue();
+        mutate(id, s -> s.setStatus(VistoriaStatus.EM_RASCUNHO));
+
+        var batchInput = Map.of(
+                "membros", List.of(
+                        Map.of("imagemId", imgValida, "indiceAchado", 0)
+                ),
+                "decisao", "CONCORDO"
+        );
+
+        editBatch(owner, id, batchInput).andExpect(status().isConflict());
+        var after = inspections.findById(id).orElseThrow();
+        assertThat(after.getRevisaoUsuario()).isNull();
+    }
 }

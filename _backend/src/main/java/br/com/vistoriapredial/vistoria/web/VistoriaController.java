@@ -159,6 +159,17 @@ public class VistoriaController {
         return ResponseEntity.ok(responseMapper.toResponse(vistoria));
     }
 
+    @PutMapping("/{id}/revisao/lote")
+    @PreAuthorize("hasRole('CLIENTE')")
+    public ResponseEntity<VistoriaResponseDto> revisarLote(
+            @PathVariable Long id,
+            @RequestBody @Valid RevisarLoteRequestDto request,
+            Authentication auth) {
+        Usuario cliente = getUsuario(auth);
+        Vistoria vistoria = vistoriaService.revisarLote(id, cliente, request.toCommand());
+        return ResponseEntity.ok(responseMapper.toResponse(vistoria));
+    }
+
     @PostMapping("/{id}/relatorio")
     @PreAuthorize("hasRole('CLIENTE')")
     public ResponseEntity<VistoriaResponseDto> concluirRelatorio(

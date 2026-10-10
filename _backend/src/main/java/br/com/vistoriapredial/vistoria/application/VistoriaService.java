@@ -24,6 +24,9 @@ import br.com.vistoriapredial.vistoria.application.exception.RelatorioFinalizado
 import br.com.vistoriapredial.vistoria.application.exception.VistoriaNotFoundException;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
 import br.com.vistoriapredial.vistoria.application.analysis.ConsolidadorAchados;
+import br.com.vistoriapredial.vistoria.application.review.RevisarLoteCommand;
+import java.util.Set;
+import java.util.HashSet;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -346,6 +349,64 @@ public class VistoriaService {
                 normalized.tipoCorrigido(),
                 Instant.now(clock));
         vistoria.setRevisaoUsuario(reviewStore.upsert(vistoria.getRevisaoUsuario(), review));
+        return salvarComControleConcorrencia(vistoria);
+    }
+
+    @Transactional
+    public Vistoria revisarLote(
+            Long vistoriaId,
+            Usuario cliente,
+            RevisarLoteCommand command) {
+        Vistoria vistoria = buscarPorIdEValidarCliente(vistoriaId, cliente);
+        if (vistoria.getStatus() == VistoriaStatus.RELATORIO_DISPONIVEL) {
+            throw new RelatorioFinalizadoException(
+                    "Este relatório já foi formalizado e não pode mais ser alterado.");
+        }
+        if (vistoria.getStatus() != VistoriaStatus.REVISAO_PENDENTE) {
+            throw new StaleInspectionException();
+        }
+        if (command == null || command.membros() == null || command.membros().isEmpty() || command.membros().size() > 50) {
+            throw new InvalidReviewException("O lote deve conter entre 1 e 50 membros.");
+        }
+        Set<String> chaves = new HashSet<>();
+        for (RevisarLoteCommand.MembroCommand m : command.membros()) {
+            if (m == null || m.imagemId() == null || m.imagemId() <= 0 || m.indiceAchado() == null || m.indiceAchado() < 0) {
+                throw new InvalidReviewException("A referência e o índice de cada membro são obrigatórios.");
+            }
+            String chave = m.imagemId() + ":" + m.indiceAchado();
+            if (!chaves.add(chave)) {
+                throw new InvalidReviewException("O lote não pode conter membros duplicados.");
+            }
+        }
+        if (command.decisao() == null) {
+            throw new InvalidReviewException("A decisão é obrigatória.");
+        }
+        String context = trimToNull(command.contexto());
+        switch (command.decisao()) {
+            case CONCORDO -> context = validateOptionalContext(context);
+            case CONTESTO -> validateRequiredContext(
+                    context, "A contestação deve ter entre 1 e 1000 caracteres.");
+            case CONTEXTO_ADICIONAL -> validateRequiredContext(
+                    context, "O contexto adicional deve ter entre 1 e 1000 caracteres.");
+            default -> throw new InvalidReviewException(
+                    "Use uma manifestação de concordância, contestação ou contexto adicional.");
+        }
+        for (RevisarLoteCommand.MembroCommand m : command.membros()) {
+            preLaudoParser.requireFinding(vistoria, m.imagemId(), m.indiceAchado());
+        }
+        String revisaoUsuario = vistoria.getRevisaoUsuario();
+        Instant agora = Instant.now(clock);
+        for (RevisarLoteCommand.MembroCommand m : command.membros()) {
+            RevisaoAchado review = new RevisaoAchado(
+                    m.imagemId(),
+                    m.indiceAchado(),
+                    command.decisao(),
+                    context,
+                    command.tipoCorrigido(),
+                    agora);
+            revisaoUsuario = reviewStore.upsert(revisaoUsuario, review);
+        }
+        vistoria.setRevisaoUsuario(revisaoUsuario);
         return salvarComControleConcorrencia(vistoria);
     }
 

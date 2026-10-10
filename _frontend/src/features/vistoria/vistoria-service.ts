@@ -78,6 +78,20 @@ export function revisarAchado(vistoriaId: number, request: RevisarAchadoRequest)
   });
 }
 
+export interface RevisarLoteRequest {
+  membros: { imagemId: number; indiceAchado: number }[];
+  decisao: DecisaoRevisao;
+  contexto?: string | null;
+  tipoCorrigido?: string | null;
+}
+
+export function revisarLote(vistoriaId: number, request: RevisarLoteRequest): Promise<VistoriaResponse> {
+  return apiFetch<VistoriaResponse>(`/vistorias/${vistoriaId}/revisao/lote`, {
+    method: "PUT",
+    body: JSON.stringify(request),
+  });
+}
+
 export function concluirRelatorio(vistoriaId: number): Promise<VistoriaResponse> {
   return apiFetch<VistoriaResponse>(`/vistorias/${vistoriaId}/relatorio`, { method: "POST" });
 }
