@@ -133,9 +133,9 @@ T5 → T6 → T7 → T8
 - Skill: `tlc-spec-driven`
 
 **Done when**:
-- [ ] Duas chamadas simultâneas de download de PDF formalizado servem o arquivo com sucesso (HTTP 200) para ambas as requisições.
-- [ ] Nenhuma transação JPA é abortada com UnexpectedRollbackException ao tratar conflito otimista.
-- [ ] Gate check passa: `cd _backend && env -u JWT_SECRET ./mvnw -B test`.
+- [x] Duas chamadas simultâneas de download de PDF formalizado servem o arquivo com sucesso (HTTP 200) para ambas as requisições.
+- [x] Nenhuma transação JPA é abortada com UnexpectedRollbackException ao tratar conflito otimista.
+- [x] Gate check passa: `cd _backend && env -u JWT_SECRET ./mvnw -B test`.
 
 **Tests**: integration  
 **Gate**: full  
