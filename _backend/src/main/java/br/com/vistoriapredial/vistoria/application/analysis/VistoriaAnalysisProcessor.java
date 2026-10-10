@@ -4,7 +4,9 @@ import br.com.vistoriapredial.vistoria.application.IaIntegrationService;
 import br.com.vistoriapredial.vistoria.application.ia.EvidenciaAnaliseIa;
 import br.com.vistoriapredial.vistoria.application.ia.SolicitacaoAnaliseIa;
 import br.com.vistoriapredial.vistoria.domain.AmbienteVistoria;
+import br.com.vistoriapredial.vistoria.domain.ElementoInspecao;
 import br.com.vistoriapredial.vistoria.domain.ImagemVistoria;
+import br.com.vistoriapredial.vistoria.domain.TipoImovel;
 import br.com.vistoriapredial.vistoria.domain.Vistoria;
 import br.com.vistoriapredial.vistoria.domain.VistoriaStatus;
 import br.com.vistoriapredial.vistoria.persistence.VistoriaRepository;
@@ -179,17 +181,20 @@ public class VistoriaAnalysisProcessor {
 
     private SolicitacaoAnaliseIa criarSolicitacao(Vistoria vistoria) {
         List<EvidenciaAnaliseIa> evidencias = vistoria.getImagens().stream()
-                .map(this::criarEvidencia)
+                .map(imagem -> criarEvidencia(imagem, vistoria))
                 .toList();
         return new SolicitacaoAnaliseIa(vistoria.getId(), evidencias);
     }
 
-    private EvidenciaAnaliseIa criarEvidencia(ImagemVistoria imagem) {
+    private EvidenciaAnaliseIa criarEvidencia(ImagemVistoria imagem, Vistoria vistoria) {
         AmbienteVistoria ambiente = imagem.getAmbiente();
         if (ambiente == null) {
             throw new IllegalArgumentException(
                     "Toda evidência enviada à IA deve possuir ambiente.");
         }
+        TipoImovel tipoImovel = vistoria != null ? vistoria.getTipoImovel() : null;
+        List<String> elementosSugeridos = ElementoInspecao.elementosPara(ambiente.getTipo())
+                .stream().map(Enum::name).toList();
         return new EvidenciaAnaliseIa(
                 imagem.getId(),
                 ambiente.getId(),
@@ -197,7 +202,11 @@ public class VistoriaAnalysisProcessor {
                 imagem.getCategoria(),
                 imagem.getUrl(),
                 contentType(imagem.getUrl()),
-                ambiente.getTipo());
+                ambiente.getTipo(),
+                tipoImovel,
+                elementosSugeridos,
+                List.of(),
+                List.of());
     }
 
     private String contentType(String storagePath) {

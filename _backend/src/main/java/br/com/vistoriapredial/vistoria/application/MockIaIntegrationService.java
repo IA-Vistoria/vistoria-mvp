@@ -113,6 +113,7 @@ public class MockIaIntegrationService implements IaIntegrationService {
     }
 
     private ObservacaoImagem cenarioUmidade(EvidenciaAnaliseIa evidencia) {
+        List<String> elementosVisiveis = List.of("TETO_FORRO", "PAREDES");
         return new ObservacaoImagem(
                 evidencia.storagePath(),
                 AnaliseVistoria.QualidadeEvidencia.SUFICIENTE,
@@ -133,11 +134,19 @@ public class MockIaIntegrationService implements IaIntegrationService {
                         "Parede principal do ambiente (simulação)",
                         "Identifiquei uma possível mancha de umidade na parede (simulação). Pode tocar a região "
                                 + "pra sentir se está úmida, ou passar a lanterna rente à parede pra ver melhor o relevo?",
-                        new AnaliseVistoria.AreaMarcada(0.30, 0.35, 0.40, 0.30))),
-                "Vi uma mancha escura na parede (simulação). Toque nela para sentir se está úmida e fotografe de perto.");
+                        new AnaliseVistoria.AreaMarcada(0.30, 0.35, 0.40, 0.30),
+                        "UMIDADE_INFILTRACAO",
+                        "A mancha está úmida ao toque?",
+                        List.of(
+                                new AnaliseVistoriaDocumentFactory.OpcaoResposta("Está úmida", "CONCORDO", "Está úmida ao toque."),
+                                new AnaliseVistoriaDocumentFactory.OpcaoResposta("Só escurecida", "CONTEXTO_ADICIONAL", "Está escurecida, mas não úmida ao toque."),
+                                new AnaliseVistoriaDocumentFactory.OpcaoResposta("Não é mancha", "CONTESTO", "Não é uma mancha.")))),
+                "Vi uma mancha escura na parede (simulação). Toque nela para sentir se está úmida e fotografe de perto.",
+                elementosVisiveis);
     }
 
     private ObservacaoImagem cenarioFissura(EvidenciaAnaliseIa evidencia) {
+        List<String> elementosVisiveis = List.of("TETO_FORRO", "PAREDES");
         return new ObservacaoImagem(
                 evidencia.storagePath(),
                 AnaliseVistoria.QualidadeEvidencia.SUFICIENTE,
@@ -158,11 +167,19 @@ public class MockIaIntegrationService implements IaIntegrationService {
                         "Encontro entre parede e teto (simulação)",
                         "Notei uma linha fina no encontro entre parede e teto (simulação), parecendo uma fissura. "
                                 + "Dá pra ver se ela já existia antes ou se aumentou nas últimas semanas?",
-                        new AnaliseVistoria.AreaMarcada(0.15, 0.05, 0.55, 0.12))),
-                "Notei uma linha fina perto do teto (simulação). Fotografe de perto com a lanterna de lado.");
+                        new AnaliseVistoria.AreaMarcada(0.15, 0.05, 0.55, 0.12),
+                        "FISSURA",
+                        "A fissura está aparente como na foto?",
+                        List.of(
+                                new AnaliseVistoriaDocumentFactory.OpcaoResposta("Confirmo, está assim", "CONCORDO", "A fissura está como aparece na foto."),
+                                new AnaliseVistoriaDocumentFactory.OpcaoResposta("É só marca ou sujeira", "CONTESTO", "É só uma marca ou sujeira, não uma fissura."),
+                                new AnaliseVistoriaDocumentFactory.OpcaoResposta("É só na pintura", "CONTEXTO_ADICIONAL", "A fissura parece estar só na pintura.")))),
+                "Notei uma linha fina perto do teto (simulação). Fotografe de perto com a lanterna de lado.",
+                elementosVisiveis);
     }
 
     private ObservacaoImagem cenarioSemAchados(EvidenciaAnaliseIa evidencia) {
+        List<String> elementosVisiveis = List.of("PISO_RODAPE", "TOMADAS_INTERRUPTORES");
         return new ObservacaoImagem(
                 evidencia.storagePath(),
                 AnaliseVistoria.QualidadeEvidencia.SUFICIENTE,
@@ -171,7 +188,8 @@ public class MockIaIntegrationService implements IaIntegrationService {
                 List.of(LIMITACAO_DEMO),
                 null,
                 List.of(),
-                "Essa parte parece em ordem (simulação). Agora fotografe os detalhes, como rodapés e tomadas.");
+                "Essa parte parece em ordem (simulação). Agora fotografe os detalhes, como rodapés e tomadas.",
+                elementosVisiveis);
     }
 
     private ObservacaoImagem cenarioInconclusivo(EvidenciaAnaliseIa evidencia) {
@@ -182,6 +200,8 @@ public class MockIaIntegrationService implements IaIntegrationService {
                         + " foi classificada como insuficiente para uma conclusão segura.",
                 List.of(LIMITACAO_DEMO, "Baixa iluminação simulada reduziu a leitura da superfície."),
                 "Refaça a visão geral com iluminação uniforme e mantendo piso, paredes e teto visíveis.",
+                List.of(),
+                null,
                 List.of());
     }
 }

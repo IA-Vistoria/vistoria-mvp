@@ -20,8 +20,26 @@ public record ImagemAnaliseResponseDto(
         AnaliseVistoria.QualidadeEvidencia qualidade,
         String orientacaoNovaCaptura,
         List<AchadoResponseDto> achados,
-        String respostaConversa
+        String respostaConversa,
+        List<String> elementosVisiveis
 ) {
+
+    /** Construtor para retrocompatibilidade sem elementosVisiveis. */
+    public ImagemAnaliseResponseDto(
+            StatusAnaliseImagem statusAnalise,
+            String resumoGeral,
+            AnaliseVistoria.QualidadeEvidencia qualidade,
+            String orientacaoNovaCaptura,
+            List<AchadoResponseDto> achados,
+            String respostaConversa) {
+        this(statusAnalise, resumoGeral, qualidade, orientacaoNovaCaptura, achados, respostaConversa, List.of());
+    }
+
+    public record OpcaoRespostaDto(
+            String rotulo,
+            String decisao,
+            String contexto
+    ) {}
 
     public record AchadoResponseDto(
             int indice,
@@ -32,7 +50,9 @@ public record ImagemAnaliseResponseDto(
             String localizacao,
             String mensagemGuiada,
             AreaMarcadaDto areaMarcada,
-            String categoriaCodigo
+            String categoriaCodigo,
+            String perguntaVerificacao,
+            List<OpcaoRespostaDto> opcoesResposta
     ) {
         public AchadoResponseDto(
                 int indice,
@@ -43,7 +63,20 @@ public record ImagemAnaliseResponseDto(
                 String localizacao,
                 String mensagemGuiada,
                 AreaMarcadaDto areaMarcada) {
-            this(indice, tipo, descricao, gravidade, confianca, localizacao, mensagemGuiada, areaMarcada, null);
+            this(indice, tipo, descricao, gravidade, confianca, localizacao, mensagemGuiada, areaMarcada, null, null, List.of());
+        }
+
+        public AchadoResponseDto(
+                int indice,
+                String tipo,
+                String descricao,
+                String gravidade,
+                String confianca,
+                String localizacao,
+                String mensagemGuiada,
+                AreaMarcadaDto areaMarcada,
+                String categoriaCodigo) {
+            this(indice, tipo, descricao, gravidade, confianca, localizacao, mensagemGuiada, areaMarcada, categoriaCodigo, null, List.of());
         }
     }
 
@@ -58,18 +91,29 @@ public record ImagemAnaliseResponseDto(
     public static ImagemAnaliseResponseDto from(ResultadoImagemAnalise resultado) {
         AnaliseVistoriaDocumentFactory.ObservacaoImagem observacao = resultado.observacao();
         if (observacao == null) {
-            return new ImagemAnaliseResponseDto(resultado.status(), null, null, null, List.of(), null);
+            return new ImagemAnaliseResponseDto(resultado.status(), null, null, null, List.of(), null, List.of());
         }
         List<AnaliseVistoriaDocumentFactory.ObservacaoAchado> fonte = observacao.achados();
         List<AchadoResponseDto> achados = IntStream.range(0, fonte.size())
                 .mapToObj(indice -> toAchadoDto(indice, fonte.get(indice)))
                 .toList();
-        return new ImagemAnaliseResponseDto(resultado.status(), observacao.resumo(),
-                observacao.qualidade(), observacao.orientacaoNovaCaptura(), achados, observacao.respostaConversa());
+        return new ImagemAnaliseResponseDto(
+                resultado.status(),
+                observacao.resumo(),
+                observacao.qualidade(),
+                observacao.orientacaoNovaCaptura(),
+                achados,
+                observacao.respostaConversa(),
+                observacao.elementosVisiveis());
     }
 
     private static AchadoResponseDto toAchadoDto(
             int indice, AnaliseVistoriaDocumentFactory.ObservacaoAchado achado) {
+        List<OpcaoRespostaDto> opcoes = achado.opcoesResposta() == null
+                ? List.of()
+                : achado.opcoesResposta().stream()
+                        .map(o -> new OpcaoRespostaDto(o.rotulo(), o.decisao(), o.contexto()))
+                        .toList();
         return new AchadoResponseDto(
                 indice,
                 achado.tipo(),
@@ -79,6 +123,8 @@ public record ImagemAnaliseResponseDto(
                 achado.localizacao(),
                 achado.mensagemGuiada(),
                 AreaMarcadaDto.from(achado.areaMarcada()),
-                achado.categoriaCodigo());
+                achado.categoriaCodigo(),
+                achado.perguntaVerificacao(),
+                opcoes);
     }
 }

@@ -75,6 +75,12 @@ export interface ImagemVistoria {
   statusAnalise: StatusAnaliseImagem;
 }
 
+export interface OpcaoRespostaIa {
+  rotulo: string;
+  decisao: DecisaoRevisao;
+  contexto?: string | null;
+}
+
 export interface AchadoIa {
   indice: number;
   criterio: string | null;
@@ -92,6 +98,8 @@ export interface AchadoIa {
   mensagemGuiada: string | null;
   areaMarcada: AreaMarcada | null;
   categoriaCodigo?: string | null;
+  perguntaVerificacao?: string | null;
+  opcoesResposta?: OpcaoRespostaIa[] | null;
 }
 
 export interface AreaMarcada {
@@ -111,6 +119,8 @@ export interface AchadoAnaliseImagem {
   mensagemGuiada: string | null;
   areaMarcada: AreaMarcada | null;
   categoriaCodigo?: string | null;
+  perguntaVerificacao?: string | null;
+  opcoesResposta?: OpcaoRespostaIa[] | null;
 }
 
 export interface ImagemAnaliseResponse {

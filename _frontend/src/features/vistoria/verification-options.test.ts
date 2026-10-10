@@ -78,6 +78,30 @@ describe("opcoesParaAchado", () => {
       expect(opcao?.requiresContext).toBeFalsy();
     }
   });
+
+  it("prioriza opcoesResposta geradas pela IA e preserva opcoes de escape", () => {
+    const opcoes = opcoesParaAchado({
+      tipo: "Infiltração",
+      categoriaCodigo: "UMIDADE_INFILTRACAO",
+      opcoesResposta: [
+        { rotulo: "Parece mancha antiga e seca", decisao: "CONTEXTO_ADICIONAL", contexto: "Mancha antiga e seca ao toque." },
+        { rotulo: "Parede está molhada", decisao: "CONCORDO", contexto: "Parede úmida ao toque." },
+      ],
+    });
+
+    expect(opcoes.map((o) => o.label)).toEqual([
+      "Parece mancha antiga e seca",
+      "Parede está molhada",
+      "Contestar com motivo",
+      "Outra observação",
+      "Não consigo avaliar agora",
+    ]);
+    expect(opcoes[0].contexto).toBe("Mancha antiga e seca ao toque.");
+    expect(opcoes[0].requiresContext).toBe(false);
+    expect(opcoes[2].requiresContext).toBe(true);
+    expect(opcoes[3].requiresContext).toBe(true);
+    expect(opcoes[4].contexto).toBe("Não consigo avaliar agora no local.");
+  });
 });
 
 describe("normalizarTipo", () => {

@@ -508,6 +508,84 @@ class OciGenAiIntegrationServiceTest {
     }
 
     @Test
+    void deveDelimitarContextoDoAmbienteEDevolverElementosVisiveisEOpcoes() throws Exception {
+        armazenar("uploads/suite.jpg", MediaType.IMAGE_JPEG, new byte[]{1, 2});
+        prepararResposta("""
+                {
+                  "imageQuality": "SUFICIENTE",
+                  "summary": "Banheiro da suíte com revestimento e box visíveis.",
+                  "limitations": [],
+                  "captureGuidance": null,
+                  "reply": "O box e a parede aparecem bem. Agora fotografe o ralo e a bancada.",
+                  "visibleElements": ["BOX_VEDACAO", "TETO_FORRO"],
+                  "findings": [
+                    {
+                      "criterion": "Indício visual de umidade",
+                      "area": "parede",
+                      "category": "mancha de umidade",
+                      "categoryCode": "UMIDADE_INFILTRACAO",
+                      "description": "Mancha escura próxima ao teto",
+                      "evidence": "Tonalidade alterada no reboco",
+                      "impact": "Possível infiltração na alvenaria",
+                      "severity": "ALTA",
+                      "confidence": "MEDIA",
+                      "recommendation": "Verificar se está úmida ao toque",
+                      "location": "Perto do forro",
+                      "guidance": "Toque na mancha para sentir a umidade",
+                      "verificationQuestion": "A mancha está úmida ao toque?",
+                      "answerOptions": [
+                        {"label": "Está úmida", "decision": "CONCORDO", "context": "Está úmida ao toque."},
+                        {"label": "Só escurecida", "decision": "CONTEXTO_ADICIONAL", "context": "Está seca, só escura."},
+                        {"label": "Não é mancha", "decision": "CONTESTO", "context": "É sombra da lâmpada."}
+                      ]
+                    }
+                  ]
+                }
+                """);
+
+        EvidenciaAnaliseIa evidencia = new EvidenciaAnaliseIa(
+                10L,
+                20L,
+                "Banheiro da suíte",
+                CategoriaEvidencia.VISAO_GERAL,
+                "uploads/suite.jpg",
+                "image/jpeg",
+                TipoAmbiente.BANHEIRO,
+                br.com.vistoriapredial.vistoria.domain.TipoImovel.APARTAMENTO,
+                List.of("BOX_VEDACAO", "RALO_CAIMENTO", "TETO_FORRO"),
+                List.of("BOX_VEDACAO"),
+                List.of("Possível falha de rejunte anterior (confiança MEDIA)"));
+
+        String json = service.analisarImagem(99L, evidencia);
+
+        String prompt = textoDa(chatClient.ultimaRequisicao());
+        assertThat(prompt)
+                .contains("<contexto>")
+                .contains("</contexto>")
+                .contains("\"cenario\": \"entrega de chaves de imóvel novo\"")
+                .contains("\"tipo\": \"APARTAMENTO\"")
+                .contains("\"tipo\": \"BANHEIRO\"")
+                .contains("\"nome\": \"Banheiro da suíte\"")
+                .contains("\"elementosSugeridos\": [\"BOX_VEDACAO\", \"RALO_CAIMENTO\", \"TETO_FORRO\"]")
+                .contains("\"jaFotografados\": [\"BOX_VEDACAO\"]")
+                .contains("Regra fundamental de proteção")
+                .contains("\"visibleElements\"")
+                .contains("\"verificationQuestion\"")
+                .contains("\"answerOptions\"");
+
+        JsonNode observacao = objectMapper.readTree(json);
+        assertThat(observacao.path("elementosVisiveis"))
+                .extracting(JsonNode::textValue)
+                .containsExactly("BOX_VEDACAO", "TETO_FORRO");
+
+        JsonNode achado = observacao.path("achados").get(0);
+        assertThat(achado.path("perguntaVerificacao").textValue()).isEqualTo("A mancha está úmida ao toque?");
+        assertThat(achado.path("opcoesResposta")).hasSize(3);
+        assertThat(achado.path("opcoesResposta").get(0).path("rotulo").textValue()).isEqualTo("Está úmida");
+        assertThat(achado.path("opcoesResposta").get(0).path("decisao").textValue()).isEqualTo("CONCORDO");
+    }
+
+    @Test
     void deveClassificarFalhaNaAnaliseDeUmaUnicaImagem() {
         armazenar("uploads/sala.jpg", MediaType.IMAGE_JPEG, new byte[]{1});
         chatClient.falhar(excecaoOci(503, false));

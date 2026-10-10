@@ -1,7 +1,11 @@
 package br.com.vistoriapredial.vistoria.application.ia;
 
 import br.com.vistoriapredial.vistoria.domain.CategoriaEvidencia;
+import br.com.vistoriapredial.vistoria.domain.ElementoInspecao;
 import br.com.vistoriapredial.vistoria.domain.TipoAmbiente;
+import br.com.vistoriapredial.vistoria.domain.TipoImovel;
+
+import java.util.List;
 
 public record EvidenciaAnaliseIa(
         Long imagemId,
@@ -10,7 +14,11 @@ public record EvidenciaAnaliseIa(
         CategoriaEvidencia categoria,
         String storagePath,
         String contentType,
-        TipoAmbiente tipoAmbiente) {
+        TipoAmbiente tipoAmbiente,
+        TipoImovel tipoImovel,
+        List<String> elementosSugeridos,
+        List<String> jaFotografados,
+        List<String> observacoesAnteriores) {
 
     public EvidenciaAnaliseIa {
         if (imagemId == null || ambienteId == null) {
@@ -22,12 +30,27 @@ public record EvidenciaAnaliseIa(
         }
         storagePath = textoObrigatorio(storagePath, "O caminho da evidência é obrigatório.");
         contentType = textoObrigatorio(contentType, "O tipo de conteúdo é obrigatório.");
+        if (elementosSugeridos == null) {
+            elementosSugeridos = tipoAmbiente == null
+                    ? List.of()
+                    : ElementoInspecao.elementosPara(tipoAmbiente).stream().map(Enum::name).toList();
+        } else {
+            elementosSugeridos = List.copyOf(elementosSugeridos);
+        }
+        jaFotografados = jaFotografados == null ? List.of() : List.copyOf(jaFotografados);
+        observacoesAnteriores = observacoesAnteriores == null ? List.of() : List.copyOf(observacoesAnteriores);
     }
 
     /** Evidência sem tipo de ambiente conhecido; o prompt omite essa linha. */
     public EvidenciaAnaliseIa(Long imagemId, Long ambienteId, String ambienteNome, CategoriaEvidencia categoria,
             String storagePath, String contentType) {
-        this(imagemId, ambienteId, ambienteNome, categoria, storagePath, contentType, null);
+        this(imagemId, ambienteId, ambienteNome, categoria, storagePath, contentType, null, null, null, null, null);
+    }
+
+    /** Evidência com tipo de ambiente (prompt v2). */
+    public EvidenciaAnaliseIa(Long imagemId, Long ambienteId, String ambienteNome, CategoriaEvidencia categoria,
+            String storagePath, String contentType, TipoAmbiente tipoAmbiente) {
+        this(imagemId, ambienteId, ambienteNome, categoria, storagePath, contentType, tipoAmbiente, null, null, null, null);
     }
 
     private static String textoObrigatorio(String valor, String mensagem) {

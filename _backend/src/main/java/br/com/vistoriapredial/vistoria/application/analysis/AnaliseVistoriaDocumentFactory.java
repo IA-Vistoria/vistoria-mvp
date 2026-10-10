@@ -222,12 +222,20 @@ public class AnaliseVistoriaDocumentFactory {
             List<String> limitacoes,
             String orientacaoNovaCaptura,
             List<ObservacaoAchado> achados,
-            String respostaConversa) {
+            String respostaConversa,
+            List<String> elementosVisiveis) {
 
-        /** Observação sem resposta conversacional (prompt v2 e anteriores). */
+        /** Observação sem resposta conversacional nem elementos visíveis (prompt v2 e anteriores). */
         public ObservacaoImagem(String storagePath, AnaliseVistoria.QualidadeEvidencia qualidade, String resumo,
                 List<String> limitacoes, String orientacaoNovaCaptura, List<ObservacaoAchado> achados) {
-            this(storagePath, qualidade, resumo, limitacoes, orientacaoNovaCaptura, achados, null);
+            this(storagePath, qualidade, resumo, limitacoes, orientacaoNovaCaptura, achados, null, List.of());
+        }
+
+        /** Observação com resposta conversacional (prompt v2.3 / v3 inicial). */
+        public ObservacaoImagem(String storagePath, AnaliseVistoria.QualidadeEvidencia qualidade, String resumo,
+                List<String> limitacoes, String orientacaoNovaCaptura, List<ObservacaoAchado> achados,
+                String respostaConversa) {
+            this(storagePath, qualidade, resumo, limitacoes, orientacaoNovaCaptura, achados, respostaConversa, List.of());
         }
 
         @com.fasterxml.jackson.annotation.JsonCreator
@@ -243,7 +251,14 @@ public class AnaliseVistoriaDocumentFactory {
                 throw new IllegalArgumentException("A lista de achados é obrigatória.");
             }
             achados = List.copyOf(achados);
+            elementosVisiveis = elementosVisiveis == null ? List.of() : List.copyOf(elementosVisiveis);
         }
+    }
+
+    public record OpcaoResposta(
+            String rotulo,
+            String decisao,
+            String contexto) {
     }
 
     public record ObservacaoAchado(
@@ -259,7 +274,9 @@ public class AnaliseVistoriaDocumentFactory {
             String localizacao,
             String mensagemGuiada,
             AnaliseVistoria.AreaMarcada areaMarcada,
-            String categoriaCodigo) {
+            String categoriaCodigo,
+            String perguntaVerificacao,
+            List<OpcaoResposta> opcoesResposta) {
 
         public ObservacaoAchado(
                 String criterio,
@@ -275,7 +292,25 @@ public class AnaliseVistoriaDocumentFactory {
                 String mensagemGuiada,
                 AnaliseVistoria.AreaMarcada areaMarcada) {
             this(criterio, area, tipo, descricao, evidencia, impacto, gravidade, confianca,
-                    recomendacao, localizacao, mensagemGuiada, areaMarcada, null);
+                    recomendacao, localizacao, mensagemGuiada, areaMarcada, null, null, List.of());
+        }
+
+        public ObservacaoAchado(
+                String criterio,
+                String area,
+                String tipo,
+                String descricao,
+                String evidencia,
+                String impacto,
+                AnaliseVistoria.GravidadeAchado gravidade,
+                AnaliseVistoria.ConfiancaAchado confianca,
+                String recomendacao,
+                String localizacao,
+                String mensagemGuiada,
+                AnaliseVistoria.AreaMarcada areaMarcada,
+                String categoriaCodigo) {
+            this(criterio, area, tipo, descricao, evidencia, impacto, gravidade, confianca,
+                    recomendacao, localizacao, mensagemGuiada, areaMarcada, categoriaCodigo, null, List.of());
         }
 
         public ObservacaoAchado {
@@ -301,6 +336,8 @@ public class AnaliseVistoriaDocumentFactory {
             categoriaCodigo = (categoriaCodigo != null && !categoriaCodigo.isBlank())
                     ? CategoriaAchado.normalizar(categoriaCodigo).name()
                     : CategoriaAchado.normalizar(tipo).name();
+            perguntaVerificacao = optionalText(perguntaVerificacao);
+            opcoesResposta = opcoesResposta == null ? List.of() : List.copyOf(opcoesResposta);
         }
     }
 

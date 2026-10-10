@@ -353,4 +353,15 @@ describe("VerificacaoScreen", () => {
       contexto: "A foto mostra tinta, não o defeito indicado.",
     }));
   });
+
+  it("exibe perguntaVerificacao quando disponível em vez de mensagemGuiada", async () => {
+    const result = vistoriaComAchado();
+    result.analiseIa!.imagens[0].achados[0].perguntaVerificacao = "A mancha na parede da janela está úmida?";
+    vi.mocked(buscarVistoria).mockResolvedValue(result);
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+    render(<VerificacaoScreen vistoriaId={10} />);
+
+    expect(await screen.findByText("A mancha na parede da janela está úmida?")).toBeDefined();
+    expect(screen.queryByText("Confira a mancha na parede.")).toBeNull();
+  });
 });

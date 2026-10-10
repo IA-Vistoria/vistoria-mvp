@@ -1,4 +1,4 @@
-import type { AchadoIa, DecisaoRevisao } from "./types";
+import type { AchadoIa, DecisaoRevisao, OpcaoRespostaIa } from "./types";
 
 export interface GuidedOption {
   decisao: DecisaoRevisao;
@@ -47,8 +47,34 @@ export function normalizarTipo(tipo: string): string {
 }
 
 export function opcoesParaAchado(
-  achado: Pick<AchadoIa, "tipo"> & { categoriaCodigo?: string | null }
+  achado: Pick<AchadoIa, "tipo"> & {
+    categoriaCodigo?: string | null;
+    opcoesResposta?: OpcaoRespostaIa[] | null;
+  }
 ): GuidedOption[] {
+  if (achado.opcoesResposta && achado.opcoesResposta.length > 0) {
+    const opcoesIa: GuidedOption[] = achado.opcoesResposta.map((opcao) => ({
+      decisao: opcao.decisao,
+      label: opcao.rotulo,
+      contexto: opcao.contexto ?? undefined,
+      requiresContext: !opcao.contexto && (opcao.decisao === "CONTESTO" || opcao.decisao === "CONTEXTO_ADICIONAL"),
+    }));
+
+    const temContestarLivre = opcoesIa.some((o) => o.decisao === "CONTESTO" && o.requiresContext);
+    if (!temContestarLivre) {
+      opcoesIa.push({ decisao: "CONTESTO", label: "Contestar com motivo", requiresContext: true });
+    }
+    const temObsLivre = opcoesIa.some((o) => o.decisao === "CONTEXTO_ADICIONAL" && o.requiresContext);
+    if (!temObsLivre) {
+      opcoesIa.push({ decisao: "CONTEXTO_ADICIONAL", label: "Outra observação", requiresContext: true });
+    }
+    const temNaoAvaliar = opcoesIa.some((o) => o.label === OPCAO_NAO_AVALIAR_AGORA.label);
+    if (!temNaoAvaliar) {
+      opcoesIa.push(OPCAO_NAO_AVALIAR_AGORA);
+    }
+    return opcoesIa;
+  }
+
   if (achado.categoriaCodigo) {
     const cod = achado.categoriaCodigo.toUpperCase();
     if (cod === "UMIDADE_INFILTRACAO" || cod === "MOFO") return OPCOES_UMIDADE;

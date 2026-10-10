@@ -97,7 +97,7 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
     // Mensagem curta e conversacional (gerada pela IA) que guia a pessoa na
     // vistoria. Os campos técnicos completos (evidência, impacto, recomendação)
     // só aparecem no relatório em PDF — aqui viram parede de texto.
-    const texto = finding.achado.mensagemGuiada ?? finding.achado.descricao;
+    const texto = finding.achado.perguntaVerificacao ?? finding.achado.mensagemGuiada ?? finding.achado.descricao;
     setMessages((current) => [...current, { k: "ai", text: texto }]);
     await loadPhoto(finding);
   }
