@@ -1,28 +1,53 @@
 package br.com.vistoriapredial.vistoria.web;
 
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
+import br.com.vistoriapredial.vistoria.application.analysis.ConsolidadorAchados;
 import br.com.vistoriapredial.vistoria.application.analysis.PreLaudoParser;
+import br.com.vistoriapredial.vistoria.application.review.RevisaoAchado;
+import br.com.vistoriapredial.vistoria.application.review.RevisaoAchadoStore;
 import br.com.vistoriapredial.vistoria.domain.Vistoria;
 import org.springframework.stereotype.Component;
-import br.com.vistoriapredial.vistoria.application.review.RevisaoAchadoStore;
+
+import java.util.List;
+import java.util.Locale;
 
 @Component
 public class VistoriaResponseMapper {
 
     private final PreLaudoParser preLaudoParser;
     private final RevisaoAchadoStore reviewStore;
+    private final ConsolidadorAchados consolidador;
 
     public VistoriaResponseMapper(PreLaudoParser preLaudoParser, RevisaoAchadoStore reviewStore) {
         this.preLaudoParser = preLaudoParser;
         this.reviewStore = reviewStore;
+        this.consolidador = new ConsolidadorAchados();
     }
 
     public VistoriaResponseDto toResponse(Vistoria vistoria) {
         AnaliseVistoria analysis = parseAnalysis(vistoria);
+        List<RevisaoAchado> manifestacoes = reviewStore.read(vistoria.getRevisaoUsuario());
         String relatorioCodigoVerificacao = null;
         if (vistoria.getRelatorioPdfSha256() != null && vistoria.getRelatorioPdfSha256().length() >= 12) {
-            relatorioCodigoVerificacao = vistoria.getRelatorioPdfSha256().substring(0, 12).toUpperCase(java.util.Locale.ROOT);
+            relatorioCodigoVerificacao = vistoria.getRelatorioPdfSha256().substring(0, 12).toUpperCase(Locale.ROOT);
         }
+
+        List<ApontamentoResponseDto> apontamentos = List.of();
+        List<LimpezaPendenteResponseDto> limpezaPendente = List.of();
+
+        if (analysis != null) {
+            List<ConsolidadorAchados.AmbienteInfo> ambientes = vistoria.getAmbientes().stream()
+                    .map(ConsolidadorAchados.AmbienteInfo::de)
+                    .toList();
+            ConsolidadorAchados.Consolidacao consolidacao = consolidador.consolidar(analysis, ambientes, manifestacoes);
+            apontamentos = consolidacao.apontamentos().stream()
+                    .map(ApontamentoResponseDto::from)
+                    .toList();
+            limpezaPendente = consolidacao.limpezaPendente().stream()
+                    .map(LimpezaPendenteResponseDto::from)
+                    .toList();
+        }
+
         return new VistoriaResponseDto(
                 vistoria.getId(),
                 vistoria.getVersion(),
@@ -39,8 +64,10 @@ public class VistoriaResponseMapper {
                         .map(image -> ImagemVistoriaResponseDto.from(vistoria.getId(), image))
                         .toList(),
                 analysis,
-                reviewStore.read(vistoria.getRevisaoUsuario()),
-                relatorioCodigoVerificacao
+                manifestacoes,
+                relatorioCodigoVerificacao,
+                apontamentos,
+                limpezaPendente
         );
     }
 

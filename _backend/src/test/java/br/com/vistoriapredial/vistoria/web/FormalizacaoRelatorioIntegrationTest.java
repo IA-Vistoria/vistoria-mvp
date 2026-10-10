@@ -70,4 +70,40 @@ class FormalizacaoRelatorioIntegrationTest extends RelatorioIntegrationSupport {
         assertThat(after.getStatus()).isEqualTo(VistoriaStatus.RELATORIO_DISPONIVEL);assertThat(after.getPreLaudoIa()).isEqualTo(before.getPreLaudoIa());
         var finalState=json(read(owner,id));assertThat(json(command(owner,id,"relatorio").andExpect(status().isOk()))).isEqualTo(finalState);
     }
+
+    @Test void vistoriaSoComSujeiraPodeSerFormalizadaSemRespostas() throws Exception {
+        var owner = user();
+        var v = analyzed(owner);
+        long id = v.get("id").longValue();
+        var document = mapper.readTree(inspections.findById(id).orElseThrow().getPreLaudoIa());
+        var finding = (com.fasterxml.jackson.databind.node.ObjectNode) document.get("images").get(0).get("findings").get(0);
+        finding.put("description", "Acúmulo de poeira e resíduos de obra no piso.");
+        finding.put("area", "Piso");
+        finding.put("categoryCode", "LIMPEZA_OBRA");
+        mutate(id, s -> s.setPreLaudoIa(document.toString()));
+
+        // Sem reviewAll: formalização de vistoria que só tem sujeira deve ser aprovada
+        command(owner, id, "relatorio").andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("RELATORIO_DISPONIVEL"));
+        assertThat(inspections.findById(id).orElseThrow().getStatus())
+                .isEqualTo(VistoriaStatus.RELATORIO_DISPONIVEL);
+    }
+
+    @Test void consultaVistoriaTrazApontamentosELimpezaPendente() throws Exception {
+        var owner = user();
+        var v = analyzed(owner);
+        long id = v.get("id").longValue();
+        var document = mapper.readTree(inspections.findById(id).orElseThrow().getPreLaudoIa());
+        var finding = (com.fasterxml.jackson.databind.node.ObjectNode) document.get("images").get(0).get("findings").get(0);
+        finding.put("description", "Acúmulo de poeira e resíduos no piso.");
+        finding.put("area", "Piso");
+        finding.put("categoryCode", "LIMPEZA_OBRA");
+        mutate(id, s -> s.setPreLaudoIa(document.toString()));
+
+        var response = json(read(owner, id));
+        assertThat(response.path("apontamentos").isArray()).isTrue();
+        assertThat(response.path("limpezaPendente").isArray()).isTrue();
+        assertThat(response.path("limpezaPendente")).hasSize(1);
+        assertThat(response.path("limpezaPendente").get(0).path("elementos").get(0).asText()).isEqualTo("PISO_RODAPE");
+    }
 }

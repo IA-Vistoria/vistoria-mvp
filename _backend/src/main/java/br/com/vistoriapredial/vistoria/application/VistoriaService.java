@@ -22,6 +22,8 @@ import br.com.vistoriapredial.vistoria.application.exception.StaleInspectionExce
 import br.com.vistoriapredial.vistoria.application.exception.VistoriaAccessDeniedException;
 import br.com.vistoriapredial.vistoria.application.exception.RelatorioFinalizadoException;
 import br.com.vistoriapredial.vistoria.application.exception.VistoriaNotFoundException;
+import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
+import br.com.vistoriapredial.vistoria.application.analysis.ConsolidadorAchados;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -383,13 +385,19 @@ public class VistoriaService {
         }
     }
 
-    // O índice do achado é sua posição na lista, o mesmo critério de PreLaudoParser.requireFinding.
     private boolean existeApontamentoSemManifestacao(Vistoria vistoria) {
+        String raw = vistoria.getPreLaudoIa();
+        if (raw == null || raw.isBlank()) {
+            return false;
+        }
+        AnaliseVistoria analise = preLaudoParser.parse(vistoria, raw);
         List<RevisaoAchado> manifestacoes = reviewStore.read(vistoria.getRevisaoUsuario());
-        return preLaudoParser.parse(vistoria, vistoria.getPreLaudoIa()).imagens().stream()
-                .anyMatch(imagem -> IntStream.range(0, imagem.achados().size())
-                        .anyMatch(indice -> manifestacoes.stream()
-                                .noneMatch(revisao -> revisao.matches(imagem.imagemId(), indice))));
+        List<br.com.vistoriapredial.vistoria.application.analysis.ConsolidadorAchados.AmbienteInfo> ambientes = vistoria.getAmbientes().stream()
+                .map(br.com.vistoriapredial.vistoria.application.analysis.ConsolidadorAchados.AmbienteInfo::de)
+                .toList();
+        br.com.vistoriapredial.vistoria.application.analysis.ConsolidadorAchados.Consolidacao consolidacao =
+                new br.com.vistoriapredial.vistoria.application.analysis.ConsolidadorAchados().consolidar(analise, ambientes, manifestacoes);
+        return consolidacao.apontamentos().stream().anyMatch(ap -> !ap.respondido());
     }
 
     @Transactional

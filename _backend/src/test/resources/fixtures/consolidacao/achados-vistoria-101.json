@@ -1,0 +1,256 @@
+{
+  "fonte": "PDF vistoria-101 (Quarto, 10 fotos), apontamentos na ordem do relatório",
+  "achados": [
+    {
+      "ref": 1,
+      "area": "Piso",
+      "gravidade": "BAIXA",
+      "confianca": "ALTA",
+      "descricao": "Acúmulo de poeira, pequenas partículas escuras e fios de cabelo/fibras visíveis sobre a superfície das peças do piso e dentro das linhas de rejunte."
+    },
+    {
+      "ref": 2,
+      "area": "Piso",
+      "gravidade": "BAIXA",
+      "confianca": "ALTA",
+      "descricao": "Acúmulo de poeira e pequenas partículas escuras visíveis sobre a superfície das peças do piso e dentro das linhas de rejunte."
+    },
+    {
+      "ref": 3,
+      "area": "Piso",
+      "gravidade": "MEDIA",
+      "confianca": "MEDIA",
+      "descricao": "Presença de riscos finos e superficiais na superfície de algumas peças cerâmicas do piso."
+    },
+    {
+      "ref": 4,
+      "area": "Piso",
+      "gravidade": "BAIXA",
+      "confianca": "MEDIA",
+      "descricao": "Presença de riscos finos e superficiais na superfície de algumas peças cerâmicas do piso."
+    },
+    {
+      "ref": 5,
+      "area": "Piso e rejuntes",
+      "gravidade": "BAIXA",
+      "confianca": "ALTA",
+      "descricao": "Acúmulo de poeira e pequenas partículas escuras visíveis sobre a superfície das peças do piso e dentro das linhas de rejunte."
+    },
+    {
+      "ref": 6,
+      "area": "Porta",
+      "gravidade": "MEDIA",
+      "confianca": "ALTA",
+      "descricao": "Há um dano retangular na superfície da porta, onde parte do material foi removida, expondo a camada interna mais clara e rugosa."
+    },
+    {
+      "ref": 7,
+      "area": "Porta",
+      "gravidade": "BAIXA",
+      "confianca": "ALTA",
+      "descricao": "Acúmulo generalizado de poeira e pequenas partículas sobre a superfície da porta, especialmente visível ao redor da área danificada."
+    },
+    {
+      "ref": 8,
+      "area": "Porta",
+      "gravidade": "BAIXA",
+      "confianca": "MEDIA",
+      "descricao": "Presença de riscos finos e superficiais em diversas áreas da superfície da porta."
+    },
+    {
+      "ref": 9,
+      "area": "Porta",
+      "gravidade": "MEDIA",
+      "confianca": "ALTA",
+      "descricao": "Há um dano retangular na superfície da porta, onde parte do material foi removida, expondo a camada interna mais clara e rugosa."
+    },
+    {
+      "ref": 10,
+      "area": "Porta",
+      "gravidade": "BAIXA",
+      "confianca": "MEDIA",
+      "descricao": "Presença de diversas manchas escuras e opacas na superfície da porta, que parecem ser resíduos de obra ou sujeira."
+    },
+    {
+      "ref": 11,
+      "area": "Piso",
+      "gravidade": "BAIXA",
+      "confianca": "ALTA",
+      "descricao": "Acúmulo de poeira, pequenas partículas escuras e fios de cabelo/fibras visíveis sobre a superfície das peças do piso e dentro das linhas de rejunte."
+    },
+    {
+      "ref": 12,
+      "area": "Superfície da porta",
+      "gravidade": "MEDIA",
+      "confianca": "ALTA",
+      "descricao": "Há um dano retangular na superfície da porta, onde parte do material foi removida, expondo a camada interna mais clara e rugosa. Há também resíduos esbranquiçados ao redor da área danificada."
+    },
+    {
+      "ref": 13,
+      "area": "Piso e rodapé",
+      "gravidade": "BAIXA",
+      "confianca": "ALTA",
+      "descricao": "Pequenas partículas escuras e poeira estão visíveis sobre as peças do piso e no rodapé de madeira."
+    },
+    {
+      "ref": 14,
+      "area": "Piso",
+      "gravidade": "BAIXA",
+      "confianca": "ALTA",
+      "descricao": "Um pequeno objeto preto, possivelmente um resíduo de obra ou um batente de porta solto, está no piso próximo ao canto da parede."
+    },
+    {
+      "ref": 15,
+      "area": "Porta",
+      "gravidade": "ALTA",
+      "confianca": "ALTA",
+      "descricao": "Há um dano retangular, como um buraco ou lasca profunda, na superfície da folha da porta."
+    },
+    {
+      "ref": 16,
+      "area": "Porta",
+      "gravidade": "MEDIA",
+      "confianca": "ALTA",
+      "descricao": "Há marcas esbranquiçadas e arranhões verticais na superfície da folha da porta, no lado esquerdo."
+    },
+    {
+      "ref": 17,
+      "area": "Rodapé e batente da porta",
+      "gravidade": "BAIXA",
+      "confianca": "ALTA",
+      "descricao": "Há acúmulo de poeira e resíduos de obra no rodapé e na parte inferior do batente da porta."
+    },
+    {
+      "ref": 18,
+      "area": "Porta",
+      "gravidade": "MEDIA",
+      "confianca": "ALTA",
+      "descricao": "Uma peça metálica, possivelmente um batente ou limitador, está solta ou mal instalada na base da porta, projetando-se para fora."
+    },
+    {
+      "ref": 19,
+      "area": "Parede",
+      "gravidade": "BAIXA",
+      "confianca": "MEDIA",
+      "descricao": "Marcas sutis de rolo ou falhas na aplicação da pintura são visíveis na parede principal."
+    },
+    {
+      "ref": 20,
+      "area": "Piso e rodapé",
+      "gravidade": "BAIXA",
+      "confianca": "ALTA",
+      "descricao": "Pequenas partículas escuras e poeira estão visíveis sobre as peças do piso e no rodapé de madeira."
+    },
+    {
+      "ref": 21,
+      "area": "Piso",
+      "gravidade": "BAIXA",
+      "confianca": "ALTA",
+      "descricao": "Um pequeno objeto preto, possivelmente um resíduo de obra ou um batente de porta solto, está no piso próximo ao canto da parede."
+    },
+    {
+      "ref": 22,
+      "area": "Parede",
+      "gravidade": "BAIXA",
+      "confianca": "MEDIA",
+      "descricao": "A tomada mais à direita parece estar ligeiramente desalinhada ou não totalmente nivelada com a parede."
+    }
+  ],
+  "esperado": {
+    "comentario": "Chave = cômodo + elemento + tipo de defeito, com as tabelas de palavras-chave do guia (achados sem elementCode/defectCode). Itens 14 e 21 são ambíguos (resíduo ou batente solto): a regra os junta como peça solta no piso, e a pessoa pode contestar na verificação.",
+    "apontamentos": [
+      {
+        "elemento": "PORTA",
+        "defeito": "LASCA_FURO_AMASSADO",
+        "membros": [
+          6,
+          9,
+          12,
+          15
+        ],
+        "gravidade": "ALTA",
+        "representante": 15
+      },
+      {
+        "elemento": "PORTA",
+        "defeito": "RISCO_ARRANHAO",
+        "membros": [
+          8,
+          16
+        ],
+        "gravidade": "MEDIA",
+        "representante": 16
+      },
+      {
+        "elemento": "PORTA",
+        "defeito": "DESALINHAMENTO_FOLGA",
+        "membros": [
+          18
+        ],
+        "gravidade": "MEDIA",
+        "representante": 18
+      },
+      {
+        "elemento": "PISO_RODAPE",
+        "defeito": "RISCO_ARRANHAO",
+        "membros": [
+          3,
+          4
+        ],
+        "gravidade": "MEDIA",
+        "representante": 3
+      },
+      {
+        "elemento": "PISO_RODAPE",
+        "defeito": "DESALINHAMENTO_FOLGA",
+        "membros": [
+          14,
+          21
+        ],
+        "gravidade": "BAIXA",
+        "representante": 14
+      },
+      {
+        "elemento": "PORTA",
+        "defeito": "MANCHA",
+        "membros": [
+          10
+        ],
+        "gravidade": "BAIXA",
+        "representante": 10
+      },
+      {
+        "elemento": "PAREDES",
+        "defeito": "FALHA_ACABAMENTO",
+        "membros": [
+          19
+        ],
+        "gravidade": "BAIXA",
+        "representante": 19
+      },
+      {
+        "elemento": "TOMADAS_INTERRUPTORES",
+        "defeito": "DESALINHAMENTO_FOLGA",
+        "membros": [
+          22
+        ],
+        "gravidade": "BAIXA",
+        "representante": 22
+      }
+    ],
+    "limpezaPendente": {
+      "PISO_RODAPE": [
+        1,
+        2,
+        5,
+        11,
+        13,
+        20
+      ],
+      "PORTA": [
+        7,
+        17
+      ]
+    }
+  }
+}

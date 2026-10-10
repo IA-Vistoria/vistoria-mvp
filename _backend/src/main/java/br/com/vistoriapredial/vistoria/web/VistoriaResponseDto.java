@@ -23,7 +23,9 @@ public record VistoriaResponseDto(
         List<ImagemVistoriaResponseDto> imagens,
         AnaliseVistoria analiseIa,
         List<RevisaoAchado> manifestacoes,
-        String relatorioCodigoVerificacao
+        String relatorioCodigoVerificacao,
+        List<ApontamentoResponseDto> apontamentos,
+        List<LimpezaPendenteResponseDto> limpezaPendente
 ) {
     public VistoriaResponseDto(
             Long id,
@@ -39,6 +41,24 @@ public record VistoriaResponseDto(
             AnaliseVistoria analiseIa,
             List<RevisaoAchado> manifestacoes
     ) {
-        this(id, version, clienteId, status, endereco, tipoImovel, ambientes, dataCriacao, dataConclusao, imagens, analiseIa, manifestacoes, null);
+        this(id, version, clienteId, status, endereco, tipoImovel, ambientes, dataCriacao, dataConclusao, imagens, analiseIa, manifestacoes, null, List.of(), List.of());
+    }
+
+    public VistoriaResponseDto(
+            Long id,
+            Long version,
+            Long clienteId,
+            VistoriaStatus status,
+            String endereco,
+            TipoImovel tipoImovel,
+            List<AmbienteVistoriaResponseDto> ambientes,
+            LocalDateTime dataCriacao,
+            LocalDateTime dataConclusao,
+            List<ImagemVistoriaResponseDto> imagens,
+            AnaliseVistoria analiseIa,
+            List<RevisaoAchado> manifestacoes,
+            String relatorioCodigoVerificacao
+    ) {
+        this(id, version, clienteId, status, endereco, tipoImovel, ambientes, dataCriacao, dataConclusao, imagens, analiseIa, manifestacoes, relatorioCodigoVerificacao, List.of(), List.of());
     }
 }
