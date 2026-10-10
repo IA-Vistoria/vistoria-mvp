@@ -96,4 +96,52 @@ describe("HomeScreen", () => {
     render(<HomeScreen />);
     expect(await screen.findByText("Formalizado em 08/10/2026")).toBeDefined();
   });
+
+  it("conta apontamentos consolidados e ignora sujeira no progresso e resumo", async () => {
+    const vistoriaComConsolidacao: VistoriaResponse = {
+      ...vistoria([]),
+      status: "REVISAO_PENDENTE",
+      apontamentos: [
+        {
+          id: "a-1-0",
+          ambienteId: 5,
+          ambienteNome: "Sala",
+          elemento: "PORTA",
+          defeito: "DANO_SUPERFICIAL",
+          titulo: "Porta · dano superficial",
+          gravidade: "MEDIA",
+          confianca: "ALTA",
+          representante: { imagemId: 1, indiceAchado: 0 },
+          membros: [
+            { imagemId: 1, indiceAchado: 0 },
+            { imagemId: 1, indiceAchado: 1 },
+            { imagemId: 2, indiceAchado: 0 },
+            { imagemId: 3, indiceAchado: 0 },
+          ],
+          fotos: [1, 2, 3],
+          respondido: false,
+          decisao: null,
+        },
+      ],
+      limpezaPendente: [
+        {
+          ambienteId: 5,
+          ambienteNome: "Sala",
+          elementos: ["PISO_RODAPE", "PORTA"],
+          membros: [{ imagemId: 4, indiceAchado: 0 }],
+        },
+      ],
+    };
+    vi.mocked(listarMinhasVistorias).mockResolvedValue({
+      content: [vistoriaComConsolidacao],
+      pagina: 0,
+      tamanho: 10,
+      totalElementos: 1,
+      totalPaginas: 1,
+    });
+    render(<HomeScreen />);
+    expect(await screen.findByText(/0 de 1 apontamentos conferidos/)).toBeDefined();
+    expect(screen.queryByText(/4 de 4/)).toBeNull();
+    expect(screen.queryByText(/5 de 5/)).toBeNull();
+  });
 });

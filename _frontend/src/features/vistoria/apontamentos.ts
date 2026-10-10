@@ -119,3 +119,28 @@ export function resumoVerificacao(vistoria: VistoriaResponse | null | undefined)
   const respondidos = lista.filter((a) => a.respondido).length;
   return { total, respondidos };
 }
+
+const ROTULOS_ELEMENTO: Record<string, string> = {
+  PISO_RODAPE: "piso e rodapé",
+  PORTA: "porta",
+  PAREDE_TETO: "parede e teto",
+  ESQUADRIA_JANELA: "janela e esquadria",
+  BANCADA_LOUCA: "bancada e louça",
+  METAIS: "metais",
+  TOMADA_INTERRUPTOR: "tomada e interruptor",
+  OUTRO: "outro",
+};
+
+/**
+ * Formata os elementos de limpeza pendente em uma string legível em português.
+ * Exemplo: ["PISO_RODAPE", "PORTA"] -> "piso e rodapé, porta".
+ */
+export function formatarElementosLimpeza(elementos: string[] | null | undefined): string {
+  if (!elementos || elementos.length === 0) {
+    return "";
+  }
+  return elementos
+    .map((el) => ROTULOS_ELEMENTO[el] ?? el.toLowerCase())
+    .join(", ");
+}
+

@@ -208,6 +208,62 @@ describe("RelatorioScreen", () => {
 
       expect(screen.queryByRole("button", { name: /Compartilhar/i })).toBeNull();
     });
+
+    it("conta apontamentos consolidados e ignora sujeira nas estatísticas e na lista", async () => {
+      const base = vistoria();
+      const result: VistoriaResponse = {
+        ...base,
+        apontamentos: [
+          {
+            id: "a-8-0",
+            ambienteId: 5,
+            ambienteNome: "Sala",
+            elemento: "PORTA",
+            defeito: "DANO_SUPERFICIAL",
+            titulo: "Porta · dano superficial",
+            gravidade: "MEDIA",
+            confianca: "ALTA",
+            representante: { imagemId: 8, indiceAchado: 0 },
+            membros: [
+              { imagemId: 8, indiceAchado: 0 },
+              { imagemId: 8, indiceAchado: 1 },
+              { imagemId: 8, indiceAchado: 2 },
+              { imagemId: 8, indiceAchado: 3 },
+            ],
+            fotos: [8],
+            respondido: true,
+            decisao: "CONCORDO",
+          },
+        ],
+        limpezaPendente: [
+          {
+            ambienteId: 5,
+            ambienteNome: "Sala",
+            elementos: ["PISO_RODAPE", "PORTA"],
+            membros: [{ imagemId: 8, indiceAchado: 4 }],
+          },
+        ],
+        manifestacoes: [
+          {
+            imagemId: 8,
+            indiceAchado: 0,
+            decisao: "CONCORDO",
+            contexto: null,
+            tipoCorrigido: null,
+            revisadoEm: "2026-10-08T10:05:00",
+          },
+        ],
+      };
+      vi.mocked(buscarVistoria).mockResolvedValue(result);
+
+      render(<RelatorioScreen vistoriaId={10} />);
+      expect(await screen.findByRole("heading", { name: "Relatório pronto" })).toBeDefined();
+      expect(screen.getAllByText("1").length).toBe(3);
+      expect(screen.getByText("apontamento")).toBeDefined();
+      expect(screen.queryByText("apontamentos")).toBeNull();
+      expect(screen.getByText("Porta · dano superficial")).toBeDefined();
+      expect(screen.getByText("Confirmado por você")).toBeDefined();
+    });
   });
 });
 

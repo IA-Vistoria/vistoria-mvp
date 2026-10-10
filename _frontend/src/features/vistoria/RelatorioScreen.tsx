@@ -8,6 +8,7 @@ import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
 import { formatarDataVistoria } from "@/lib/date-time";
 import { baixarRelatorioPdf, buscarVistoria, concluirRelatorio } from "./vistoria-service";
+import { listarApontamentos } from "./apontamentos";
 import type { VistoriaResponse } from "./types";
 
 interface RelatorioScreenProps {
@@ -75,9 +76,8 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
   }
 
   const pronto = vistoria.status === "RELATORIO_DISPONIVEL";
-  const achados = (vistoria.analiseIa?.imagens ?? []).flatMap((img) => img.achados.map((achado) => ({ achado, imagemId: img.imagemId })));
-  const revisoes = new Map(vistoria.manifestacoes.map((revisao) => [`${revisao.imagemId}:${revisao.indiceAchado}`, revisao]));
-  const faltamRevisar = achados.filter(({ achado, imagemId }) => !revisoes.has(`${imagemId}:${achado.indice}`)).length;
+  const apontamentos = listarApontamentos(vistoria);
+  const faltamRevisar = apontamentos.filter((a) => !a.respondido).length;
   const podeFormalizar = vistoria.status === "REVISAO_PENDENTE" && faltamRevisar === 0;
 
   async function baixarPdf() {
@@ -166,34 +166,41 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
 
         <div className="report-stats" aria-label="Resumo da vistoria">
           <div><strong>{vistoria.imagens.length}</strong><span>{vistoria.imagens.length === 1 ? "foto" : "fotos"}</span></div>
-          <div><strong>{achados.length}</strong><span>{achados.length === 1 ? "apontamento" : "apontamentos"}</span></div>
+          <div><strong>{apontamentos.length}</strong><span>{apontamentos.length === 1 ? "apontamento" : "apontamentos"}</span></div>
           <div><strong>{vistoria.ambientes.length}</strong><span>{vistoria.ambientes.length === 1 ? "ambiente" : "ambientes"}</span></div>
         </div>
 
         <section className="report-findings">
           <h2>Apontamentos</h2>
           <div className="report-findings__list">
-            {achados.length === 0 ? (
+            {apontamentos.length === 0 ? (
               <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>Nenhum apontamento registrado nesta vistoria.</p>
             ) : (
-              achados.map(({ achado, imagemId }) => {
-                const revisao = revisoes.get(`${imagemId}:${achado.indice}`);
-                const contestado = revisao?.decisao === "CONTESTO" || revisao?.decisao === "REJEITADO";
-                const status = contestado ? "Contestado" : revisao?.decisao === "CONTEXTO_ADICIONAL" ? "Contexto" : revisao ? "Registrado" : "Pendente";
-                const localizacao = [achado.area, achado.localizacao].filter((text, index, texts) => text && texts.indexOf(text) === index).join(" · ");
+              apontamentos.map((apontamento) => {
+                const contestado = apontamento.decisao === "CONTESTO" || apontamento.decisao === "REJEITADO";
+                const status = contestado ? "Contestado" : apontamento.decisao === "CONTEXTO_ADICIONAL" ? "Contexto" : apontamento.decisao ? "Registrado" : "Pendente";
+                const imgRep = vistoria.analiseIa?.imagens?.find((i) => i.imagemId === apontamento.representante.imagemId);
+                const achadoRep = imgRep?.achados?.find((a) => a.indice === apontamento.representante.indiceAchado);
+                const descricao = achadoRep?.descricao || apontamento.titulo;
+                const localizacao = achadoRep
+                  ? [achadoRep.area, achadoRep.localizacao].filter((text, index, texts) => text && texts.indexOf(text) === index).join(" · ")
+                  : apontamento.ambienteNome;
+                const revisao = vistoria.manifestacoes.find(
+                  (m) => m.imagemId === apontamento.representante.imagemId && m.indiceAchado === apontamento.representante.indiceAchado,
+                );
                 return (
-                  <div key={`${imagemId}-${achado.indice}`} className="report-finding">
+                  <div key={apontamento.id} className="report-finding">
                     <div className="report-finding__content">
-                      <strong>{achado.descricao || achado.tipo}</strong>
+                      <strong>{descricao}</strong>
                       {localizacao ? <span>{localizacao}</span> : null}
-                      {revisao ? (
+                      {apontamento.decisao ? (
                         <p>
-                          {contestado ? "Contestado por você" : revisao.decisao === "CONTEXTO_ADICIONAL" ? "Contexto acrescentado por você" : "Confirmado por você"}
-                          {revisao.contexto ? <small>{revisao.contexto}</small> : null}
+                          {contestado ? "Contestado por você" : apontamento.decisao === "CONTEXTO_ADICIONAL" ? "Contexto acrescentado por você" : "Confirmado por você"}
+                          {revisao?.contexto ? <small>{revisao.contexto}</small> : null}
                         </p>
                       ) : null}
                     </div>
-                    <span className={`badge ${revisao ? "badge--ok" : "badge--warn"}`}>{status}</span>
+                    <span className={`badge ${apontamento.decisao ? "badge--ok" : "badge--warn"}`}>{status}</span>
                   </div>
                 );
               })

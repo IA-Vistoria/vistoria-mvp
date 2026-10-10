@@ -6,9 +6,10 @@ import { ArrowLeft, Check } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
-import { SEVERITY_BADGE_CLASS, SEVERITY_LABEL, severityVariant } from "./severity";
+import { SEVERITY_BADGE_CLASS, severityVariant } from "./severity";
 import { buscarVistoria, concluirRelatorio, reabrirParaNovasFotos } from "./vistoria-service";
-import type { AchadoIa, RevisaoAchado, VistoriaResponse } from "./types";
+import { formatarElementosLimpeza, listarApontamentos, resumoVerificacao } from "./apontamentos";
+import type { Apontamento, LimpezaPendente, VistoriaResponse } from "./types";
 
 interface ChecklistScreenProps {
   vistoriaId: number;
@@ -17,7 +18,8 @@ interface ChecklistScreenProps {
 interface GroupedAmbiente {
   ambienteId: number;
   nome: string;
-  achados: { achado: AchadoIa; imagemId: number }[];
+  apontamentos: Apontamento[];
+  limpeza: LimpezaPendente | null;
   motivoResultado: string | null;
   fotografado: boolean;
 }
@@ -79,32 +81,31 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
     );
   }
 
+  const todosApontamentos = listarApontamentos(vistoria);
+  const limpezaPorAmbiente = new Map<number | null, LimpezaPendente>();
+  (vistoria.limpezaPendente ?? []).forEach((lp) => {
+    limpezaPorAmbiente.set(lp.ambienteId, lp);
+  });
+
   const groups: GroupedAmbiente[] = vistoria.ambientes.map((ambiente) => {
-    const achados = analise.imagens
-      .filter((img) => img.ambiente?.id === ambiente.id)
-      .flatMap((img) => img.achados.map((achado) => ({ achado, imagemId: img.imagemId })));
-    const resultado = analise.ambientes.find((item) => item.id === ambiente.id);
+    const apontamentosAmbiente = todosApontamentos.filter((a) => a.ambienteId === ambiente.id);
+    const limpezaAmbiente = limpezaPorAmbiente.get(ambiente.id) ?? null;
+    const resultado = analise?.ambientes?.find((item) => item.id === ambiente.id);
     const fotografado = vistoria.imagens.some((img) => img.ambienteId === ambiente.id);
     return {
       ambienteId: ambiente.id,
       nome: ambiente.nome,
-      achados,
+      apontamentos: apontamentosAmbiente,
+      limpeza: limpezaAmbiente,
       motivoResultado: resultado?.motivoResultado ?? null,
       fotografado,
     };
   });
 
-  const totalAchados = (analise.imagens ?? []).reduce((sum, img) => sum + img.achados.length, 0);
-  const manifestacoes = new Map<string, RevisaoAchado>(
-    vistoria.manifestacoes.map((item) => [`${item.imagemId}:${item.indiceAchado}`, item]),
-  );
-  const conferidos = analise.imagens.reduce(
-    (sum, img) => sum + img.achados.filter((achado) => manifestacoes.has(`${img.imagemId}:${achado.indice}`)).length,
-    0,
-  );
-  const tudoConferido = conferidos === totalAchados;
+  const { total: totalApontamentos, respondidos: conferidos } = resumoVerificacao(vistoria);
+  const tudoConferido = conferidos === totalApontamentos;
   const atencoes = groups.reduce(
-    (sum, group) => sum + group.achados.filter((item) => severityVariant(item.achado.gravidadeNormalizada) !== "ok").length,
+    (sum, group) => sum + group.apontamentos.filter((item) => severityVariant(item.gravidade) !== "ok").length,
     0,
   );
   const pendentes = groups.filter((group) => !group.fotografado);
@@ -158,7 +159,7 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
         <section className="checklist-hero" aria-label="Resumo do checklist">
           <p>{vistoria.endereco}</p>
           <h1>Checklist da vistoria</h1>
-          <strong>{tudoConferido ? "Tudo conferido" : `${totalAchados} ${totalAchados === 1 ? "ponto para conferir" : "pontos para conferir"}`}</strong>
+          <strong>{tudoConferido ? "Tudo conferido" : `${totalApontamentos} ${totalApontamentos === 1 ? "ponto para conferir" : "pontos para conferir"}`}</strong>
           <span className={`checklist-hero__ring${tudoConferido ? " is-done" : ""}`} role="img" aria-label={tudoConferido ? "Todos os pontos conferidos" : "Pontos ainda pendentes"}>
             {tudoConferido ? <Check size={32} strokeWidth={3} aria-hidden="true" /> : <span className="checklist-hero__dot" />}
           </span>
@@ -174,7 +175,7 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
         </section>
 
         <div className="checklist-summary">
-          <span>{conferidos} de {totalAchados} conferidos</span>
+          <span>{conferidos} de {totalApontamentos} conferidos</span>
           {atencoes > 0 ? <span className="badge badge--warn">{atencoes} atenções</span> : <span className="badge badge--ok">Tudo certo</span>}
         </div>
 
@@ -229,35 +230,51 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
                   Esta vistoria foi enviada antes de fotografar este ambiente — confira pessoalmente no local.
                 </p>
               </div>
-            ) : group.achados.length === 0 ? (
+            ) : group.apontamentos.length === 0 && !group.limpeza ? (
               <div className="card">
                 <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
                   <span style={{ fontSize: 14, fontWeight: 700 }}>Sem apontamentos nesta área</span>
-                  <span className="badge badge--ok">{SEVERITY_LABEL.ok}</span>
+                  <span className="badge badge--ok">Sem apontamentos</span>
                 </div>
                 <p style={{ marginTop: 6, fontSize: 12.8, lineHeight: 1.55, color: "var(--text-secondary)" }}>
                   {group.motivoResultado || "Nada chamou atenção nas fotos enviadas."}
                 </p>
               </div>
             ) : (
-              group.achados.map(({ achado, imagemId }) => {
-                const variant = severityVariant(achado.gravidadeNormalizada);
-                const manifestacao = manifestacoes.get(`${imagemId}:${achado.indice}`);
-                const status = manifestacao?.decisao === "CONCORDO" || manifestacao?.decisao === "CONFIRMADO"
-                  ? "Registrado"
-                  : manifestacao?.decisao === "CONTESTO" || manifestacao?.decisao === "REJEITADO"
-                    ? "Contestado"
-                    : manifestacao ? "Contexto adicional" : "Pendente";
-                return (
-                  <div key={`${imagemId}-${achado.indice}`} className="card checklist-item">
+              <>
+                {group.limpeza && (
+                  <div className="card checklist-item">
                     <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
-                      <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: "-0.01em" }}>{achado.area || achado.tipo}</span>
-                      <span className={manifestacao ? "badge badge--ok" : SEVERITY_BADGE_CLASS[variant]}>{status}</span>
+                      <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: "-0.01em" }}>
+                        Limpeza final pendente: {formatarElementosLimpeza(group.limpeza.elementos)}
+                      </span>
                     </div>
-                    <p style={{ marginTop: 6, fontSize: 12.8, lineHeight: 1.55, color: "var(--text-secondary)" }}>{achado.descricao}</p>
                   </div>
-                );
-              })
+                )}
+                {group.apontamentos.map((apontamento) => {
+                  const variant = severityVariant(apontamento.gravidade);
+                  const status =
+                    apontamento.decisao === "CONCORDO" || apontamento.decisao === "CONFIRMADO"
+                      ? "Registrado"
+                      : apontamento.decisao === "CONTESTO" || apontamento.decisao === "REJEITADO"
+                        ? "Contestado"
+                        : apontamento.decisao
+                          ? "Contexto adicional"
+                          : "Pendente";
+                  const imgRep = vistoria.analiseIa?.imagens?.find((i) => i.imagemId === apontamento.representante.imagemId);
+                  const achadoRep = imgRep?.achados?.find((a) => a.indice === apontamento.representante.indiceAchado);
+                  const descricao = achadoRep?.descricao || apontamento.titulo;
+                  return (
+                    <div key={apontamento.id} className="card checklist-item">
+                      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
+                        <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: "-0.01em" }}>{apontamento.titulo}</span>
+                        <span className={apontamento.respondido ? "badge badge--ok" : SEVERITY_BADGE_CLASS[variant]}>{status}</span>
+                      </div>
+                      <p style={{ marginTop: 6, fontSize: 12.8, lineHeight: 1.55, color: "var(--text-secondary)" }}>{descricao}</p>
+                    </div>
+                  );
+                })}
+              </>
             )}
           </div>
         ))}

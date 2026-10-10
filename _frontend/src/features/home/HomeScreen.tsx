@@ -11,6 +11,7 @@ import { ApiError } from "@/lib/api";
 import { getSession, primeiroNome } from "@/lib/auth";
 import { formatarDataVistoria } from "@/lib/date-time";
 import { listarMinhasVistorias } from "@/features/vistoria/vistoria-service";
+import { resumoVerificacao } from "@/features/vistoria/apontamentos";
 import type { VistoriaResponse } from "@/features/vistoria/types";
 
 function progressoDe(vistoria: VistoriaResponse): { linha: string; rota: string } {
@@ -23,11 +24,10 @@ function progressoDe(vistoria: VistoriaResponse): { linha: string; rota: string 
     case "FALHA_IA":
       return { linha: "A análise falhou — tente novamente", rota: `/imovel/${vistoria.id}/ambientes` };
     case "REVISAO_PENDENTE": {
-      const total = vistoria.analiseIa?.imagens.reduce((sum, img) => sum + img.achados.length, 0) ?? 0;
-      const conferidos = new Set(vistoria.manifestacoes.map((item) => `${item.imagemId}:${item.indiceAchado}`)).size;
-      return conferidos >= total
+      const { total, respondidos } = resumoVerificacao(vistoria);
+      return respondidos >= total
         ? { linha: "Apontamentos conferidos", rota: `/imovel/${vistoria.id}/checklist` }
-        : { linha: `${conferidos} de ${total} apontamentos conferidos`, rota: `/imovel/${vistoria.id}/verificacao` };
+        : { linha: `${respondidos} de ${total} apontamentos conferidos`, rota: `/imovel/${vistoria.id}/verificacao` };
     }
     case "RELATORIO_DISPONIVEL":
       return { linha: "Relatório pronto", rota: `/imovel/${vistoria.id}/relatorio` };
@@ -42,9 +42,8 @@ function percentualReal(vistoria: VistoriaResponse): number {
   const percentualAnalise = vistoria.imagens.length ? analisadas / vistoria.imagens.length : 0;
   if (vistoria.status === "AGUARDANDO_IA" || vistoria.status === "FALHA_IA") return Math.round(25 + percentualAnalise * 25);
   if (vistoria.status === "REVISAO_PENDENTE") {
-    const total = vistoria.analiseIa?.imagens.reduce((sum, img) => sum + img.achados.length, 0) ?? 0;
-    const revisados = new Set(vistoria.manifestacoes.map((item) => `${item.imagemId}:${item.indiceAchado}`)).size;
-    return Math.round(50 + (total ? Math.min(revisados / total, 1) : 1) * 25);
+    const { total, respondidos } = resumoVerificacao(vistoria);
+    return Math.round(50 + (total ? Math.min(respondidos / total, 1) : 1) * 25);
   }
   return 100;
 }
