@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, HelpCircle, LogOut } from "lucide-react";
+import { FileText, HelpCircle, KeyRound, LogOut } from "lucide-react";
 
 import { TabBar } from "@/components/nav/TabBar";
 import { getSession, removeSession, setSession } from "@/lib/auth";
 import { buscarPerfil, atualizarPerfil, type PerfilResponse } from "./profile-service";
 import { EditarNomeSheet } from "./EditarNomeSheet";
+import { TrocarSenhaSheet } from "./TrocarSenhaSheet";
 
 const ROWS = [
   { t: "Meus imóveis", d: "Consulte suas vistorias pela página inicial", icon: FileText },
@@ -19,6 +20,8 @@ export function ProfileScreen() {
   const [session, setSessionState] = useState(() => getSession());
   const [perfil, setPerfil] = useState<PerfilResponse | null>(null);
   const [editandoNome, setEditandoNome] = useState(false);
+  const [trocandoSenha, setTrocandoSenha] = useState(false);
+  const [avisoSucesso, setAvisoSucesso] = useState<string | null>(null);
 
   useEffect(() => {
     let ativo = true;
@@ -53,6 +56,11 @@ export function ProfileScreen() {
     setEditandoNome(false);
   }
 
+  function handleSucessoTrocarSenha(msg: string) {
+    setAvisoSucesso(msg);
+    setTrocandoSenha(false);
+  }
+
   return (
     <main className="screen profile-screen">
       <header className="screen__header profile-screen__header">
@@ -60,6 +68,20 @@ export function ProfileScreen() {
       </header>
 
       <div className="screen__body screen--canvas profile-screen__body">
+        {avisoSucesso ? (
+          <div
+            role="status"
+            className="form-alert"
+            style={{
+              background: "rgba(34, 197, 94, 0.1)",
+              borderColor: "rgba(34, 197, 94, 0.3)",
+              color: "#166534",
+            }}
+          >
+            {avisoSucesso}
+          </div>
+        ) : null}
+
         <div className="profile-card">
           <span className="profile-card__avatar" aria-hidden="true">{initial}</span>
           <div className="profile-card__identity">
@@ -82,6 +104,28 @@ export function ProfileScreen() {
         </div>
 
         <section className="profile-options" aria-label="Opções da conta">
+          {perfil?.provedorLogin === "LOCAL" ? (
+            <button
+              type="button"
+              className="profile-option"
+              onClick={() => setTrocandoSenha(true)}
+              style={{
+                width: "100%",
+                background: "none",
+                border: "none",
+                textAlign: "left",
+                cursor: "pointer",
+                padding: 0,
+              }}
+            >
+              <span className="profile-option__icon" aria-hidden="true"><KeyRound size={18} /></span>
+              <div>
+                <strong>Trocar senha</strong>
+                <span>Altere a senha de acesso a este aplicativo</span>
+              </div>
+            </button>
+          ) : null}
+
           {ROWS.map((row) => {
             const Icon = row.icon;
             return (
@@ -111,6 +155,13 @@ export function ProfileScreen() {
           nomeAtual={nomeExibido}
           onSalvar={handleSalvarNome}
           onClose={() => setEditandoNome(false)}
+        />
+      ) : null}
+
+      {trocandoSenha ? (
+        <TrocarSenhaSheet
+          onClose={() => setTrocandoSenha(false)}
+          onSucesso={handleSucessoTrocarSenha}
         />
       ) : null}
 

@@ -112,4 +112,39 @@ describe("ProfileScreen", () => {
     expect(await screen.findByText("Nome Novo")).toBeDefined();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+
+  it("não exibe opção de trocar senha para contas GOOGLE", async () => {
+    vi.mocked(buscarPerfil).mockResolvedValue({
+      id: 7,
+      nome: "Google User",
+      email: "google@teste.com",
+      provedorLogin: "GOOGLE",
+      criadoEm: "2026-10-01T10:00:00Z",
+    });
+
+    render(<ProfileScreen />);
+
+    expect(await screen.findByText("Entra com Google")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Trocar senha" })).toBeNull();
+  });
+
+  it("exibe opção de trocar senha para contas LOCAL e permite abrir folha", async () => {
+    const user = userEvent.setup();
+    vi.mocked(buscarPerfil).mockResolvedValue({
+      id: 7,
+      nome: "Local User",
+      email: "local@teste.com",
+      provedorLogin: "LOCAL",
+      criadoEm: "2026-10-01T10:00:00Z",
+    });
+
+    render(<ProfileScreen />);
+
+    expect(await screen.findByText("Entra com e-mail e senha")).toBeDefined();
+    const trocarSenhaBtn = screen.getByRole("button", { name: /Trocar senha/i });
+    await user.click(trocarSenhaBtn);
+
+    expect(screen.getByRole("dialog")).toBeDefined();
+    expect(screen.getByLabelText("Senha atual")).toBeDefined();
+  });
 });

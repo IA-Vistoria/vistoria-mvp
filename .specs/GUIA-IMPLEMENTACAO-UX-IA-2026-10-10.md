@@ -505,7 +505,7 @@ Material de apoio, em `.specs/fixtures/`:
 
 ### CT2 · Trocar senha
 
-- [ ] **Backend:** `PUT /api/usuarios/me/senha`, com corpo `{ "senhaAtual": "...", "novaSenha": "..." }`.
+- [x] **Backend:** `PUT /api/usuarios/me/senha`, com corpo `{ "senhaAtual": "...", "novaSenha": "..." }`.
   - **Conta Google** (sem senha): 409 `urn:vistoria:problem:password-not-applicable`.
   - **Senha atual errada:** **422** com ponteiro para `senhaAtual`, "Senha atual incorreta.". **Nunca 401:** o front trata 401 como sessão expirada e desloga a pessoa.
   - **Nova senha:** com 8 caracteres ou mais e diferente da atual.

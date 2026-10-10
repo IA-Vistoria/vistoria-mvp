@@ -591,4 +591,36 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 URI.create(request.getRequestURI())
         );
     }
+
+    @ExceptionHandler(br.com.vistoriapredial.usuario.application.exception.PasswordNotApplicableException.class)
+    public ResponseEntity<ProblemDetail> handlePasswordNotApplicable(
+            br.com.vistoriapredial.usuario.application.exception.PasswordNotApplicableException exception,
+            HttpServletRequest request) {
+        return createResponse(
+                HttpStatus.CONFLICT,
+                ProblemTypes.PASSWORD_NOT_APPLICABLE,
+                "Senha não aplicável",
+                exception.getMessage(),
+                URI.create(request.getRequestURI())
+        );
+    }
+
+    @ExceptionHandler(br.com.vistoriapredial.usuario.application.exception.TrocaSenhaInvalidaException.class)
+    public ResponseEntity<ProblemDetail> handleTrocaSenhaInvalida(
+            br.com.vistoriapredial.usuario.application.exception.TrocaSenhaInvalidaException exception,
+            HttpServletRequest request) {
+        ProblemDetail problem = createProblem(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                ProblemTypes.VALIDATION_ERROR,
+                "Dados inválidos",
+                "Um ou mais campos estão inválidos.",
+                URI.create(request.getRequestURI())
+        );
+        problem.setProperty("errors", List.of(
+                new ValidationError(exception.getMessage(), exception.getPointer())
+        ));
+        return ResponseEntity.unprocessableEntity()
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
+    }
 }

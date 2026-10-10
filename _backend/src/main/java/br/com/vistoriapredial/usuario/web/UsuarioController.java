@@ -1,9 +1,12 @@
 package br.com.vistoriapredial.usuario.web;
 
+import br.com.vistoriapredial.usuario.application.UsuarioService;
+import br.com.vistoriapredial.usuario.application.dto.AuthResponseDto;
 import br.com.vistoriapredial.usuario.domain.Usuario;
 import br.com.vistoriapredial.usuario.persistence.UsuarioRepository;
 import br.com.vistoriapredial.usuario.web.dto.AtualizarPerfilRequestDto;
 import br.com.vistoriapredial.usuario.web.dto.PerfilResponseDto;
+import br.com.vistoriapredial.usuario.web.dto.TrocarSenhaRequestDto;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -15,9 +18,11 @@ import org.springframework.web.bind.annotation.*;
 public class UsuarioController {
 
     private final UsuarioRepository usuarioRepository;
+    private final UsuarioService usuarioService;
 
-    public UsuarioController(UsuarioRepository usuarioRepository) {
+    public UsuarioController(UsuarioRepository usuarioRepository, UsuarioService usuarioService) {
         this.usuarioRepository = usuarioRepository;
+        this.usuarioService = usuarioService;
     }
 
     private Usuario getUsuario(Authentication authentication) {
@@ -53,5 +58,15 @@ public class UsuarioController {
                 salvo.getAuthProvider(),
                 salvo.getCreatedAt()
         ));
+    }
+
+    @PutMapping("/me/senha")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<AuthResponseDto> trocarSenha(
+            @Valid @RequestBody TrocarSenhaRequestDto request,
+            Authentication auth) {
+        Usuario usuario = getUsuario(auth);
+        AuthResponseDto response = usuarioService.trocarSenha(usuario, request);
+        return ResponseEntity.ok(response);
     }
 }

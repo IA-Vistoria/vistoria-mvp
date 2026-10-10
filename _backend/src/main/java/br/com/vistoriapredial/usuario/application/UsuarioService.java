@@ -7,6 +7,9 @@ import br.com.vistoriapredial.usuario.application.dto.LoginRequestDto;
 import br.com.vistoriapredial.usuario.application.dto.RegisterRequestDto;
 import br.com.vistoriapredial.usuario.application.exception.UsuarioConflictException;
 import br.com.vistoriapredial.usuario.application.exception.InvalidGoogleTokenException;
+import br.com.vistoriapredial.usuario.application.exception.PasswordNotApplicableException;
+import br.com.vistoriapredial.usuario.application.exception.TrocaSenhaInvalidaException;
+import br.com.vistoriapredial.usuario.web.dto.TrocarSenhaRequestDto;
 import br.com.vistoriapredial.usuario.domain.PerfilEnum;
 import br.com.vistoriapredial.usuario.domain.AuthProviderEnum;
 import br.com.vistoriapredial.usuario.domain.Usuario;
@@ -144,6 +147,32 @@ public class UsuarioService {
         String token = generateAuthToken(usuario);
 
         return new AuthResponseDto(token, usuario.getId(), usuario.getNome(), usuario.getPerfil().name());
+    }
+
+    @Transactional
+    public AuthResponseDto trocarSenha(Usuario usuario, TrocarSenhaRequestDto request) {
+        if (usuario.getAuthProvider() == AuthProviderEnum.GOOGLE) {
+            throw new PasswordNotApplicableException("Contas autenticadas pelo Google não utilizam senha.");
+        }
+        if (!passwordEncoder.matches(request.senhaAtual(), usuario.getSenha())) {
+            throw new TrocaSenhaInvalidaException("Senha atual incorreta.", "#/senhaAtual");
+        }
+        if (passwordEncoder.matches(request.novaSenha(), usuario.getSenha())) {
+            throw new TrocaSenhaInvalidaException("A nova senha deve ser diferente da atual.", "#/novaSenha");
+        }
+
+        usuario.resetarSenha(passwordEncoder.encode(request.novaSenha()));
+        Usuario atualizado = usuarioRepository.save(usuario);
+
+        String novoToken = generateAuthToken(atualizado);
+        return new AuthResponseDto(
+                novoToken,
+                "Bearer",
+                atualizado.getId(),
+                atualizado.getNome(),
+                atualizado.getPerfil().name(),
+                false
+        );
     }
 
     private String generateAuthToken(Usuario usuario) {

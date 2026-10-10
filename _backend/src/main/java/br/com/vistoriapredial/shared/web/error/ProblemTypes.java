@@ -59,6 +59,8 @@ public final class ProblemTypes {
             URI.create("urn:vistoria:problem:analysis-in-progress");
     public static final URI INTERNAL_ERROR =
             URI.create("urn:vistoria:problem:internal-error");
+    public static final URI PASSWORD_NOT_APPLICABLE =
+            URI.create("urn:vistoria:problem:password-not-applicable");
 
     private ProblemTypes() {
     }
