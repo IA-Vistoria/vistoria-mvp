@@ -36,6 +36,7 @@ describe("ProfileScreen", () => {
     expect(screen.getByText("Cliente Vistoria")).toBeTruthy();
     expect(screen.queryByText(/Ainda não disponível/i)).toBeNull();
     expect(screen.queryByText(/Ainda não disponíveis/i)).toBeNull();
+    expect(screen.queryByText("Lembretes")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Sair da conta" }));
 

@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
-import { AlertTriangle, ArrowLeft, Check, Circle, LoaderCircle, MoreVertical } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Calendar, Check, Circle, LoaderCircle, MoreVertical } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
 import { CameraPermissionSheet } from "./CameraPermissionSheet";
 import { EditarEnderecoSheet } from "./EditarEnderecoSheet";
+import { baixarIcs } from "./calendario";
 import { grantCameraPermission, hasCameraPermission } from "./camera-permission";
 import { alterarDadosVistoria, buscarVistoria, excluirVistoria, submeterVistoria } from "./vistoria-service";
 import type { AmbienteVistoria, VistoriaResponse } from "./types";
@@ -26,6 +27,7 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
   const [pendingRoom, setPendingRoom] = useState<AmbienteVistoria | null>(null);
   const [menuAberto, setMenuAberto] = useState(false);
   const [editandoEndereco, setEditandoEndereco] = useState(false);
+  const [mountedAt] = useState(() => Date.now());
 
   useEffect(() => {
     let active = true;
@@ -98,6 +100,9 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
   const pending = vistoria.ambientes.filter((ambiente) => fotosVisaoGeral(ambiente.id) === 0);
   const pct = vistoria.ambientes.length ? Math.round((done.length / vistoria.ambientes.length) * 100) : 0;
   const allDone = pending.length === 0;
+  const temDataFutura = Boolean(
+    vistoria.dataVistoria && new Date(vistoria.dataVistoria).getTime() > mountedAt,
+  );
 
   function openRoom(ambiente: AmbienteVistoria) {
     if (hasCameraPermission()) {
@@ -157,6 +162,25 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
         </button>
         <span className="environments-screen__stage">Etapa 1 de 4</span>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          {temDataFutura && (
+            <button
+              type="button"
+              className="button button--secondary"
+              style={{ padding: "4px 10px", fontSize: 13, height: 32, display: "inline-flex", alignItems: "center", gap: 4 }}
+              onClick={() =>
+                baixarIcs({
+                  id: vistoria.id,
+                  endereco: vistoria.endereco,
+                  inicio: vistoria.dataVistoria!,
+                })
+              }
+              aria-label="Adicionar ao calendário"
+              title="Adicionar ao calendário"
+            >
+              <Calendar size={14} aria-hidden="true" />
+              <span>Calendário</span>
+            </button>
+          )}
           <button
             type="button"
             className="button button--secondary"

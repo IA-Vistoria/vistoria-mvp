@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FileText, Plus } from "lucide-react";
+import { Calendar, FileText, Plus } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { BrandMark } from "@/components/brand/BrandMark";
@@ -11,6 +11,7 @@ import { TabBar } from "@/components/nav/TabBar";
 import { ApiError } from "@/lib/api";
 import { getSession, primeiroNome } from "@/lib/auth";
 import { formatarDataVistoria } from "@/lib/date-time";
+import { baixarIcs } from "@/features/vistoria/calendario";
 import { listarMinhasVistorias } from "@/features/vistoria/vistoria-service";
 import { resumoVerificacao } from "@/features/vistoria/apontamentos";
 import { classificarVistorias, formatarCartaoProxima } from "./classificacao";
@@ -405,20 +406,46 @@ export function HomeScreen() {
                 {(() => {
                   const info = formatarCartaoProxima(proxima.dataVistoria);
                   return (
-                    <button
-                      type="button"
-                      className="home-inspection-card home-inspection-card--next"
-                      onClick={() => router.push(`/imovel/${proxima.id}/ambientes`)}
-                    >
-                      <div className="home-inspection-card__date-badge">
-                        <span className="home-inspection-card__date-day">{info.dia}</span>
-                        <span className="home-inspection-card__date-month">{info.mes}</span>
-                      </div>
-                      <span className="home-inspection-card__details">
-                        <strong>{proxima.endereco}</strong>
-                        <small>{info.linha}</small>
-                      </span>
-                    </button>
+                    <div className="home-next-card-wrapper">
+                      <button
+                        type="button"
+                        className="home-inspection-card home-inspection-card--next"
+                        onClick={() => router.push(`/imovel/${proxima.id}/ambientes`)}
+                      >
+                        <div className="home-inspection-card__date-badge">
+                          <span className="home-inspection-card__date-day">{info.dia}</span>
+                          <span className="home-inspection-card__date-month">{info.mes}</span>
+                        </div>
+                        <span className="home-inspection-card__details">
+                          <strong>{proxima.endereco}</strong>
+                          <small>{info.linha}</small>
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="button button--secondary"
+                        style={{
+                          marginTop: 8,
+                          width: "100%",
+                          fontSize: 13,
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: 6,
+                        }}
+                        onClick={() => {
+                          baixarIcs({
+                            id: proxima.id,
+                            endereco: proxima.endereco,
+                            inicio: proxima.dataVistoria!,
+                          });
+                        }}
+                        aria-label="Adicionar ao calendário"
+                      >
+                        <Calendar size={15} aria-hidden="true" />
+                        Adicionar ao calendário
+                      </button>
+                    </div>
                   );
                 })()}
               </section>

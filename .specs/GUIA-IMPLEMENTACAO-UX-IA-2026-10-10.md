@@ -435,7 +435,7 @@ Material de apoio, em `.specs/fixtures/`:
 
 ### AG2 · Tela inicial: "Agendadas" e "Próxima vistoria"
 
-- [ ] Como no protótipo (`prototipo/v1/telas/06-inicio.png`):
+- [x] Como no protótipo (`prototipo/v1/telas/06-inicio.png`):
   - **classificação:**
     - **agendada** = `EM_RASCUNHO`, sem nenhuma foto e com `dataVistoria` no futuro;
     - as demais não formalizadas são **ativas**;
@@ -447,7 +447,7 @@ Material de apoio, em `.specs/fixtures/`:
 
 ### AG3 · Adicionar ao calendário (`.ics`)
 
-- [ ] Helper `_frontend/src/features/vistoria/calendario.ts`, com `gerarIcs({ id, endereco, inicio, urlApp })` seguindo a RFC 5545:
+- [x] Helper `_frontend/src/features/vistoria/calendario.ts`, com `gerarIcs({ id, endereco, inicio, urlApp })` seguindo a RFC 5545:
   - quebras de linha `\r\n`;
   - escapar `\`, `;`, `,` e quebra de linha nos textos;
   - `UID:vistoria-{id}@vistoria-app`;

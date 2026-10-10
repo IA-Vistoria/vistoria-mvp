@@ -19,6 +19,11 @@ vi.mock("@/features/vistoria/vistoria-service", () => ({
   listarMinhasVistorias: vi.fn(),
 }));
 
+vi.mock("@/features/vistoria/calendario", () => ({
+  baixarIcs: vi.fn(),
+}));
+
+import { baixarIcs } from "@/features/vistoria/calendario";
 import { listarMinhasVistorias } from "@/features/vistoria/vistoria-service";
 import type { VistoriaResponse } from "@/features/vistoria/types";
 
@@ -277,5 +282,40 @@ describe("HomeScreen", () => {
 
     expect(screen.getByText("próximo: Sala")).toBeDefined();
     expect(screen.queryByText(/Marcelo ·/)).toBeNull();
+  });
+
+  it("exibe botão de adicionar ao calendário no cartão de próxima agendada e dispara download", async () => {
+    const user = userEvent.setup();
+    const dataFutura = new Date(Date.now() + 86400000 * 2).toISOString();
+    const vistoriaAgendada: VistoriaResponse = {
+      ...vistoria([]),
+      id: 99,
+      endereco: "Rua das Flores 123",
+      dataVistoria: dataFutura,
+    };
+
+    vi.mocked(listarMinhasVistorias).mockImplementation(async (options) => {
+      if (options?.ativas) {
+        return {
+          content: [vistoriaAgendada],
+          pagina: 0,
+          tamanho: 50,
+          totalElementos: 1,
+          totalPaginas: 1,
+        };
+      }
+      return { content: [], pagina: 0, tamanho: 20, totalElementos: 0, totalPaginas: 0 };
+    });
+
+    render(<HomeScreen />);
+    const calBtn = await screen.findByRole("button", { name: "Adicionar ao calendário" });
+    expect(calBtn).toBeDefined();
+
+    await user.click(calBtn);
+    expect(baixarIcs).toHaveBeenCalledWith({
+      id: 99,
+      endereco: "Rua das Flores 123",
+      inicio: dataFutura,
+    });
   });
 });

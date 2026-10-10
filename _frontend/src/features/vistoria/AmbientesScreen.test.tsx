@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AmbientesScreen } from "./AmbientesScreen";
+import { baixarIcs } from "./calendario";
 import { alterarDadosVistoria, buscarVistoria, excluirVistoria } from "./vistoria-service";
 import type { VistoriaResponse } from "./types";
 
@@ -11,6 +12,7 @@ const { router } = vi.hoisted(() => ({ router: { push: vi.fn(), replace: vi.fn()
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("./vistoria-service", () => ({ buscarVistoria: vi.fn(), submeterVistoria: vi.fn(), excluirVistoria: vi.fn(), alterarDadosVistoria: vi.fn() }));
 vi.mock("./camera-permission", () => ({ hasCameraPermission: () => true, grantCameraPermission: vi.fn() }));
+vi.mock("./calendario", () => ({ baixarIcs: vi.fn() }));
 
 function vistoria(): VistoriaResponse {
   return {
@@ -166,5 +168,25 @@ describe("AmbientesScreen", () => {
 
     const link = screen.getByRole("link", { name: "Editar ambientes" });
     expect(link.getAttribute("href")).toBe("/imovel/10/plano");
+  });
+
+  it("exibe botão de adicionar ao calendário no cabeçalho quando dataVistoria for futura", async () => {
+    const user = userEvent.setup();
+    const dataFutura = new Date(Date.now() + 86400000 * 2).toISOString();
+    vi.mocked(buscarVistoria).mockResolvedValue({
+      ...vistoria(),
+      dataVistoria: dataFutura,
+    });
+
+    render(<AmbientesScreen vistoriaId={10} />);
+    const calBtn = await screen.findByRole("button", { name: "Adicionar ao calendário" });
+    expect(calBtn).toBeDefined();
+
+    await user.click(calBtn);
+    expect(baixarIcs).toHaveBeenCalledWith({
+      id: 10,
+      endereco: "Apto 704 · Ed. Alvorada",
+      inicio: dataFutura,
+    });
   });
 });
