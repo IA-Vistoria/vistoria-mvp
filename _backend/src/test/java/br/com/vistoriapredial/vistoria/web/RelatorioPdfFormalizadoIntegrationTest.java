@@ -198,9 +198,6 @@ class RelatorioPdfFormalizadoIntegrationTest extends RelatorioIntegrationSupport
         assertThat(errors).isEmpty();
         assertThat(results).hasSize(threads);
         for (var res : results) {
-            if (res.getResponse().getStatus() != 200) {
-                System.err.println("DEBUG RESPONSE: " + res.getResponse().getStatus() + " -> " + res.getResponse().getContentAsString());
-            }
             assertThat(res.getResponse().getStatus()).isEqualTo(200);
             assertThat(res.getResponse().getContentAsByteArray()).isNotEmpty();
         }

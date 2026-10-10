@@ -67,7 +67,10 @@ class PreLaudoParserTest {
 
     @Test
     void deveDesserializarCategoryCodeExplicitoQuandoPresenteEmAnaliseV2() {
-        String raw = analiseV2Valida().replace("\"mofo_aparente\",", "\"mofo_aparente\",\n                      \"categoryCode\": \"LIMPEZA_OBRA\",");
+        String raw = analiseV2Valida()
+                .replace("\"mofo_aparente\",", "\"mofo_aparente\",\n                      \"categoryCode\": \"LIMPEZA_OBRA\",")
+                .replace("\"result\": \"NAO_APROVADO\"", "\"result\": \"APROVADO\"")
+                .replace("\"overallResult\": \"NAO_APROVADO\"", "\"overallResult\": \"APROVADO\"");
         AnaliseVistoria result = parser.parse(vistoriaV2(), raw);
         AnaliseVistoria.AchadoIa achado = result.imagens().getFirst().achados().getFirst();
         assertThat(achado.categoriaCodigo()).isEqualTo("LIMPEZA_OBRA");

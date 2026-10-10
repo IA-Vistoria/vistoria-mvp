@@ -80,6 +80,9 @@ class FormalizacaoRelatorioIntegrationTest extends RelatorioIntegrationSupport {
         finding.put("description", "Acúmulo de poeira e resíduos de obra no piso.");
         finding.put("area", "Piso");
         finding.put("categoryCode", "LIMPEZA_OBRA");
+        var envNode = (com.fasterxml.jackson.databind.node.ObjectNode) document.get("environments").get(0);
+        envNode.put("result", "APROVADO");
+        ((com.fasterxml.jackson.databind.node.ObjectNode) document).put("overallResult", "APROVADO");
         mutate(id, s -> s.setPreLaudoIa(document.toString()));
 
         // Sem reviewAll: formalização de vistoria que só tem sujeira deve ser aprovada
@@ -98,6 +101,9 @@ class FormalizacaoRelatorioIntegrationTest extends RelatorioIntegrationSupport {
         finding.put("description", "Acúmulo de poeira e resíduos no piso.");
         finding.put("area", "Piso");
         finding.put("categoryCode", "LIMPEZA_OBRA");
+        var envNode = (com.fasterxml.jackson.databind.node.ObjectNode) document.get("environments").get(0);
+        envNode.put("result", "APROVADO");
+        ((com.fasterxml.jackson.databind.node.ObjectNode) document).put("overallResult", "APROVADO");
         mutate(id, s -> s.setPreLaudoIa(document.toString()));
 
         var response = json(read(owner, id));

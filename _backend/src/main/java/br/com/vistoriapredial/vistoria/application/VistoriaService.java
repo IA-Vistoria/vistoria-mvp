@@ -812,7 +812,6 @@ public class VistoriaService {
         if (vistoria.getRelatorioPdfPath() != null) {
             return carregarRelatorioPdfDoStorage(vistoria.getRelatorioPdfPath(), vistoria.getRelatorioPdfSha256());
         }
-        compensarArquivoSeTransacaoNaoConcluir(storedPath, vistoriaId);
         vistoria.registrarRelatorioFormalizado(storedPath, sha256);
         salvarComControleConcorrencia(vistoria);
         return new RelatorioPdfDownload(pdfBytes, sha256);
