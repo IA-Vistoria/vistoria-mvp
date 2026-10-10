@@ -178,13 +178,13 @@ T6 → T7
 - Skill: `tlc-spec-driven`
 
 **Done when**:
-- [ ] Achado com `areaMarcada` válida queima a borda tracejada na posição exata sobre a foto orientada.
-- [ ] Achado com `areaMarcada = null` exibe a foto limpa sem desenhar retângulo de "área apontada".
-- [ ] Gate check passa: `cd _backend && ./mvnw -Dtest=RelatorioPdfServiceTest test`.
+- [x] Achado com `areaMarcada` válida queima a borda tracejada na posição exata sobre a foto orientada.
+- [x] Achado com `areaMarcada = null` exibe a foto limpa sem desenhar retângulo de "área apontada".
+- [x] Gate check passa: `cd _backend && ./mvnw -Dtest=RelatorioPdfServiceTest test`.
 
 **Tests**: unit  
 **Gate**: quick  
-**Commit**: `fix(relatorio): desenhe area apontada com precisao e suprima caixas nulas`
+**Commit**: `fix(relatorio): desenhe area com precisao e suprima caixas nulas`
 
 ---
 

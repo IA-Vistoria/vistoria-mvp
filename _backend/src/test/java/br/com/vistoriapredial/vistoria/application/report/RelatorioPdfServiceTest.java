@@ -257,6 +257,29 @@ class RelatorioPdfServiceTest {
     }
 
     @Test
+    void naoDeveDesenharBordaTracejadaQuandoAreaMarcadaForNulaOuDegenerada() {
+        BufferedImage foto = new BufferedImage(200, 200, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = foto.createGraphics();
+        g.setColor(new Color(50, 50, 50));
+        g.fillRect(0, 0, 200, 200);
+        g.dispose();
+
+        Color bordaAmarela = new Color(0xFA, 0xCC, 0x15);
+
+        BufferedImage semArea = pdfService.marcarArea(foto, null);
+        assertThat(semArea).isSameAs(foto);
+        assertThat(regiaoDaCor(semArea, bordaAmarela, 30)).isNull();
+
+        AnaliseVistoria.AreaMarcada degenerada = new AnaliseVistoria.AreaMarcada(0.1, 0.1, 0.0, 0.0);
+        BufferedImage degeneradaResultado = pdfService.marcarArea(foto, degenerada);
+        assertThat(degeneradaResultado).isSameAs(foto);
+        assertThat(regiaoDaCor(degeneradaResultado, bordaAmarela, 30)).isNull();
+
+        BufferedImage cropSemArea = pdfService.recortarQuadradoCentralizado(foto, null);
+        assertThat(regiaoDaCor(cropSemArea, bordaAmarela, 30)).isNull();
+    }
+
+    @Test
     void deveDesenharMarcacaoComoRetanguloVisivelNaoSoUmaLinha() throws Exception {
         // Regressão: a marcação "área apontada" era um <div> posicionado por
         // cima da foto via CSS (left/top/width/height em porcentagem). O

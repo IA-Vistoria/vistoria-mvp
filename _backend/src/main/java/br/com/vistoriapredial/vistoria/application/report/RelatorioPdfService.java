@@ -674,7 +674,7 @@ public class RelatorioPdfService {
         g.drawImage(recorte, 0, 0, FOTO_QUADRADA_EXIBICAO_PX, FOTO_QUADRADA_EXIBICAO_PX, null);
         g.dispose();
 
-        if (area == null) {
+        if (area == null || area.largura() <= 0.001 || area.altura() <= 0.001) {
             return quadrado;
         }
         AnaliseVistoria.AreaMarcada areaRelativaAoCrop = new AnaliseVistoria.AreaMarcada(
@@ -698,6 +698,9 @@ public class RelatorioPdfService {
      * direto sem precisar passar pelo PDF inteiro.</p>
      */
     BufferedImage marcarArea(BufferedImage original, AnaliseVistoria.AreaMarcada area) {
+        if (area == null || area.largura() <= 0.001 || area.altura() <= 0.001) {
+            return original;
+        }
         int largura = original.getWidth();
         int altura = original.getHeight();
         BufferedImage copia = new BufferedImage(largura, altura, BufferedImage.TYPE_INT_RGB);
