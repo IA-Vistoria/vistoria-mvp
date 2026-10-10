@@ -20,7 +20,16 @@ import br.com.vistoriapredial.vistoria.application.exception.EvidenceAccessDenie
 import br.com.vistoriapredial.vistoria.application.exception.EvidenceNotFoundException;
 import br.com.vistoriapredial.vistoria.application.exception.StaleInspectionException;
 import br.com.vistoriapredial.vistoria.application.exception.VistoriaAccessDeniedException;
+import br.com.vistoriapredial.vistoria.application.exception.RelatorioFinalizadoException;
+import br.com.vistoriapredial.vistoria.application.exception.AnaliseEmAndamentoException;
 import br.com.vistoriapredial.vistoria.application.exception.VistoriaNotFoundException;
+import br.com.vistoriapredial.vistoria.application.exception.DataVistoriaInvalidaException;
+import br.com.vistoriapredial.vistoria.persistence.VistoriaLegadoRepository;
+import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
+import br.com.vistoriapredial.vistoria.application.analysis.ConsolidadorAchados;
+import br.com.vistoriapredial.vistoria.application.review.RevisarLoteCommand;
+import java.util.Set;
+import java.util.HashSet;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -35,6 +44,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -55,6 +65,11 @@ import br.com.vistoriapredial.vistoria.application.review.RevisaoAchado;
 import br.com.vistoriapredial.vistoria.application.review.RevisaoAchadoStore;
 import br.com.vistoriapredial.vistoria.application.review.RevisarAchadoCommand;
 import br.com.vistoriapredial.vistoria.application.report.RelatorioPdfService;
+import br.com.vistoriapredial.storage.StorageException;
+import java.io.IOException;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.stream.IntStream;
@@ -73,6 +88,7 @@ public class VistoriaService {
     private final Clock clock;
     private final RelatorioPdfService relatorioPdfService;
     private final ImagemAnaliseService imagemAnaliseService;
+    private final VistoriaLegadoRepository vistoriaLegadoRepository;
 
     public VistoriaService(
             VistoriaRepository vistoriaRepository,
@@ -84,6 +100,22 @@ public class VistoriaService {
             Clock clock,
             RelatorioPdfService relatorioPdfService,
             ImagemAnaliseService imagemAnaliseService) {
+        this(vistoriaRepository, storageService, evidenceFileValidator, eventPublisher,
+                preLaudoParser, reviewStore, clock, relatorioPdfService, imagemAnaliseService, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public VistoriaService(
+            VistoriaRepository vistoriaRepository,
+            StorageService storageService,
+            EvidenceFileValidator evidenceFileValidator,
+            ApplicationEventPublisher eventPublisher,
+            PreLaudoParser preLaudoParser,
+            RevisaoAchadoStore reviewStore,
+            Clock clock,
+            RelatorioPdfService relatorioPdfService,
+            ImagemAnaliseService imagemAnaliseService,
+            @org.springframework.beans.factory.annotation.Autowired(required = false) VistoriaLegadoRepository vistoriaLegadoRepository) {
         this.vistoriaRepository = vistoriaRepository;
         this.storageService = storageService;
         this.evidenceFileValidator = evidenceFileValidator;
@@ -93,6 +125,7 @@ public class VistoriaService {
         this.clock = clock;
         this.relatorioPdfService = relatorioPdfService;
         this.imagemAnaliseService = imagemAnaliseService;
+        this.vistoriaLegadoRepository = vistoriaLegadoRepository;
     }
 
     // Fluxo Cliente
@@ -102,10 +135,14 @@ public class VistoriaService {
         if (cliente.getPerfil() != PerfilEnum.ROLE_CLIENTE) {
             throw new IllegalArgumentException("Somente clientes podem criar vistorias");
         }
+        if (command.dataVistoria() != null) {
+            validarDataVistoria(command.dataVistoria());
+        }
         Vistoria vistoria = new Vistoria();
         vistoria.setCliente(cliente);
-        vistoria.setEndereco(command.endereco());
         vistoria.setStatus(VistoriaStatus.EM_RASCUNHO);
+        vistoria.alterarEndereco(command.endereco());
+        vistoria.definirDataVistoria(command.dataVistoria());
         vistoria.setDataCriacao(LocalDateTime.now(clock));
         vistoria.configurarRoteiro(
                 command.tipoImovel(),
@@ -133,6 +170,44 @@ public class VistoriaService {
         return salvarComControleConcorrencia(vistoria);
     }
 
+    @Transactional
+    public Vistoria alterarDados(
+            Long vistoriaId,
+            Usuario cliente,
+            Long version,
+            String endereco,
+            LocalDateTime dataVistoria) {
+        Vistoria vistoria = buscarPorIdEValidarCliente(vistoriaId, cliente);
+        if (!Objects.equals(vistoria.getVersion(), version)) {
+            throw new StaleInspectionException();
+        }
+        if (dataVistoria != null) {
+            validarDataVistoria(dataVistoria);
+        }
+        vistoria.alterarEndereco(endereco);
+        vistoria.definirDataVistoria(dataVistoria);
+        return salvarComControleConcorrencia(vistoria);
+    }
+
+    @Transactional
+    public Vistoria alterarDados(
+            Long vistoriaId,
+            Usuario cliente,
+            Long version,
+            String endereco) {
+        return alterarDados(vistoriaId, cliente, version, endereco, null);
+    }
+
+    private void validarDataVistoria(LocalDateTime dataVistoria) {
+        LocalDateTime agora = LocalDateTime.now(clock);
+        LocalDateTime limitePassado = agora.minusDays(365);
+        LocalDateTime limiteFuturo = agora.plusDays(730);
+        if (dataVistoria.isBefore(limitePassado) || dataVistoria.isAfter(limiteFuturo)) {
+            throw new DataVistoriaInvalidaException(
+                    "A data da vistoria deve estar entre um ano atrás e dois anos à frente.");
+        }
+    }
+
     @Transactional(readOnly = true)
     public Page<Vistoria> listarVistoriasCliente(Usuario cliente, Pageable pageable) {
         if (cliente.getPerfil() != PerfilEnum.ROLE_CLIENTE) {
@@ -151,6 +226,18 @@ public class VistoriaService {
         }
         return comImagensCarregadas(
                 vistoriaRepository.findByClienteAndStatus(cliente, status, pageable));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Vistoria> listarVistoriasClienteAtivas(
+            Usuario cliente,
+            Pageable pageable) {
+        if (cliente.getPerfil() != PerfilEnum.ROLE_CLIENTE) {
+            throw new IllegalArgumentException("Somente clientes podem listar suas vistorias");
+        }
+        return comImagensCarregadas(
+                vistoriaRepository.findByClienteAndStatusNot(
+                        cliente, VistoriaStatus.RELATORIO_DISPONIVEL, pageable));
     }
 
     @Transactional
@@ -224,17 +311,71 @@ public class VistoriaService {
                 .orElseThrow(EvidenceNotFoundException::new);
         String storedPath = imagem.getUrl();
         vistoria.getImagens().remove(imagem);
+        vistoria.setRevisaoUsuario(reviewStore.removerDaImagem(vistoria.getRevisaoUsuario(), imagemId));
         vistoriaRepository.saveAndFlush(vistoria);
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                try {
-                    storageService.delete(storedPath);
-                } catch (RuntimeException cleanupFailure) {
-                    LOGGER.error("Falha ao apagar o arquivo da foto removida da vistoria {}.", vistoriaId, cleanupFailure);
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    try {
+                        storageService.delete(storedPath);
+                    } catch (RuntimeException cleanupFailure) {
+                        LOGGER.error("Falha ao apagar o arquivo da foto removida da vistoria {}.", vistoriaId, cleanupFailure);
+                    }
+                }
+            });
+        } else {
+            storageService.delete(storedPath);
+        }
+    }
+
+    /** Exclui uma vistoria, suas fotos, o PDF formalizado e registros legados. Bloqueia apenas em AGUARDANDO_IA. */
+    @Transactional
+    public void excluirVistoria(Long vistoriaId, Usuario cliente) {
+        Vistoria vistoria = buscarPorIdEValidarCliente(vistoriaId, cliente);
+        if (vistoria.getStatus() == VistoriaStatus.AGUARDANDO_IA) {
+            throw new AnaliseEmAndamentoException("Aguarde a análise terminar para excluir a vistoria.");
+        }
+
+        List<String> arquivosParaExcluir = new ArrayList<>();
+        if (vistoria.getImagens() != null) {
+            for (ImagemVistoria img : vistoria.getImagens()) {
+                if (img.getUrl() != null && !img.getUrl().isBlank()) {
+                    arquivosParaExcluir.add(img.getUrl());
                 }
             }
-        });
+        }
+        if (vistoria.getRelatorioPdfPath() != null && !vistoria.getRelatorioPdfPath().isBlank()) {
+            arquivosParaExcluir.add(vistoria.getRelatorioPdfPath());
+        }
+
+        if (vistoriaLegadoRepository != null) {
+            vistoriaLegadoRepository.excluirPorVistoriaId(vistoriaId);
+        }
+        vistoriaRepository.delete(vistoria);
+
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    for (String arquivo : arquivosParaExcluir) {
+                        try {
+                            storageService.delete(arquivo);
+                        } catch (RuntimeException cleanupFailure) {
+                            LOGGER.error("Falha ao apagar o arquivo {} da vistoria {}.", arquivo, vistoriaId, cleanupFailure);
+                        }
+                    }
+                }
+            });
+        } else {
+            for (String arquivo : arquivosParaExcluir) {
+                try {
+                    storageService.delete(arquivo);
+                } catch (RuntimeException cleanupFailure) {
+                    LOGGER.error("Falha ao apagar o arquivo {} da vistoria {}.", arquivo, vistoriaId, cleanupFailure);
+                }
+            }
+        }
     }
 
     private void compensarArquivoSeTransacaoNaoConcluir(String storedPath, Long vistoriaId) {
@@ -315,8 +456,11 @@ public class VistoriaService {
             Usuario cliente,
             RevisarAchadoCommand command) {
         Vistoria vistoria = buscarPorIdEValidarCliente(vistoriaId, cliente);
-        if (vistoria.getStatus() != VistoriaStatus.RELATORIO_DISPONIVEL
-                && vistoria.getStatus() != VistoriaStatus.REVISAO_PENDENTE) {
+        if (vistoria.getStatus() == VistoriaStatus.RELATORIO_DISPONIVEL) {
+            throw new RelatorioFinalizadoException(
+                    "Este relatório já foi formalizado e não pode mais ser alterado.");
+        }
+        if (vistoria.getStatus() != VistoriaStatus.REVISAO_PENDENTE) {
             throw new StaleInspectionException();
         }
         RevisarAchadoCommand normalized = validateReview(command);
@@ -330,6 +474,64 @@ public class VistoriaService {
                 normalized.tipoCorrigido(),
                 Instant.now(clock));
         vistoria.setRevisaoUsuario(reviewStore.upsert(vistoria.getRevisaoUsuario(), review));
+        return salvarComControleConcorrencia(vistoria);
+    }
+
+    @Transactional
+    public Vistoria revisarLote(
+            Long vistoriaId,
+            Usuario cliente,
+            RevisarLoteCommand command) {
+        Vistoria vistoria = buscarPorIdEValidarCliente(vistoriaId, cliente);
+        if (vistoria.getStatus() == VistoriaStatus.RELATORIO_DISPONIVEL) {
+            throw new RelatorioFinalizadoException(
+                    "Este relatório já foi formalizado e não pode mais ser alterado.");
+        }
+        if (vistoria.getStatus() != VistoriaStatus.REVISAO_PENDENTE) {
+            throw new StaleInspectionException();
+        }
+        if (command == null || command.membros() == null || command.membros().isEmpty() || command.membros().size() > 50) {
+            throw new InvalidReviewException("O lote deve conter entre 1 e 50 membros.");
+        }
+        Set<String> chaves = new HashSet<>();
+        for (RevisarLoteCommand.MembroCommand m : command.membros()) {
+            if (m == null || m.imagemId() == null || m.imagemId() <= 0 || m.indiceAchado() == null || m.indiceAchado() < 0) {
+                throw new InvalidReviewException("A referência e o índice de cada membro são obrigatórios.");
+            }
+            String chave = m.imagemId() + ":" + m.indiceAchado();
+            if (!chaves.add(chave)) {
+                throw new InvalidReviewException("O lote não pode conter membros duplicados.");
+            }
+        }
+        if (command.decisao() == null) {
+            throw new InvalidReviewException("A decisão é obrigatória.");
+        }
+        String context = trimToNull(command.contexto());
+        switch (command.decisao()) {
+            case CONCORDO -> context = validateOptionalContext(context);
+            case CONTESTO -> validateRequiredContext(
+                    context, "A contestação deve ter entre 1 e 1000 caracteres.");
+            case CONTEXTO_ADICIONAL -> validateRequiredContext(
+                    context, "O contexto adicional deve ter entre 1 e 1000 caracteres.");
+            default -> throw new InvalidReviewException(
+                    "Use uma manifestação de concordância, contestação ou contexto adicional.");
+        }
+        for (RevisarLoteCommand.MembroCommand m : command.membros()) {
+            preLaudoParser.requireFinding(vistoria, m.imagemId(), m.indiceAchado());
+        }
+        String revisaoUsuario = vistoria.getRevisaoUsuario();
+        Instant agora = Instant.now(clock);
+        for (RevisarLoteCommand.MembroCommand m : command.membros()) {
+            RevisaoAchado review = new RevisaoAchado(
+                    m.imagemId(),
+                    m.indiceAchado(),
+                    command.decisao(),
+                    context,
+                    command.tipoCorrigido(),
+                    agora);
+            revisaoUsuario = reviewStore.upsert(revisaoUsuario, review);
+        }
+        vistoria.setRevisaoUsuario(revisaoUsuario);
         return salvarComControleConcorrencia(vistoria);
     }
 
@@ -348,23 +550,50 @@ public class VistoriaService {
         // TIMESTAMP usa microssegundos nos schemas H2/Oracle; a primeira
         // resposta deve ter o mesmo instante que a leitura após o commit.
         vistoria.disponibilizarRelatorio(LocalDateTime.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MICROS));
+        if (vistoria.getRelatorioPdfPath() == null) {
+            byte[] pdfBytes = relatorioPdfService.gerar(vistoria);
+            String sha256 = calcularSha256(pdfBytes);
+            String sha8 = sha256.substring(0, 8);
+            String fileName = "relatorios/vistoria-" + vistoria.getId() + "-" + sha8 + ".pdf";
+            String storedPath = storageService.storeBytes(pdfBytes, fileName);
+            compensarArquivoSeTransacaoNaoConcluir(storedPath, vistoria.getId());
+            vistoria.registrarRelatorioFormalizado(storedPath, sha256);
+        }
         return salvarComControleConcorrencia(vistoria);
     }
 
-    // O índice do achado é sua posição na lista, o mesmo critério de PreLaudoParser.requireFinding.
+    private String calcularSha256(byte[] bytes) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(md.digest(bytes));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("Algoritmo SHA-256 indisponível", e);
+        }
+    }
+
     private boolean existeApontamentoSemManifestacao(Vistoria vistoria) {
+        String raw = vistoria.getPreLaudoIa();
+        if (raw == null || raw.isBlank()) {
+            return false;
+        }
+        AnaliseVistoria analise = preLaudoParser.parse(vistoria, raw);
         List<RevisaoAchado> manifestacoes = reviewStore.read(vistoria.getRevisaoUsuario());
-        return preLaudoParser.parse(vistoria, vistoria.getPreLaudoIa()).imagens().stream()
-                .anyMatch(imagem -> IntStream.range(0, imagem.achados().size())
-                        .anyMatch(indice -> manifestacoes.stream()
-                                .noneMatch(revisao -> revisao.matches(imagem.imagemId(), indice))));
+        List<br.com.vistoriapredial.vistoria.application.analysis.ConsolidadorAchados.AmbienteInfo> ambientes = vistoria.getAmbientes().stream()
+                .map(br.com.vistoriapredial.vistoria.application.analysis.ConsolidadorAchados.AmbienteInfo::de)
+                .toList();
+        br.com.vistoriapredial.vistoria.application.analysis.ConsolidadorAchados.Consolidacao consolidacao =
+                new br.com.vistoriapredial.vistoria.application.analysis.ConsolidadorAchados().consolidar(analise, ambientes, manifestacoes);
+        return consolidacao.apontamentos().stream().anyMatch(ap -> !ap.respondido());
     }
 
     @Transactional
     public Vistoria reabrirParaNovasFotos(Long vistoriaId, Usuario cliente) {
         Vistoria vistoria = buscarPorIdEValidarCliente(vistoriaId, cliente);
+        if (vistoria.getStatus() == VistoriaStatus.RELATORIO_DISPONIVEL) {
+            throw new RelatorioFinalizadoException(
+                    "Este relatório já foi formalizado e não pode mais ser alterado.");
+        }
         if (vistoria.getStatus() != VistoriaStatus.REVISAO_PENDENTE
-                && vistoria.getStatus() != VistoriaStatus.RELATORIO_DISPONIVEL
                 && vistoria.getStatus() != VistoriaStatus.FALHA_IA) {
             throw new StaleInspectionException();
         }
@@ -471,7 +700,7 @@ public class VistoriaService {
         if (imagem.getStatusAnalise() != StatusAnaliseImagem.FALHOU) {
             throw new AnaliseNaoReprocessavelException();
         }
-        imagem.resetarAnalise();
+        imagem.registrarReanalise();
         vistoriaRepository.saveAndFlush(vistoria);
         eventPublisher.publishEvent(new ImagemEnviadaEvent(imagem.getId()));
         return new ImagemAnaliseService.ResultadoImagemAnalise(StatusAnaliseImagem.PENDENTE, null);
@@ -508,13 +737,45 @@ public class VistoriaService {
         return vistoria;
     }
 
-    @Transactional(readOnly = true)
-    public byte[] gerarRelatorioPdf(Long vistoriaId, Usuario usuario) {
+    @Transactional
+    public RelatorioPdfDownload gerarRelatorioPdf(Long vistoriaId, Usuario usuario) {
         Vistoria vistoria = buscarVistoria(vistoriaId, usuario);
         if (vistoria.getStatus() != VistoriaStatus.RELATORIO_DISPONIVEL) {
             throw new RelatorioNaoFormalizadoException();
         }
-        return relatorioPdfService.gerar(vistoria);
+        if (vistoria.getRelatorioPdfPath() != null) {
+            StoredFile file = storageService.load(vistoria.getRelatorioPdfPath());
+            try {
+                byte[] conteudo = file.resource().getInputStream().readAllBytes();
+                return new RelatorioPdfDownload(conteudo, vistoria.getRelatorioPdfSha256());
+            } catch (IOException e) {
+                throw new StorageException("Falha ao ler PDF formalizado", e);
+            }
+        }
+        byte[] pdfBytes = relatorioPdfService.gerar(vistoria);
+        String sha256 = calcularSha256(pdfBytes);
+        String sha8 = sha256.substring(0, 8);
+        String fileName = "relatorios/vistoria-" + vistoria.getId() + "-" + sha8 + ".pdf";
+        String storedPath = storageService.storeBytes(pdfBytes, fileName);
+        compensarArquivoSeTransacaoNaoConcluir(storedPath, vistoria.getId());
+        vistoria.registrarRelatorioFormalizado(storedPath, sha256);
+        try {
+            salvarComControleConcorrencia(vistoria);
+            return new RelatorioPdfDownload(pdfBytes, sha256);
+        } catch (StaleInspectionException stale) {
+            Vistoria recarregada = vistoriaRepository.findById(vistoriaId)
+                    .orElseThrow(VistoriaNotFoundException::new);
+            if (recarregada.getRelatorioPdfPath() != null) {
+                StoredFile file = storageService.load(recarregada.getRelatorioPdfPath());
+                try {
+                    byte[] conteudo = file.resource().getInputStream().readAllBytes();
+                    return new RelatorioPdfDownload(conteudo, recarregada.getRelatorioPdfSha256());
+                } catch (IOException e) {
+                    throw new StorageException("Falha ao ler PDF formalizado", e);
+                }
+            }
+            throw stale;
+        }
     }
 
     /**

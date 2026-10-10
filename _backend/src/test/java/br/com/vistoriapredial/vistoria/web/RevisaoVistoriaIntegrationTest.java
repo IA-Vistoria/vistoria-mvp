@@ -65,12 +65,24 @@ class RevisaoVistoriaIntegrationTest extends RelatorioIntegrationSupport {
         var after=inspections.findById(id).orElseThrow();assertThat(after.getPreLaudoIa()).isEqualTo(before.getPreLaudoIa());
         assertThat(after.getRevisaoUsuario()).isNull();assertThat(after.getVersion()).isEqualTo(before.getVersion());assertThat(after.getStatus()).isEqualTo(before.getStatus());
     }
-    @Test void limite1000ConcordanciaSemContextoEEstadoFormalizadoSaoAceitos() throws Exception {
-        var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();reviewAll(owner,id);command(owner,id,"relatorio").andExpect(status().isOk());
+    @Test void limite1000EConcordanciaSemContextoSaoAceitosEmRevisaoPendente() throws Exception {
+        var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();
         edit(owner,id,review(v,"CONCORDO",null)).andExpect(status().isOk());
         edit(owner,id,review(v,"CONTEXTO_ADICIONAL","x".repeat(1000))).andExpect(status().isOk());
         var after=json(read(owner,id));assertThat(after.get("manifestacoes").get(0).get("contexto").asText()).hasSize(1000);
-        assertThat(after.get("status").asText()).isEqualTo("RELATORIO_DISPONIVEL");assertThat(after.get("analiseIa")).isEqualTo(v.get("analiseIa"));
+        assertThat(after.get("status").asText()).isEqualTo("REVISAO_PENDENTE");assertThat(after.get("analiseIa")).isEqualTo(v.get("analiseIa"));
+    }
+    @Test void revisaoEmRelatorioFormalizadoRetorna409ReportFinalizedENaoAlteraRevisao() throws Exception {
+        var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();reviewAll(owner,id);command(owner,id,"relatorio").andExpect(status().isOk());
+        var before=inspections.findById(id).orElseThrow();
+        edit(owner,id,review(v,"CONCORDO",null))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("urn:vistoria:problem:report-finalized"))
+                .andExpect(jsonPath("$.detail").value("Este relatório já foi formalizado e não pode mais ser alterado."));
+        var after=inspections.findById(id).orElseThrow();
+        assertThat(after.getRevisaoUsuario()).isEqualTo(before.getRevisaoUsuario());
+        assertThat(after.getVersion()).isEqualTo(before.getVersion());
     }
     @Test void estadoDonoAusenciaEJwtNaoAlteramRevisao() throws Exception {
         var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();var input=review(v,"CONCORDO",null);
@@ -87,5 +99,92 @@ class RevisaoVistoriaIntegrationTest extends RelatorioIntegrationSupport {
         var after=inspections.findById(id).orElseThrow();assertThat(after.getVersion()).isEqualTo(before.getVersion()+1);
         var reviews=mapper.readTree(after.getRevisaoUsuario()).get("revisoes");assertThat(reviews).hasSize(1);
         assertThat(reviews.get(0).get("contexto").asText()).isEqualTo("Contexto preservado");assertThat(after.getPreLaudoIa()).isEqualTo(before.getPreLaudoIa());
+    }
+
+    ResultActions editBatch(Usuario owner, long id, Object input) throws Exception {
+        return mvc.perform(put("/api/vistorias/" + id + "/revisao/lote").header("Authorization", bearer(owner))
+                .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsBytes(input)));
+    }
+
+    @Test void revisaoLoteGravaTodosOsMembros() throws Exception {
+        var owner = user();
+        var v = create(owner);
+        long id = v.get("id").longValue();
+        long img1 = seedImage(v, 0, CategoriaEvidencia.VISAO_GERAL);
+        long img2 = seedImage(v, 1, CategoriaEvidencia.VISAO_GERAL);
+        submit(owner, id, true).andExpect(status().isAccepted());
+        await(() -> inspections.findById(id).orElseThrow().getStatus() == VistoriaStatus.REVISAO_PENDENTE);
+
+        var batchInput = Map.of(
+                "membros", List.of(
+                        Map.of("imagemId", img1, "indiceAchado", 0),
+                        Map.of("imagemId", img2, "indiceAchado", 0)
+                ),
+                "decisao", "CONCORDO",
+                "contexto", "Verificado em conjunto"
+        );
+
+        var result = json(editBatch(owner, id, batchInput).andExpect(status().isOk()));
+        assertThat(result.path("manifestacoes")).hasSize(2);
+        var stored = inspections.findById(id).orElseThrow();
+        var reviews = mapper.readTree(stored.getRevisaoUsuario()).get("revisoes");
+        assertThat(reviews).hasSize(2);
+    }
+
+    @Test void revisaoLoteRejeitaMembroInexistenteSemGravarNenhum() throws Exception {
+        var owner = user();
+        var v = analyzed(owner);
+        long id = v.get("id").longValue();
+        long imgValida = v.get("imagens").get(0).get("id").longValue();
+
+        var batchInput = Map.of(
+                "membros", List.of(
+                        Map.of("imagemId", imgValida, "indiceAchado", 0),
+                        Map.of("imagemId", 999999L, "indiceAchado", 0)
+                ),
+                "decisao", "CONCORDO"
+        );
+
+        editBatch(owner, id, batchInput).andExpect(status().isNotFound());
+        var after = inspections.findById(id).orElseThrow();
+        assertThat(after.getRevisaoUsuario()).isNull();
+    }
+
+    @Test void revisaoLoteRejeitaMembrosDuplicadosCom422() throws Exception {
+        var owner = user();
+        var v = analyzed(owner);
+        long id = v.get("id").longValue();
+        long imgValida = v.get("imagens").get(0).get("id").longValue();
+
+        var batchInput = Map.of(
+                "membros", List.of(
+                        Map.of("imagemId", imgValida, "indiceAchado", 0),
+                        Map.of("imagemId", imgValida, "indiceAchado", 0)
+                ),
+                "decisao", "CONCORDO"
+        );
+
+        editBatch(owner, id, batchInput).andExpect(status().isUnprocessableEntity());
+        var after = inspections.findById(id).orElseThrow();
+        assertThat(after.getRevisaoUsuario()).isNull();
+    }
+
+    @Test void revisaoLoteEmStatusInvalidoRetorna409() throws Exception {
+        var owner = user();
+        var v = analyzed(owner);
+        long id = v.get("id").longValue();
+        long imgValida = v.get("imagens").get(0).get("id").longValue();
+        mutate(id, s -> s.setStatus(VistoriaStatus.EM_RASCUNHO));
+
+        var batchInput = Map.of(
+                "membros", List.of(
+                        Map.of("imagemId", imgValida, "indiceAchado", 0)
+                ),
+                "decisao", "CONCORDO"
+        );
+
+        editBatch(owner, id, batchInput).andExpect(status().isConflict());
+        var after = inspections.findById(id).orElseThrow();
+        assertThat(after.getRevisaoUsuario()).isNull();
     }
 }

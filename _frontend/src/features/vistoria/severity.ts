@@ -14,7 +14,7 @@ export function severityVariant(gravidade: GravidadeAchado | null): SeverityVari
 }
 
 export const SEVERITY_LABEL: Record<SeverityVariant, string> = {
-  ok: "OK na foto",
+  ok: "Leve",
   warn: "Checar",
   bad: "Atenção",
 };

@@ -5,7 +5,9 @@ import br.com.vistoriapredial.vistoria.application.exception.InvalidAiAnalysisEx
 import br.com.vistoriapredial.vistoria.domain.AmbienteVistoria;
 import br.com.vistoriapredial.vistoria.domain.CategoriaAchado;
 import br.com.vistoriapredial.vistoria.domain.CategoriaEvidencia;
+import br.com.vistoriapredial.vistoria.domain.ElementoInspecao;
 import br.com.vistoriapredial.vistoria.domain.ImagemVistoria;
+import br.com.vistoriapredial.vistoria.domain.TipoDefeito;
 import br.com.vistoriapredial.vistoria.domain.Vistoria;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -118,11 +120,22 @@ public class PreLaudoParser {
                 ));
             }
 
+            AnaliseVistoria.AmbienteImagem ambienteImagem = null;
+            if (image.getAmbiente() != null) {
+                ambienteImagem = new AnaliseVistoria.AmbienteImagem(
+                        image.getAmbiente().getId(),
+                        image.getAmbiente().getNome(),
+                        image.getCategoria());
+            }
+
             images.add(new AnaliseVistoria.ImagemAnalise(
                     image.getId(),
+                    storagePath,
                     optionalLegacyText(imageNode, "analysisId"),
+                    ambienteImagem,
                     optionalLegacyText(imageNode, "overallSummary"),
                     legacyTextList(imageNode.path("limitations")),
+                    null,
                     new AnaliseVistoria.QualidadeImagem(
                             qualityNode.path("usable").booleanValue(),
                             legacyTextList(qualityNode.path("issues"))),
@@ -236,6 +249,11 @@ public class PreLaudoParser {
                 ? CategoriaAchado.normalizar(categoryCode).name()
                 : CategoriaAchado.normalizar(type).name();
 
+        String verificationQuestion = optionalText(node, "verificationQuestion");
+        List<AnaliseVistoria.OpcaoResposta> answerOptions = parseAnswerOptions(node.get("answerOptions"));
+        String elementCode = parseElementCode(optionalText(node, "elementCode"));
+        String defectCode = parseDefectCode(optionalText(node, "defectCode"));
+
         return new AnaliseVistoria.AchadoIa(
                 index,
                 requiredText(node, "criterion"),
@@ -250,7 +268,56 @@ public class PreLaudoParser {
                 requiredText(node, "location"),
                 optionalText(node, "guidance"),
                 parseAreaMarcada(node.get("boundingBox")),
-                resolvedCategoryCode);
+                resolvedCategoryCode,
+                verificationQuestion,
+                answerOptions,
+                elementCode,
+                defectCode);
+    }
+
+    private String parseElementCode(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return ElementoInspecao.normalizar(raw).name();
+        } catch (Exception e) {
+            return ElementoInspecao.OUTRO.name();
+        }
+    }
+
+    private String parseDefectCode(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return TipoDefeito.normalizar(raw).name();
+        } catch (Exception e) {
+            return TipoDefeito.OUTRO.name();
+        }
+    }
+
+    private List<AnaliseVistoria.OpcaoResposta> parseAnswerOptions(JsonNode node) {
+        if (node == null || node.isNull() || !node.isArray()) {
+            return List.of();
+        }
+        List<AnaliseVistoria.OpcaoResposta> options = new ArrayList<>();
+        for (JsonNode item : node) {
+            if (!item.isObject()) {
+                continue;
+            }
+            String label = optionalText(item, "label");
+            String decision = optionalText(item, "decision");
+            String context = optionalText(item, "context");
+            AnaliseVistoria.OpcaoResposta validada = AnaliseVistoria.OpcaoResposta.validar(label, decision, context);
+            if (validada != null) {
+                options.add(validada);
+            }
+            if (options.size() == 3) {
+                break;
+            }
+        }
+        return List.copyOf(options);
     }
 
     private AnaliseVistoria.AreaMarcada parseAreaMarcada(JsonNode node) {

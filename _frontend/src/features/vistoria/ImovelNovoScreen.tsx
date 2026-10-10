@@ -2,10 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowLeft, FileUp } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 import { ApiError } from "@/lib/api";
-import { getSession } from "@/lib/auth";
 import { buildRoomPlan } from "./room-plan";
 import { TIPO_IMOVEL_LABEL, type AmbienteRoteiro, type TipoImovel } from "./types";
 import { criarVistoria } from "./vistoria-service";
@@ -24,9 +23,9 @@ function roteiroInicial(tipoImovel: TipoImovel): AmbienteRoteiro[] {
 
 export function ImovelNovoScreen() {
   const router = useRouter();
-  const cliente = getSession()?.nome;
   const [endereco, setEndereco] = useState("");
   const [tipoImovel, setTipoImovel] = useState<TipoImovel>("APARTAMENTO");
+  const [dataVistoria, setDataVistoria] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -35,7 +34,13 @@ export function ImovelNovoScreen() {
     setBusy(true);
     setError("");
     try {
-      const vistoria = await criarVistoria({ endereco: endereco.trim(), tipoImovel, ambientes: roteiroInicial(tipoImovel) });
+      const dataIso = dataVistoria ? new Date(dataVistoria).toISOString() : null;
+      const vistoria = await criarVistoria({
+        endereco: endereco.trim(),
+        tipoImovel,
+        ambientes: roteiroInicial(tipoImovel),
+        dataVistoria: dataIso,
+      });
       router.push(`/imovel/${vistoria.id}/plano`);
     } catch (reason: unknown) {
       setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível criar a vistoria. Tente novamente.");
@@ -61,16 +66,6 @@ export function ImovelNovoScreen() {
           <input id="imovel-endereco" required value={endereco} onChange={(event) => setEndereco(event.target.value)} placeholder="Apto 1102 · Ed. Vila Nova" />
         </div>
 
-        <div className="new-inspection__readonly">
-          <span>Cliente</span>
-          <strong>{cliente || "Sua conta"}</strong>
-        </div>
-
-        <div className="new-inspection__readonly new-inspection__date">
-          <div><span>Data da vistoria</span><strong>Ainda não definida</strong></div>
-          <span className="badge badge--construction">Em breve</span>
-        </div>
-
         <div className="field new-inspection__type">
           <label htmlFor="imovel-tipo">Tipo de imóvel</label>
           <select id="imovel-tipo" value={tipoImovel} onChange={(event) => setTipoImovel(event.target.value as TipoImovel)}>
@@ -78,12 +73,14 @@ export function ImovelNovoScreen() {
           </select>
         </div>
 
-        <div className="new-inspection__memorial" aria-disabled="true">
-          <span className="new-inspection__memorial-icon"><FileUp size={22} aria-hidden="true" /></span>
-          <div>
-            <strong>Enviar memorial descritivo</strong>
-            <p>A leitura automática do memorial ainda está em construção. Por enquanto, monte os ambientes na próxima etapa.</p>
-          </div>
+        <div className="field new-inspection__datetime">
+          <label htmlFor="imovel-data-vistoria">Data e hora da entrega das chaves (opcional)</label>
+          <input
+            id="imovel-data-vistoria"
+            type="datetime-local"
+            value={dataVistoria}
+            onChange={(event) => setDataVistoria(event.target.value)}
+          />
         </div>
         {error ? <div className="form-alert" role="alert">{error}</div> : null}
       </div>

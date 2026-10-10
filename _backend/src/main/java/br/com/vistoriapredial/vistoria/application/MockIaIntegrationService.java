@@ -140,8 +140,10 @@ public class MockIaIntegrationService implements IaIntegrationService {
                         List.of(
                                 new AnaliseVistoriaDocumentFactory.OpcaoResposta("Está úmida", "CONCORDO", "Está úmida ao toque."),
                                 new AnaliseVistoriaDocumentFactory.OpcaoResposta("Só escurecida", "CONTEXTO_ADICIONAL", "Está escurecida, mas não úmida ao toque."),
-                                new AnaliseVistoriaDocumentFactory.OpcaoResposta("Não é mancha", "CONTESTO", "Não é uma mancha.")))),
-                "Vi uma mancha escura na parede (simulação). Toque nela para sentir se está úmida e fotografe de perto.",
+                                new AnaliseVistoriaDocumentFactory.OpcaoResposta("Não é mancha", "CONTESTO", "Não é uma mancha.")),
+                        "PAREDES",
+                        "UMIDADE_MOFO")),
+                "Identifiquei mancha de umidade na parede principal. Já está registrado, pode seguir para as tomadas.",
                 elementosVisiveis);
     }
 
@@ -173,8 +175,10 @@ public class MockIaIntegrationService implements IaIntegrationService {
                         List.of(
                                 new AnaliseVistoriaDocumentFactory.OpcaoResposta("Confirmo, está assim", "CONCORDO", "A fissura está como aparece na foto."),
                                 new AnaliseVistoriaDocumentFactory.OpcaoResposta("É só marca ou sujeira", "CONTESTO", "É só uma marca ou sujeira, não uma fissura."),
-                                new AnaliseVistoriaDocumentFactory.OpcaoResposta("É só na pintura", "CONTEXTO_ADICIONAL", "A fissura parece estar só na pintura.")))),
-                "Notei uma linha fina perto do teto (simulação). Fotografe de perto com a lanterna de lado.",
+                                new AnaliseVistoriaDocumentFactory.OpcaoResposta("É só na pintura", "CONTEXTO_ADICIONAL", "A fissura parece estar só na pintura.")),
+                        "PAREDES",
+                        "TRINCA_FISSURA")),
+                "Identifiquei uma fissura no encontro com o teto. Já está registrado, pode seguir para o piso.",
                 elementosVisiveis);
     }
 
@@ -188,7 +192,7 @@ public class MockIaIntegrationService implements IaIntegrationService {
                 List.of(LIMITACAO_DEMO),
                 null,
                 List.of(),
-                "Essa parte parece em ordem (simulação). Agora fotografe os detalhes, como rodapés e tomadas.",
+                "Não vi problema nesta área. Falta fotografar: teto e janela.",
                 elementosVisiveis);
     }
 
@@ -201,7 +205,7 @@ public class MockIaIntegrationService implements IaIntegrationService {
                 List.of(LIMITACAO_DEMO, "Baixa iluminação simulada reduziu a leitura da superfície."),
                 "Refaça a visão geral com iluminação uniforme e mantendo piso, paredes e teto visíveis.",
                 List.of(),
-                null,
+                "Ficou escura e não dá para ver os detalhes. Acenda a luz e fotografe de novo, a um passo de distância.",
                 List.of());
     }
 }

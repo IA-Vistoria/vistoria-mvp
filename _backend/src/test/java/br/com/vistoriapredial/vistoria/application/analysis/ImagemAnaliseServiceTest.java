@@ -142,6 +142,102 @@ class ImagemAnaliseServiceTest {
         assertThat(imagem.getStatusAnalise()).isEqualTo(StatusAnaliseImagem.CONCLUIDA);
     }
 
+    @Test
+    void deveConstruirContextoEnriquecidoComObservacoesOrdenadasESemSujeira() throws Exception {
+        Vistoria vistoria = imagem.getVistoria();
+        AmbienteVistoria ambiente = imagem.getAmbiente();
+        org.springframework.test.util.ReflectionTestUtils.setField(imagem, "categoria", CategoriaEvidencia.DETALHE);
+
+        // Foto 21: Visão Geral (id 21L, mais antiga que 23L) com fissura na parede e elementos visíveis
+        ImagemVistoria img21 = new ImagemVistoria(
+                vistoria, ambiente, CategoriaEvidencia.VISAO_GERAL, "uploads/sala-ampla.jpg",
+                LocalDateTime.of(2026, 10, 5, 11, 0));
+        img21.setId(21L);
+        img21.marcarProcessando();
+        img21.registrarAnaliseIndividual(objectMapper.writeValueAsString(new AnaliseVistoriaDocumentFactory.ObservacaoImagem(
+                "uploads/sala-ampla.jpg",
+                AnaliseVistoria.QualidadeEvidencia.SUFICIENTE,
+                "Sala ampla",
+                List.of(),
+                null,
+                List.of(new AnaliseVistoriaDocumentFactory.ObservacaoAchado(
+                        "Integridade", "parede", "fissura", "Trinca vertical na parede", "traço", "impacto",
+                        AnaliseVistoria.GravidadeAchado.ALTA, AnaliseVistoria.ConfiancaAchado.ALTA,
+                        "reparo", "parede", "olhe a trinca", null, "TRINCA", null, List.of(),
+                        "PAREDES", "TRINCA_FISSURA")),
+                "reply",
+                List.of("PAREDES", "TETO_FORRO"))));
+        vistoria.getImagens().add(img21);
+
+        // Foto 22: Detalhe (id 22L) com SUJEIRA de obra (deve ser filtrada fora das observacoesAnteriores)
+        ImagemVistoria img22 = new ImagemVistoria(
+                vistoria, ambiente, CategoriaEvidencia.DETALHE, "uploads/sala-poeira.jpg",
+                LocalDateTime.of(2026, 10, 5, 11, 10));
+        img22.setId(22L);
+        img22.marcarProcessando();
+        img22.registrarAnaliseIndividual(objectMapper.writeValueAsString(new AnaliseVistoriaDocumentFactory.ObservacaoImagem(
+                "uploads/sala-poeira.jpg",
+                AnaliseVistoria.QualidadeEvidencia.SUFICIENTE,
+                "Poeira",
+                List.of(),
+                null,
+                List.of(new AnaliseVistoriaDocumentFactory.ObservacaoAchado(
+                        "Limpeza", "piso", "sujeira", "Poeira de gesso no piso", "pó", "sujo",
+                        AnaliseVistoria.GravidadeAchado.BAIXA, AnaliseVistoria.ConfiancaAchado.ALTA,
+                        "limpar", "piso", "limpeza fina", null, "LIMPEZA_OBRA", null, List.of(),
+                        "PISO_RODAPE", "SUJEIRA")),
+                "reply",
+                List.of("PISO_RODAPE"))));
+        vistoria.getImagens().add(img22);
+
+        // Foto 23: Detalhe (id 23L, mais recente que 21L) com dano na porta
+        ImagemVistoria img23 = new ImagemVistoria(
+                vistoria, ambiente, CategoriaEvidencia.DETALHE, "uploads/sala-porta.jpg",
+                LocalDateTime.of(2026, 10, 5, 11, 20));
+        img23.setId(23L);
+        img23.marcarProcessando();
+        img23.registrarAnaliseIndividual(objectMapper.writeValueAsString(new AnaliseVistoriaDocumentFactory.ObservacaoImagem(
+                "uploads/sala-porta.jpg",
+                AnaliseVistoria.QualidadeEvidencia.SUFICIENTE,
+                "Porta",
+                List.of(),
+                null,
+                List.of(new AnaliseVistoriaDocumentFactory.ObservacaoAchado(
+                        "Acabamento", "porta", "dano", "Lasca na pintura da porta", "marca", "estético",
+                        AnaliseVistoria.GravidadeAchado.BAIXA, AnaliseVistoria.ConfiancaAchado.MEDIA,
+                        "pintar", "porta", "verifique a porta", null, "PORTA", null, List.of(),
+                        "PORTA", "LASCA_FURO_AMASSADO")),
+                "reply",
+                List.of("PORTA"))));
+        vistoria.getImagens().add(img23);
+
+        when(iaIntegrationService.analisarImagem(eq(10L), any())).thenReturn(observacaoJson());
+
+        service.processar(20L);
+
+        ArgumentCaptor<EvidenciaAnaliseIa> captor = ArgumentCaptor.forClass(EvidenciaAnaliseIa.class);
+        verify(iaIntegrationService).analisarImagem(eq(10L), captor.capture());
+        EvidenciaAnaliseIa evidencia = captor.getValue();
+
+        // 1. Mais recentes primeiro (23 antes de 21) e sem sujeira (22 excluída):
+        assertThat(evidencia.observacoesAnteriores()).hasSize(2);
+        assertThat(evidencia.observacoesAnteriores().get(0))
+                .startsWith("Porta · lasca, furo ou amassado · gravidade BAIXA · Lasca na pintura da porta");
+        assertThat(evidencia.observacoesAnteriores().get(1))
+                .startsWith("Paredes · trinca ou fissura · gravidade ALTA · Trinca vertical na parede");
+
+        // 2. Elementos com foto ampla pegam só das fotos VISAO_GERAL (img21)
+        assertThat(evidencia.elementosComFotoAmpla()).containsExactlyInAnyOrder("PAREDES", "TETO_FORRO");
+
+        // 3. Fotos no ambiente: 1 visão geral (img21) e 3 detalhe (img22, img23, imagem 20)
+        assertThat(evidencia.fotosNoAmbiente().visaoGeral()).isEqualTo(1);
+        assertThat(evidencia.fotosNoAmbiente().detalhe()).isEqualTo(3);
+
+        // 4. Falta fotografar exclui os já fotografados
+        assertThat(evidencia.jaFotografados()).contains("PAREDES", "TETO_FORRO", "PISO_RODAPE", "PORTA");
+        assertThat(evidencia.faltaFotografar()).doesNotContain("PAREDES", "TETO_FORRO", "PISO_RODAPE", "PORTA");
+    }
+
     private ImagemVistoria imagemPendente() {
         Vistoria vistoria = new Vistoria();
         vistoria.setId(10L);

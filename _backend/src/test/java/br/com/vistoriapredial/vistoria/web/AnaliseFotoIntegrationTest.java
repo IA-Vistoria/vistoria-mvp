@@ -99,6 +99,8 @@ class AnaliseFotoIntegrationTest extends FotosIntegrationSupport {
         var stored = images.findById(photo.image()).orElseThrow();
         assertThat(stored.getStatusAnalise()).isEqualTo(StatusAnaliseImagem.CONCLUIDA);
         assertThat(mapper.readTree(stored.getAnaliseJson()).get("storagePath").asText()).isEqualTo(stored.getUrl());
+        assertThat(mapper.readTree(stored.getAnaliseJson()).path("versaoPrompt").asText()).isEqualTo("mock-prompt-v4");
+        assertThat(mapper.readTree(stored.getAnaliseJson()).path("modelo").asText()).isEqualTo("mock-model-test");
         assertThat(inspections.findById(photo.inspection()).orElseThrow().getStatus()).isEqualTo(VistoriaStatus.EM_RASCUNHO);
         assertThat(json.toString()).doesNotContain(stored.getUrl(), "hash-fixture", "storagePath");
     }
@@ -184,5 +186,43 @@ class AnaliseFotoIntegrationTest extends FotosIntegrationSupport {
         assertThat(response.statusCode()).isEqualTo(status);
         assertThat(mapper.readTree(response.body()).get("status").intValue()).isEqualTo(status);
         assertThat(mapper.readTree(response.body()).get("achados")).isNull();
+    }
+
+    @Test
+    void reanalisePermiteAteTresTentativasERetorna409NaQuarta() throws Exception {
+        var owner = user();
+        var photo = uploadPhoto(owner);
+        finishAsyncBeforeCleanup();
+        long imageId = photo.image();
+        long inspectionId = photo.inspection();
+        String reanalisarPath = "/api/vistorias/" + inspectionId + "/imagens/" + imageId + "/reanalise";
+
+        // Simula falha na análise inicial
+        mutate(inspectionId, v -> v.getImagens().get(0).falharAnaliseIndividual());
+
+        // 1ª reanálise -> 202
+        var res1 = httpPost(owner, reanalisarPath);
+        assertThat(res1.statusCode()).isEqualTo(202);
+        finishAsyncBeforeCleanup();
+        mutate(inspectionId, v -> v.getImagens().get(0).falharAnaliseIndividual());
+
+        // 2ª reanálise -> 202
+        var res2 = httpPost(owner, reanalisarPath);
+        assertThat(res2.statusCode()).isEqualTo(202);
+        finishAsyncBeforeCleanup();
+        mutate(inspectionId, v -> v.getImagens().get(0).falharAnaliseIndividual());
+
+        // 3ª reanálise -> 202
+        var res3 = httpPost(owner, reanalisarPath);
+        assertThat(res3.statusCode()).isEqualTo(202);
+        finishAsyncBeforeCleanup();
+        mutate(inspectionId, v -> v.getImagens().get(0).falharAnaliseIndividual());
+
+        // 4ª reanálise -> 409
+        var res4 = httpPost(owner, reanalisarPath);
+        assertThat(res4.statusCode()).isEqualTo(409);
+        var json = mapper.readTree(res4.body());
+        assertThat(json.get("type").asText()).isEqualTo("urn:vistoria:problem:analysis-retry-limit");
+        assertThat(json.get("detail").asText()).isEqualTo("Esta foto já foi analisada de novo 3 vezes. Remova e tire outra.");
     }
 }

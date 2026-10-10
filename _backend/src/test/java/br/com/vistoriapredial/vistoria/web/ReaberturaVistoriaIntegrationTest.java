@@ -14,8 +14,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class ReaberturaVistoriaIntegrationTest extends RelatorioIntegrationSupport {
-    @ParameterizedTest @EnumSource(value=VistoriaStatus.class,names={"REVISAO_PENDENTE","RELATORIO_DISPONIVEL","FALHA_IA"})
-    void reabreEstadosElegiveisPreservandoFotoELimpandoTodaAnalise(VistoriaStatus state) throws Exception {
+    @ParameterizedTest @EnumSource(value=VistoriaStatus.class,names={"REVISAO_PENDENTE","FALHA_IA"})
+    void reabreEstadosElegiveisPreservandoFotosEAnalisesEManifestacoes(VistoriaStatus state) throws Exception {
         var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();long imageId=v.get("imagens").get(0).get("id").longValue();
         mvc.perform(put("/api/vistorias/"+id+"/revisao").header("Authorization",bearer(owner)).contentType(MediaType.APPLICATION_JSON)
                 .content(mapper.writeValueAsBytes(Map.of("imagemId",imageId,"indiceAchado",0,"decisao","CONTESTO","contexto","É uma sombra"))))
@@ -26,15 +26,29 @@ class ReaberturaVistoriaIntegrationTest extends RelatorioIntegrationSupport {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
         var result=json(command(owner,id,"reabrir").andExpect(status().isOk()).andExpect(jsonPath("$.status").value("EM_RASCUNHO")));
         var after=inspections.findById(id).orElseThrow();assertThat(after.getStatus()).isEqualTo(VistoriaStatus.EM_RASCUNHO);
-        assertThat(after.getPreLaudoIa()).isNull();assertThat(after.getRevisaoUsuario()).isNull();assertThat(after.getDataConclusao()).isNull();
-        assertThat(after.getVersion()).isEqualTo(before.getVersion()+1);assertThat(result.get("manifestacoes")).isEmpty();assertThat(result.get("analiseIa").isNull()).isTrue();
+        assertThat(after.getPreLaudoIa()).isNull();assertThat(after.getDataConclusao()).isNull();
+        assertThat(after.getRevisaoUsuario()).isEqualTo(before.getRevisaoUsuario());
+        assertThat(after.getVersion()).isEqualTo(before.getVersion()+1);assertThat(result.get("manifestacoes")).hasSize(1);assertThat(result.get("analiseIa").isNull()).isTrue();
         assertThat(after.getImagens()).hasSize(1);var imageAfter=after.getImagens().get(0);
         assertThat(imageAfter.getId()).isEqualTo(imageBefore.getId());assertThat(imageAfter.getUrl()).isEqualTo(imageBefore.getUrl());
         assertThat(imageAfter.getProtocoloItem()).isEqualTo(imageBefore.getProtocoloItem());assertThat(imageAfter.getDataUpload()).isEqualTo(imageBefore.getDataUpload());
-        assertThat(imageAfter.getStatusAnalise()).isEqualTo(StatusAnaliseImagem.PENDENTE);assertThat(imageAfter.getAnaliseJson()).isNull();
+        assertThat(imageAfter.getStatusAnalise()).isEqualTo(StatusAnaliseImagem.CONCLUIDA);assertThat(imageAfter.getAnaliseJson()).isEqualTo(imageBefore.getAnaliseJson());
         assertThat(mvc.perform(get("/api/vistorias/"+id+"/imagens/"+imageId+"/conteudo").header("Authorization",bearer(owner)))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray()).isEqualTo(bytesBefore);
         assertThat(ia.calls(id)).isEqualTo(1);
+    }
+    @Test void reaberturaEmRelatorioFormalizadoRetorna409ReportFinalizedENaoAlteraNada() throws Exception {
+        var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();
+        mutate(id,s->s.setStatus(VistoriaStatus.RELATORIO_DISPONIVEL));
+        var before=inspections.findById(id).orElseThrow();
+        command(owner,id,"reabrir")
+                .andExpect(status().isConflict())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("urn:vistoria:problem:report-finalized"))
+                .andExpect(jsonPath("$.detail").value("Este relatório já foi formalizado e não pode mais ser alterado."));
+        var after=inspections.findById(id).orElseThrow();
+        assertThat(after.getStatus()).isEqualTo(VistoriaStatus.RELATORIO_DISPONIVEL);
+        assertThat(after.getVersion()).isEqualTo(before.getVersion());
     }
     @ParameterizedTest @EnumSource(value=VistoriaStatus.class,mode=EnumSource.Mode.EXCLUDE,names={"REVISAO_PENDENTE","RELATORIO_DISPONIVEL","FALHA_IA"})
     void estadoInelegivelNaoPerdeFotosNemVersao(VistoriaStatus state) throws Exception {
@@ -56,10 +70,17 @@ class ReaberturaVistoriaIntegrationTest extends RelatorioIntegrationSupport {
         assertThat(concurrent(owner,id,"reabrir")).containsExactlyInAnyOrder(200,409);var after=inspections.findById(id).orElseThrow();
         assertThat(after.getVersion()).isEqualTo(before.getVersion()+1);assertThat(after.getStatus()).isEqualTo(VistoriaStatus.EM_RASCUNHO);
         assertThat(after.getImagens().stream().map(ImagemVistoria::getId)).containsExactlyElementsOf(before.getImagens().stream().map(ImagemVistoria::getId).toList());
-        assertThat(after.getImagens().get(0).getStatusAnalise()).isEqualTo(StatusAnaliseImagem.PENDENTE);assertThat(after.getPreLaudoIa()).isNull();assertThat(ia.calls(id)).isEqualTo(1);
+        assertThat(after.getImagens().get(0).getStatusAnalise()).isEqualTo(StatusAnaliseImagem.CONCLUIDA);
+        assertThat(after.getImagens().get(0).getAnaliseJson()).isNotBlank();
+        assertThat(after.getPreLaudoIa()).isNull();assertThat(ia.calls(id)).isEqualTo(1);
     }
-    @Test void novasFotosEReanaliseUsamResultadosNovosSemRevisaoAntiga() throws Exception {
+    @Test void novasFotosEReanalisePreservamResultadosERevisaoAnterior() throws Exception {
         var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();String original=inspections.findById(id).orElseThrow().getPreLaudoIa();
+        long imageId=v.get("imagens").get(0).get("id").longValue();
+        mvc.perform(put("/api/vistorias/"+id+"/revisao").header("Authorization",bearer(owner)).contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsBytes(Map.of("imagemId",imageId,"indiceAchado",0,"decisao","CONTESTO","contexto","É uma sombra"))))
+                .andExpect(status().isOk());
+        var revisaoBefore=inspections.findById(id).orElseThrow().getRevisaoUsuario();
         command(owner,id,"reabrir").andExpect(status().isOk());
         var uploaded=json(mvc.perform(multipart("/api/vistorias/"+id+"/imagens")
                 .file(new MockMultipartFile("file","new.png","image/png",photo())).param("ambienteId",v.get("ambientes").get(1).get("id").asText())
@@ -67,9 +88,10 @@ class ReaberturaVistoriaIntegrationTest extends RelatorioIntegrationSupport {
         long newImage=uploaded.get("imagens").get(1).get("id").longValue();
         await(()->inspections.findById(id).orElseThrow().getImagens().stream().filter(i->i.getId()==newImage).findFirst().orElseThrow().getStatusAnalise()==StatusAnaliseImagem.CONCLUIDA);
         submit(owner,id,false).andExpect(status().isAccepted());await(()->inspections.findById(id).orElseThrow().getStatus()==VistoriaStatus.REVISAO_PENDENTE);
-        var after=inspections.findById(id).orElseThrow();assertThat(after.getImagens()).hasSize(2);assertThat(after.getRevisaoUsuario()).isNull();
+        var after=inspections.findById(id).orElseThrow();assertThat(after.getImagens()).hasSize(2);
+        assertThat(after.getRevisaoUsuario()).isEqualTo(revisaoBefore);
         assertThat(after.getPreLaudoIa()).isNotEqualTo(original);assertThat(mapper.readTree(after.getPreLaudoIa()).get("images")).hasSize(2);
         assertThat(after.getImagens()).allSatisfy(image->{assertThat(image.getAnaliseJson()).isNotBlank();assertThat(image.getStatusAnalise()).isEqualTo(StatusAnaliseImagem.CONCLUIDA);});
-        assertThat(ia.calls(id)).isEqualTo(3);
+        assertThat(ia.calls(id)).isEqualTo(2);
     }
 }

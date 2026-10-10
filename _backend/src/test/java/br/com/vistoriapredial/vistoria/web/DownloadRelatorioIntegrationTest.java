@@ -83,8 +83,9 @@ class DownloadRelatorioIntegrationTest extends RelatorioIntegrationSupport {
     }
     @Test void fotoIndisponivelPreservaTextoSemInventarFigura() throws Exception {
         var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();
-        reviewAll(owner,id);command(owner,id,"relatorio").andExpect(status().isOk());var stored=inspections.findById(id).orElseThrow();
+        reviewAll(owner,id);var stored=inspections.findById(id).orElseThrow();
         storage.delete(stored.getImagens().get(0).getUrl());
+        command(owner,id,"relatorio").andExpect(status().isOk());
         try(var pdf=Loader.loadPDF(download(owner,id).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray())) {
             assertThat(text(pdf)).contains("Linha fina no revestimento","SALA","Solicitar avaliação presencial");assertThat(images(pdf)).isEmpty();
         }

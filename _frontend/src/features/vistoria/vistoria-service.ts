@@ -33,11 +33,13 @@ export function atualizarRoteiro(
 
 export function listarMinhasVistorias(options: {
   status?: VistoriaStatus;
+  ativas?: boolean;
   page?: number;
   size?: number;
 } = {}): Promise<PaginaResponse<VistoriaResponse>> {
   const params = new URLSearchParams();
   if (options.status) params.set("status", options.status);
+  if (options.ativas) params.set("ativas", "true");
   params.set("page", String(options.page ?? 0));
   params.set("size", String(options.size ?? 5));
   return apiFetch<PaginaResponse<VistoriaResponse>>(`/vistorias/minhas?${params.toString()}`);
@@ -78,6 +80,20 @@ export function revisarAchado(vistoriaId: number, request: RevisarAchadoRequest)
   });
 }
 
+export interface RevisarLoteRequest {
+  membros: { imagemId: number; indiceAchado: number }[];
+  decisao: DecisaoRevisao;
+  contexto?: string | null;
+  tipoCorrigido?: string | null;
+}
+
+export function revisarLote(vistoriaId: number, request: RevisarLoteRequest): Promise<VistoriaResponse> {
+  return apiFetch<VistoriaResponse>(`/vistorias/${vistoriaId}/revisao/lote`, {
+    method: "PUT",
+    body: JSON.stringify(request),
+  });
+}
+
 export function concluirRelatorio(vistoriaId: number): Promise<VistoriaResponse> {
   return apiFetch<VistoriaResponse>(`/vistorias/${vistoriaId}/relatorio`, { method: "POST" });
 }
@@ -106,4 +122,24 @@ export function buscarEvidenciaUrl(vistoriaId: number, imagemId: number): Promis
 
 export function baixarRelatorioPdf(vistoriaId: number): Promise<Blob> {
   return fetchEvidenceBlob(`/vistorias/${vistoriaId}/relatorio/pdf`);
+}
+
+export function excluirVistoria(vistoriaId: number): Promise<void> {
+  return apiFetch<void>(`/vistorias/${vistoriaId}`, { method: "DELETE" });
+}
+
+export interface AlterarDadosRequest {
+  version: number;
+  endereco: string;
+  dataVistoria?: string | null;
+}
+
+export function alterarDadosVistoria(
+  vistoriaId: number,
+  request: AlterarDadosRequest,
+): Promise<VistoriaResponse> {
+  return apiFetch<VistoriaResponse>(`/vistorias/${vistoriaId}/dados`, {
+    method: "PUT",
+    body: JSON.stringify(request),
+  });
 }

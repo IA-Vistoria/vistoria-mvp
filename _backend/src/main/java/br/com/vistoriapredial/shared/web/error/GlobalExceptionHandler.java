@@ -13,9 +13,13 @@ import br.com.vistoriapredial.vistoria.application.exception.FindingNotFoundExce
 import br.com.vistoriapredial.vistoria.application.exception.IncompleteReviewException;
 import br.com.vistoriapredial.vistoria.application.exception.InvalidReviewException;
 import br.com.vistoriapredial.vistoria.application.exception.AnaliseNaoReprocessavelException;
+import br.com.vistoriapredial.vistoria.application.exception.AnaliseEmAndamentoException;
+import br.com.vistoriapredial.vistoria.application.exception.AnalysisRetryLimitException;
 import br.com.vistoriapredial.vistoria.application.exception.RelatorioNaoFormalizadoException;
+import br.com.vistoriapredial.vistoria.application.exception.RelatorioFinalizadoException;
 import br.com.vistoriapredial.vistoria.domain.RoteiroVistoriaConflitoException;
 import br.com.vistoriapredial.vistoria.domain.RoteiroVistoriaInvalidoException;
+import br.com.vistoriapredial.vistoria.application.exception.DataVistoriaInvalidaException;
 import br.com.vistoriapredial.usuario.application.exception.UsuarioConflictException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -196,6 +200,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         );
     }
 
+    @ExceptionHandler(AnalysisRetryLimitException.class)
+    public ResponseEntity<ProblemDetail> handleAnalysisRetryLimit(
+            AnalysisRetryLimitException exception,
+            HttpServletRequest request) {
+        return createResponse(
+                HttpStatus.CONFLICT,
+                ProblemTypes.ANALYSIS_RETRY_LIMIT,
+                "Limite de reanálises excedido",
+                exception.getMessage(),
+                URI.create(request.getRequestURI())
+        );
+    }
+
     @ExceptionHandler(RelatorioNaoFormalizadoException.class)
     public ResponseEntity<ProblemDetail> handleRelatorioNaoFormalizado(
             RelatorioNaoFormalizadoException exception,
@@ -204,6 +221,32 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 HttpStatus.CONFLICT,
                 ProblemTypes.REPORT_NOT_FORMALIZED,
                 "Relatório não formalizado",
+                exception.getMessage(),
+                URI.create(request.getRequestURI())
+        );
+    }
+
+    @ExceptionHandler(RelatorioFinalizadoException.class)
+    public ResponseEntity<ProblemDetail> handleRelatorioFinalizado(
+            RelatorioFinalizadoException exception,
+            HttpServletRequest request) {
+        return createResponse(
+                HttpStatus.CONFLICT,
+                ProblemTypes.REPORT_FINALIZED,
+                "Relatório já formalizado",
+                exception.getMessage(),
+                URI.create(request.getRequestURI())
+        );
+    }
+
+    @ExceptionHandler(AnaliseEmAndamentoException.class)
+    public ResponseEntity<ProblemDetail> handleAnaliseEmAndamento(
+            AnaliseEmAndamentoException exception,
+            HttpServletRequest request) {
+        return createResponse(
+                HttpStatus.CONFLICT,
+                ProblemTypes.ANALYSIS_IN_PROGRESS,
+                "Análise em andamento",
                 exception.getMessage(),
                 URI.create(request.getRequestURI())
         );
@@ -289,6 +332,23 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 URI.create(request.getRequestURI()));
         problem.setProperty("errors", List.of(
                 new ValidationError(exception.getMessage(), "#/ambientes")));
+        return ResponseEntity.unprocessableEntity()
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
+    }
+
+    @ExceptionHandler(DataVistoriaInvalidaException.class)
+    public ResponseEntity<ProblemDetail> handleDataVistoriaInvalida(
+            DataVistoriaInvalidaException exception,
+            HttpServletRequest request) {
+        ProblemDetail problem = createProblem(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                ProblemTypes.VALIDATION_ERROR,
+                "Dados inválidos",
+                "Um ou mais campos estão inválidos.",
+                URI.create(request.getRequestURI()));
+        problem.setProperty("errors", List.of(
+                new ValidationError(exception.getMessage(), "#/dataVistoria")));
         return ResponseEntity.unprocessableEntity()
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(problem);
@@ -530,5 +590,37 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 "Seu perfil não possui permissão para acessar este recurso.",
                 URI.create(request.getRequestURI())
         );
+    }
+
+    @ExceptionHandler(br.com.vistoriapredial.usuario.application.exception.PasswordNotApplicableException.class)
+    public ResponseEntity<ProblemDetail> handlePasswordNotApplicable(
+            br.com.vistoriapredial.usuario.application.exception.PasswordNotApplicableException exception,
+            HttpServletRequest request) {
+        return createResponse(
+                HttpStatus.CONFLICT,
+                ProblemTypes.PASSWORD_NOT_APPLICABLE,
+                "Senha não aplicável",
+                exception.getMessage(),
+                URI.create(request.getRequestURI())
+        );
+    }
+
+    @ExceptionHandler(br.com.vistoriapredial.usuario.application.exception.TrocaSenhaInvalidaException.class)
+    public ResponseEntity<ProblemDetail> handleTrocaSenhaInvalida(
+            br.com.vistoriapredial.usuario.application.exception.TrocaSenhaInvalidaException exception,
+            HttpServletRequest request) {
+        ProblemDetail problem = createProblem(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                ProblemTypes.VALIDATION_ERROR,
+                "Dados inválidos",
+                "Um ou mais campos estão inválidos.",
+                URI.create(request.getRequestURI())
+        );
+        problem.setProperty("errors", List.of(
+                new ValidationError(exception.getMessage(), exception.getPointer())
+        ));
+        return ResponseEntity.unprocessableEntity()
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
     }
 }

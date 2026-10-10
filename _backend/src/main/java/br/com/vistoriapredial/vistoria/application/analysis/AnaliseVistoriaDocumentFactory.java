@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Component
 public class AnaliseVistoriaDocumentFactory {
@@ -70,6 +71,12 @@ public class AnaliseVistoriaDocumentFactory {
             List<AnaliseVistoria.AchadoIa> achados = new ArrayList<>();
             for (int index = 0; index < observacao.achados().size(); index++) {
                 ObservacaoAchado achado = observacao.achados().get(index);
+                List<AnaliseVistoria.OpcaoResposta> opcoes = achado.opcoesResposta() == null
+                        ? List.of()
+                        : achado.opcoesResposta().stream()
+                                .map(opt -> AnaliseVistoria.OpcaoResposta.validar(opt.rotulo(), opt.decisao(), opt.contexto()))
+                                .filter(Objects::nonNull)
+                                .toList();
                 achados.add(new AnaliseVistoria.AchadoIa(
                         index,
                         achado.criterio(),
@@ -84,7 +91,11 @@ public class AnaliseVistoriaDocumentFactory {
                         achado.localizacao(),
                         achado.mensagemGuiada(),
                         achado.areaMarcada(),
-                        achado.categoriaCodigo()));
+                        achado.categoriaCodigo(),
+                        achado.perguntaVerificacao(),
+                        opcoes,
+                        achado.elementCode(),
+                        achado.defectCode()));
             }
             imagens.add(new AnaliseVistoria.ImagemAnalise(
                     evidencia.imagemId(),
@@ -171,6 +182,20 @@ public class AnaliseVistoriaDocumentFactory {
         node.put("guidance", achado.mensagemGuiada());
         node.put("categoryCode", achado.categoriaCodigo());
         node.put("boundingBox", boundingBoxNode(achado.areaMarcada()));
+        node.put("verificationQuestion", achado.perguntaVerificacao());
+        node.put("answerOptions", achado.opcoesResposta() == null
+                ? List.of()
+                : achado.opcoesResposta().stream().map(this::answerOptionNode).toList());
+        node.put("elementCode", achado.elementCode());
+        node.put("defectCode", achado.defectCode());
+        return node;
+    }
+
+    private Map<String, Object> answerOptionNode(AnaliseVistoria.OpcaoResposta opcao) {
+        Map<String, Object> node = new LinkedHashMap<>();
+        node.put("label", opcao.rotulo());
+        node.put("decision", opcao.decisao());
+        node.put("context", opcao.contexto());
         return node;
     }
 
@@ -223,19 +248,28 @@ public class AnaliseVistoriaDocumentFactory {
             String orientacaoNovaCaptura,
             List<ObservacaoAchado> achados,
             String respostaConversa,
-            List<String> elementosVisiveis) {
+            List<String> elementosVisiveis,
+            String versaoPrompt,
+            String modelo) {
 
         /** Observação sem resposta conversacional nem elementos visíveis (prompt v2 e anteriores). */
         public ObservacaoImagem(String storagePath, AnaliseVistoria.QualidadeEvidencia qualidade, String resumo,
                 List<String> limitacoes, String orientacaoNovaCaptura, List<ObservacaoAchado> achados) {
-            this(storagePath, qualidade, resumo, limitacoes, orientacaoNovaCaptura, achados, null, List.of());
+            this(storagePath, qualidade, resumo, limitacoes, orientacaoNovaCaptura, achados, null, List.of(), null, null);
         }
 
         /** Observação com resposta conversacional (prompt v2.3 / v3 inicial). */
         public ObservacaoImagem(String storagePath, AnaliseVistoria.QualidadeEvidencia qualidade, String resumo,
                 List<String> limitacoes, String orientacaoNovaCaptura, List<ObservacaoAchado> achados,
                 String respostaConversa) {
-            this(storagePath, qualidade, resumo, limitacoes, orientacaoNovaCaptura, achados, respostaConversa, List.of());
+            this(storagePath, qualidade, resumo, limitacoes, orientacaoNovaCaptura, achados, respostaConversa, List.of(), null, null);
+        }
+
+        /** Observação com elementos visíveis (v3 e compatibilidade sem auditoria). */
+        public ObservacaoImagem(String storagePath, AnaliseVistoria.QualidadeEvidencia qualidade, String resumo,
+                List<String> limitacoes, String orientacaoNovaCaptura, List<ObservacaoAchado> achados,
+                String respostaConversa, List<String> elementosVisiveis) {
+            this(storagePath, qualidade, resumo, limitacoes, orientacaoNovaCaptura, achados, respostaConversa, elementosVisiveis, null, null);
         }
 
         @com.fasterxml.jackson.annotation.JsonCreator
@@ -252,6 +286,8 @@ public class AnaliseVistoriaDocumentFactory {
             }
             achados = List.copyOf(achados);
             elementosVisiveis = elementosVisiveis == null ? List.of() : List.copyOf(elementosVisiveis);
+            versaoPrompt = optionalText(versaoPrompt);
+            modelo = optionalText(modelo);
         }
     }
 
@@ -276,7 +312,9 @@ public class AnaliseVistoriaDocumentFactory {
             AnaliseVistoria.AreaMarcada areaMarcada,
             String categoriaCodigo,
             String perguntaVerificacao,
-            List<OpcaoResposta> opcoesResposta) {
+            List<OpcaoResposta> opcoesResposta,
+            String elementCode,
+            String defectCode) {
 
         public ObservacaoAchado(
                 String criterio,
@@ -292,7 +330,7 @@ public class AnaliseVistoriaDocumentFactory {
                 String mensagemGuiada,
                 AnaliseVistoria.AreaMarcada areaMarcada) {
             this(criterio, area, tipo, descricao, evidencia, impacto, gravidade, confianca,
-                    recomendacao, localizacao, mensagemGuiada, areaMarcada, null, null, List.of());
+                    recomendacao, localizacao, mensagemGuiada, areaMarcada, null, null, List.of(), null, null);
         }
 
         public ObservacaoAchado(
@@ -310,7 +348,28 @@ public class AnaliseVistoriaDocumentFactory {
                 AnaliseVistoria.AreaMarcada areaMarcada,
                 String categoriaCodigo) {
             this(criterio, area, tipo, descricao, evidencia, impacto, gravidade, confianca,
-                    recomendacao, localizacao, mensagemGuiada, areaMarcada, categoriaCodigo, null, List.of());
+                    recomendacao, localizacao, mensagemGuiada, areaMarcada, categoriaCodigo, null, List.of(), null, null);
+        }
+
+        public ObservacaoAchado(
+                String criterio,
+                String area,
+                String tipo,
+                String descricao,
+                String evidencia,
+                String impacto,
+                AnaliseVistoria.GravidadeAchado gravidade,
+                AnaliseVistoria.ConfiancaAchado confianca,
+                String recomendacao,
+                String localizacao,
+                String mensagemGuiada,
+                AnaliseVistoria.AreaMarcada areaMarcada,
+                String categoriaCodigo,
+                String perguntaVerificacao,
+                List<OpcaoResposta> opcoesResposta) {
+            this(criterio, area, tipo, descricao, evidencia, impacto, gravidade, confianca,
+                    recomendacao, localizacao, mensagemGuiada, areaMarcada, categoriaCodigo,
+                    perguntaVerificacao, opcoesResposta, null, null);
         }
 
         public ObservacaoAchado {
@@ -338,6 +397,8 @@ public class AnaliseVistoriaDocumentFactory {
                     : CategoriaAchado.normalizar(tipo).name();
             perguntaVerificacao = optionalText(perguntaVerificacao);
             opcoesResposta = opcoesResposta == null ? List.of() : List.copyOf(opcoesResposta);
+            elementCode = optionalText(elementCode);
+            defectCode = optionalText(defectCode);
         }
     }
 

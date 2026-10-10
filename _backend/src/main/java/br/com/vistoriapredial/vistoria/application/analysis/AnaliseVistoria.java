@@ -90,6 +90,31 @@ public record AnaliseVistoria(
         }
     }
 
+    public record OpcaoResposta(
+            String rotulo,
+            String decisao,
+            String contexto) {
+
+        public static OpcaoResposta validar(String rotulo, String decisao, String contexto) {
+            if (rotulo == null || rotulo.isBlank() || decisao == null || decisao.isBlank()) {
+                return null;
+            }
+            String dec = decisao.trim().toUpperCase(java.util.Locale.ROOT);
+            if (!"CONCORDO".equals(dec) && !"CONTESTO".equals(dec) && !"CONTEXTO_ADICIONAL".equals(dec)) {
+                return null;
+            }
+            String lbl = rotulo.trim();
+            if (lbl.length() > 30) {
+                lbl = lbl.substring(0, 30);
+            }
+            String ctx = contexto != null ? contexto.trim() : null;
+            if (ctx != null && ctx.length() > 120) {
+                ctx = ctx.substring(0, 120);
+            }
+            return new OpcaoResposta(lbl, dec, ctx);
+        }
+    }
+
     public record AchadoIa(
             int indice,
             String criterio,
@@ -106,12 +131,19 @@ public record AnaliseVistoria(
             String localizacao,
             String mensagemGuiada,
             AreaMarcada areaMarcada,
-            String categoriaCodigo) {
+            String categoriaCodigo,
+            String perguntaVerificacao,
+            List<OpcaoResposta> opcoesResposta,
+            String elementCode,
+            String defectCode) {
 
         public AchadoIa {
             categoriaCodigo = (categoriaCodigo != null && !categoriaCodigo.isBlank())
                     ? CategoriaAchado.normalizar(categoriaCodigo).name()
                     : CategoriaAchado.normalizar(tipo).name();
+            opcoesResposta = opcoesResposta == null ? List.of() : List.copyOf(opcoesResposta);
+            elementCode = (elementCode != null && !elementCode.isBlank()) ? elementCode.strip() : null;
+            defectCode = (defectCode != null && !defectCode.isBlank()) ? defectCode.strip() : null;
         }
 
         public AchadoIa(
@@ -127,7 +159,7 @@ public record AnaliseVistoria(
             this(indice, null, area, tipo, descricao, evidencia, null,
                     gravidade, enumOpcional(GravidadeAchado.class, gravidade),
                     confianca, enumOpcional(ConfiancaAchado.class, confianca),
-                    recomendacao, localizacao, null, null, null);
+                    recomendacao, localizacao, null, null, null, null, List.of(), null, null);
         }
 
         public AchadoIa(
@@ -147,7 +179,7 @@ public record AnaliseVistoria(
             this(indice, criterio, area, tipo, descricao, evidencia, impacto,
                     gravidade == null ? null : gravidade.name(), gravidade,
                     confianca == null ? null : confianca.name(), confianca,
-                    recomendacao, localizacao, mensagemGuiada, areaMarcada, null);
+                    recomendacao, localizacao, mensagemGuiada, areaMarcada, null, null, List.of(), null, null);
         }
 
         public AchadoIa(
@@ -168,7 +200,57 @@ public record AnaliseVistoria(
             this(indice, criterio, area, tipo, descricao, evidencia, impacto,
                     gravidade == null ? null : gravidade.name(), gravidade,
                     confianca == null ? null : confianca.name(), confianca,
-                    recomendacao, localizacao, mensagemGuiada, areaMarcada, categoriaCodigo);
+                    recomendacao, localizacao, mensagemGuiada, areaMarcada, categoriaCodigo, null, List.of(), null, null);
+        }
+
+        public AchadoIa(
+                int indice,
+                String criterio,
+                String area,
+                String tipo,
+                String descricao,
+                String evidencia,
+                String impacto,
+                GravidadeAchado gravidade,
+                ConfiancaAchado confianca,
+                String recomendacao,
+                String localizacao,
+                String mensagemGuiada,
+                AreaMarcada areaMarcada,
+                String categoriaCodigo,
+                String perguntaVerificacao,
+                List<OpcaoResposta> opcoesResposta) {
+            this(indice, criterio, area, tipo, descricao, evidencia, impacto,
+                    gravidade == null ? null : gravidade.name(), gravidade,
+                    confianca == null ? null : confianca.name(), confianca,
+                    recomendacao, localizacao, mensagemGuiada, areaMarcada, categoriaCodigo,
+                    perguntaVerificacao, opcoesResposta, null, null);
+        }
+
+        public AchadoIa(
+                int indice,
+                String criterio,
+                String area,
+                String tipo,
+                String descricao,
+                String evidencia,
+                String impacto,
+                GravidadeAchado gravidade,
+                ConfiancaAchado confianca,
+                String recomendacao,
+                String localizacao,
+                String mensagemGuiada,
+                AreaMarcada areaMarcada,
+                String categoriaCodigo,
+                String perguntaVerificacao,
+                List<OpcaoResposta> opcoesResposta,
+                String elementCode,
+                String defectCode) {
+            this(indice, criterio, area, tipo, descricao, evidencia, impacto,
+                    gravidade == null ? null : gravidade.name(), gravidade,
+                    confianca == null ? null : confianca.name(), confianca,
+                    recomendacao, localizacao, mensagemGuiada, areaMarcada, categoriaCodigo,
+                    perguntaVerificacao, opcoesResposta, elementCode, defectCode);
         }
     }
 

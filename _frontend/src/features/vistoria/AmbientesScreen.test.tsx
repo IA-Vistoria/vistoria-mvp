@@ -3,14 +3,16 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AmbientesScreen } from "./AmbientesScreen";
-import { buscarVistoria } from "./vistoria-service";
+import { baixarIcs } from "./calendario";
+import { alterarDadosVistoria, buscarVistoria, excluirVistoria } from "./vistoria-service";
 import type { VistoriaResponse } from "./types";
 
-const { router } = vi.hoisted(() => ({ router: { push: vi.fn() } }));
+const { router } = vi.hoisted(() => ({ router: { push: vi.fn(), replace: vi.fn() } }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
-vi.mock("./vistoria-service", () => ({ buscarVistoria: vi.fn(), submeterVistoria: vi.fn() }));
+vi.mock("./vistoria-service", () => ({ buscarVistoria: vi.fn(), submeterVistoria: vi.fn(), excluirVistoria: vi.fn(), alterarDadosVistoria: vi.fn() }));
 vi.mock("./camera-permission", () => ({ hasCameraPermission: () => true, grantCameraPermission: vi.fn() }));
+vi.mock("./calendario", () => ({ baixarIcs: vi.fn() }));
 
 function vistoria(): VistoriaResponse {
   return {
@@ -35,6 +37,9 @@ function vistoria(): VistoriaResponse {
 describe("AmbientesScreen", () => {
   beforeEach(() => {
     router.push.mockReset();
+    router.replace.mockReset();
+    vi.mocked(excluirVistoria).mockReset();
+    vi.mocked(alterarDadosVistoria).mockReset();
     vi.mocked(buscarVistoria).mockResolvedValue(vistoria());
   });
 
@@ -79,5 +84,109 @@ describe("AmbientesScreen", () => {
     });
     render(<AmbientesScreen vistoriaId={10} />);
     expect(await screen.findByRole("heading", { name: /Rua dos Ipês Amarelos/ })).toBeDefined();
+  });
+
+  it("exclui a vistoria após confirmação e redireciona para a home com aviso", async () => {
+    const user = userEvent.setup();
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+    vi.mocked(excluirVistoria).mockResolvedValue(undefined);
+
+    render(<AmbientesScreen vistoriaId={10} />);
+    await screen.findByRole("heading", { name: "Ambientes" });
+
+    const menuBtn = screen.getByRole("button", { name: "Mais opções" });
+    await user.click(menuBtn);
+
+    const excluirBtn = screen.getByRole("button", { name: "Excluir vistoria" });
+    await user.click(excluirBtn);
+
+    expect(confirmSpy).toHaveBeenCalledWith(
+      "Tem certeza que deseja excluir esta vistoria? Todas as fotos e dados serão apagados."
+    );
+    expect(excluirVistoria).toHaveBeenCalledWith(10);
+    expect(router.replace).toHaveBeenCalledWith("/?aviso=Vistoria%20exclu%C3%ADda");
+    confirmSpy.mockRestore();
+  });
+
+  it("não exclui a vistoria quando a pessoa cancela a confirmação", async () => {
+    const user = userEvent.setup();
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
+    vi.mocked(excluirVistoria).mockResolvedValue(undefined);
+
+    render(<AmbientesScreen vistoriaId={10} />);
+    await screen.findByRole("heading", { name: "Ambientes" });
+
+    const menuBtn = screen.getByRole("button", { name: "Mais opções" });
+    await user.click(menuBtn);
+
+    const excluirBtn = screen.getByRole("button", { name: "Excluir vistoria" });
+    await user.click(excluirBtn);
+
+    expect(confirmSpy).toHaveBeenCalled();
+    expect(excluirVistoria).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
+    confirmSpy.mockRestore();
+  });
+
+  it("abre a folha de edição, altera o endereço com sucesso e atualiza na tela", async () => {
+    const user = userEvent.setup();
+    vi.mocked(alterarDadosVistoria).mockResolvedValue({
+      ...vistoria(),
+      version: 2,
+      endereco: "Apto 802 · Novo Bloco",
+    });
+
+    render(<AmbientesScreen vistoriaId={10} />);
+    await screen.findByRole("heading", { name: "Ambientes" });
+
+    const editarBtn = screen.getByRole("button", { name: "Editar" });
+    await user.click(editarBtn);
+
+    expect(screen.getByRole("dialog")).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Editar endereço" })).toBeDefined();
+
+    const input = screen.getByLabelText("Endereço");
+    expect((input as HTMLInputElement).value).toBe("Apto 704 · Ed. Alvorada");
+
+    await user.clear(input);
+    await user.type(input, "Apto 802 · Novo Bloco");
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(alterarDadosVistoria).toHaveBeenCalledWith(10, {
+      version: 1,
+      endereco: "Apto 802 · Novo Bloco",
+      dataVistoria: null,
+    });
+
+    expect(await screen.findByRole("heading", { name: "Apto 802 · Novo Bloco" })).toBeDefined();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("exibe link para editar ambientes direcionando para /imovel/{id}/plano", async () => {
+    render(<AmbientesScreen vistoriaId={10} />);
+    await screen.findByRole("heading", { name: "Ambientes" });
+
+    const link = screen.getByRole("link", { name: "Editar ambientes" });
+    expect(link.getAttribute("href")).toBe("/imovel/10/plano");
+  });
+
+  it("exibe botão de adicionar ao calendário no cabeçalho quando dataVistoria for futura", async () => {
+    const user = userEvent.setup();
+    const dataFutura = new Date(Date.now() + 86400000 * 2).toISOString();
+    vi.mocked(buscarVistoria).mockResolvedValue({
+      ...vistoria(),
+      dataVistoria: dataFutura,
+    });
+
+    render(<AmbientesScreen vistoriaId={10} />);
+    const calBtn = await screen.findByRole("button", { name: "Adicionar ao calendário" });
+    expect(calBtn).toBeDefined();
+
+    await user.click(calBtn);
+    expect(baixarIcs).toHaveBeenCalledWith({
+      id: 10,
+      endereco: "Apto 704 · Ed. Alvorada",
+      inicio: dataFutura,
+    });
   });
 });

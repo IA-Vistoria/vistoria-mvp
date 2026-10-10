@@ -96,6 +96,17 @@ public class Usuario {
     public Long getAuthVersion() { return authVersion; }
     public void resetarSenha(String novaSenha) { this.senha = novaSenha; this.authVersion = this.authVersion + 1; }
 
+    public void renomear(String novoNome) {
+        if (novoNome == null) {
+            throw new IllegalArgumentException("Nome não pode ser vazio");
+        }
+        String trimmed = novoNome.trim();
+        if (trimmed.length() < 2 || trimmed.length() > 150) {
+            throw new IllegalArgumentException("Nome deve ter entre 2 e 150 caracteres");
+        }
+        this.nome = trimmed;
+    }
+
     /**
      * Conta LOCAL assumida por uma identidade Google verificada com o mesmo e-mail (AD-010). O cadastro com
      * senha não comprova a posse do e-mail; por isso a senha deixa de valer e as sessões emitidas antes são

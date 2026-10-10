@@ -45,14 +45,22 @@ public final class ProblemTypes {
             URI.create("urn:vistoria:problem:report-not-formalized");
     public static final URI ANALYSIS_NOT_RETRYABLE =
             URI.create("urn:vistoria:problem:analysis-not-retryable");
+    public static final URI ANALYSIS_RETRY_LIMIT =
+            URI.create("urn:vistoria:problem:analysis-retry-limit");
     public static final URI INVALID_REVIEW =
             URI.create("urn:vistoria:problem:invalid-review");
     public static final URI INVALID_ROUTE =
             URI.create("urn:vistoria:problem:invalid-route");
     public static final URI ROUTE_CONFLICT =
             URI.create("urn:vistoria:problem:route-conflict");
+    public static final URI REPORT_FINALIZED =
+            URI.create("urn:vistoria:problem:report-finalized");
+    public static final URI ANALYSIS_IN_PROGRESS =
+            URI.create("urn:vistoria:problem:analysis-in-progress");
     public static final URI INTERNAL_ERROR =
             URI.create("urn:vistoria:problem:internal-error");
+    public static final URI PASSWORD_NOT_APPLICABLE =
+            URI.create("urn:vistoria:problem:password-not-applicable");
 
     private ProblemTypes() {
     }

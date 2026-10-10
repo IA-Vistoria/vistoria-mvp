@@ -7,19 +7,22 @@ import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
 import { getSession, primeiroNome } from "@/lib/auth";
-import { buscarEvidenciaUrl, buscarVistoria, revisarAchado } from "./vistoria-service";
-import type { AchadoIa, AreaMarcada, VistoriaResponse } from "./types";
+import { buscarEvidenciaUrl, buscarVistoria, revisarLote } from "./vistoria-service";
+import type { AchadoIa, Apontamento, AreaMarcada, VistoriaResponse } from "./types";
 import { DEFAULT_OPTIONS, opcoesParaAchado, type GuidedOption } from "./verification-options";
+import { listarApontamentos } from "./apontamentos";
 
 interface VerificacaoScreenProps {
   vistoriaId: number;
 }
 
-interface PendingFinding {
+interface PendingApontamento {
+  apontamento: Apontamento;
   ordemAmbiente: number;
   imagemId: number;
   ambienteNome: string;
-  achado: AchadoIa;
+  achado: AchadoIa | null;
+  totalFotos: number;
 }
 
 type ChatMessage =
@@ -28,30 +31,24 @@ type ChatMessage =
   | { k: "typing" }
   | { k: "photo"; url: string; localizacao: string | null; areaMarcada: AreaMarcada | null };
 
-const PESO_GRAVIDADE: Record<string, number> = { CRITICA: 0, ALTA: 1, MEDIA: 2, BAIXA: 3 };
 const ROTULO_GRAVIDADE: Record<string, string> = { CRITICA: "crítica", ALTA: "alta", MEDIA: "média", BAIXA: "baixa" };
-
-function pesoGravidade(achado: AchadoIa): number {
-  return PESO_GRAVIDADE[achado.gravidadeNormalizada ?? ""] ?? 4;
-}
 
 export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
   const router = useRouter();
   const chatRef = useRef<HTMLDivElement>(null);
 
   const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
-  const [pendentes, setPendentes] = useState<PendingFinding[]>([]);
+  const [pendentes, setPendentes] = useState<PendingApontamento[]>([]);
   const [index, setIndex] = useState(0);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   // Tela de transição entre ambientes: mostrada quando o próximo apontamento
-  // pendente pertence a um ambiente diferente do atual, pra dar a sensação de
-  // "terminei esse cômodo" antes de seguir pro próximo, em vez de tudo correr
-  // junto no mesmo chat contínuo.
+  // pendente pertence a um ambiente diferente do atual.
   const [transicaoAmbiente, setTransicaoAmbiente] = useState<{ concluido: string; proximo: string } | null>(null);
   const [awaitingContext, setAwaitingContext] = useState<GuidedOption | null>(null);
   const [contexto, setContexto] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [relatorioFinalizado, setRelatorioFinalizado] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [photoStatus, setPhotoStatus] = useState<"loading" | "ready" | "error">("loading");
   // Vários apontamentos podem vir da mesma foto: cada uma é baixada uma vez e liberada ao sair da tela.
@@ -68,7 +65,7 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
     };
   }, []);
 
-  async function loadPhoto(finding: PendingFinding) {
+  async function loadPhoto(finding: PendingApontamento) {
     setPhotoStatus("loading");
     try {
       let url = fotosRef.current.get(finding.imagemId);
@@ -83,7 +80,12 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
       const fotoUrl = url;
       setMessages((current) => [
         ...current,
-        { k: "photo", url: fotoUrl, localizacao: finding.achado.localizacao, areaMarcada: finding.achado.areaMarcada },
+        {
+          k: "photo",
+          url: fotoUrl,
+          localizacao: finding.achado?.localizacao ?? null,
+          areaMarcada: finding.achado?.areaMarcada ?? null,
+        },
       ]);
       setPhotoStatus("ready");
     } catch {
@@ -91,13 +93,16 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
     }
   }
 
-  async function loadFinding(finding: PendingFinding) {
+  async function loadFinding(finding: PendingApontamento) {
     setAwaitingContext(null);
     setContexto("");
     // Mensagem curta e conversacional (gerada pela IA) que guia a pessoa na
-    // vistoria. Os campos técnicos completos (evidência, impacto, recomendação)
-    // só aparecem no relatório em PDF — aqui viram parede de texto.
-    const texto = finding.achado.perguntaVerificacao ?? finding.achado.mensagemGuiada ?? finding.achado.descricao;
+    // vistoria. Usa dados do representante ou o título do apontamento.
+    const texto =
+      finding.achado?.perguntaVerificacao ??
+      finding.achado?.mensagemGuiada ??
+      finding.achado?.descricao ??
+      finding.apontamento.titulo;
     setMessages((current) => [...current, { k: "ai", text: texto }]);
     await loadPhoto(finding);
   }
@@ -111,21 +116,30 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
           router.replace(`/imovel/${vistoriaId}/gerando`);
           return;
         }
+
         const ambientesPorId = new Map(result.ambientes.map((ambiente) => [ambiente.id, ambiente.nome]));
-        const respondidos = new Set(result.manifestacoes.map((item) => `${item.imagemId}:${item.indiceAchado}`));
         const ordemDoAmbiente = new Map(result.ambientes.map((ambiente) => [ambiente.id, ambiente.ordem]));
-        const flat: PendingFinding[] = (result.analiseIa?.imagens ?? []).flatMap((img) =>
-          img.achados
-            .filter((achado) => !respondidos.has(`${img.imagemId}:${achado.indice}`))
-            .map((achado) => ({
-              ordemAmbiente: (img.ambiente && ordemDoAmbiente.get(img.ambiente.id)) ?? Number.MAX_SAFE_INTEGER,
-              imagemId: img.imagemId,
-              ambienteNome: img.ambiente ? ambientesPorId.get(img.ambiente.id) ?? img.ambiente.nome : "Ambiente",
-              achado,
-            })),
-        );
-        // Por ambiente, na ordem do roteiro; dentro dele, do achado mais grave para o mais leve.
-        flat.sort((a, b) => a.ordemAmbiente - b.ordemAmbiente || pesoGravidade(a.achado) - pesoGravidade(b.achado));
+
+        const todosApontamentos = listarApontamentos(result);
+        const flat: PendingApontamento[] = todosApontamentos
+          .filter((ap) => !ap.respondido)
+          .map((ap) => {
+            const imgRep = result.analiseIa?.imagens?.find((i) => i.imagemId === ap.representante.imagemId);
+            const achadoRep = imgRep?.achados?.find((a) => a.indice === ap.representante.indiceAchado) ?? null;
+            const ambId = ap.ambienteId;
+            const ordem = ambId != null ? (ordemDoAmbiente.get(ambId) ?? Number.MAX_SAFE_INTEGER) : Number.MAX_SAFE_INTEGER;
+            const ambNome = ambId != null ? (ambientesPorId.get(ambId) ?? ap.ambienteNome) : ap.ambienteNome;
+
+            return {
+              apontamento: ap,
+              ordemAmbiente: ordem,
+              imagemId: ap.representante.imagemId,
+              ambienteNome: ambNome,
+              achado: achadoRep,
+              totalFotos: ap.fotos ? ap.fotos.length : 1,
+            };
+          });
+
         setVistoria(result);
         setPendentes(flat);
         if (flat.length > 0) {
@@ -170,7 +184,7 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
   const nome = primeiroNome(getSession());
   const atual = pendentes[index];
   const concluido = pendentes.length === 0 || index >= pendentes.length;
-  const opcoes = atual ? opcoesParaAchado(atual.achado) : DEFAULT_OPTIONS;
+  const opcoes = atual?.achado ? opcoesParaAchado(atual.achado) : DEFAULT_OPTIONS;
 
   // O contexto pré-definido vai para a API, mas a bolha mostra só o que a pessoa escolheu ou escreveu.
   async function enviarDecisao(opcao: GuidedOption, textoDigitado?: string) {
@@ -180,9 +194,8 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
     const bolha = textoDigitado ? `${opcao.label}: ${textoDigitado}` : opcao.label;
     setMessages((current) => [...current, { k: "me", text: bolha }, { k: "typing" }]);
     try {
-      await revisarAchado(vistoriaId, {
-        imagemId: atual.imagemId,
-        indiceAchado: atual.achado.indice,
+      await revisarLote(vistoriaId, {
+        membros: atual.apontamento.membros,
         decisao: opcao.decisao,
         contexto: textoDigitado ?? opcao.contexto,
       });
@@ -204,12 +217,15 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
       }, 500);
     } catch (reason: unknown) {
       setMessages((current) => current.filter((m) => m.k !== "typing"));
+      if (reason instanceof ApiError && reason.problem.type === "urn:vistoria:problem:report-finalized") {
+        setRelatorioFinalizado(true);
+      }
       setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível registrar sua resposta.");
       setBusy(false);
     }
   }
 
-  // A manifestação é gravada com upsert: voltar ao item anterior e responder de novo substitui a resposta.
+  // A manifestação é gravada com upsert em lote: voltar ao item anterior e responder de novo substitui a resposta de todos os membros.
   function desfazerUltimaResposta() {
     const anterior = index - 1;
     if (anterior < 0 || busy) return;
@@ -309,16 +325,23 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
 
           {atual && photoStatus === "ready" ? (
             <div className="verification-finding" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              {atual.achado.gravidadeNormalizada ? (
-                <span className="badge badge--info" style={{ alignSelf: "flex-start" }}>
-                  Gravidade {ROTULO_GRAVIDADE[atual.achado.gravidadeNormalizada] ?? atual.achado.gravidadeNormalizada.toLowerCase()}
-                </span>
-              ) : null}
-              {atual.achado.impacto || atual.achado.recomendacao ? (
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                {atual.apontamento.gravidade ? (
+                  <span className="badge badge--info" style={{ alignSelf: "flex-start" }}>
+                    Gravidade {ROTULO_GRAVIDADE[atual.apontamento.gravidade] ?? atual.apontamento.gravidade.toLowerCase()}
+                  </span>
+                ) : null}
+                {atual.totalFotos > 1 ? (
+                  <span className="badge badge--neutral">
+                    Visto em {atual.totalFotos} fotos
+                  </span>
+                ) : null}
+              </div>
+              {atual.achado?.impacto || atual.achado?.recomendacao ? (
                 <details>
                   <summary>Por que isso importa</summary>
-                  {atual.achado.impacto ? <p>{atual.achado.impacto}</p> : null}
-                  {atual.achado.recomendacao ? <p>Recomendação: {atual.achado.recomendacao}</p> : null}
+                  {atual.achado?.impacto ? <p>{atual.achado.impacto}</p> : null}
+                  {atual.achado?.recomendacao ? <p>Recomendação: {atual.achado.recomendacao}</p> : null}
                 </details>
               ) : null}
             </div>
@@ -373,7 +396,11 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
 
       <div className="screen__footer">
         {error ? <div className="form-alert" role="alert">{error}</div> : null}
-        {transicaoAmbiente ? (
+        {relatorioFinalizado ? (
+          <button className="button button--primary" onClick={() => router.push(`/imovel/${vistoriaId}/relatorio`)}>
+            Ver relatório
+          </button>
+        ) : transicaoAmbiente ? (
           <>
             <button className="button button--primary" onClick={avancarParaProximoAmbiente}>
               Iniciar verificação: {transicaoAmbiente.proximo}
@@ -405,9 +432,6 @@ function FotoApontamento({ url, areaMarcada: area, localizacao, onCarregada }: F
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
       <div style={{ position: "relative", display: "inline-block", maxWidth: "100%", minHeight: carregada ? undefined : 200 }}>
-        {/* Sem recorte (nem object-fit: cover): a marcação é calculada
-            sobre a foto inteira, então o retângulo exibido tem que
-            corresponder exatamente à área visível, sem cortar nada. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={url}

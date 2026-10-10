@@ -54,6 +54,26 @@ public class RevisaoAchadoStore {
         }
     }
 
+    public String removerDaImagem(String raw, Long imagemId) {
+        if (raw == null || raw.isBlank() || imagemId == null) {
+            return raw;
+        }
+        List<RevisaoAchado> reviews = new ArrayList<>(read(raw));
+        boolean removed = reviews.removeIf(existing -> existing.imagemId() == imagemId.longValue());
+        if (!removed) {
+            return raw;
+        }
+        if (reviews.isEmpty()) {
+            return null;
+        }
+        reviews.sort(reviewOrder());
+        try {
+            return objectMapper.writeValueAsString(new RevisaoDocumento(VERSION, List.copyOf(reviews)));
+        } catch (JsonProcessingException exception) {
+            throw new InvalidReviewException("Não foi possível persistir a revisão.", exception);
+        }
+    }
+
     private Comparator<RevisaoAchado> reviewOrder() {
         return Comparator.comparingLong(RevisaoAchado::imagemId)
                 .thenComparingInt(RevisaoAchado::indiceAchado);

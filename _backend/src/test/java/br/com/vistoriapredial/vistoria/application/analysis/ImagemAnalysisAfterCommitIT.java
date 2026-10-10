@@ -307,6 +307,7 @@ class ImagemAnalysisAfterCommitIT {
 
     private String resultadoJson(String storagePath) {
         return "{\"storagePath\":\"" + storagePath + "\",\"qualidade\":\"SUFICIENTE\","
-                + "\"resumo\":\"ok\",\"limitacoes\":[],\"orientacaoNovaCaptura\":null,\"achados\":[]}";
+                + "\"resumo\":\"ok\",\"limitacoes\":[],\"orientacaoNovaCaptura\":null,\"achados\":[],"
+                + "\"respostaConversa\":null,\"elementosVisiveis\":[],\"versaoPrompt\":null,\"modelo\":null}";
     }
 }

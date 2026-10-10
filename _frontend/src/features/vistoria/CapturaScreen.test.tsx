@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CapturaScreen, POLL_INTERVAL_MS, POLL_TIMEOUT_MS } from "./CapturaScreen";
 import { buscarAnaliseImagem, buscarEvidenciaUrl, buscarVistoria, enviarImagem, reanalisarImagem, removerImagem } from "./vistoria-service";
 import type { AchadoAnaliseImagem, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
+import { ApiError } from "@/lib/api";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -30,8 +31,12 @@ function imagem(id: number, statusAnalise: ImagemVistoria["statusAnalise"] = "PE
     dataUpload: "2026-01-01T00:00:00", conteudoUrl: `/conteudo/${id}`, statusAnalise };
 }
 
-function analise(statusAnalise: ImagemAnaliseResponse["statusAnalise"], achados: AchadoAnaliseImagem[] = []): ImagemAnaliseResponse {
-  return { statusAnalise, resumoGeral: null, achados };
+function analise(
+  statusAnalise: ImagemAnaliseResponse["statusAnalise"],
+  achados: AchadoAnaliseImagem[] = [],
+  extras: Partial<ImagemAnaliseResponse> = {}
+): ImagemAnaliseResponse {
+  return { statusAnalise, resumoGeral: null, achados, ...extras };
 }
 
 const achado: AchadoAnaliseImagem = {
@@ -187,6 +192,29 @@ describe("CapturaScreen", () => {
     await waitFor(() => expect(reanalisarImagem).toHaveBeenCalledWith(10, 100));
     await waitFor(() => expect(screen.getByTestId("resposta-100").textContent).toBe("Agora deu para ver a parede inteira."));
     expect(screen.queryByRole("button", { name: "Tentar analisar de novo" })).toBeNull();
+  });
+
+  it("esconde o botão de tentar de novo e destaca o botão de remover quando atinge o limite de 3 reanálises", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "FALHOU")]));
+    vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("FALHOU"));
+    vi.mocked(reanalisarImagem).mockRejectedValue(
+      new ApiError({
+        type: "urn:vistoria:problem:analysis-retry-limit",
+        title: "Limite de reanálises excedido",
+        detail: "Esta foto já foi analisada de novo 3 vezes. Remova e tire outra.",
+        status: 409,
+      })
+    );
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+    const retryBtn = await screen.findByRole("button", { name: "Tentar analisar de novo" });
+    fireEvent.click(retryBtn);
+
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Tentar analisar de novo" })).toBeNull());
+    expect(screen.getByText("Esta foto já foi analisada de novo 3 vezes. Remova e tire outra.")).toBeDefined();
+
+    const removerBtn = await within(screen.getByTestId("foto-100")).findByRole("button", { name: "Remover foto" });
+    expect(removerBtn.className).toContain("button--primary");
   });
 
   it("remove uma foto depois de confirmar e tira ela da conversa", async () => {
@@ -401,4 +429,172 @@ describe("CapturaScreen", () => {
     expect(screen.queryByText("Não foi possível carregar este ambiente.")).toBeNull();
     expect(screen.getByText("Preparando a captura deste ambiente…")).toBeDefined();
   });
+
+  describe("orientação de elementos sugeridos e pendentes (A1)", () => {
+    it("mostra o que falta fotografar quando há elementos sugeridos pendentes na etapa detalhe", async () => {
+      const v = {
+        ...vistoria([imagem(100, "CONCLUIDA", "VISAO_GERAL")]),
+        ambientes: [{ id: 5, tipo: "SALA" as const, nome: "Sala", ordem: 0, elementosSugeridos: ["PISO_RODAPE", "PAREDES", "TETO_FORRO"] }],
+      };
+      vi.mocked(buscarVistoria).mockResolvedValue(v);
+      vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA", [], { elementosVisiveis: ["PISO_RODAPE"] }));
+
+      render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+      expect(await screen.findByText("Falta fotografar: paredes e teto.")).toBeDefined();
+    });
+
+    it("informa que todos os elementos sugeridos já apareceram nas fotos", async () => {
+      const v = {
+        ...vistoria([imagem(100, "CONCLUIDA", "VISAO_GERAL")]),
+        ambientes: [{ id: 5, tipo: "SALA" as const, nome: "Sala", ordem: 0, elementosSugeridos: ["PAREDES", "TETO_FORRO"] }],
+      };
+      vi.mocked(buscarVistoria).mockResolvedValue(v);
+      vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA", [], { elementosVisiveis: ["PAREDES", "TETO_FORRO"] }));
+
+      render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+      expect(await screen.findByText("Tudo que eu sugeri já apareceu nas fotos. Pode concluir o ambiente quando quiser.")).toBeDefined();
+    });
+
+    it("mantém prioridade da orientação de nova captura em foto insuficiente", async () => {
+      const v = {
+        ...vistoria([imagem(100, "CONCLUIDA", "VISAO_GERAL")]),
+        ambientes: [{ id: 5, tipo: "SALA" as const, nome: "Sala", ordem: 0, elementosSugeridos: ["PAREDES", "TETO_FORRO"] }],
+      };
+      vi.mocked(buscarVistoria).mockResolvedValue(v);
+      vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA", [], {
+        qualidade: "INSUFICIENTE",
+        orientacaoNovaCaptura: "Aproxime-se e melhore a iluminação.",
+        elementosVisiveis: ["PAREDES"],
+      }));
+
+      render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+      expect(await screen.findByText("Aproxime-se e melhore a iluminação.")).toBeDefined();
+      expect(screen.queryByText(/Falta fotografar/)).toBeNull();
+    });
+
+    it("mantém texto padrão do checklist quando ambiente não possui elementosSugeridos", async () => {
+      const v = {
+        ...vistoria([imagem(100, "CONCLUIDA", "VISAO_GERAL")]),
+        ambientes: [{ id: 5, tipo: "SALA" as const, nome: "Sala", ordem: 0 }],
+      };
+      vi.mocked(buscarVistoria).mockResolvedValue(v);
+      vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA", [], { elementosVisiveis: ["PAREDES"] }));
+
+      render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+      expect(await screen.findByText(/Agora fotografe os detalhes da sala/)).toBeDefined();
+    });
+  });
+
+  describe("Substituição de foto insuficiente (C2)", () => {
+    it("oferece botão Substituir para foto insuficiente e abre a câmera mantendo a mesma categoria após remover", async () => {
+      const original = Object.getOwnPropertyDescriptor(URL, "createObjectURL");
+      Object.defineProperty(URL, "createObjectURL", { configurable: true, writable: true, value: vi.fn(() => "blob:local-substituta") });
+      try {
+        vi.mocked(buscarVistoria).mockResolvedValue(
+          vistoria([imagem(100, "CONCLUIDA", "DETALHE")])
+        );
+        vi.mocked(buscarAnaliseImagem).mockResolvedValue(
+          analise("CONCLUIDA", [], {
+            qualidade: "INSUFICIENTE",
+            orientacaoNovaCaptura: "Foto muito escura. Aproxime-se e use mais luz.",
+          })
+        );
+        vi.mocked(removerImagem).mockResolvedValue(undefined);
+        vi.mocked(enviarImagem).mockResolvedValue(vistoria([imagem(101, "PENDENTE", "DETALHE")]));
+        vi.spyOn(window, "confirm").mockReturnValue(true);
+
+        render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+        const substituirBtn = await within(await screen.findByTestId("foto-100")).findByRole("button", {
+          name: /substituir/i,
+        });
+        expect(substituirBtn).toBeDefined();
+
+        const cameraInput = document.querySelector('input[data-testid="camera-input"]') as HTMLInputElement;
+        const clickSpy = vi.spyOn(cameraInput, "click");
+
+        fireEvent.click(substituirBtn);
+
+        await waitFor(() => expect(removerImagem).toHaveBeenCalledWith(10, 100));
+        expect(clickSpy).toHaveBeenCalledTimes(1);
+
+        // Simula a captura na câmera aberta pelo botão substituir
+        const file = new File(["nova-foto"], "nova-foto.jpg", { type: "image/jpeg" });
+        fireEvent.change(cameraInput, { target: { files: [file] } });
+
+        await waitFor(() => {
+          expect(enviarImagem).toHaveBeenCalledWith(10, 5, "DETALHE", expect.any(File));
+        });
+      } finally {
+        if (original) Object.defineProperty(URL, "createObjectURL", original);
+      }
+    });
+
+    it("não abre a câmera e exibe erro caso a remoção falhe ao substituir", async () => {
+      vi.mocked(buscarVistoria).mockResolvedValue(
+        vistoria([imagem(100, "CONCLUIDA", "VISAO_GERAL")])
+      );
+      vi.mocked(buscarAnaliseImagem).mockResolvedValue(
+        analise("CONCLUIDA", [], {
+          qualidade: "INSUFICIENTE",
+          orientacaoNovaCaptura: "Enquadre toda a parede.",
+        })
+      );
+      vi.mocked(removerImagem).mockRejectedValue(
+        new ApiError({
+          type: "urn:vistoria:problem:internal",
+          title: "Erro interno",
+          detail: "Falha ao remover a imagem.",
+          status: 500,
+        })
+      );
+      vi.spyOn(window, "confirm").mockReturnValue(true);
+
+      render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+      const substituirBtn = await within(await screen.findByTestId("foto-100")).findByRole("button", {
+        name: /substituir/i,
+      });
+
+      const cameraInput = document.querySelector('input[data-testid="camera-input"]') as HTMLInputElement;
+      const clickSpy = vi.spyOn(cameraInput, "click");
+
+      fireEvent.click(substituirBtn);
+
+      await waitFor(() => expect(removerImagem).toHaveBeenCalledWith(10, 100));
+      expect(clickSpy).not.toHaveBeenCalled();
+      expect(await screen.findByText("Falha ao remover a imagem.")).toBeDefined();
+    });
+
+    it("não remove nem abre a câmera quando a pessoa cancela a confirmação de substituição", async () => {
+      vi.mocked(buscarVistoria).mockResolvedValue(
+        vistoria([imagem(100, "CONCLUIDA", "VISAO_GERAL")])
+      );
+      vi.mocked(buscarAnaliseImagem).mockResolvedValue(
+        analise("CONCLUIDA", [], {
+          qualidade: "INSUFICIENTE",
+        })
+      );
+      vi.spyOn(window, "confirm").mockReturnValue(false);
+
+      render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+      const substituirBtn = await within(await screen.findByTestId("foto-100")).findByRole("button", {
+        name: /substituir/i,
+      });
+
+      const cameraInput = document.querySelector('input[data-testid="camera-input"]') as HTMLInputElement;
+      const clickSpy = vi.spyOn(cameraInput, "click");
+
+      fireEvent.click(substituirBtn);
+
+      expect(removerImagem).not.toHaveBeenCalled();
+      expect(clickSpy).not.toHaveBeenCalled();
+    });
+  });
 });
+

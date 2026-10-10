@@ -31,8 +31,9 @@ describe("ImovelNovoScreen", () => {
     expect(screen.getByRole("main").classList.contains("new-inspection")).toBe(true);
     expect(screen.getByRole("heading", { name: "Nova vistoria" })).toBeDefined();
     expect(screen.getByLabelText("Imóvel")).toBeDefined();
-    expect(screen.getByText("Carla Dias")).toBeDefined();
-    expect(screen.getByText(/leitura automática do memorial ainda está em construção/i)).toBeDefined();
+    expect(screen.queryByText("Cliente")).toBeNull();
+    expect(screen.queryByText(/memorial/i)).toBeNull();
+    expect(screen.queryByText(/em breve/i)).toBeNull();
     expect(screen.queryByRole("button", { name: "Aumentar quartos" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Sacada" })).toBeNull();
     expect(screen.queryByText("Planta")).toBeNull();
@@ -48,6 +49,7 @@ describe("ImovelNovoScreen", () => {
     await user.click(screen.getByRole("button", { name: "Montar plano da vistoria" }));
     expect(criarVistoria).toHaveBeenCalledWith({
       endereco: "Rua A, 10", tipoImovel: "APARTAMENTO",
+      dataVistoria: null,
       ambientes: [
         { tipo: "SALA", nome: "Sala" },
         { tipo: "COZINHA", nome: "Cozinha" },
@@ -68,7 +70,26 @@ describe("ImovelNovoScreen", () => {
 
     expect(criarVistoria).toHaveBeenCalledWith({
       endereco: "Loja Central", tipoImovel: "COMERCIAL",
+      dataVistoria: null,
       ambientes: [{ tipo: "OUTRO", nome: "Ambiente principal" }],
     });
+  });
+
+  it("envia data e hora da vistoria convertida para ISO quando preenchida", async () => {
+    const user = userEvent.setup();
+    render(<ImovelNovoScreen />);
+    await user.type(screen.getByLabelText("Imóvel"), "Apto 202");
+    await user.type(
+      screen.getByLabelText("Data e hora da entrega das chaves (opcional)"),
+      "2026-10-15T10:30",
+    );
+    await user.click(screen.getByRole("button", { name: "Montar plano da vistoria" }));
+
+    expect(criarVistoria).toHaveBeenCalledWith(
+      expect.objectContaining({
+        endereco: "Apto 202",
+        dataVistoria: new Date("2026-10-15T10:30").toISOString(),
+      }),
+    );
   });
 });

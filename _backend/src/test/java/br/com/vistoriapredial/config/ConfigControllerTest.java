@@ -33,4 +33,30 @@ class ConfigControllerTest {
 
         assertThat(controller.config().googleClientId()).isEmpty();
     }
+
+    @Test
+    void deveExporRecuperacaoSenhaDisponivelEEmailSuporte() {
+        br.com.vistoriapredial.usuario.application.PasswordMailSender availableSender =
+                new br.com.vistoriapredial.usuario.application.PasswordMailSender() {
+                    @Override public void send(String email, String link) {}
+                    @Override public boolean isAvailable() { return true; }
+                };
+        ConfigController controller = new ConfigController(false, "", availableSender, "suporte@vistoria.test");
+
+        assertThat(controller.config().recuperacaoSenhaDisponivel()).isTrue();
+        assertThat(controller.config().emailSuporte()).isEqualTo("suporte@vistoria.test");
+    }
+
+    @Test
+    void deveExporRecuperacaoSenhaIndisponivel() {
+        br.com.vistoriapredial.usuario.application.PasswordMailSender unavailableSender =
+                new br.com.vistoriapredial.usuario.application.PasswordMailSender() {
+                    @Override public void send(String email, String link) {}
+                    @Override public boolean isAvailable() { return false; }
+                };
+        ConfigController controller = new ConfigController(false, "", unavailableSender, "");
+
+        assertThat(controller.config().recuperacaoSenhaDisponivel()).isFalse();
+        assertThat(controller.config().emailSuporte()).isEmpty();
+    }
 }

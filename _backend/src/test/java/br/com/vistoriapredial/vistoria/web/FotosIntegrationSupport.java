@@ -43,6 +43,8 @@ abstract class FotosIntegrationSupport extends VistoriaIntegrationSupport {
     }
     @BeforeEach
     void configureIa() {
+        when(ia.versaoPrompt()).thenReturn("mock-prompt-v4");
+        when(ia.modelo()).thenReturn("mock-model-test");
         when(ia.analisarImagem(any(), any())).thenAnswer(invocation -> observation(invocation.getArgument(1)));
     }
     String observation(EvidenciaAnaliseIa evidence) throws Exception {
@@ -81,6 +83,13 @@ abstract class FotosIntegrationSupport extends VistoriaIntegrationSupport {
         if (owner != null) request.header("Authorization", bearer(owner));
         try (var client = HttpClient.newHttpClient()) {
             return client.send(request.GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+        }
+    }
+    HttpResponse<byte[]> httpPost(Usuario owner, String path) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).timeout(Duration.ofSeconds(15));
+        if (owner != null) request.header("Authorization", bearer(owner));
+        try (var client = HttpClient.newHttpClient()) {
+            return client.send(request.POST(HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofByteArray());
         }
     }
     void field(ByteArrayOutputStream body, String boundary, String name, String value) throws Exception {

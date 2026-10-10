@@ -47,7 +47,7 @@ describe("ChecklistScreen", () => {
     render(<ChecklistScreen vistoriaId={10} />);
     expect(await screen.findByRole("heading", { name: "Checklist da vistoria" })).toBeDefined();
     expect(screen.getByText("1 ponto para conferir")).toBeDefined();
-    expect(screen.getByText("Mancha de umidade")).toBeDefined();
+    expect(screen.getByText(/Mancha de umidade/)).toBeDefined();
   });
 
   it("mostra progresso parcial por manifestação e mantém a verificação acessível", async () => {
@@ -95,5 +95,72 @@ describe("ChecklistScreen", () => {
     expect(push).not.toHaveBeenCalledWith("/imovel/10/relatorio");
     await user.click(screen.getByRole("button", { name: "Finalizar vistoria" }));
     expect(push).toHaveBeenCalledWith("/imovel/10/relatorio");
+  });
+
+  it("não exibe botão de fotografar pendentes quando o relatório já está formalizado", async () => {
+    const result = vistoria();
+    result.status = "RELATORIO_DISPONIVEL";
+    result.ambientes.push({ id: 6, tipo: "QUARTO", nome: "Quarto Principal", ordem: 1 });
+    vi.mocked(buscarVistoria).mockResolvedValue(result);
+
+    render(<ChecklistScreen vistoriaId={10} />);
+    expect(await screen.findByText(/Quarto Principal ficou sem foto/i)).toBeDefined();
+    expect(screen.getByText("Este relatório já foi formalizado. Para fotografar os ambientes que faltaram, crie uma nova vistoria.")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Fotografar ambientes pendentes" })).toBeNull();
+  });
+
+  it("conta apontamentos consolidados e exibe limpeza final pendente sem selo de gravidade", async () => {
+    const result = vistoria();
+    result.ambientes.push({ id: 6, tipo: "QUARTO", nome: "Quarto", ordem: 1 });
+    result.imagens.push({
+      id: 9,
+      ambienteId: 6,
+      ambienteNome: "Quarto",
+      categoria: "VISAO_GERAL",
+      protocoloItem: null,
+      dataUpload: "2026-10-08T10:02:00",
+      conteudoUrl: "/imagem/9",
+      statusAnalise: "CONCLUIDA",
+    });
+    result.apontamentos = [
+      {
+        id: "a-8-0",
+        ambienteId: 5,
+        ambienteNome: "Sala",
+        elemento: "PORTA",
+        defeito: "DANO_SUPERFICIAL",
+        titulo: "Porta · dano superficial",
+        gravidade: "MEDIA",
+        confianca: "ALTA",
+        representante: { imagemId: 8, indiceAchado: 0 },
+        membros: [
+          { imagemId: 8, indiceAchado: 0 },
+          { imagemId: 8, indiceAchado: 1 },
+          { imagemId: 8, indiceAchado: 2 },
+          { imagemId: 8, indiceAchado: 3 },
+        ],
+        fotos: [8],
+        respondido: false,
+        decisao: null,
+      },
+    ];
+    result.limpezaPendente = [
+      {
+        ambienteId: 5,
+        ambienteNome: "Sala",
+        elementos: ["PISO_RODAPE", "PORTA"],
+        membros: [{ imagemId: 8, indiceAchado: 4 }],
+      },
+    ];
+    vi.mocked(buscarVistoria).mockResolvedValue(result);
+
+    render(<ChecklistScreen vistoriaId={10} />);
+    expect(await screen.findByRole("heading", { name: "Checklist da vistoria" })).toBeDefined();
+    expect(screen.getByText("1 ponto para conferir")).toBeDefined();
+    expect(screen.getByText("0 de 1 conferidos")).toBeDefined();
+    expect(screen.getByText("Limpeza final pendente: piso e rodapé, porta")).toBeDefined();
+    // Quarto sem apontamentos exibe selo fixo "Sem apontamentos" (não "Leve")
+    expect(screen.getByText("Sem apontamentos nesta área")).toBeDefined();
+    expect(screen.getByText("Sem apontamentos")).toBeDefined();
   });
 });

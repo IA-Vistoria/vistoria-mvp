@@ -10,6 +10,7 @@ import br.com.vistoriapredial.vistoria.application.ia.EvidenciaAnaliseIa;
 import br.com.vistoriapredial.vistoria.application.ia.SolicitacaoAnaliseIa;
 import br.com.vistoriapredial.vistoria.domain.CategoriaEvidencia;
 import br.com.vistoriapredial.vistoria.domain.TipoAmbiente;
+import br.com.vistoriapredial.vistoria.domain.TipoImovel;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.oracle.bmc.generativeaiinference.model.ChatContent;
@@ -598,7 +599,7 @@ class OciGenAiIntegrationServiceTest {
 
     @Test
     void deveExporVersaoDoPromptUsadaNaAnalise() {
-        assertThat(service.versaoPrompt()).isEqualTo("oci-gemini-evidencia-v3");
+        assertThat(service.versaoPrompt()).isEqualTo("oci-gemini-evidencia-v5");
     }
 
     @Test
@@ -684,6 +685,90 @@ class OciGenAiIntegrationServiceTest {
     private void prepararSucesso(MediaType mediaType, byte[] bytes) {
         chatClient.responder(RESPOSTA_VALIDA);
         armazenar("uploads/sala.jpg", mediaType, bytes);
+    }
+
+    @Test
+    void deveConterRegrasChaveNoTextoDoPrompt() {
+        armazenar("uploads/sala.jpg", MediaType.IMAGE_JPEG, new byte[]{1, 2});
+        chatClient.responder(RESPOSTA_VALIDA);
+
+        service.analisarImagem(77L, solicitacaoPadrao().evidencias().get(0));
+
+        String prompt = textoDa(chatClient.ultimaRequisicao());
+        assertThat(prompt)
+                .contains("Nunca peça foto de perto")
+                .contains("LIMPEZA_OBRA")
+                .contains("elementCode")
+                .contains("defectCode")
+                .contains("Não comece com \"A foto mostra\", \"Sua foto mostra\" nem \"Nesta foto\".")
+                .contains("Solicitar à construtora");
+    }
+
+    @Test
+    void deveSerializarContextoComFormatacaoJsonValidaMesmoComCaracteresEspeciais() throws Exception {
+        armazenar("uploads/sala.jpg", MediaType.IMAGE_JPEG, new byte[]{1, 2});
+        chatClient.responder(RESPOSTA_VALIDA);
+
+        EvidenciaAnaliseIa evidenciaComEspeciais = new EvidenciaAnaliseIa(
+                1L, 10L, "Sala \"Especial\"", CategoriaEvidencia.VISAO_GERAL,
+                "uploads/sala.jpg", "image/jpeg", TipoAmbiente.SALA, TipoImovel.APARTAMENTO,
+                List.of("PAREDES", "PORTA"),
+                List.of("PORTA"),
+                List.of("Porta · lasca · gravidade ALTA · Descrição com \"aspas\", quebra\nde linha e barra \\ invertida"),
+                new EvidenciaAnaliseIa.FotosNoAmbiente(1, 2),
+                List.of("PAREDES"),
+                List.of("PORTA"));
+
+        service.analisarImagem(77L, evidenciaComEspeciais);
+
+        String prompt = textoDa(chatClient.ultimaRequisicao());
+        int inicio = prompt.indexOf("<contexto>") + "<contexto>".length();
+        int fim = prompt.indexOf("</contexto>");
+        String jsonContexto = prompt.substring(inicio, fim).trim();
+
+        JsonNode contextoNode = objectMapper.readTree(jsonContexto);
+        assertThat(contextoNode.isObject()).isTrue();
+        assertThat(contextoNode.path("fotosNoAmbiente").path("visaoGeral").intValue()).isEqualTo(1);
+        assertThat(contextoNode.path("fotosNoAmbiente").path("detalhe").intValue()).isEqualTo(2);
+        assertThat(contextoNode.path("elementosComFotoAmpla").get(0).textValue()).isEqualTo("PAREDES");
+        assertThat(contextoNode.path("faltaFotografar").get(0).textValue()).isEqualTo("PORTA");
+        assertThat(contextoNode.path("observacoesAnteriores").get(0).textValue())
+                .contains("aspas", "\n", "\\");
+    }
+
+    @Test
+    void deveLerTolerantementeElementCodeEDefectCodeDesconhecidosSemDerrubarAnalise() throws Exception {
+        prepararResposta("""
+                {
+                  "imageQuality": "SUFICIENTE",
+                  "summary": "Achado com códigos desconhecidos.",
+                  "findings": [
+                    {
+                      "elementCode": "CODIGO_INEXISTENTE",
+                      "defectCode": "DEFEITO_INEXISTENTE",
+                      "criterion": "visual",
+                      "area": "parede",
+                      "category": "dano",
+                      "categoryCode": "OUTRO",
+                      "description": "dano qualquer",
+                      "evidence": "visível",
+                      "impact": "estético",
+                      "severity": "ALTA",
+                      "confidence": "MEDIA",
+                      "recommendation": "reparo",
+                      "location": "canto",
+                      "guidance": "olhe o dano"
+                    }
+                  ]
+                }
+                """);
+
+        JsonNode imagem = objectMapper.readTree(service.analisar(solicitacaoPadrao())).path("images").get(0);
+
+        assertThat(imagem.path("findings")).hasSize(1);
+        JsonNode achado = imagem.path("findings").get(0);
+        assertThat(achado.path("elementCode").textValue()).isEqualTo("OUTRO");
+        assertThat(achado.path("defectCode").textValue()).isEqualTo("OUTRO");
     }
 
     private void prepararResposta(String json) {

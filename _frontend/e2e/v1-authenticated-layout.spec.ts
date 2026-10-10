@@ -165,7 +165,7 @@ for (const viewport of widths) {
       await openHome(page, true);
       await expect(page.getByText("Apto 704 · Ed. Alvorada")).toBeVisible();
       await expect(page.getByText("13%")).toBeVisible();
-      await expect(page.getByText("1 de 2 ambientes fotografados")).toBeVisible();
+      await expect(page.getByText("próximo: Cozinha")).toBeVisible();
       await expect(page.getByRole("navigation", { name: "Navegação principal" })).toBeInViewport();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
       await captureQa(page, "06-inicio", viewport.width);
@@ -178,16 +178,13 @@ for (const viewport of widths) {
       })));
       await page.goto("/imovel/novo");
       await expect(page.getByRole("heading", { name: "Nova vistoria" })).toBeVisible();
-      await expect(page.getByText("Carla Dias")).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Imóvel" })).toBeVisible();
       await captureQa(page, "07-cadastro-topo", viewport.width);
       await expect(page.getByText("Planta", { exact: true })).toHaveCount(0);
       const action = page.getByRole("button", { name: "Montar plano da vistoria" });
       await action.scrollIntoViewIfNeeded();
       await expect(action).toBeInViewport();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
-      const memorial = page.getByText("Enviar memorial descritivo");
-      await memorial.scrollIntoViewIfNeeded();
-      await expect(memorial).toBeInViewport();
       await captureQa(page, "07-cadastro", viewport.width);
     });
 

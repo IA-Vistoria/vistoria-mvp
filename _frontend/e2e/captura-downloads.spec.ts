@@ -84,3 +84,124 @@ test("abrir com 3 análises concluídas e enviar 3 consulta 3 vezes no início e
 
   expect(requisicoes.analise).toBe(6);
 });
+
+function extrairDimensoesJpeg(buffer: Buffer): { largura: number; altura: number } {
+  let offset = 2;
+  while (offset + 4 < buffer.length) {
+    if (buffer[offset] !== 0xff) {
+      offset++;
+      continue;
+    }
+    const marker = buffer[offset + 1];
+    if (marker === 0xff || marker === 0x00) {
+      offset++;
+      continue;
+    }
+    if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
+      const altura = buffer.readUInt16BE(offset + 5);
+      const largura = buffer.readUInt16BE(offset + 7);
+      return { largura, altura };
+    }
+    const tamanho = buffer.readUInt16BE(offset + 2);
+    offset += 2 + tamanho;
+  }
+  throw new Error("Não foi possível encontrar as dimensões no cabeçalho do JPEG.");
+}
+
+test("reduz foto grande para jpeg com lado maior de no máximo 2048px antes do envio", async ({ page }) => {
+  let corpoEnviado: Buffer | null = null;
+  const imagens = [imagem(201, "VISAO_GERAL")];
+
+  await page.route("**/api/vistorias/21", (route) => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify(vistoria(imagens)),
+  }));
+  await page.route((url) => url.pathname === "/api/vistorias/21/imagens", (route) => {
+    if (route.request().method() === "POST") {
+      corpoEnviado = route.request().postDataBuffer();
+      const categoria = new URL(route.request().url()).searchParams.get("categoria") ?? "DETALHE";
+      imagens.push(imagem(202, categoria));
+      return route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify(vistoria(imagens)) });
+    }
+    return route.fallback();
+  });
+  await page.route("**/api/vistorias/21/imagens/*/analise", (route) => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify({ statusAnalise: "CONCLUIDA", resumoGeral: "Parede visível.", qualidade: "SUFICIENTE", achados: [] }),
+  }));
+  await page.route("**/api/vistorias/21/imagens/*/conteudo", (route) => route.fulfill({
+    status: 200, contentType: "image/png", body: Buffer.from([]),
+  }));
+
+  await page.goto("/login");
+  await page.evaluate(() => localStorage.setItem("vistoria.session", JSON.stringify({
+    token: "token-de-teste", tipo: "Bearer", usuarioId: 1, nome: "Carla Dias", perfil: "ROLE_CLIENTE",
+  })));
+  await page.goto("/imovel/21/captura/1");
+  await expect(page.getByRole("button", { name: "Escolher da galeria" })).toBeVisible();
+
+  // Gera uma imagem PNG 4000x3000 no browser com conteúdo variado
+  const pngBase64 = await page.evaluate(async () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 4000;
+    canvas.height = 3000;
+    const ctx = canvas.getContext("2d")!;
+    const grad = ctx.createLinearGradient(0, 0, 4000, 3000);
+    grad.addColorStop(0, "navy");
+    grad.addColorStop(0.5, "darkgreen");
+    grad.addColorStop(1, "crimson");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 4000, 3000);
+    for (let i = 0; i < 50; i++) {
+      ctx.fillStyle = i % 2 === 0 ? "white" : "gold";
+      ctx.fillRect((i * 79) % 4000, (i * 61) % 3000, 200, 150);
+    }
+    const blob = await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!), "image/png"));
+    const reader = new FileReader();
+    return new Promise<string>((resolve) => {
+      reader.onloadend = () => resolve(reader.result as string);
+      reader.readAsDataURL(blob);
+    });
+  });
+
+  const originalPngBuffer = Buffer.from(pngBase64.replace(/^data:image\/png;base64,/, ""), "base64");
+  expect(originalPngBuffer.length).toBeGreaterThan(100_000);
+
+  await page.getByTestId("gallery-input").setInputFiles({
+    name: "teste-grande.png",
+    mimeType: "image/png",
+    buffer: originalPngBuffer,
+  });
+
+  await expect(page.getByRole("img", { name: "Foto 2 da sala" })).toBeVisible();
+  await expect(page.getByText("Enviando fotos…")).toHaveCount(0);
+
+  expect(corpoEnviado).not.toBeNull();
+  const corpo = corpoEnviado!;
+
+  // Confere que o multipart enviou um JPEG com o nome normalizado
+  const corpoStr = corpo.toString("latin1");
+  expect(corpoStr).toContain("Content-Type: image/jpeg");
+  expect(corpoStr).toContain('filename="teste-grande.jpg"');
+
+  // Extrai o conteúdo do arquivo JPEG enviado
+  const inicioJpeg = corpo.indexOf(Buffer.from([0xff, 0xd8, 0xff]));
+  expect(inicioJpeg).toBeGreaterThanOrEqual(0);
+  const fimJpeg = corpo.lastIndexOf(Buffer.from([0xff, 0xd9]));
+  expect(fimJpeg).toBeGreaterThan(inicioJpeg);
+  const jpegBuffer = corpo.subarray(inicioJpeg, fimJpeg + 2);
+
+  // Confere que a foto chegou como JPEG
+  expect(jpegBuffer[0]).toBe(0xff);
+  expect(jpegBuffer[1]).toBe(0xd8);
+
+  // Confere que o lado maior tem no máximo 2048 px
+  const { largura, altura } = extrairDimensoesJpeg(jpegBuffer);
+  const ladoMaior = Math.max(largura, altura);
+  expect(ladoMaior).toBeLessThanOrEqual(2048);
+  expect(largura).toBe(2048);
+  expect(altura).toBe(1536);
+
+  // Confere que o corpo enviado é menor que o arquivo original
+  expect(jpegBuffer.length).toBeLessThan(originalPngBuffer.length);
+});
+

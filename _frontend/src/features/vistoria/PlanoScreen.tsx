@@ -238,7 +238,11 @@ export function PlanoScreen({ vistoriaId }: PlanoScreenProps) {
 
       <div className="screen__footer">
         <button className="button button--primary" onClick={() => persistirRoteiro(true)} disabled={saving}>
-          {saving ? "Salvando roteiro…" : `Começar vistoria com ${ambientes.length} ${ambientes.length === 1 ? "ambiente" : "ambientes"}`}
+          {saving
+            ? "Salvando roteiro…"
+            : (vistoria?.imagens?.length ?? 0) > 0
+              ? "Salvar e voltar aos ambientes"
+              : `Começar vistoria com ${ambientes.length} ${ambientes.length === 1 ? "ambiente" : "ambientes"}`}
         </button>
       </div>
 

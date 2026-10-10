@@ -1,14 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
-import { AlertTriangle, ArrowLeft, Check, Circle, LoaderCircle } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Calendar, Check, Circle, LoaderCircle, MoreVertical } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
 import { CameraPermissionSheet } from "./CameraPermissionSheet";
+import { EditarEnderecoSheet } from "./EditarEnderecoSheet";
+import { baixarIcs } from "./calendario";
 import { grantCameraPermission, hasCameraPermission } from "./camera-permission";
-import { buscarVistoria, submeterVistoria } from "./vistoria-service";
+import { alterarDadosVistoria, buscarVistoria, excluirVistoria, submeterVistoria } from "./vistoria-service";
 import type { AmbienteVistoria, VistoriaResponse } from "./types";
 
 interface AmbientesScreenProps {
@@ -22,6 +25,9 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [pendingRoom, setPendingRoom] = useState<AmbienteVistoria | null>(null);
+  const [menuAberto, setMenuAberto] = useState(false);
+  const [editandoEndereco, setEditandoEndereco] = useState(false);
+  const [mountedAt] = useState(() => Date.now());
 
   useEffect(() => {
     let active = true;
@@ -94,6 +100,9 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
   const pending = vistoria.ambientes.filter((ambiente) => fotosVisaoGeral(ambiente.id) === 0);
   const pct = vistoria.ambientes.length ? Math.round((done.length / vistoria.ambientes.length) * 100) : 0;
   const allDone = pending.length === 0;
+  const temDataFutura = Boolean(
+    vistoria.dataVistoria && new Date(vistoria.dataVistoria).getTime() > mountedAt,
+  );
 
   function openRoom(ambiente: AmbienteVistoria) {
     if (hasCameraPermission()) {
@@ -116,6 +125,35 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
     }
   }
 
+  async function handleExcluir() {
+    if (!vistoria) return;
+    setMenuAberto(false);
+    const msg = vistoria.status === "RELATORIO_DISPONIVEL"
+      ? "Tem certeza que deseja excluir esta vistoria? O relatório em PDF também será apagado. Baixe antes, se precisar."
+      : "Tem certeza que deseja excluir esta vistoria? Todas as fotos e dados serão apagados.";
+    if (!window.confirm(msg)) return;
+    try {
+      await excluirVistoria(vistoriaId);
+      router.replace("/?aviso=" + encodeURIComponent("Vistoria excluída"));
+    } catch (reason: unknown) {
+      setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível excluir a vistoria.");
+    }
+  }
+
+  async function handleSalvarEndereco(
+    novoEndereco: string,
+    novaDataVistoria: string | null,
+  ) {
+    if (!vistoria) return;
+    const atualizada = await alterarDadosVistoria(vistoria.id, {
+      version: vistoria.version,
+      endereco: novoEndereco,
+      dataVistoria: novaDataVistoria,
+    });
+    setVistoria(atualizada);
+    setEditandoEndereco(false);
+  }
+
   return (
     <main className="screen environments-screen">
       <header className="screen__header environments-screen__header">
@@ -123,7 +161,102 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
           <ArrowLeft size={20} aria-hidden="true" />
         </button>
         <span className="environments-screen__stage">Etapa 1 de 4</span>
-        <span className="badge badge--info">{pct}%</span>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          {temDataFutura && (
+            <button
+              type="button"
+              className="button button--secondary"
+              style={{ padding: "4px 10px", fontSize: 13, height: 32, display: "inline-flex", alignItems: "center", gap: 4 }}
+              onClick={() =>
+                baixarIcs({
+                  id: vistoria.id,
+                  endereco: vistoria.endereco,
+                  inicio: vistoria.dataVistoria!,
+                })
+              }
+              aria-label="Adicionar ao calendário"
+              title="Adicionar ao calendário"
+            >
+              <Calendar size={14} aria-hidden="true" />
+              <span>Calendário</span>
+            </button>
+          )}
+          <button
+            type="button"
+            className="button button--secondary"
+            style={{ padding: "4px 10px", fontSize: 13, height: 32 }}
+            onClick={() => setEditandoEndereco(true)}
+          >
+            Editar
+          </button>
+          <span className="badge badge--info">{pct}%</span>
+          <div style={{ position: "relative" }}>
+            <button
+              type="button"
+              className="button button--secondary"
+              style={{ width: 34, height: 34, padding: 0, display: "inline-flex", alignItems: "center", justifyContent: "center" }}
+              onClick={() => setMenuAberto((prev) => !prev)}
+              aria-label="Mais opções"
+            >
+              <MoreVertical size={18} aria-hidden="true" />
+            </button>
+            {menuAberto ? (
+              <div
+                style={{
+                  position: "absolute",
+                  right: 0,
+                  top: "100%",
+                  marginTop: 6,
+                  background: "var(--surface)",
+                  border: "1px solid var(--border)",
+                  borderRadius: 8,
+                  boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+                  zIndex: 20,
+                  minWidth: 160,
+                  padding: 4,
+                }}
+              >
+                <Link
+                  href={`/imovel/${vistoria.id}/plano`}
+                  style={{
+                    display: "block",
+                    width: "100%",
+                    textAlign: "left",
+                    padding: "8px 12px",
+                    background: "none",
+                    border: "none",
+                    color: "var(--ink)",
+                    fontSize: 13,
+                    fontWeight: 500,
+                    textDecoration: "none",
+                    borderRadius: 4,
+                  }}
+                  onClick={() => setMenuAberto(false)}
+                >
+                  Editar ambientes
+                </Link>
+                <button
+                  type="button"
+                  style={{
+                    width: "100%",
+                    textAlign: "left",
+                    padding: "8px 12px",
+                    background: "none",
+                    border: "none",
+                    color: "var(--danger, #dc2626)",
+                    fontSize: 13,
+                    fontWeight: 500,
+                    cursor: "pointer",
+                    borderRadius: 4,
+                  }}
+                  onClick={handleExcluir}
+                >
+                  Excluir vistoria
+                </button>
+              </div>
+            ) : null}
+          </div>
+        </div>
       </header>
 
       <div className="screen__body screen--canvas environments-screen__body">
@@ -154,7 +287,15 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
 
         <div className="environments-screen__title">
           <h2>Ambientes</h2>
-          <strong>{done.length} de {vistoria.ambientes.length}</strong>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <Link
+              href={`/imovel/${vistoria.id}/plano`}
+              style={{ fontSize: 13, color: "var(--teal)", textDecoration: "underline", fontWeight: 600 }}
+            >
+              Editar ambientes
+            </Link>
+            <strong>{done.length} de {vistoria.ambientes.length}</strong>
+          </div>
         </div>
 
         <div className="environment-grid">
@@ -209,6 +350,15 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
             router.push(`/imovel/${vistoriaId}/captura/${pendingRoom.id}`);
           }}
           onDismiss={() => setPendingRoom(null)}
+        />
+      ) : null}
+
+      {editandoEndereco ? (
+        <EditarEnderecoSheet
+          enderecoAtual={vistoria.endereco}
+          dataVistoriaAtual={vistoria.dataVistoria}
+          onSalvar={handleSalvarEndereco}
+          onClose={() => setEditandoEndereco(false)}
         />
       ) : null}
     </main>

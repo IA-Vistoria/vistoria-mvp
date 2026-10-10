@@ -1,6 +1,7 @@
 package br.com.vistoriapredial.vistoria.domain;
 
 import br.com.vistoriapredial.usuario.domain.Usuario;
+import br.com.vistoriapredial.vistoria.application.exception.RelatorioFinalizadoException;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
@@ -65,6 +66,15 @@ public class Vistoria {
     private LocalDateTime dataCriacao;
 
     private LocalDateTime dataConclusao;
+
+    @Column(name = "relatorio_pdf_path")
+    private String relatorioPdfPath;
+
+    @Column(name = "relatorio_pdf_sha256")
+    private String relatorioPdfSha256;
+
+    @Column(name = "data_vistoria")
+    private LocalDateTime dataVistoria;
 
     public Vistoria() {
     }
@@ -134,8 +144,15 @@ public class Vistoria {
         return endereco;
     }
 
-    public void setEndereco(String endereco) {
-        this.endereco = endereco;
+    public void alterarEndereco(String novoEndereco) {
+        if (status == VistoriaStatus.RELATORIO_DISPONIVEL) {
+            throw new RelatorioFinalizadoException(
+                    "O relatório já foi formalizado e o endereço não pode ser alterado.");
+        }
+        if (novoEndereco == null || novoEndereco.trim().isEmpty()) {
+            throw new IllegalArgumentException("O endereço é obrigatório.");
+        }
+        this.endereco = novoEndereco.trim();
     }
 
     public TipoImovel getTipoImovel() {
@@ -317,6 +334,14 @@ public class Vistoria {
         this.dataConclusao = dataConclusao;
     }
 
+    public LocalDateTime getDataVistoria() {
+        return dataVistoria;
+    }
+
+    public void definirDataVistoria(LocalDateTime dataVistoria) {
+        this.dataVistoria = dataVistoria;
+    }
+
     public boolean iniciarAnalise() {
         if (status == VistoriaStatus.AGUARDANDO_IA) {
             return false;
@@ -365,24 +390,45 @@ public class Vistoria {
     }
 
     /**
-     * Reabre a vistoria pra permitir fotografar ambientes que ficaram sem
+     * Reabre a vistoria para permitir fotografar ambientes que ficaram sem
      * foto (submissão parcial) ou tentar de novo com fotos diferentes depois
-     * de uma falha. As fotos já enviadas são preservadas; a análise e as
-     * manifestações anteriores são descartadas porque uma reanálise completa
-     * vai gerar índices de achados novos, que não correspondem mais aos
-     * antigos.
+     * de uma falha. As fotos já enviadas e suas análises concluídas são
+     * preservadas, assim como as manifestações já registradas pelo usuário.
+     * O pré-laudo consolidado é limpo porque a consolidação será refeita com as
+     * novas fotos.
      */
     public void reabrirParaNovasFotos() {
         if (status != VistoriaStatus.REVISAO_PENDENTE
-                && status != VistoriaStatus.RELATORIO_DISPONIVEL
                 && status != VistoriaStatus.FALHA_IA) {
             throw new IllegalStateException("Esta vistoria não pode ser reaberta para novas fotos neste estado.");
         }
         status = VistoriaStatus.EM_RASCUNHO;
         preLaudoIa = null;
         dataConclusao = null;
-        revisaoUsuario = null;
-        imagens.forEach(ImagemVistoria::resetarAnalise);
+    }
+
+    public String getRelatorioPdfPath() {
+        return relatorioPdfPath;
+    }
+
+    public void setRelatorioPdfPath(String relatorioPdfPath) {
+        this.relatorioPdfPath = relatorioPdfPath;
+    }
+
+    public String getRelatorioPdfSha256() {
+        return relatorioPdfSha256;
+    }
+
+    public void setRelatorioPdfSha256(String relatorioPdfSha256) {
+        this.relatorioPdfSha256 = relatorioPdfSha256;
+    }
+
+    public void registrarRelatorioFormalizado(String path, String sha256) {
+        if (this.relatorioPdfPath != null) {
+            throw new IllegalStateException("Relatório formalizado já possui PDF registrado.");
+        }
+        this.relatorioPdfPath = Objects.requireNonNull(path, "path não pode ser nulo");
+        this.relatorioPdfSha256 = Objects.requireNonNull(sha256, "sha256 não pode ser nulo");
     }
 
     @PrePersist

@@ -111,6 +111,18 @@ class MockIaIntegrationServiceTest {
                 .hasMessage("Falha simulada do provedor de IA.");
     }
 
+    @Test
+    void devePreencherPerguntaVerificacaoEOpcoesRespostaNaObservacaoDeImagem() throws Exception {
+        String json = service.analisarImagem(7L, evidencia(4L, 10L, "Banheiro", "uploads/banheiro.jpg"));
+        JsonNode observacao = objectMapper.readTree(json);
+        JsonNode achado = observacao.path("achados").get(0);
+        assertThat(achado.path("perguntaVerificacao").textValue()).isEqualTo("A mancha está úmida ao toque?");
+        assertThat(achado.path("opcoesResposta").isArray()).isTrue();
+        assertThat(achado.path("opcoesResposta").size()).isEqualTo(3);
+        assertThat(achado.path("opcoesResposta").get(0).path("rotulo").textValue()).isEqualTo("Está úmida");
+        assertThat(achado.path("opcoesResposta").get(0).path("decisao").textValue()).isEqualTo("CONCORDO");
+    }
+
     private SolicitacaoAnaliseIa solicitacao(EvidenciaAnaliseIa... evidencias) {
         return new SolicitacaoAnaliseIa(7L, List.of(evidencias));
     }

@@ -107,35 +107,40 @@ class VistoriaAnaliseTest {
     }
 
     @Test
-    void deveReabrirVistoriaComRevisaoPendenteLimpandoAnaliseEManifestacoes() {
+    void deveReabrirVistoriaComRevisaoPendentePreservandoManifestacoesEAnalisesDeImagens() {
         Vistoria vistoria = new Vistoria();
         vistoria.setStatus(VistoriaStatus.REVISAO_PENDENTE);
         vistoria.setPreLaudoIa(DOCUMENTO_VALIDO);
         vistoria.setDataConclusao(CONCLUIDA_EM);
         vistoria.setRevisaoUsuario("{\"algumaManifestacao\":true}");
 
+        ImagemVistoria img = new ImagemVistoria();
+        img.setUrl("uploads/foto.jpg");
+        img.registrarAnaliseIndividual("{\"findings\":[]}");
+        vistoria.getImagens().add(img);
+
         vistoria.reabrirParaNovasFotos();
 
         assertThat(vistoria.getStatus()).isEqualTo(VistoriaStatus.EM_RASCUNHO);
         assertThat(vistoria.getPreLaudoIa()).isNull();
         assertThat(vistoria.getDataConclusao()).isNull();
-        assertThat(vistoria.getRevisaoUsuario()).isNull();
+        assertThat(vistoria.getRevisaoUsuario()).isEqualTo("{\"algumaManifestacao\":true}");
+        assertThat(vistoria.getImagens()).hasSize(1);
+        assertThat(vistoria.getImagens().getFirst().getStatusAnalise()).isEqualTo(StatusAnaliseImagem.CONCLUIDA);
+        assertThat(vistoria.getImagens().getFirst().getAnaliseJson()).isEqualTo("{\"findings\":[]}");
     }
 
     @Test
-    void deveReabrirVistoriaComRelatorioDisponivelLimpandoAnaliseEManifestacoes() {
+    void deveRejeitarReaberturaDeVistoriaComRelatorioDisponivel() {
         Vistoria vistoria = new Vistoria();
         vistoria.setStatus(VistoriaStatus.RELATORIO_DISPONIVEL);
         vistoria.setPreLaudoIa(DOCUMENTO_VALIDO);
         vistoria.setDataConclusao(CONCLUIDA_EM);
         vistoria.setRevisaoUsuario("{\"algumaManifestacao\":true}");
 
-        vistoria.reabrirParaNovasFotos();
-
-        assertThat(vistoria.getStatus()).isEqualTo(VistoriaStatus.EM_RASCUNHO);
-        assertThat(vistoria.getPreLaudoIa()).isNull();
-        assertThat(vistoria.getDataConclusao()).isNull();
-        assertThat(vistoria.getRevisaoUsuario()).isNull();
+        assertThatThrownBy(vistoria::reabrirParaNovasFotos)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Esta vistoria não pode ser reaberta para novas fotos neste estado.");
     }
 
     @Test
@@ -156,6 +161,21 @@ class VistoriaAnaliseTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Esta vistoria não pode ser reaberta para novas fotos neste estado.");
         assertThat(vistoria.getStatus()).isEqualTo(VistoriaStatus.AGUARDANDO_IA);
+    }
+
+    @Test
+    void deveRegistrarRelatorioFormalizadoUmaUnicaVez() {
+        Vistoria vistoria = new Vistoria();
+        vistoria.setStatus(VistoriaStatus.REVISAO_PENDENTE);
+        vistoria.disponibilizarRelatorio(CONCLUIDA_EM);
+
+        vistoria.registrarRelatorioFormalizado("uploads/relatorios/vistoria-1-sha.pdf", "a".repeat(64));
+        assertThat(vistoria.getRelatorioPdfPath()).isEqualTo("uploads/relatorios/vistoria-1-sha.pdf");
+        assertThat(vistoria.getRelatorioPdfSha256()).isEqualTo("a".repeat(64));
+
+        assertThatThrownBy(() -> vistoria.registrarRelatorioFormalizado("outro.pdf", "b".repeat(64)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Relatório formalizado já possui PDF registrado.");
     }
 
     private Vistoria aguardandoAnalise() {

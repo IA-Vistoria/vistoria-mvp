@@ -74,6 +74,38 @@ class PreLaudoParserTest {
     }
 
     @Test
+    void deveDesserializarPerguntaVerificacaoEOpcoesRespostaQuandoPresentesEmAnaliseV2() {
+        String raw = analiseV2Valida().replace("\"mofo_aparente\",", """
+                "mofo_aparente",
+                                      "verificationQuestion": "A parede está úmida ao toque?",
+                                      "answerOptions": [
+                                        {"label": "Está úmida", "decision": "CONCORDO", "context": "Parede úmida"},
+                                        {"label": "Só manchada", "decision": "CONTEXTO_ADICIONAL", "context": "Seca"},
+                                        {"label": "Inválida", "decision": "NAO_EXISTE"}
+                                      ],""");
+        AnaliseVistoria result = parser.parse(vistoriaV2(), raw);
+        AnaliseVistoria.AchadoIa achado = result.imagens().getFirst().achados().getFirst();
+
+        assertThat(achado.perguntaVerificacao()).isEqualTo("A parede está úmida ao toque?");
+        assertThat(achado.opcoesResposta()).hasSize(2);
+        assertThat(achado.opcoesResposta().get(0).rotulo()).isEqualTo("Está úmida");
+        assertThat(achado.opcoesResposta().get(0).decisao()).isEqualTo("CONCORDO");
+        assertThat(achado.opcoesResposta().get(0).contexto()).isEqualTo("Parede úmida");
+        assertThat(achado.opcoesResposta().get(1).rotulo()).isEqualTo("Só manchada");
+        assertThat(achado.opcoesResposta().get(1).decisao()).isEqualTo("CONTEXTO_ADICIONAL");
+        assertThat(achado.opcoesResposta().get(1).contexto()).isEqualTo("Seca");
+    }
+
+    @Test
+    void deveManterPerguntaVerificacaoNulaEOpcoesVaziasEmAnaliseV2Antiga() {
+        AnaliseVistoria result = parser.parse(vistoriaV2(), analiseV2Valida());
+        AnaliseVistoria.AchadoIa achado = result.imagens().getFirst().achados().getFirst();
+
+        assertThat(achado.perguntaVerificacao()).isNull();
+        assertThat(achado.opcoesResposta()).isEmpty();
+    }
+
+    @Test
     void deveManterDocumentoV1Legivel() {
         Vistoria vistoria = vistoriaComImagemLegada(41L, "uploads/foto.jpg");
         String raw = """

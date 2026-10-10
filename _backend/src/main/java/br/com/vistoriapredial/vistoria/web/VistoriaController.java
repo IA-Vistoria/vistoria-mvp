@@ -4,6 +4,7 @@ import br.com.vistoriapredial.usuario.domain.Usuario;
 import br.com.vistoriapredial.usuario.persistence.UsuarioRepository;
 import br.com.vistoriapredial.vistoria.application.VistoriaService;
 import br.com.vistoriapredial.vistoria.application.EvidenceContent;
+import br.com.vistoriapredial.vistoria.application.RelatorioPdfDownload;
 import br.com.vistoriapredial.vistoria.application.analysis.ImagemAnaliseService;
 import br.com.vistoriapredial.vistoria.application.command.RegistrarEvidenciaCommand;
 import br.com.vistoriapredial.vistoria.domain.Vistoria;
@@ -75,21 +76,44 @@ public class VistoriaController {
         return ResponseEntity.ok(responseMapper.toResponse(vistoria));
     }
 
+    @PutMapping("/{id}/dados")
+    @PreAuthorize("hasRole('CLIENTE')")
+    public ResponseEntity<VistoriaResponseDto> alterarDados(
+            @PathVariable Long id,
+            @RequestBody @Valid br.com.vistoriapredial.vistoria.web.dto.AlterarDadosVistoriaRequestDto request,
+            Authentication auth) {
+        Usuario cliente = getUsuario(auth);
+        java.time.LocalDateTime dataUtc = request.dataVistoria() != null
+                ? request.dataVistoria().withOffsetSameInstant(java.time.ZoneOffset.UTC).toLocalDateTime()
+                : null;
+        Vistoria vistoria = vistoriaService.alterarDados(id, cliente, request.version(), request.endereco(), dataUtc);
+        return ResponseEntity.ok(responseMapper.toResponse(vistoria));
+    }
+
     @GetMapping("/minhas")
     @PreAuthorize("hasRole('CLIENTE')")
     public ResponseEntity<PaginaResponseDto<VistoriaResponseDto>> listarMinhas(
             Authentication auth,
             @RequestParam(required = false) VistoriaStatus status,
+            @RequestParam(required = false) Boolean ativas,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         if (page < 0 || size < 1) {
             throw new IllegalArgumentException("Página deve ser não negativa e tamanho deve ser positivo.");
         }
+        if (status != null && Boolean.TRUE.equals(ativas)) {
+            throw new IllegalArgumentException("Não é permitido combinar os filtros status e ativas.");
+        }
         Usuario cliente = getUsuario(auth);
         Pageable paginacao = PageRequest.of(page, Math.min(size, TAMANHO_MAXIMO_PAGINA), ORDENACAO_VISTORIAS);
-        Page<Vistoria> minhas = status == null
-                ? vistoriaService.listarVistoriasCliente(cliente, paginacao)
-                : vistoriaService.listarVistoriasClientePorStatus(cliente, status, paginacao);
+        Page<Vistoria> minhas;
+        if (Boolean.TRUE.equals(ativas)) {
+            minhas = vistoriaService.listarVistoriasClienteAtivas(cliente, paginacao);
+        } else if (status != null) {
+            minhas = vistoriaService.listarVistoriasClientePorStatus(cliente, status, paginacao);
+        } else {
+            minhas = vistoriaService.listarVistoriasCliente(cliente, paginacao);
+        }
         return ResponseEntity.ok(PaginaResponseDto.from(minhas, responseMapper::toResponse));
     }
 
@@ -103,17 +127,29 @@ public class VistoriaController {
         return ResponseEntity.ok(responseMapper.toResponse(vistoria));
     }
 
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('CLIENTE')")
+    public ResponseEntity<Void> excluirVistoria(
+            @PathVariable Long id,
+            Authentication auth) {
+        vistoriaService.excluirVistoria(id, getUsuario(auth));
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/{id}/relatorio/pdf")
     @PreAuthorize("hasRole('CLIENTE')")
     public ResponseEntity<byte[]> baixarRelatorioPdf(
             @PathVariable Long id,
             Authentication auth) {
         Usuario usuario = getUsuario(auth);
-        byte[] pdf = vistoriaService.gerarRelatorioPdf(id, usuario);
-        return ResponseEntity.ok()
+        RelatorioPdfDownload download = vistoriaService.gerarRelatorioPdf(id, usuario);
+        var responseBuilder = ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"vistoria-" + id + ".pdf\"")
-                .body(pdf);
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"vistoria-" + id + ".pdf\"");
+        if (download.sha256() != null && !download.sha256().isBlank()) {
+            responseBuilder.header("X-Relatorio-Sha256", download.sha256());
+        }
+        return responseBuilder.body(download.conteudo());
     }
 
     @PostMapping("/{id}/imagens")
@@ -152,6 +188,17 @@ public class VistoriaController {
             Authentication auth) {
         Usuario cliente = getUsuario(auth);
         Vistoria vistoria = vistoriaService.revisarAchado(id, cliente, request.toCommand());
+        return ResponseEntity.ok(responseMapper.toResponse(vistoria));
+    }
+
+    @PutMapping("/{id}/revisao/lote")
+    @PreAuthorize("hasRole('CLIENTE')")
+    public ResponseEntity<VistoriaResponseDto> revisarLote(
+            @PathVariable Long id,
+            @RequestBody @Valid RevisarLoteRequestDto request,
+            Authentication auth) {
+        Usuario cliente = getUsuario(auth);
+        Vistoria vistoria = vistoriaService.revisarLote(id, cliente, request.toCommand());
         return ResponseEntity.ok(responseMapper.toResponse(vistoria));
     }
 

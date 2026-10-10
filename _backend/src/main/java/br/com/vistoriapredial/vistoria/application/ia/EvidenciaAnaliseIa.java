@@ -18,7 +18,16 @@ public record EvidenciaAnaliseIa(
         TipoImovel tipoImovel,
         List<String> elementosSugeridos,
         List<String> jaFotografados,
-        List<String> observacoesAnteriores) {
+        List<String> observacoesAnteriores,
+        FotosNoAmbiente fotosNoAmbiente,
+        List<String> elementosComFotoAmpla,
+        List<String> faltaFotografar) {
+
+    public record FotosNoAmbiente(int visaoGeral, int detalhe) {
+        public static FotosNoAmbiente zero() {
+            return new FotosNoAmbiente(0, 0);
+        }
+    }
 
     public EvidenciaAnaliseIa {
         if (imagemId == null || ambienteId == null) {
@@ -39,6 +48,9 @@ public record EvidenciaAnaliseIa(
         }
         jaFotografados = jaFotografados == null ? List.of() : List.copyOf(jaFotografados);
         observacoesAnteriores = observacoesAnteriores == null ? List.of() : List.copyOf(observacoesAnteriores);
+        fotosNoAmbiente = fotosNoAmbiente == null ? FotosNoAmbiente.zero() : fotosNoAmbiente;
+        elementosComFotoAmpla = elementosComFotoAmpla == null ? List.of() : List.copyOf(elementosComFotoAmpla);
+        faltaFotografar = faltaFotografar == null ? List.of() : List.copyOf(faltaFotografar);
     }
 
     /** Evidência sem tipo de ambiente conhecido; o prompt omite essa linha. */
@@ -51,6 +63,24 @@ public record EvidenciaAnaliseIa(
     public EvidenciaAnaliseIa(Long imagemId, Long ambienteId, String ambienteNome, CategoriaEvidencia categoria,
             String storagePath, String contentType, TipoAmbiente tipoAmbiente) {
         this(imagemId, ambienteId, ambienteNome, categoria, storagePath, contentType, tipoAmbiente, null, null, null, null);
+    }
+
+    /** Evidência no padrão do prompt v3/v4 mantendo compatibilidade. */
+    public EvidenciaAnaliseIa(
+            Long imagemId,
+            Long ambienteId,
+            String ambienteNome,
+            CategoriaEvidencia categoria,
+            String storagePath,
+            String contentType,
+            TipoAmbiente tipoAmbiente,
+            TipoImovel tipoImovel,
+            List<String> elementosSugeridos,
+            List<String> jaFotografados,
+            List<String> observacoesAnteriores) {
+        this(imagemId, ambienteId, ambienteNome, categoria, storagePath, contentType,
+                tipoAmbiente, tipoImovel, elementosSugeridos, jaFotografados, observacoesAnteriores,
+                FotosNoAmbiente.zero(), List.of(), List.of());
     }
 
     private static String textoObrigatorio(String valor, String mensagem) {

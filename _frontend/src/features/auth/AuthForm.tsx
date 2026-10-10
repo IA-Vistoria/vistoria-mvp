@@ -93,8 +93,15 @@ export function AuthForm({ mode }: AuthFormProps) {
     () => new URLSearchParams(window.location.search).get("motivo") === "sessao-expirada",
     () => false,
   );
+  const contaExcluida = useSyncExternalStore(
+    subscribeLocation,
+    () => new URLSearchParams(window.location.search).get("aviso") === "conta-excluida",
+    () => false,
+  );
   const notice = !isRegister && expiredSession
     ? "Sua sessão expirou. Entre novamente para continuar."
+    : !isRegister && contaExcluida
+    ? "Sua conta foi excluída."
     : "";
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -241,6 +248,14 @@ export function AuthForm({ mode }: AuthFormProps) {
               {demoBusy ? "Entrando..." : "Entrar como demo"}
             </button>
           ) : null}
+        </div>
+        <div style={{ marginTop: 12, textAlign: "center" }}>
+          <Link
+            href="/privacidade"
+            style={{ fontSize: 12, color: "var(--text-secondary)", textDecoration: "underline" }}
+          >
+            Política de privacidade
+          </Link>
         </div>
       </div>
     </main>
