@@ -155,19 +155,26 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
           </div>
         </section>
 
-        <div className="card report-pdf-card" style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <span style={{ flex: "0 0 auto", width: 34, height: 34, borderRadius: 10, background: "var(--primary-light)", color: "var(--primary)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <FileText size={17} strokeWidth={2.2} aria-hidden="true" />
-          </span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 13.5, fontWeight: 700 }}>Relatório em PDF</div>
-            <div style={{ marginTop: 2, fontSize: 12, color: "var(--text-secondary)" }}>
-              {pronto ? "Gerado pelo servidor, com as fotos e os apontamentos." : "Disponível após conferir os apontamentos e formalizar."}
+        <div className="card report-pdf-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, width: "100%" }}>
+            <span style={{ flex: "0 0 auto", width: 34, height: 34, borderRadius: 10, background: "var(--primary-light)", color: "var(--primary)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <FileText size={17} strokeWidth={2.2} aria-hidden="true" />
+            </span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 13.5, fontWeight: 700 }}>Relatório em PDF</div>
+              <div style={{ marginTop: 2, fontSize: 12, color: "var(--text-secondary)" }}>
+                {pronto ? "Gerado pelo servidor, com as fotos e os apontamentos." : "Disponível após conferir os apontamentos e formalizar."}
+              </div>
             </div>
+            <button className="button button--secondary" style={{ width: "auto", padding: "8px 14px" }} disabled={baixando || !pronto} onClick={baixarPdf}>
+              {baixando ? "Gerando..." : "Baixar PDF"}
+            </button>
           </div>
-          <button className="button button--secondary" style={{ width: "auto", padding: "8px 14px" }} disabled={baixando || !pronto} onClick={baixarPdf}>
-            {baixando ? "Gerando..." : "Baixar PDF"}
-          </button>
+          {vistoria.relatorioCodigoVerificacao ? (
+            <p style={{ fontSize: 12, color: "var(--text-secondary)", fontFamily: "monospace", margin: 0 }}>
+              Código de verificação: {vistoria.relatorioCodigoVerificacao}
+            </p>
+          ) : null}
         </div>
       </div>
 

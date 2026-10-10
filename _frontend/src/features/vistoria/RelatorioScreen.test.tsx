@@ -117,4 +117,14 @@ describe("RelatorioScreen", () => {
     expect(router.push).toHaveBeenCalledWith("/imovel/10/verificacao");
     expect(concluirRelatorio).not.toHaveBeenCalled();
   });
+
+  it("exibe o código de verificação do relatório quando disponível", async () => {
+    const base = vistoria();
+    base.relatorioCodigoVerificacao = "ABCD1234EF56";
+    vi.mocked(buscarVistoria).mockResolvedValue(base);
+
+    render(<RelatorioScreen vistoriaId={10} />);
+    expect(await screen.findByText("Código de verificação: ABCD1234EF56")).toBeDefined();
+  });
 });
+

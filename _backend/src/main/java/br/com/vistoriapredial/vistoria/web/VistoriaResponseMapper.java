@@ -19,6 +19,10 @@ public class VistoriaResponseMapper {
 
     public VistoriaResponseDto toResponse(Vistoria vistoria) {
         AnaliseVistoria analysis = parseAnalysis(vistoria);
+        String relatorioCodigoVerificacao = null;
+        if (vistoria.getRelatorioPdfSha256() != null && vistoria.getRelatorioPdfSha256().length() >= 12) {
+            relatorioCodigoVerificacao = vistoria.getRelatorioPdfSha256().substring(0, 12).toUpperCase(java.util.Locale.ROOT);
+        }
         return new VistoriaResponseDto(
                 vistoria.getId(),
                 vistoria.getVersion(),
@@ -35,7 +39,8 @@ public class VistoriaResponseMapper {
                         .map(image -> ImagemVistoriaResponseDto.from(vistoria.getId(), image))
                         .toList(),
                 analysis,
-                reviewStore.read(vistoria.getRevisaoUsuario())
+                reviewStore.read(vistoria.getRevisaoUsuario()),
+                relatorioCodigoVerificacao
         );
     }
 

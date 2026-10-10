@@ -22,6 +22,23 @@ public record VistoriaResponseDto(
         @JsonSerialize(using = DataUtcSerializer.class) LocalDateTime dataConclusao,
         List<ImagemVistoriaResponseDto> imagens,
         AnaliseVistoria analiseIa,
-        List<RevisaoAchado> manifestacoes
+        List<RevisaoAchado> manifestacoes,
+        String relatorioCodigoVerificacao
 ) {
+    public VistoriaResponseDto(
+            Long id,
+            Long version,
+            Long clienteId,
+            VistoriaStatus status,
+            String endereco,
+            TipoImovel tipoImovel,
+            List<AmbienteVistoriaResponseDto> ambientes,
+            LocalDateTime dataCriacao,
+            LocalDateTime dataConclusao,
+            List<ImagemVistoriaResponseDto> imagens,
+            AnaliseVistoria analiseIa,
+            List<RevisaoAchado> manifestacoes
+    ) {
+        this(id, version, clienteId, status, endereco, tipoImovel, ambientes, dataCriacao, dataConclusao, imagens, analiseIa, manifestacoes, null);
+    }
 }

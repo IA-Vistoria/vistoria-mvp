@@ -191,6 +191,7 @@ export interface VistoriaResponse {
   imagens: ImagemVistoria[];
   analiseIa: AnaliseVistoria | null;
   manifestacoes: RevisaoAchado[];
+  relatorioCodigoVerificacao?: string | null;
 }
 
 export interface PaginaResponse<T> {
