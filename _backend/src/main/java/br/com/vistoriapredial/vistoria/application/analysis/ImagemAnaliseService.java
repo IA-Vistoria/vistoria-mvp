@@ -3,9 +3,11 @@ package br.com.vistoriapredial.vistoria.application.analysis;
 import br.com.vistoriapredial.vistoria.application.IaIntegrationService;
 import br.com.vistoriapredial.vistoria.application.ia.EvidenciaAnaliseIa;
 import br.com.vistoriapredial.vistoria.domain.AmbienteVistoria;
+import br.com.vistoriapredial.vistoria.domain.CategoriaEvidencia;
 import br.com.vistoriapredial.vistoria.domain.ElementoInspecao;
 import br.com.vistoriapredial.vistoria.domain.ImagemVistoria;
 import br.com.vistoriapredial.vistoria.domain.StatusAnaliseImagem;
+import br.com.vistoriapredial.vistoria.domain.TipoDefeito;
 import br.com.vistoriapredial.vistoria.domain.TipoImovel;
 import br.com.vistoriapredial.vistoria.domain.Vistoria;
 import br.com.vistoriapredial.vistoria.persistence.ImagemVistoriaRepository;
@@ -16,6 +18,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -235,7 +239,21 @@ public class ImagemAnaliseService {
 
         List<String> jaFotografados = List.of();
         List<String> observacoesAnteriores = List.of();
+        int visaoGeral = 0;
+        int detalhe = 0;
+        List<String> elementosComFotoAmpla = List.of();
+
         if (vistoria != null && vistoria.getImagens() != null) {
+            for (ImagemVistoria img : vistoria.getImagens()) {
+                if (img.getAmbiente() != null && Objects.equals(img.getAmbiente().getId(), ambiente.getId())) {
+                    if (img.getCategoria() == CategoriaEvidencia.VISAO_GERAL) {
+                        visaoGeral++;
+                    } else if (img.getCategoria() == CategoriaEvidencia.DETALHE) {
+                        detalhe++;
+                    }
+                }
+            }
+
             jaFotografados = vistoria.getImagens().stream()
                     .filter(img -> !Objects.equals(img.getId(), imagem.getId()) && img.getAmbiente() != null
                             && Objects.equals(img.getAmbiente().getId(), ambiente.getId()))
@@ -244,15 +262,31 @@ public class ImagemAnaliseService {
                     .flatMap(List::stream)
                     .distinct()
                     .toList();
+
+            elementosComFotoAmpla = vistoria.getImagens().stream()
+                    .filter(img -> img.getAmbiente() != null && Objects.equals(img.getAmbiente().getId(), ambiente.getId()))
+                    .filter(img -> img.getCategoria() == CategoriaEvidencia.VISAO_GERAL)
+                    .filter(img -> img.getStatusAnalise() == StatusAnaliseImagem.CONCLUIDA && img.getAnaliseJson() != null)
+                    .map(img -> extrairElementosVisiveis(img.getAnaliseJson()))
+                    .flatMap(List::stream)
+                    .distinct()
+                    .toList();
+
             observacoesAnteriores = vistoria.getImagens().stream()
                     .filter(img -> !Objects.equals(img.getId(), imagem.getId()) && img.getAmbiente() != null
                             && Objects.equals(img.getAmbiente().getId(), ambiente.getId()))
                     .filter(img -> img.getStatusAnalise() == StatusAnaliseImagem.CONCLUIDA && img.getAnaliseJson() != null)
+                    .sorted(Comparator.comparing(ImagemVistoria::getId, Comparator.nullsLast(Comparator.reverseOrder())))
                     .map(img -> extrairObservacoesAchados(img.getAnaliseJson()))
                     .flatMap(List::stream)
-                    .limit(5)
+                    .limit(8)
                     .toList();
         }
+
+        List<String> finalJaFotografados = jaFotografados;
+        List<String> faltaFotografar = elementosSugeridos.stream()
+                .filter(el -> !finalJaFotografados.contains(el))
+                .toList();
 
         return new EvidenciaAnaliseIa(
                 imagem.getId(),
@@ -265,7 +299,10 @@ public class ImagemAnaliseService {
                 tipoImovel,
                 elementosSugeridos,
                 jaFotografados,
-                observacoesAnteriores);
+                observacoesAnteriores,
+                new EvidenciaAnaliseIa.FotosNoAmbiente(visaoGeral, detalhe),
+                elementosComFotoAmpla,
+                faltaFotografar);
     }
 
     private List<String> extrairElementosVisiveis(String json) {
@@ -283,11 +320,21 @@ public class ImagemAnaliseService {
             if (obs == null || obs.achados() == null) {
                 return List.of();
             }
-            return obs.achados().stream()
-                    .filter(a -> a.confianca() == AnaliseVistoria.ConfiancaAchado.ALTA
-                            || a.confianca() == AnaliseVistoria.ConfiancaAchado.MEDIA)
-                    .map(a -> a.descricao() + " (confiança " + a.confianca().name() + ")")
-                    .toList();
+            List<String> itens = new ArrayList<>();
+            for (AnaliseVistoriaDocumentFactory.ObservacaoAchado a : obs.achados()) {
+                ElementoInspecao elemento = ElementoInspecao.inferir(a.elementCode(), a.area(), a.descricao());
+                TipoDefeito defeito = TipoDefeito.inferir(a.defectCode(), a.categoriaCodigo(), a.descricao());
+                if (defeito == TipoDefeito.SUJEIRA) {
+                    continue;
+                }
+                String desc = a.descricao() != null ? a.descricao().strip() : "";
+                if (desc.length() > 120) {
+                    desc = desc.substring(0, 120);
+                }
+                String grav = a.gravidade() != null ? a.gravidade().name() : "MEDIA";
+                itens.add(elemento.rotulo() + " · " + defeito.rotulo().toLowerCase(Locale.ROOT) + " · gravidade " + grav + " · " + desc);
+            }
+            return itens;
         } catch (RuntimeException exception) {
             return List.of();
         }
