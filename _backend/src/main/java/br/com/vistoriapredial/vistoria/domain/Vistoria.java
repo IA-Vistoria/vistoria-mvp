@@ -374,7 +374,6 @@ public class Vistoria {
      */
     public void reabrirParaNovasFotos() {
         if (status != VistoriaStatus.REVISAO_PENDENTE
-                && status != VistoriaStatus.RELATORIO_DISPONIVEL
                 && status != VistoriaStatus.FALHA_IA) {
             throw new IllegalStateException("Esta vistoria não pode ser reaberta para novas fotos neste estado.");
         }

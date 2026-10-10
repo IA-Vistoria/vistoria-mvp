@@ -30,6 +30,7 @@ import br.com.vistoriapredial.vistoria.application.exception.InvalidEvidenceExce
 import br.com.vistoriapredial.vistoria.application.exception.IncompleteInspectionException;
 import br.com.vistoriapredial.vistoria.application.exception.EvidenceAccessDeniedException;
 import br.com.vistoriapredial.vistoria.application.exception.EvidenceNotFoundException;
+import br.com.vistoriapredial.vistoria.application.exception.RelatorioFinalizadoException;
 import br.com.vistoriapredial.vistoria.application.exception.StaleInspectionException;
 import br.com.vistoriapredial.vistoria.application.exception.VistoriaAccessDeniedException;
 import br.com.vistoriapredial.vistoria.application.exception.VistoriaNotFoundException;
@@ -445,28 +446,15 @@ class VistoriaServiceTest {
     }
 
     @Test
-    void shouldUpsertOptionalManifestationAfterReportWithoutChangingOriginalAnalysis() {
+    void shouldRejectManifestationWhenReportIsAlreadyFinalized() {
         Vistoria vistoria = reviewableInspection(validAnalysisWithTwoFindings());
         vistoria.setStatus(VistoriaStatus.RELATORIO_DISPONIVEL);
-        String originalAnalysis = vistoria.getPreLaudoIa();
         when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(vistoria));
-        when(vistoriaRepository.saveAndFlush(vistoria)).thenReturn(vistoria);
 
-        vistoriaService.revisarAchado(10L, cliente, new RevisarAchadoCommand(
-                20L, 0, DecisaoRevisao.CONCORDO, null, null));
-        Vistoria updated = vistoriaService.revisarAchado(10L, cliente, new RevisarAchadoCommand(
-                20L, 0, DecisaoRevisao.CONTESTO, " É apenas uma sombra. ", " Sombra "));
-
-        assertThat(updated.getPreLaudoIa()).isEqualTo(originalAnalysis);
-        var reviews = new RevisaoAchadoStore(JsonMapper.builder().findAndAddModules().build())
-                .read(updated.getRevisaoUsuario());
-        assertThat(reviews).hasSize(1);
-        assertThat(reviews.getFirst().imagemId()).isEqualTo(20L);
-        assertThat(reviews.getFirst().indiceAchado()).isZero();
-        assertThat(reviews.getFirst().decisao()).isEqualTo(DecisaoRevisao.CONTESTO);
-        assertThat(reviews.getFirst().contexto()).isEqualTo("É apenas uma sombra.");
-        assertThat(reviews.getFirst().tipoCorrigido()).isNull();
-        assertThat(reviews.getFirst().revisadoEm()).isEqualTo(Instant.parse("2026-09-30T12:00:00Z"));
+        assertThatThrownBy(() -> vistoriaService.revisarAchado(10L, cliente, new RevisarAchadoCommand(
+                20L, 0, DecisaoRevisao.CONCORDO, null, null)))
+                .isInstanceOf(RelatorioFinalizadoException.class)
+                .hasMessage("Este relatório já foi formalizado e não pode mais ser alterado.");
     }
 
     @Test
@@ -633,19 +621,15 @@ class VistoriaServiceTest {
     }
 
     @Test
-    void shouldReopenInspectionWithAvailableReportForNewPhotos() {
+    void shouldRejectReopeningWhenReportIsAlreadyFinalized() {
         Vistoria vistoria = reviewableInspection(validAnalysisWithTwoFindings());
         vistoria.setStatus(VistoriaStatus.RELATORIO_DISPONIVEL);
         vistoria.setRevisaoUsuario("{\"algumaManifestacao\":true}");
         when(vistoriaRepository.findById(10L)).thenReturn(Optional.of(vistoria));
-        when(vistoriaRepository.saveAndFlush(vistoria)).thenReturn(vistoria);
 
-        Vistoria reaberta = vistoriaService.reabrirParaNovasFotos(10L, cliente);
-
-        assertThat(reaberta.getStatus()).isEqualTo(VistoriaStatus.EM_RASCUNHO);
-        assertThat(reaberta.getPreLaudoIa()).isNull();
-        assertThat(reaberta.getRevisaoUsuario()).isNull();
-        assertThat(reaberta.getImagens()).hasSize(1);
+        assertThatThrownBy(() -> vistoriaService.reabrirParaNovasFotos(10L, cliente))
+                .isInstanceOf(RelatorioFinalizadoException.class)
+                .hasMessage("Este relatório já foi formalizado e não pode mais ser alterado.");
     }
 
     @Test

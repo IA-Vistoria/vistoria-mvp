@@ -123,19 +123,16 @@ class VistoriaAnaliseTest {
     }
 
     @Test
-    void deveReabrirVistoriaComRelatorioDisponivelLimpandoAnaliseEManifestacoes() {
+    void deveRejeitarReaberturaDeVistoriaComRelatorioDisponivel() {
         Vistoria vistoria = new Vistoria();
         vistoria.setStatus(VistoriaStatus.RELATORIO_DISPONIVEL);
         vistoria.setPreLaudoIa(DOCUMENTO_VALIDO);
         vistoria.setDataConclusao(CONCLUIDA_EM);
         vistoria.setRevisaoUsuario("{\"algumaManifestacao\":true}");
 
-        vistoria.reabrirParaNovasFotos();
-
-        assertThat(vistoria.getStatus()).isEqualTo(VistoriaStatus.EM_RASCUNHO);
-        assertThat(vistoria.getPreLaudoIa()).isNull();
-        assertThat(vistoria.getDataConclusao()).isNull();
-        assertThat(vistoria.getRevisaoUsuario()).isNull();
+        assertThatThrownBy(vistoria::reabrirParaNovasFotos)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Esta vistoria não pode ser reaberta para novas fotos neste estado.");
     }
 
     @Test

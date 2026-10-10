@@ -51,6 +51,8 @@ public final class ProblemTypes {
             URI.create("urn:vistoria:problem:invalid-route");
     public static final URI ROUTE_CONFLICT =
             URI.create("urn:vistoria:problem:route-conflict");
+    public static final URI REPORT_FINALIZED =
+            URI.create("urn:vistoria:problem:report-finalized");
     public static final URI INTERNAL_ERROR =
             URI.create("urn:vistoria:problem:internal-error");
 

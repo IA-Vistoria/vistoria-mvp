@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VerificacaoScreen } from "./VerificacaoScreen";
 import { buscarEvidenciaUrl, buscarVistoria, revisarAchado } from "./vistoria-service";
 import type { VistoriaResponse } from "./types";
+import { ApiError } from "../../lib/api";
 
 const push = vi.fn();
 const router = { push, replace: vi.fn() };
@@ -363,5 +364,31 @@ describe("VerificacaoScreen", () => {
 
     expect(await screen.findByText("A mancha na parede da janela está úmida?")).toBeDefined();
     expect(screen.queryByText("Confira a mancha na parede.")).toBeNull();
+  });
+
+  it("exibe mensagem e botão Ver relatório quando a revisão falha por relatório formalizado", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado());
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+    vi.mocked(revisarAchado).mockRejectedValue(new ApiError({
+      type: "urn:vistoria:problem:report-finalized",
+      title: "Conflito",
+      status: 409,
+      detail: "Este relatório já foi formalizado e não pode mais ser alterado.",
+    }));
+    const user = userEvent.setup();
+    render(<VerificacaoScreen vistoriaId={10} />);
+    await screen.findByRole("img", { name: /foto do achado/i });
+
+    await user.click(screen.getByRole("button", { name: "Confirmo" }));
+
+    expect(await screen.findByRole("alert")).toHaveProperty(
+      "textContent",
+      expect.stringContaining("Este relatório já foi formalizado"),
+    );
+    const btnVerRelatorio = screen.getByRole("button", { name: "Ver relatório" });
+    expect(btnVerRelatorio).toBeDefined();
+
+    await user.click(btnVerRelatorio);
+    expect(push).toHaveBeenCalledWith("/imovel/10/relatorio");
   });
 });

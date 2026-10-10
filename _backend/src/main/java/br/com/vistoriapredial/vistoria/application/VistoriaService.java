@@ -20,6 +20,7 @@ import br.com.vistoriapredial.vistoria.application.exception.EvidenceAccessDenie
 import br.com.vistoriapredial.vistoria.application.exception.EvidenceNotFoundException;
 import br.com.vistoriapredial.vistoria.application.exception.StaleInspectionException;
 import br.com.vistoriapredial.vistoria.application.exception.VistoriaAccessDeniedException;
+import br.com.vistoriapredial.vistoria.application.exception.RelatorioFinalizadoException;
 import br.com.vistoriapredial.vistoria.application.exception.VistoriaNotFoundException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -315,8 +316,11 @@ public class VistoriaService {
             Usuario cliente,
             RevisarAchadoCommand command) {
         Vistoria vistoria = buscarPorIdEValidarCliente(vistoriaId, cliente);
-        if (vistoria.getStatus() != VistoriaStatus.RELATORIO_DISPONIVEL
-                && vistoria.getStatus() != VistoriaStatus.REVISAO_PENDENTE) {
+        if (vistoria.getStatus() == VistoriaStatus.RELATORIO_DISPONIVEL) {
+            throw new RelatorioFinalizadoException(
+                    "Este relatório já foi formalizado e não pode mais ser alterado.");
+        }
+        if (vistoria.getStatus() != VistoriaStatus.REVISAO_PENDENTE) {
             throw new StaleInspectionException();
         }
         RevisarAchadoCommand normalized = validateReview(command);
@@ -363,8 +367,11 @@ public class VistoriaService {
     @Transactional
     public Vistoria reabrirParaNovasFotos(Long vistoriaId, Usuario cliente) {
         Vistoria vistoria = buscarPorIdEValidarCliente(vistoriaId, cliente);
+        if (vistoria.getStatus() == VistoriaStatus.RELATORIO_DISPONIVEL) {
+            throw new RelatorioFinalizadoException(
+                    "Este relatório já foi formalizado e não pode mais ser alterado.");
+        }
         if (vistoria.getStatus() != VistoriaStatus.REVISAO_PENDENTE
-                && vistoria.getStatus() != VistoriaStatus.RELATORIO_DISPONIVEL
                 && vistoria.getStatus() != VistoriaStatus.FALHA_IA) {
             throw new StaleInspectionException();
         }

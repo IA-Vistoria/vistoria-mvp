@@ -65,12 +65,24 @@ class RevisaoVistoriaIntegrationTest extends RelatorioIntegrationSupport {
         var after=inspections.findById(id).orElseThrow();assertThat(after.getPreLaudoIa()).isEqualTo(before.getPreLaudoIa());
         assertThat(after.getRevisaoUsuario()).isNull();assertThat(after.getVersion()).isEqualTo(before.getVersion());assertThat(after.getStatus()).isEqualTo(before.getStatus());
     }
-    @Test void limite1000ConcordanciaSemContextoEEstadoFormalizadoSaoAceitos() throws Exception {
-        var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();reviewAll(owner,id);command(owner,id,"relatorio").andExpect(status().isOk());
+    @Test void limite1000EConcordanciaSemContextoSaoAceitosEmRevisaoPendente() throws Exception {
+        var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();
         edit(owner,id,review(v,"CONCORDO",null)).andExpect(status().isOk());
         edit(owner,id,review(v,"CONTEXTO_ADICIONAL","x".repeat(1000))).andExpect(status().isOk());
         var after=json(read(owner,id));assertThat(after.get("manifestacoes").get(0).get("contexto").asText()).hasSize(1000);
-        assertThat(after.get("status").asText()).isEqualTo("RELATORIO_DISPONIVEL");assertThat(after.get("analiseIa")).isEqualTo(v.get("analiseIa"));
+        assertThat(after.get("status").asText()).isEqualTo("REVISAO_PENDENTE");assertThat(after.get("analiseIa")).isEqualTo(v.get("analiseIa"));
+    }
+    @Test void revisaoEmRelatorioFormalizadoRetorna409ReportFinalizedENaoAlteraRevisao() throws Exception {
+        var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();reviewAll(owner,id);command(owner,id,"relatorio").andExpect(status().isOk());
+        var before=inspections.findById(id).orElseThrow();
+        edit(owner,id,review(v,"CONCORDO",null))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("urn:vistoria:problem:report-finalized"))
+                .andExpect(jsonPath("$.detail").value("Este relatório já foi formalizado e não pode mais ser alterado."));
+        var after=inspections.findById(id).orElseThrow();
+        assertThat(after.getRevisaoUsuario()).isEqualTo(before.getRevisaoUsuario());
+        assertThat(after.getVersion()).isEqualTo(before.getVersion());
     }
     @Test void estadoDonoAusenciaEJwtNaoAlteramRevisao() throws Exception {
         var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();var input=review(v,"CONCORDO",null);

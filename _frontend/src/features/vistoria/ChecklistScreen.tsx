@@ -179,26 +179,39 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
         </div>
 
         {pendentes.length > 0 ? (
-          <div className="card checklist-pending" style={{ borderColor: "var(--warning-border)", background: "var(--warning-bg)" }}>
-            <p style={{ fontSize: 13.5, fontWeight: 700, color: "var(--warning-text)" }}>
-              {pendentes.length === 1
-                ? `${pendentes[0].nome} ficou sem foto nesta vistoria`
-                : `${pendentes.length} ambientes ficaram sem foto nesta vistoria`}
-            </p>
-            <p style={{ marginTop: 6, fontSize: 12.8, lineHeight: 1.55, color: "#7a4a06" }}>
-              Dá pra voltar e fotografar agora — isso reabre a vistoria e refaz a análise com as fotos novas.
-            </p>
-            <button
-              type="button"
-              className="button button--secondary"
-              style={{ marginTop: 10, width: "auto", padding: "9px 14px" }}
-              disabled={reopening}
-              onClick={fotografarPendentes}
-            >
-              {reopening ? "Reabrindo..." : "Fotografar ambientes pendentes"}
-            </button>
-            {reopenError ? <div className="form-alert" role="alert" style={{ marginTop: 10 }}>{reopenError}</div> : null}
-          </div>
+          vistoria.status === "RELATORIO_DISPONIVEL" ? (
+            <div className="card checklist-pending" style={{ borderColor: "var(--border)", background: "var(--surface-muted)" }}>
+              <p style={{ fontSize: 13.5, fontWeight: 700, color: "var(--text-primary)" }}>
+                {pendentes.length === 1
+                  ? `${pendentes[0].nome} ficou sem foto nesta vistoria`
+                  : `${pendentes.length} ambientes ficaram sem foto nesta vistoria`}
+              </p>
+              <p style={{ marginTop: 6, fontSize: 12.8, lineHeight: 1.55, color: "var(--text-secondary)" }}>
+                Este relatório já foi formalizado. Para fotografar os ambientes que faltaram, crie uma nova vistoria.
+              </p>
+            </div>
+          ) : (
+            <div className="card checklist-pending" style={{ borderColor: "var(--warning-border)", background: "var(--warning-bg)" }}>
+              <p style={{ fontSize: 13.5, fontWeight: 700, color: "var(--warning-text)" }}>
+                {pendentes.length === 1
+                  ? `${pendentes[0].nome} ficou sem foto nesta vistoria`
+                  : `${pendentes.length} ambientes ficaram sem foto nesta vistoria`}
+              </p>
+              <p style={{ marginTop: 6, fontSize: 12.8, lineHeight: 1.55, color: "#7a4a06" }}>
+                Dá pra voltar e fotografar agora — isso reabre a vistoria e refaz a análise com as fotos novas.
+              </p>
+              <button
+                type="button"
+                className="button button--secondary"
+                style={{ marginTop: 10, width: "auto", padding: "9px 14px" }}
+                disabled={reopening}
+                onClick={fotografarPendentes}
+              >
+                {reopening ? "Reabrindo..." : "Fotografar ambientes pendentes"}
+              </button>
+              {reopenError ? <div className="form-alert" role="alert" style={{ marginTop: 10 }}>{reopenError}</div> : null}
+            </div>
+          )
         ) : null}
 
         {groups.map((group) => (

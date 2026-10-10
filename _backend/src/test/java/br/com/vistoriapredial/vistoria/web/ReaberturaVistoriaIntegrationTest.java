@@ -14,7 +14,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class ReaberturaVistoriaIntegrationTest extends RelatorioIntegrationSupport {
-    @ParameterizedTest @EnumSource(value=VistoriaStatus.class,names={"REVISAO_PENDENTE","RELATORIO_DISPONIVEL","FALHA_IA"})
+    @ParameterizedTest @EnumSource(value=VistoriaStatus.class,names={"REVISAO_PENDENTE","FALHA_IA"})
     void reabreEstadosElegiveisPreservandoFotoELimpandoTodaAnalise(VistoriaStatus state) throws Exception {
         var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();long imageId=v.get("imagens").get(0).get("id").longValue();
         mvc.perform(put("/api/vistorias/"+id+"/revisao").header("Authorization",bearer(owner)).contentType(MediaType.APPLICATION_JSON)
@@ -35,6 +35,19 @@ class ReaberturaVistoriaIntegrationTest extends RelatorioIntegrationSupport {
         assertThat(mvc.perform(get("/api/vistorias/"+id+"/imagens/"+imageId+"/conteudo").header("Authorization",bearer(owner)))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray()).isEqualTo(bytesBefore);
         assertThat(ia.calls(id)).isEqualTo(1);
+    }
+    @Test void reaberturaEmRelatorioFormalizadoRetorna409ReportFinalizedENaoAlteraNada() throws Exception {
+        var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();
+        mutate(id,s->s.setStatus(VistoriaStatus.RELATORIO_DISPONIVEL));
+        var before=inspections.findById(id).orElseThrow();
+        command(owner,id,"reabrir")
+                .andExpect(status().isConflict())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("urn:vistoria:problem:report-finalized"))
+                .andExpect(jsonPath("$.detail").value("Este relatório já foi formalizado e não pode mais ser alterado."));
+        var after=inspections.findById(id).orElseThrow();
+        assertThat(after.getStatus()).isEqualTo(VistoriaStatus.RELATORIO_DISPONIVEL);
+        assertThat(after.getVersion()).isEqualTo(before.getVersion());
     }
     @ParameterizedTest @EnumSource(value=VistoriaStatus.class,mode=EnumSource.Mode.EXCLUDE,names={"REVISAO_PENDENTE","RELATORIO_DISPONIVEL","FALHA_IA"})
     void estadoInelegivelNaoPerdeFotosNemVersao(VistoriaStatus state) throws Exception {

@@ -14,6 +14,7 @@ import br.com.vistoriapredial.vistoria.application.exception.IncompleteReviewExc
 import br.com.vistoriapredial.vistoria.application.exception.InvalidReviewException;
 import br.com.vistoriapredial.vistoria.application.exception.AnaliseNaoReprocessavelException;
 import br.com.vistoriapredial.vistoria.application.exception.RelatorioNaoFormalizadoException;
+import br.com.vistoriapredial.vistoria.application.exception.RelatorioFinalizadoException;
 import br.com.vistoriapredial.vistoria.domain.RoteiroVistoriaConflitoException;
 import br.com.vistoriapredial.vistoria.domain.RoteiroVistoriaInvalidoException;
 import br.com.vistoriapredial.usuario.application.exception.UsuarioConflictException;
@@ -204,6 +205,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 HttpStatus.CONFLICT,
                 ProblemTypes.REPORT_NOT_FORMALIZED,
                 "Relatório não formalizado",
+                exception.getMessage(),
+                URI.create(request.getRequestURI())
+        );
+    }
+
+    @ExceptionHandler(RelatorioFinalizadoException.class)
+    public ResponseEntity<ProblemDetail> handleRelatorioFinalizado(
+            RelatorioFinalizadoException exception,
+            HttpServletRequest request) {
+        return createResponse(
+                HttpStatus.CONFLICT,
+                ProblemTypes.REPORT_FINALIZED,
+                "Relatório já formalizado",
                 exception.getMessage(),
                 URI.create(request.getRequestURI())
         );

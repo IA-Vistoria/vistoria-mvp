@@ -96,4 +96,16 @@ describe("ChecklistScreen", () => {
     await user.click(screen.getByRole("button", { name: "Finalizar vistoria" }));
     expect(push).toHaveBeenCalledWith("/imovel/10/relatorio");
   });
+
+  it("não exibe botão de fotografar pendentes quando o relatório já está formalizado", async () => {
+    const result = vistoria();
+    result.status = "RELATORIO_DISPONIVEL";
+    result.ambientes.push({ id: 6, tipo: "QUARTO", nome: "Quarto Principal", ordem: 1 });
+    vi.mocked(buscarVistoria).mockResolvedValue(result);
+
+    render(<ChecklistScreen vistoriaId={10} />);
+    expect(await screen.findByText(/Quarto Principal ficou sem foto/i)).toBeDefined();
+    expect(screen.getByText("Este relatório já foi formalizado. Para fotografar os ambientes que faltaram, crie uma nova vistoria.")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Fotografar ambientes pendentes" })).toBeNull();
+  });
 });

@@ -52,6 +52,7 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
   const [contexto, setContexto] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [relatorioFinalizado, setRelatorioFinalizado] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [photoStatus, setPhotoStatus] = useState<"loading" | "ready" | "error">("loading");
   // Vários apontamentos podem vir da mesma foto: cada uma é baixada uma vez e liberada ao sair da tela.
@@ -204,6 +205,9 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
       }, 500);
     } catch (reason: unknown) {
       setMessages((current) => current.filter((m) => m.k !== "typing"));
+      if (reason instanceof ApiError && reason.problem.type === "urn:vistoria:problem:report-finalized") {
+        setRelatorioFinalizado(true);
+      }
       setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível registrar sua resposta.");
       setBusy(false);
     }
@@ -373,7 +377,11 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
 
       <div className="screen__footer">
         {error ? <div className="form-alert" role="alert">{error}</div> : null}
-        {transicaoAmbiente ? (
+        {relatorioFinalizado ? (
+          <button className="button button--primary" onClick={() => router.push(`/imovel/${vistoriaId}/relatorio`)}>
+            Ver relatório
+          </button>
+        ) : transicaoAmbiente ? (
           <>
             <button className="button button--primary" onClick={avancarParaProximoAmbiente}>
               Iniciar verificação: {transicaoAmbiente.proximo}
