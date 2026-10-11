@@ -472,7 +472,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
             <span style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", opacity: 0.8, marginBottom: 4 }}>
               Próximo passo
             </span>
-            {instrucao}
+            <p style={{ margin: 0 }}>{instrucao}</p>
           </div>
         ) : null}
       </div>
