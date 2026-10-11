@@ -174,6 +174,66 @@ class RelatorioPdfServiceTest {
     }
 
     @Test
+    void deveRotacionarImagemQuandoExifOrientationFor6() throws Exception {
+        byte[] jpegComExif = jpegComExifOrientation(800, 400, 6);
+        BufferedImage lidaSemExif = ImageIO.read(new java.io.ByteArrayInputStream(jpegComExif));
+        assertThat(lidaSemExif.getWidth()).isEqualTo(800);
+        assertThat(lidaSemExif.getHeight()).isEqualTo(400);
+
+        BufferedImage rotacionada = RelatorioPdfService.aplicarOrientacaoExif(jpegComExif, lidaSemExif);
+
+        assertThat(rotacionada.getWidth()).isEqualTo(400);
+        assertThat(rotacionada.getHeight()).isEqualTo(800);
+    }
+
+    @Test
+    void deveManterDimensoesQuandoSemMetadadosExif() throws Exception {
+        BufferedImage original = new BufferedImage(800, 400, BufferedImage.TYPE_INT_RGB);
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        ImageIO.write(original, "jpg", baos);
+        byte[] jpegSemExif = baos.toByteArray();
+
+        BufferedImage lida = ImageIO.read(new java.io.ByteArrayInputStream(jpegSemExif));
+        BufferedImage resultado = RelatorioPdfService.aplicarOrientacaoExif(jpegSemExif, lida);
+
+        assertThat(resultado.getWidth()).isEqualTo(800);
+        assertThat(resultado.getHeight()).isEqualTo(400);
+    }
+
+    private byte[] jpegComExifOrientation(int largura, int altura, int orientation) throws Exception {
+        BufferedImage original = new BufferedImage(largura, altura, BufferedImage.TYPE_INT_RGB);
+        ByteArrayOutputStream jpegStream = new ByteArrayOutputStream();
+        ImageIO.write(original, "jpg", jpegStream);
+        byte[] jpegBytes = jpegStream.toByteArray();
+
+        ByteArrayOutputStream app1 = new ByteArrayOutputStream();
+        java.io.DataOutputStream out = new java.io.DataOutputStream(app1);
+        out.writeBytes("Exif\0\0");
+        out.write(new byte[]{'I', 'I', 42, 0, 8, 0, 0, 0});
+        out.writeShort(Short.reverseBytes((short) 1));
+        out.writeShort(Short.reverseBytes((short) 0x0112));
+        out.writeShort(Short.reverseBytes((short) 3));
+        out.writeInt(Integer.reverseBytes(1));
+        out.writeShort(Short.reverseBytes((short) orientation));
+        out.writeShort(0);
+        out.writeInt(0);
+
+        byte[] exifPayload = app1.toByteArray();
+        int app1Length = exifPayload.length + 2;
+
+        ByteArrayOutputStream result = new ByteArrayOutputStream();
+        result.write(jpegBytes[0]);
+        result.write(jpegBytes[1]);
+        result.write(0xFF);
+        result.write(0xE1);
+        result.write((app1Length >> 8) & 0xFF);
+        result.write(app1Length & 0xFF);
+        result.write(exifPayload);
+        result.write(jpegBytes, 2, jpegBytes.length - 2);
+        return result.toByteArray();
+    }
+
+    @Test
     void naoDeveDeixarPreenchimentoDentroDaAreaMarcada() {
         // Pedido do usuário: tirar o preenchimento translúcido da marcação
         // (só a borda ajuda) — um preenchimento por cima do achado podia
@@ -194,6 +254,29 @@ class RelatorioPdfServiceTest {
         assertThat(Math.abs(pixelCentral.getRed() - manchaRoxa.getRed())).isLessThan(10);
         assertThat(Math.abs(pixelCentral.getGreen() - manchaRoxa.getGreen())).isLessThan(10);
         assertThat(Math.abs(pixelCentral.getBlue() - manchaRoxa.getBlue())).isLessThan(10);
+    }
+
+    @Test
+    void naoDeveDesenharBordaTracejadaQuandoAreaMarcadaForNulaOuDegenerada() {
+        BufferedImage foto = new BufferedImage(200, 200, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = foto.createGraphics();
+        g.setColor(new Color(50, 50, 50));
+        g.fillRect(0, 0, 200, 200);
+        g.dispose();
+
+        Color bordaAmarela = new Color(0xFA, 0xCC, 0x15);
+
+        BufferedImage semArea = pdfService.marcarArea(foto, null);
+        assertThat(semArea).isSameAs(foto);
+        assertThat(regiaoDaCor(semArea, bordaAmarela, 30)).isNull();
+
+        AnaliseVistoria.AreaMarcada degenerada = new AnaliseVistoria.AreaMarcada(0.1, 0.1, 0.0, 0.0);
+        BufferedImage degeneradaResultado = pdfService.marcarArea(foto, degenerada);
+        assertThat(degeneradaResultado).isSameAs(foto);
+        assertThat(regiaoDaCor(degeneradaResultado, bordaAmarela, 30)).isNull();
+
+        BufferedImage cropSemArea = pdfService.recortarQuadradoCentralizado(foto, null);
+        assertThat(regiaoDaCor(cropSemArea, bordaAmarela, 30)).isNull();
     }
 
     @Test

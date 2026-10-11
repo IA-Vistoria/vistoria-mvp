@@ -175,6 +175,13 @@
 			<version>1.1.87</version>
 		</dependency>
 
+		<!-- Leitura de metadados EXIF para auto-rotação de fotos no PDF -->
+		<dependency>
+			<groupId>com.drewnoakes</groupId>
+			<artifactId>metadata-extractor</artifactId>
+			<version>2.19.0</version>
+		</dependency>
+
 		<!-- Test: Spring Boot Test (JUnit 5 + Mockito) -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

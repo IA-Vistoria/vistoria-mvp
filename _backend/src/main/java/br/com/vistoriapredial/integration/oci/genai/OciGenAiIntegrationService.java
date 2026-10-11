@@ -9,8 +9,10 @@ import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoriaDocum
 import br.com.vistoriapredial.vistoria.application.ia.EvidenciaAnaliseIa;
 import br.com.vistoriapredial.vistoria.application.ia.SolicitacaoAnaliseIa;
 import br.com.vistoriapredial.vistoria.domain.CategoriaAchado;
+import br.com.vistoriapredial.vistoria.domain.CategoriaEvidencia;
 import br.com.vistoriapredial.vistoria.domain.ElementoInspecao;
 import br.com.vistoriapredial.vistoria.domain.TipoDefeito;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -35,6 +37,13 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 
+import javax.imageio.ImageIO;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
@@ -54,6 +63,7 @@ import java.util.function.Supplier;
 public class OciGenAiIntegrationService implements IaIntegrationService {
 
     static final long MAX_IMAGE_BYTES = 7L * 1024 * 1024;
+    static final int MAX_DIMENSAO_IMAGEM_IA = 1920;
     // Sem isso, o default do modelo truncava a resposta no meio de um valor
     // de string sempre que a foto real tinha vários achados detalhados (uma
     // foto sintética simples nunca gera resposta longa o bastante pra expor
@@ -61,7 +71,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
     // uma aspa que nunca chegou.
     private static final int MAX_OUTPUT_TOKENS = 8192;
     private static final String PROVIDER = "oci";
-    private static final String PROMPT_VERSION = "oci-gemini-evidencia-v5";
+    private static final String PROMPT_VERSION = "oci-gemini-evidencia-v6";
     private static final Set<String> SUPPORTED_MEDIA_TYPES = Set.of(
             MediaType.IMAGE_JPEG_VALUE,
             MediaType.IMAGE_PNG_VALUE,
@@ -285,16 +295,79 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
         }
     }
 
+    ImagemCarregada otimizarParaIa(ImagemCarregada imagem) {
+        if (imagem == null || imagem.bytes() == null || imagem.bytes().length == 0) {
+            return imagem;
+        }
+        try {
+            BufferedImage original = ImageIO.read(new ByteArrayInputStream(imagem.bytes()));
+            if (original == null) {
+                return imagem;
+            }
+            int largura = original.getWidth();
+            int altura = original.getHeight();
+            if (largura <= MAX_DIMENSAO_IMAGEM_IA && altura <= MAX_DIMENSAO_IMAGEM_IA) {
+                return imagem;
+            }
+
+            int novaLargura;
+            int novaAltura;
+            if (largura >= altura) {
+                novaLargura = MAX_DIMENSAO_IMAGEM_IA;
+                novaAltura = Math.max(1, (int) Math.round(((double) altura * MAX_DIMENSAO_IMAGEM_IA) / largura));
+            } else {
+                novaAltura = MAX_DIMENSAO_IMAGEM_IA;
+                novaLargura = Math.max(1, (int) Math.round(((double) largura * MAX_DIMENSAO_IMAGEM_IA) / altura));
+            }
+
+            BufferedImage redimensionada = new BufferedImage(novaLargura, novaAltura, BufferedImage.TYPE_INT_RGB);
+            Graphics2D g2d = redimensionada.createGraphics();
+            try {
+                g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                g2d.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+                g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2d.drawImage(original, 0, 0, novaLargura, novaAltura, Color.WHITE, null);
+            } finally {
+                g2d.dispose();
+            }
+
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            boolean sucesso = ImageIO.write(redimensionada, "jpg", baos);
+            if (sucesso && baos.size() > 0) {
+                return new ImagemCarregada(MediaType.IMAGE_JPEG_VALUE, baos.toByteArray());
+            }
+            return imagem;
+        } catch (Exception exception) {
+            LOGGER.warn("Não foi possível otimizar imagem para IA; usando original: {}", exception.getMessage());
+            return imagem;
+        }
+    }
+
     private ChatRequest request(
             Long vistoriaId,
             EvidenciaAnaliseIa evidencia,
-            ImagemCarregada imagem) {
+            ImagemCarregada imagemOriginal) {
+        ImagemCarregada imagem = otimizarParaIa(imagemOriginal);
         String listaElementos = java.util.Arrays.stream(ElementoInspecao.values())
                 .map(Enum::name)
                 .collect(java.util.stream.Collectors.joining(", "));
         String listaDefeitos = java.util.Arrays.stream(TipoDefeito.values())
                 .map(Enum::name)
                 .collect(java.util.stream.Collectors.joining(", "));
+
+        String instrucaoCategoria = evidencia.categoria() == CategoriaEvidencia.VISAO_GERAL
+                ? """
+                  CATEGORIA DA FOTO: VISAO_GERAL (foto ampla do cômodo).
+                  Seu objetivo é avaliar a integridade macro do ambiente: esquadrias completas, alinhamento de portas/janelas,
+                  grandes manchas de umidade/infiltração, forro/teto, pontos elétricos visíveis e elementos faltantes.
+                  É ESTRITAMENTE PROIBIDO apontar micro-fissuras, micro-lascas ou pequenas irregularidades de acabamento
+                  a partir de fotos amplas, pois a distância e a resolução geram alucinações. Para detalhes finos, aguarde fotos de DETALHE.
+                  """
+                : """
+                  CATEGORIA DA FOTO: DETALHE (foto aproximada de elemento específico).
+                  Avalie com foco e precisão o elemento fotografado de perto: trincas, fissuras, rejunte, acabamento de pintura,
+                  espelhos de tomada, vedação de silicone ou riscos em louças/metais.
+                  """;
 
         String prompt = """
                 <contexto>
@@ -307,6 +380,9 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 Vistoria: %d
                 Ambiente: %s%s
                 Categoria: %s
+
+                %s
+
                 Descreva somente elementos visualmente sustentados pela imagem, em português.
                 Para cada achado, explique o que foi observado, onde, o critério visual,
                 o impacto possível e a recomendação prudente. Não invente causas ocultas,
@@ -325,10 +401,11 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 categorias — devolver "findings" vazio é a resposta certa quando não
                 houver nada visualmente sustentado, e é melhor que inventar um achado.
 
-                Diferencie defeito de sombra, reflexo de luz e textura proposital do acabamento.
-                Sujeira de obra (pó, resíduo, respingo fácil de limpar) não é defeito. Registre no máximo UM achado
-                de sujeira por foto, com categoryCode "LIMPEZA_OBRA", defectCode "SUJEIRA" e severidade "BAIXA",
-                citando as áreas na descrição.
+                REGRAS DE CONTRASTE E DISTINÇÃO VISUAL (ANTI-FALSOS POSITIVOS):
+                - SOMBRAS vs DEFEITO: Degradês suaves de luz, sombras projetadas de batentes, móveis ou janelas, e luz rasante NÃO são manchas de umidade, mofo nem falha de pintura. Para apontar mancha ou umidade, exija alteração de cor substancial com bordas definidas ou eflorescência visível.
+                - TEXTURA MANUAL vs DEFEITO: Leves ondulações manuais de massa, textura suave de rolo de pintura e emendas normais de forro/gesso NÃO são defeitos. Só aponte defeito se houver descontinuidade física clara (furo, lasca, descascamento, trinca).
+                - POEIRA E SUJEIRA: Resíduos passageiros de obra (pó, gesso seco no chão) NÃO são defeito de acabamento. Se houver sujeira, registre no máximo UM achado com categoryCode "LIMPEZA_OBRA", defectCode "SUJEIRA" e severidade "BAIXA".
+                - PRINCÍPIO DA DÚVIDA FAVORÁVEL: Na dúvida razoável entre imperfeição da foto (reflexo, compressão, sombra) e defeito real, classifique a superfície como ÍNTEGRA e retorne findings: []. Um relatório sem falsos positivos tem credibilidade técnica; inventar defeitos desmoraliza a vistoria perante a construtora.
 
                 Seja prudente na severidade e na confiança: use "ALTA" confiança só
                 quando a evidência visual for inequívoca (contraste, textura ou padrão
@@ -363,15 +440,15 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 sem jargão. Não comece com "A foto mostra", "Sua foto mostra" nem "Nesta foto". Siga esta ordem:
                 1. Se imageQuality for INSUFICIENTE: diga em uma frase o que impediu a análise e como refazer.
                 2. Se houver achado com confiança MEDIA ou ALTA: nomeie o mais importante de forma concreta, com o
-                   tipo (lasca, furo, risco, mancha, fissura, desalinhamento…), o elemento e onde está. Se esse
-                   problema já estiver em observacoesAnteriores, diga que ele já está registrado, sem descrevê-lo
-                   de novo.
+                    tipo (lasca, furo, risco, mancha, fissura, desalinhamento…), o elemento e onde está. Se esse
+                    problema já estiver em observacoesAnteriores, diga que ele já está registrado, sem descrevê-lo
+                    de novo.
                 3. Termine com UM próximo passo, escolhido assim:
-                   - peça uma foto ampla só se o elemento do problema NÃO estiver em elementosComFotoAmpla;
-                   - peça uma foto de perto só se esta foto for ampla (etapa VISAO_GERAL) e o problema estiver
-                     pequeno ou cortado;
-                   - nos demais casos, diga que está registrado e sugira um item de faltaFotografar; se a lista
-                     estiver vazia, diga que o ambiente pode ser concluído.
+                    - peça uma foto ampla só se o elemento do problema NÃO estiver em elementosComFotoAmpla;
+                    - peça uma foto de perto só se esta foto for ampla (etapa VISAO_GERAL) e o problema estiver
+                      pequeno ou cortado;
+                    - nos demais casos, diga que está registrado e sugira um item de faltaFotografar; se a lista
+                      estiver vazia, diga que o ambiente pode ser concluído.
                 Nunca peça foto de perto de um problema que esta foto já mostra de perto e com nitidez.
                 Não fale de poeira nem de sujeira de obra no reply.
                 Exemplos de reply:
@@ -382,13 +459,12 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
 
                 Escreva também "visibleElements": códigos de elementosSugeridos visíveis nesta foto.
 
-                Inclua também "boundingBox": um retângulo aproximado de onde o achado está
-                NESTA imagem, em coordenadas normalizadas de 0 a 1 (0,0 é o canto superior
-                esquerdo da foto, 1,1 é o canto inferior direito), com "x" e "y" sendo o
-                canto superior esquerdo do retângulo e "width"/"height" sua largura/altura,
-                todos como frações da imagem. Só preencha se você tiver confiança razoável
-                de onde o achado está visualmente — é melhor devolver "boundingBox": null do
-                que arriscar marcar um lugar errado da foto.
+                Inclua também "box_2d": um retângulo de onde o achado está NESTA
+                imagem, no formato nativo [ymin, xmin, ymax, xmax] em inteiros de 0 a
+                1000 (onde 0,0 é o canto superior esquerdo e 1000,1000 é o canto inferior
+                direito). Só preencha se você tiver certeza inequívoca da localização
+                visual do defeito — se for uma área ampla, difusa ou houver dúvida,
+                preencha "box_2d": null. Nunca marque uma área vazia ou aproximada.
 
                 Responda APENAS com um objeto JSON válido, sem comentários e sem bloco de
                 código markdown (nunca use ```), seguindo exatamente este formato — troque
@@ -402,6 +478,11 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                   "captureGuidance": "orientação pra nova foto se imageQuality for INSUFICIENTE, ou null caso contrário",
                   "reply": "resposta conversacional seguindo as regras acima",
                   "visibleElements": ["códigos de elementosSugeridos visíveis nesta foto"],
+                  "visualAssessment": {
+                    "lighting": "condições de iluminação (natural uniforme, sombra, reflexo)",
+                    "surfaceState": "integridade observada da superfície",
+                    "focalObjects": ["elementos construtivos nítidos"]
+                  },
                   "findings": [
                     {
                       "elementCode": "um elemento da lista fechada ou OUTRO",
@@ -420,7 +501,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                       "guidance": "mensagem curta, conversacional e em primeira pessoa, guiando a pessoa a confirmar isso no local",
                       "verificationQuestion": "pergunta curta para a pessoa confirmar no local",
                       "answerOptions": [{"label": "rótulo até 30 chars", "decision": "CONCORDO", "context": "contexto até 120 chars"}],
-                      "boundingBox": {"x": 0.0, "y": 0.0, "width": 0.0, "height": 0.0} ou null se não tiver confiança
+                      "box_2d": [100, 200, 500, 800] ou null se não tiver certeza
                     }
                   ]
                 }
@@ -430,6 +511,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 evidencia.ambienteNome(),
                 evidencia.tipoAmbiente() == null ? "" : "\n                Tipo do ambiente: " + evidencia.tipoAmbiente().name(),
                 evidencia.categoria().name(),
+                instrucaoCategoria,
                 listaElementos,
                 listaDefeitos);
         String dataUri = "data:" + imagem.mediaType() + ";base64,"
@@ -627,7 +709,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 finding.recommendation(),
                 finding.location(),
                 finding.guidance(),
-                converterAreaMarcada(finding.boundingBox()),
+                converterAreaMarcada(finding.box2d(), finding.boundingBox()),
                 categoriaNormalizada.name(),
                 verificationQuestion,
                 answerOptions,
@@ -657,11 +739,28 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
         }
     }
 
-    private AnaliseVistoria.AreaMarcada converterAreaMarcada(ModelBoundingBox box) {
-        if (box == null || box.x() == null || box.y() == null || box.width() == null || box.height() == null) {
-            return null;
+    private AnaliseVistoria.AreaMarcada converterAreaMarcada(List<Number> box2d, ModelBoundingBox box) {
+        if (box2d != null && box2d.size() == 4 && box2d.stream().allMatch(Objects::nonNull)) {
+            int ymin = clampInt(box2d.get(0).intValue(), 0, 1000);
+            int xmin = clampInt(box2d.get(1).intValue(), 0, 1000);
+            int ymax = clampInt(box2d.get(2).intValue(), 0, 1000);
+            int xmax = clampInt(box2d.get(3).intValue(), 0, 1000);
+            if (xmax > xmin && ymax > ymin) {
+                double x = xmin / 1000.0;
+                double y = ymin / 1000.0;
+                double width = (xmax - xmin) / 1000.0;
+                double height = (ymax - ymin) / 1000.0;
+                return new AnaliseVistoria.AreaMarcada(x, y, width, height);
+            }
         }
-        return new AnaliseVistoria.AreaMarcada(box.x(), box.y(), box.width(), box.height());
+        if (box != null && box.x() != null && box.y() != null && box.width() != null && box.height() != null) {
+            return new AnaliseVistoria.AreaMarcada(box.x(), box.y(), box.width(), box.height());
+        }
+        return null;
+    }
+
+    private static int clampInt(int val, int min, int max) {
+        return Math.max(min, Math.min(max, val));
     }
 
     private String textoResposta(ChatResponse response) {
@@ -747,7 +846,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 "A resposta da IA está vazia ou não atende ao contrato esperado.");
     }
 
-    private record ImagemCarregada(String mediaType, byte[] bytes) {
+    record ImagemCarregada(String mediaType, byte[] bytes) {
     }
 
     private record ModelResponse(
@@ -780,7 +879,8 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
             String guidance,
             String verificationQuestion,
             List<ModelAnswerOption> answerOptions,
-            ModelBoundingBox boundingBox) {
+            ModelBoundingBox boundingBox,
+            @JsonProperty("box_2d") List<Number> box2d) {
     }
 
     private record ModelBoundingBox(Double x, Double y, Double width, Double height) {

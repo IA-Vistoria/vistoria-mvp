@@ -88,6 +88,18 @@
 - Decisão: implementar e validar formalmente as 8 tarefas críticas de blindagem (SEC-01 CORS DELETE/PATCH, SEC-02 cota de upload 30/120 com HTTP 422, DOM-01/DOM-02 resiliência concorrente no download de PDF sem rollback nem exclusão acidental, IA-01/IA-02 calibração para não reprovar ambientes por baixa confiança ou limpeza de obra, UX-01 timeout 30s no frontend, UX-02 recuperação em erro de captura com Voltar e Tentar Novamente, UX-03 orientação para HEIC e UX-04 safe-area-inset-bottom no rodapé iOS).
 - Limites: branch local `claude/sweet-cori-kucm6b`. Commits locais atômicos com Conventional Commits. Nenhum push, PR, merge ou deploy remoto executado sem autorização explícita.
 
+### AD-013: Precisão da IA e Fluxo do Chatbot Mobile
+
+- Data: 2026-10-10. Usuário relatou alucinações na IA, retângulos deslocados no PDF e desordem no fluxo conversacional do chatbot na captura de fotos.
+- Decisão: implementar plano com metodologia TLC Spec-Driven na branch `feat/precisao-ia-e-fluxo-chatbot`:
+  1. Suporte nativo ao formato `box_2d` do Gemini com conversão para `AreaMarcada`.
+  2. Calibração avançada do prompt v6 (`oci-gemini-evidencia-v6`) com Chain-of-Thought (`visualAssessment`), distinção de escopo macro vs detalhe e regras anti-falso-positivo.
+  3. Redimensionamento inteligente no servidor para 1920px antes da chamada multimodal.
+  4. Auto-rotação EXIF de fotos via `metadata-extractor` no backend Java antes da renderização no PDF.
+  5. Supressão estrita de caixas de destaque quando a coordenada for nula ou degenerada.
+  6. Timeline encadeada no chatbot móvel (`CapturaScreen.tsx`) com citação visual da foto e próximo passo destacado.
+- Validação: Verificador Independente PASS com 17/17 ACs comprovados com evidência `file:line`, backend 835 testes PASS, frontend 302 testes PASS, 2 mutantes eliminados pelo sensor de discriminação.
+
 ## Handoff
 
 - **Feature**: `.specs/features/conformidade-aplicacao/spec.md`; preparação SMTP na subspec de recuperação.
@@ -167,4 +179,20 @@
 - **Validação**: verificador independente PASS (`validation.md`); 10/10 critérios com evidência direta `file:line`; backend 825 testes (824 PASS, 1 skip pré-existente documentação, 0 falhas, 0 erros); frontend 300 testes (300 PASS, 0 falhas); ESLint 0 erros, TypeScript 0 erros, `next build` concluído com sucesso (Turbopack).
 - **Sensores de Discriminação**: Mutantes em backend (cota de upload de fotos) e frontend (código de erro de timeout 504) eliminados com falhas estritas nos testes e restauração do baseline com working tree perfeitamente limpa.
 - **Abertos / Próximos Passos**: Submeter alterações ao repositório remoto (`git push`) ou abrir PR para `main` mediante confirmação explícita do usuário.
+
+## Handoff posterior — precisão da IA e fluxo do chatbot mobile
+
+- **Data**: 2026-10-10. Feature `.specs/features/precisao-ia-e-fluxo-chatbot/` executada via metodologia `tlc-spec-driven` e `superpowers`.
+- **Branch**: `feat/precisao-ia-e-fluxo-chatbot`, base origin/main `a2f39e8`.
+- **Entregue**: 7 tarefas atômicas concluídas (T1 a T7), contemplando:
+  - T1: Adoção do formato nativo `box_2d` do Gemini e conversão clamping para `AreaMarcada`.
+  - T2: Calibração avançada do prompt v6 (`oci-gemini-evidencia-v6`) com Chain-of-Thought `visualAssessment`, diretrizes anti-falsos positivos e distinção por categoria (`VISAO_GERAL` vs `DETALHE`).
+  - T3: Redimensionamento inteligente no servidor limitando imagens a 1920px no maior lado antes do envio para OCI GenAI.
+  - T4: Integração de `metadata-extractor` e auto-rotação de fotos com `AffineTransformOp` baseada em EXIF `Orientation` no backend Java.
+  - T5: Renderização precisa e supressão estrita de caixas pontilhadas e rótulos quando as coordenadas forem nulas ou degeneradas no PDF.
+  - T6: Reestruturação da linha do tempo no frontend (`CapturaScreen.tsx`) com status no card da foto e remoção de balões estáticos repetitivos.
+  - T7: Citação visual da foto correspondente e destaque do próximo passo orientado pela IA no chat.
+- **Validação**: Verificador Independente PASS (`validation.md`); 17/17 critérios com evidência direta `file:line`; backend 836 testes (835 PASS, 1 skip pré-existente documentação, 0 falhas, 0 erros); frontend 302 testes (302 PASS, 0 falhas).
+- **Sensores de Discriminação**: Mutantes em backend (inversão de coordenadas do `box_2d`) e frontend (alteração de texto de citação da foto) prontamente eliminados com falhas estritas nos testes e restauração do baseline com working tree perfeitamente limpa.
+- **Abertos / Próximos Passos**: Submeter alterações ao repositório remoto (`git push`), abrir PR e avançar para o deploy mediante autorização explícita.
 

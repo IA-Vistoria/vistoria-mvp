@@ -38,6 +38,10 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import org.slf4j.LoggerFactory;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;
@@ -599,7 +603,59 @@ class OciGenAiIntegrationServiceTest {
 
     @Test
     void deveExporVersaoDoPromptUsadaNaAnalise() {
-        assertThat(service.versaoPrompt()).isEqualTo("oci-gemini-evidencia-v5");
+        assertThat(service.versaoPrompt()).isEqualTo("oci-gemini-evidencia-v6");
+    }
+
+    @Test
+    void deveIncluirDiretrizesDoPromptV6NaRequisicao() throws Exception {
+        chatClient.responder(RESPOSTA_VALIDA);
+        armazenar("uploads/sala-visao-geral.jpg", MediaType.IMAGE_JPEG, new byte[]{1, 2, 3});
+        SolicitacaoAnaliseIa solicitacao = new SolicitacaoAnaliseIa(1L, List.of(
+                evidencia(1L, 10L, "Sala", CategoriaEvidencia.VISAO_GERAL, "uploads/sala-visao-geral.jpg", "image/jpeg")));
+
+        service.analisar(solicitacao);
+
+        String prompt = textoDa(chatClient.ultimaRequisicao());
+
+        assertThat(prompt).contains("ANTI-FALSOS POSITIVOS");
+        assertThat(prompt).contains("CATEGORIA DA FOTO: VISAO_GERAL");
+        assertThat(prompt).contains("visualAssessment");
+        assertThat(prompt).contains("box_2d");
+    }
+
+    @Test
+    void deveRedimensionarImagemMaiorQue1920pxMantendoProporcao() throws Exception {
+        BufferedImage grande = new BufferedImage(3000, 2000, BufferedImage.TYPE_INT_RGB);
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        ImageIO.write(grande, "jpg", baos);
+
+        var original = new OciGenAiIntegrationService.ImagemCarregada("image/jpeg", baos.toByteArray());
+        var otimizada = service.otimizarParaIa(original);
+
+        assertThat(otimizada.mediaType()).isEqualTo("image/jpeg");
+        BufferedImage resultado = ImageIO.read(new ByteArrayInputStream(otimizada.bytes()));
+        assertThat(resultado.getWidth()).isEqualTo(1920);
+        assertThat(resultado.getHeight()).isEqualTo(1280);
+    }
+
+    @Test
+    void devePreservarImagemMenorQue1920pxSemRedimensionar() throws Exception {
+        BufferedImage normal = new BufferedImage(800, 600, BufferedImage.TYPE_INT_RGB);
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        ImageIO.write(normal, "jpg", baos);
+
+        var original = new OciGenAiIntegrationService.ImagemCarregada("image/jpeg", baos.toByteArray());
+        var otimizada = service.otimizarParaIa(original);
+
+        assertThat(otimizada.bytes()).isSameAs(original.bytes());
+    }
+
+    @Test
+    void deveManterBytesOriginaisSeImagemNaoForDecodificavel() {
+        var invalida = new OciGenAiIntegrationService.ImagemCarregada("image/jpeg", new byte[]{1, 2, 3});
+        var resultado = service.otimizarParaIa(invalida);
+
+        assertThat(resultado.bytes()).isSameAs(invalida.bytes());
     }
 
     @Test
@@ -848,6 +904,85 @@ class OciGenAiIntegrationServiceTest {
                 .opcRequestId("req-oci-1")
                 .chatResult(result)
                 .build();
+    }
+
+    @Test
+    void deveConverterBox2dEmAreaMarcadaComSucesso() throws Exception {
+        String respostaComBox2d = """
+                {
+                  "imageQuality": "SUFICIENTE",
+                  "summary": "Parede com tomada.",
+                  "findings": [
+                    {
+                      "elementCode": "ELETRICA_TOMADA",
+                      "defectCode": "PECA_FALTANDO",
+                      "criterion": "fios expostos",
+                      "area": "parede",
+                      "category": "eletrica",
+                      "categoryCode": "ELETRICA",
+                      "description": "Ponto de tomada sem espelho",
+                      "evidence": "caixa aberta",
+                      "impact": "risco de choque",
+                      "severity": "ALTA",
+                      "confidence": "ALTA",
+                      "recommendation": "Instalar espelho de tomada",
+                      "location": "parede",
+                      "guidance": "Verifique a tomada",
+                      "box_2d": [100, 200, 500, 800]
+                    }
+                  ]
+                }
+                """;
+        chatClient.responder(respostaComBox2d);
+        armazenar("uploads/tomada.jpg", MediaType.IMAGE_JPEG, new byte[]{1, 2, 3});
+        SolicitacaoAnaliseIa solicitacao = new SolicitacaoAnaliseIa(1L, List.of(
+                evidencia(10L, 100L, "Quarto", CategoriaEvidencia.DETALHE, "uploads/tomada.jpg", "image/jpeg")));
+
+        String json = service.analisar(solicitacao);
+        JsonNode finding = objectMapper.readTree(json).path("images").get(0).path("findings").get(0);
+        JsonNode boundingBox = finding.path("boundingBox");
+
+        assertThat(boundingBox.path("x").asDouble()).isEqualTo(0.2);
+        assertThat(boundingBox.path("y").asDouble()).isEqualTo(0.1);
+        assertThat(boundingBox.path("width").asDouble()).isEqualTo(0.6);
+        assertThat(boundingBox.path("height").asDouble()).isEqualTo(0.4);
+    }
+
+    @Test
+    void deveTratarBox2dNuloOuInvalidoComoAreaMarcadaAusente() throws Exception {
+        String respostaSemBox2d = """
+                {
+                  "imageQuality": "SUFICIENTE",
+                  "summary": "Parede normal.",
+                  "findings": [
+                    {
+                      "elementCode": "PAREDE",
+                      "defectCode": "MANCHA",
+                      "criterion": "sombra",
+                      "area": "parede",
+                      "category": "pintura",
+                      "categoryCode": "PINTURA",
+                      "description": "Sombra suave",
+                      "evidence": "luz",
+                      "impact": "nenhum",
+                      "severity": "BAIXA",
+                      "confidence": "BAIXA",
+                      "recommendation": "Nenhuma acao",
+                      "location": "parede",
+                      "guidance": "Sem acao",
+                      "box_2d": null
+                    }
+                  ]
+                }
+                """;
+        chatClient.responder(respostaSemBox2d);
+        armazenar("uploads/parede.jpg", MediaType.IMAGE_JPEG, new byte[]{1, 2, 3});
+        SolicitacaoAnaliseIa solicitacao = new SolicitacaoAnaliseIa(1L, List.of(
+                evidencia(11L, 101L, "Sala", CategoriaEvidencia.VISAO_GERAL, "uploads/parede.jpg", "image/jpeg")));
+
+        String json = service.analisar(solicitacao);
+        JsonNode finding = objectMapper.readTree(json).path("images").get(0).path("findings").get(0);
+        assertThat(finding.get("boundingBox").isNull()).isTrue();
     }
 
     private static final class FakeChatClient implements OciGenAiChatClient {
