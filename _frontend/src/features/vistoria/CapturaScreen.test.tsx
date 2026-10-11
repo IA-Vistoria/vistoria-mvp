@@ -626,8 +626,8 @@ describe("CapturaScreen", () => {
 
       expect(await screen.findByTestId("citacao-100")).toBeDefined();
       expect(screen.getByTestId("citacao-100").textContent).toContain("Sobre a Foto 1 (Visão geral)");
-      expect(screen.getByText("Próximo passo")).toBeDefined();
-      expect(screen.getByText(achado.mensagemGuiada!)).toBeDefined();
+      expect(await screen.findByText("Próximo passo")).toBeDefined();
+      expect(await screen.findByText(achado.mensagemGuiada!)).toBeDefined();
     });
   });
 });
