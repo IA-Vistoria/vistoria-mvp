@@ -36,7 +36,7 @@ function analise(
   achados: AchadoAnaliseImagem[] = [],
   extras: Partial<ImagemAnaliseResponse> = {}
 ): ImagemAnaliseResponse {
-  return { statusAnalise, resumoGeral: null, achados, ...extras };
+  return { statusAnalise, qualidade: statusAnalise === "CONCLUIDA" ? "SUFICIENTE" : null, resumoGeral: null, achados, ...extras };
 }
 
 const achado: AchadoAnaliseImagem = {
@@ -152,14 +152,15 @@ describe("CapturaScreen", () => {
     expect(screen.getByRole("button", { name: /Tirar fotos de detalhe/ })).toBeDefined();
   }, POLL_TIMEOUT_MS + 4000);
 
-  it("responde embaixo de cada foto com o resumo da análise", async () => {
+  it("responde por foto sem transformar resumo livre em diagnóstico", async () => {
     vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "CONCLUIDA"), imagem(101, "PROCESSANDO", "DETALHE")]));
     vi.mocked(buscarAnaliseImagem).mockImplementation(async (_v, id) => id === 100
       ? { ...analise("CONCLUIDA"), resumoGeral: "Parede e piso visíveis, sem manchas.", qualidade: "SUFICIENTE" }
       : analise("PROCESSANDO"));
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
-    await waitFor(() => expect(screen.getByTestId("resposta-100").textContent).toBe("Parede e piso visíveis, sem manchas."));
+    await waitFor(() => expect(screen.getByTestId("resposta-100").textContent)
+      .toBe("Não identifiquei sinais de problemas na área visível desta foto. Isso não avalia o ambiente inteiro."));
     expect(screen.getByTestId("resposta-101").textContent).toBe("Estou analisando esta foto…");
   });
 
@@ -190,7 +191,8 @@ describe("CapturaScreen", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Tentar analisar de novo" }));
 
     await waitFor(() => expect(reanalisarImagem).toHaveBeenCalledWith(10, 100));
-    await waitFor(() => expect(screen.getByTestId("resposta-100").textContent).toBe("Agora deu para ver a parede inteira."));
+    await waitFor(() => expect(screen.getByTestId("resposta-100").textContent)
+      .toBe("Não identifiquei sinais de problemas na área visível desta foto. Isso não avalia o ambiente inteiro."));
     expect(screen.queryByRole("button", { name: "Tentar analisar de novo" })).toBeNull();
   });
 

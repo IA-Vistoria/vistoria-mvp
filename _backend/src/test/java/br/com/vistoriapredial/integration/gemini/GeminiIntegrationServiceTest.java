@@ -121,6 +121,44 @@ class GeminiIntegrationServiceTest {
                 .hasMessageNotContaining("segredo");
     }
 
+    @Test
+    void converteAchadoEBoxNativoSemGerarDecisoesDeRevisao() throws Exception {
+        String json = valido().replace("\"achados\":[]", """
+                "achados":[{"criterio":"Acabamento","area":"porta","tipo":"LASCA",
+                "descricao":"Lasca junto à maçaneta","evidencia":"Descontinuidade visível",
+                "impacto":"Aspecto visual","gravidade":"BAIXA","confianca":"MEDIA",
+                "recomendacao":"Conferir no local","localizacao":"Porta de entrada",
+                "categoriaCodigo":"PORTA","elementCode":"PORTA","defectCode":"LASCA_FURO_AMASSADO",
+                "box_2d":[100,200,500,600]}]
+                """);
+        server.expect(anything()).andRespond(withSuccess(resposta("STOP", json), MediaType.APPLICATION_JSON));
+        var result = mapper.readTree(service.analisarImagem(3L, evidencia));
+        var finding = result.path("achados").get(0);
+        assertThat(finding.path("descricao").asText()).isEqualTo("Lasca junto à maçaneta");
+        assertThat(finding.path("confianca").asText()).isEqualTo("MEDIA");
+        assertThat(finding.path("areaMarcada").path("x").asDouble()).isEqualTo(0.2);
+        assertThat(finding.path("areaMarcada").path("largura").asDouble()).isEqualTo(0.4);
+        assertThat(finding.path("areaMarcada").path("altura").asDouble()).isEqualTo(0.4);
+        assertThat(finding.path("opcoesResposta").size()).isZero();
+        server.verify();
+    }
+
+    @Test
+    void erroDeTransporteNaoFazRetryCegoNemExpoeMensagemDaBiblioteca() {
+        server.expect(anything()).andRespond(withException(new java.net.SocketTimeoutException("chave-ficticia")));
+        assertThatThrownBy(() -> service.analisarImagem(3L, evidencia))
+                .hasMessageContaining("IA_TRANSPORT_ERROR").hasMessageNotContaining("chave-ficticia").hasNoCause();
+        server.verify();
+    }
+
+    @Test
+    void repete503UmaVezEReutilizaRespostaValida() throws Exception {
+        server.expect(anything()).andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+        server.expect(anything()).andRespond(withSuccess(resposta("STOP", valido()), MediaType.APPLICATION_JSON));
+        assertThat(mapper.readTree(service.analisarImagem(3L, evidencia)).path("qualidade").asText()).isEqualTo("SUFICIENTE");
+        server.verify();
+    }
+
     private String valido() {
         return """
                 {"qualidade":"SUFICIENTE","resumo":"Sem sinais visuais nesta foto.",

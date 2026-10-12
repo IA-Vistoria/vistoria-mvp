@@ -200,6 +200,24 @@ class RelatorioPdfServiceTest {
         assertThat(resultado.getHeight()).isEqualTo(400);
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+            "1,3,2,'1 2 3 4 5 6'", "2,3,2,'3 2 1 6 5 4'", "3,3,2,'6 5 4 3 2 1'",
+            "4,3,2,'4 5 6 1 2 3'", "5,2,3,'1 4 2 5 3 6'", "6,2,3,'4 1 5 2 6 3'",
+            "7,2,3,'6 3 5 2 4 1'", "8,2,3,'3 6 2 5 1 4'"
+    })
+    void orientacoesExifPreservamPosicaoDosPixels(int orientation, int width, int height, String expected) throws Exception {
+        var original = new BufferedImage(3, 2, BufferedImage.TYPE_INT_RGB);
+        for (int y = 0; y < 2; y++) for (int x = 0; x < 3; x++) original.setRGB(x, y, y * 3 + x + 1);
+        var result = RelatorioPdfService.aplicarOrientacaoExif(jpegComExifOrientation(3, 2, orientation), original);
+        assertThat(result.getWidth()).isEqualTo(width);
+        assertThat(result.getHeight()).isEqualTo(height);
+        var actual = new java.util.ArrayList<Integer>();
+        for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) actual.add(result.getRGB(x, y) & 255);
+        assertThat(actual).containsExactlyElementsOf(java.util.Arrays.stream(expected.split(" "))
+                .map(Integer::parseInt).toList());
+    }
+
     private byte[] jpegComExifOrientation(int largura, int altura, int orientation) throws Exception {
         BufferedImage original = new BufferedImage(largura, altura, BufferedImage.TYPE_INT_RGB);
         ByteArrayOutputStream jpegStream = new ByteArrayOutputStream();
@@ -519,7 +537,7 @@ class RelatorioPdfServiceTest {
     }
 
     @Test
-    void ambienteComUmaFotoSuficienteEOutraInsuficienteMantemSemApontamentos() throws Exception {
+    void ambienteComFotosMistasExplicitaLimitacaoEmVezDeAusenciaDeProblemas() throws Exception {
         Vistoria vistoria = vistoriaComAchado();
         ImagemVistoria escura = new ImagemVistoria(vistoria, vistoria.getImagens().get(0).getAmbiente(),
                 CategoriaEvidencia.VISAO_GERAL, "uploads/banheiro-2.webp", LocalDateTime.of(2026, 9, 30, 19, 55));
@@ -534,8 +552,8 @@ class RelatorioPdfServiceTest {
                 .replaceFirst("\\}\\],\\s*\"environments\"", "}, " + segundaFoto + "],\n  \"environments\""));
         try (PDDocument document = Loader.loadPDF(pdfService.gerar(vistoria))) {
             String text = new PDFTextStripper().getText(document).replaceAll("\\s+", " ");
-            assertThat(text).contains("Sem apontamentos nesta área")
-                    .doesNotContain("As fotos deste ambiente não permitiram análise");
+            assertThat(text).contains("Parte das fotos não permitiu análise")
+                    .doesNotContain("Sem apontamentos nesta área");
         }
     }
 
@@ -768,11 +786,10 @@ class RelatorioPdfServiceTest {
         try (PDDocument document = Loader.loadPDF(pdfService.gerar(vistoria))) {
             String text = new PDFTextStripper().getText(document).replaceAll("\\s+", " ");
 
-            // 1. Total no cabeçalho: 3 apontamentos consolidados (parede, porta, tomada; sujeira não conta)
-            assertThat(text).contains("3 apontamentos");
-
-            // 2. Apontamento da porta consolidou os 4 achados em 1 cartão com "Visto em 4 fotos"
-            assertThat(text).contains("Visto em 4 fotos");
+            // Localizações distintas não são tratadas como a mesma ocorrência física.
+            assertThat(text).contains("6 apontamentos");
+            assertThat(text).doesNotContain("Visto em 4 fotos");
+            assertThat(text).contains("canto inferior", "meio da folha", "borda da folha", "painel superior");
 
             // 3. Seção "O que pedir à construtora":
             assertThat(text).containsIgnoringCase("O que pedir à construtora");

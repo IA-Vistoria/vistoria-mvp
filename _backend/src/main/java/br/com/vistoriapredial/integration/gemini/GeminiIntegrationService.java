@@ -1,6 +1,7 @@
 package br.com.vistoriapredial.integration.gemini;
 
 import br.com.vistoriapredial.storage.StorageService;
+import br.com.vistoriapredial.storage.ImagemOrientada;
 import br.com.vistoriapredial.vistoria.application.IaIntegrationService;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoriaDocumentFactory;
@@ -13,11 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
-import javax.imageio.ImageIO;
-import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.Clock;
 import java.util.ArrayList;
@@ -80,7 +77,7 @@ public class GeminiIntegrationService implements IaIntegrationService {
                     "systemInstruction", Map.of("parts", List.of(Map.of("text", GeminiVisualContract.SYSTEM))),
                     "contents", List.of(Map.of("role", "user", "parts", List.of(
                             Map.of("text", mapper.writeValueAsString(contexto)),
-                            Map.of("inlineData", Map.of("mimeType", "image/jpeg", "data", carregar(evidencia)))))),
+                            Map.of("inlineData", carregar(evidencia))))),
                     "generationConfig", Map.of("responseMimeType", "application/json",
                             "responseSchema", GeminiVisualContract.schema(), "maxOutputTokens", 8192));
             JsonNode envelope = mapper.readTree(enviar(payload));
@@ -105,6 +102,7 @@ public class GeminiIntegrationService implements IaIntegrationService {
             }
             var findings = new ArrayList<AnaliseVistoriaDocumentFactory.ObservacaoAchado>();
             for (JsonNode node : visual.path("achados")) {
+                if (!node.isObject()) throw failure("IA_INVALID_RESPONSE");
                 JsonNode box = node.get("box_2d");
                 var findingNode = node.deepCopy();
                 ((com.fasterxml.jackson.databind.node.ObjectNode) findingNode).remove("box_2d");
@@ -112,7 +110,8 @@ public class GeminiIntegrationService implements IaIntegrationService {
                         .with(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).readValue(findingNode);
                 AnaliseVistoriaDocumentFactory.ObservacaoAchado achado = (AnaliseVistoriaDocumentFactory.ObservacaoAchado) finding;
                 findings.add(new AnaliseVistoriaDocumentFactory.ObservacaoAchado(achado.criterio(), achado.area(),
-                        achado.tipo(), achado.descricao(), achado.evidencia(), achado.impacto(), achado.gravidade(),
+                        achado.tipo(), achado.descricao(), achado.evidencia(), achado.impacto(),
+                        "LIMPEZA_OBRA".equals(achado.categoriaCodigo()) ? AnaliseVistoria.GravidadeAchado.BAIXA : achado.gravidade(),
                         achado.confianca(), achado.recomendacao(), achado.localizacao(), null, area(box),
                         achado.categoriaCodigo(), null, List.of(), achado.elementCode(), achado.defectCode()));
             }
@@ -178,25 +177,23 @@ public class GeminiIntegrationService implements IaIntegrationService {
         throw failure("IA_UNAVAILABLE");
     }
 
-    private String carregar(EvidenciaAnaliseIa evidence) throws IOException {
+    private Map<String, String> carregar(EvidenciaAnaliseIa evidence) throws IOException {
         var file = storage.load(evidence.storagePath());
         if (file.length() > MAX_IMAGE_BYTES) throw failure("IA_IMAGE_TOO_LARGE");
         byte[] original;
         try (var input = file.resource().getInputStream()) { original = input.readNBytes(MAX_IMAGE_BYTES + 1); }
         if (original.length > MAX_IMAGE_BYTES) throw failure("IA_IMAGE_TOO_LARGE");
-        BufferedImage image = ImageIO.read(new ByteArrayInputStream(original));
+        if (MediaType.valueOf("image/webp").equals(file.mediaType())) {
+            br.com.vistoriapredial.vistoria.application.ImageDimensionGuard.validate(original);
+            return Map.of("mimeType", "image/webp", "data", Base64.getEncoder().encodeToString(original));
+        }
+        if (!MediaType.IMAGE_JPEG.equals(file.mediaType()) && !MediaType.IMAGE_PNG.equals(file.mediaType())) {
+            throw failure("IA_UNSUPPORTED_IMAGE");
+        }
+        BufferedImage image = ImagemOrientada.ler(original);
         if (image == null) throw failure("IA_UNSUPPORTED_IMAGE");
-        double scale = Math.min(1.0, 1920.0 / Math.max(image.getWidth(), image.getHeight()));
-        var resized = new BufferedImage(Math.max(1, (int) (image.getWidth() * scale)),
-                Math.max(1, (int) (image.getHeight() * scale)), BufferedImage.TYPE_INT_RGB);
-        var graphics = resized.createGraphics();
-        try {
-            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-            graphics.drawImage(image, 0, 0, resized.getWidth(), resized.getHeight(), null);
-        } finally { graphics.dispose(); }
-        var output = new ByteArrayOutputStream();
-        if (!ImageIO.write(resized, "jpg", output)) throw failure("IA_UNSUPPORTED_IMAGE");
-        return Base64.getEncoder().encodeToString(output.toByteArray());
+        return Map.of("mimeType", "image/jpeg", "data",
+                Base64.getEncoder().encodeToString(ImagemOrientada.jpegParaAnalise(image, 1920)));
     }
 
     private GeminiIntegrationException failure(String category) { return new GeminiIntegrationException(category); }

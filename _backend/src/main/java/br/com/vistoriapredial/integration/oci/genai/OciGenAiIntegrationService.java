@@ -2,6 +2,7 @@ package br.com.vistoriapredial.integration.oci.genai;
 
 import br.com.vistoriapredial.integration.oci.genai.config.OciGenAiProperties;
 import br.com.vistoriapredial.storage.StorageService;
+import br.com.vistoriapredial.storage.ImagemOrientada;
 import br.com.vistoriapredial.storage.StoredFile;
 import br.com.vistoriapredial.vistoria.application.IaIntegrationService;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
@@ -37,13 +38,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 
-import javax.imageio.ImageIO;
-import java.awt.Color;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
@@ -300,43 +295,14 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
             return imagem;
         }
         try {
-            BufferedImage original = ImageIO.read(new ByteArrayInputStream(imagem.bytes()));
+            BufferedImage original = ImagemOrientada.ler(imagem.bytes());
             if (original == null) {
                 return imagem;
             }
-            int largura = original.getWidth();
-            int altura = original.getHeight();
-            if (largura <= MAX_DIMENSAO_IMAGEM_IA && altura <= MAX_DIMENSAO_IMAGEM_IA) {
-                return imagem;
-            }
-
-            int novaLargura;
-            int novaAltura;
-            if (largura >= altura) {
-                novaLargura = MAX_DIMENSAO_IMAGEM_IA;
-                novaAltura = Math.max(1, (int) Math.round(((double) altura * MAX_DIMENSAO_IMAGEM_IA) / largura));
-            } else {
-                novaAltura = MAX_DIMENSAO_IMAGEM_IA;
-                novaLargura = Math.max(1, (int) Math.round(((double) largura * MAX_DIMENSAO_IMAGEM_IA) / altura));
-            }
-
-            BufferedImage redimensionada = new BufferedImage(novaLargura, novaAltura, BufferedImage.TYPE_INT_RGB);
-            Graphics2D g2d = redimensionada.createGraphics();
-            try {
-                g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-                g2d.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-                g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2d.drawImage(original, 0, 0, novaLargura, novaAltura, Color.WHITE, null);
-            } finally {
-                g2d.dispose();
-            }
-
-            ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            boolean sucesso = ImageIO.write(redimensionada, "jpg", baos);
-            if (sucesso && baos.size() > 0) {
-                return new ImagemCarregada(MediaType.IMAGE_JPEG_VALUE, baos.toByteArray());
-            }
-            return imagem;
+            // Mesmo sem resize, materializar EXIF em pixels e remover metadados
+            // evita que o provedor interprete orientação diferente do PDF.
+            return new ImagemCarregada(MediaType.IMAGE_JPEG_VALUE,
+                    ImagemOrientada.jpegParaAnalise(original, MAX_DIMENSAO_IMAGEM_IA));
         } catch (Exception exception) {
             LOGGER.warn("Não foi possível otimizar imagem para IA; usando original: {}", exception.getMessage());
             return imagem;

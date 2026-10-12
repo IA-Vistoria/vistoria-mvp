@@ -646,7 +646,9 @@ class OciGenAiIntegrationServiceTest {
         var original = new OciGenAiIntegrationService.ImagemCarregada("image/jpeg", baos.toByteArray());
         var otimizada = service.otimizarParaIa(original);
 
-        assertThat(otimizada.bytes()).isSameAs(original.bytes());
+        BufferedImage resultado = ImageIO.read(new ByteArrayInputStream(otimizada.bytes()));
+        assertThat(resultado.getWidth()).isEqualTo(800);
+        assertThat(resultado.getHeight()).isEqualTo(600);
     }
 
     @Test

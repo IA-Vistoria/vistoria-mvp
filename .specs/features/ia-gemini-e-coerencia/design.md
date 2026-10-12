@@ -31,6 +31,9 @@ Jackson e validadores de domínio verificam a semântica antes de persistir.
   legados sem identificação física. Essa limitação não é resolvida por inferência.
 - Resultado visual não certifica cobertura integral de todos os ambientes.
 - Contexto anterior envia apenas achados de confiança média/alta e fotos suficientes.
+- Captura ignora cobertura/guia de fotos insuficientes; PDF explicita insuficiência
+  parcial. Testes legados de texto livre/agrupamento foram ajustados para esses
+  critérios, sem eliminar testes ou substituir igualdade por assertions frouxas.
 - Orientação EXIF compartilhada por IA/PDF; tamanho máximo existente de 1920px.
 
 ## Risks and Validation

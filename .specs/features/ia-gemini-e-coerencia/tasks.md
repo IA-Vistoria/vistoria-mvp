@@ -4,6 +4,10 @@
 
 Execução local linear com RED/GREEN por alteração de comportamento.
 
+```text
+T1 -> T2 -> T3 -> T4 -> T5 -> T6 -> T7
+```
+
 ## Task Breakdown
 
 ### T1: Adaptador Gemini direto
@@ -74,7 +78,7 @@ Execução local linear com RED/GREEN por alteração de comportamento.
 **Tests**: ImagemOrientadaTest, OciGenAiIntegrationServiceTest, RelatorioPdfServiceTest
 **Gate**: env -u JWT_SECRET ./mvnw -o -Dtest=ImagemOrientadaTest,OciGenAiIntegrationServiceTest,RelatorioPdfServiceTest test
 - **Commit**: fix(images): normalize EXIF consistently for vision and reports
-- [ ] RED → GREEN → gate
+- [x] RED → GREEN → gate: EXIF 5/7 e PDF misto falharam antes da correção; 95 testes passaram (inclui 8 orientações).
 
 ### T6: Avaliação e configuração local
 
@@ -88,7 +92,7 @@ Execução local linear com RED/GREEN por alteração de comportamento.
 **Tests**: evaluate-vision.test.mjs
 **Gate**: node --test scripts/evaluate-vision.test.mjs
 - **Commit**: test(ia): add offline vision evaluation and setup guide
-- [ ] RED → GREEN → gate
+- [x] RED → GREEN → gate: 4 casos offline falharam antes da implementação; 4 passaram depois.
 
 ### T7: Validação integrada
 

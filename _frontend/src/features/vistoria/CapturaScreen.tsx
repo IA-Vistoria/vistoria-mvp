@@ -351,7 +351,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     : 0;
   const concluidas = fotosVisaoGeral
     .map((img) => analises[img.id])
-    .filter((a): a is ImagemAnaliseResponse => a?.statusAnalise === "CONCLUIDA")
+    .filter((a): a is ImagemAnaliseResponse => a?.statusAnalise === "CONCLUIDA" && a.qualidade === "SUFICIENTE")
     .map((a) => ({ ...a, achados: a.achados.filter((achado) => achado.mensagemGuiada?.trim()) }));
   const achadoGuia = escolherAchadoGuia(concluidas);
   const ultimaVisaoGeral = fotosVisaoGeral.reduce<ImagemVistoria | undefined>(
@@ -363,9 +363,10 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const etapa: CategoriaEvidencia = !fotosVisaoGeral.length || refazerFoto ? "VISAO_GERAL" : "DETALHE";
   const visiveis = fotos
     .map((img) => analises[img.id])
-    .filter((a): a is ImagemAnaliseResponse => a?.statusAnalise === "CONCLUIDA")
+    .filter((a): a is ImagemAnaliseResponse => a?.statusAnalise === "CONCLUIDA" && a.qualidade === "SUFICIENTE")
     .flatMap((a) => a.elementosVisiveis ?? []);
-  const temAnaliseConcluida = fotos.some((img) => analises[img.id]?.statusAnalise === "CONCLUIDA");
+  const temAnaliseConcluida = fotos.some((img) => analises[img.id]?.statusAnalise === "CONCLUIDA"
+    && analises[img.id]?.qualidade === "SUFICIENTE");
   const pendentes = elementosPendentes(ambiente.elementosSugeridos, visiveis);
   const faltaFotografar = (etapa === "DETALHE" && temAnaliseConcluida && (ambiente.elementosSugeridos?.length ?? 0) > 0)
     ? (pendentes.length > 0
