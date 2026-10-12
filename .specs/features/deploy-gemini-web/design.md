@@ -13,6 +13,9 @@ Mudança limitada no fluxo existente, sem novo subsistema de deploy.
   variável do workflow, não é inferida da página web.
 - Release mantém gates PR → main → deploy do SHA aprovado; HTTPS externo é smoke
   de disponibilidade, não teste do modelo.
+- Bloqueador encontrado no gate: CapturaScreen invalida sincronamente consultas
+  antigas por revisão da foto ao solicitar retry. Assim uma resposta antiga não
+  torna a nova tentativa terminal antes do efeito React reiniciar o polling.
 
 ## Alternativas
 

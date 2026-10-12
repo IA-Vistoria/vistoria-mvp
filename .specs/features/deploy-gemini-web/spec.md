@@ -38,6 +38,11 @@ Open questions: none para esta entrega.
 
 ## User Stories
 
+Ruling de execução (2026-10-12): o gate encontrou falha reproduzível na reanálise
+da captura. Incluir a correção mínima desse bloqueador de coerência, sem alteração
+visual/API. Uma consulta anterior pode marcar a foto terminal após o retry e
+impedir a nova consulta. Preservar assertions e controlar a revisão da solicitação.
+
 ### P1 — Configuração privada de produção
 
 - AC-1: WHEN o workflow fornecer Gemini, o atualizador SHALL persistir
@@ -65,6 +70,12 @@ Open questions: none para esta entrega.
   aprovados, deploy do mesmo SHA com Gemini confirmado e smoke HTTPS de login/config;
   cadastro, login humano e inferência visual real SHALL não ser presumidos.
 
+### P1 — Coerência da reanálise no chatbot
+
+- AC-9: WHEN uma reanálise for solicitada, uma resposta de consulta anterior
+  SHALL não sobrescrever a nova tentativa nem impedir seu polling; a conclusão
+  nova SHALL mostrar o texto visual limitado e retirar o botão de tentar de novo.
+
 ## Edge Cases
 
 Chave ausente, segredo multiline, modelo inválido, secret GitHub vazio, redeploy
@@ -83,8 +94,9 @@ no container, CI falhando e runner indisponível. Gates não são contornados.
 | AC-6 | T2 | recibo e provider |
 | AC-7 | T2 | divergência e contrato legado |
 | AC-8 | T4 | publication.md, URLs/SHA e smoke |
+| AC-9 | T5 | consulta antiga resolvida após o retry no mesmo lote React |
 
 ## Success Criteria
 
-T1–T3 com testes locais e sensor; T4 com evidências reais de CI/deploy/smoke.
+T1–T3/T5 com testes locais e sensor; T4 com evidências reais de CI/deploy/smoke.
 Não chamar configuração ou publicação concluídas apenas porque a página responde.

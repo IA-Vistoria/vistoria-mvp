@@ -3,7 +3,7 @@
 ## Execution Plan
 
 ```text
-T1 -> T2 -> T3 -> T4
+T1 -> T2 -> T5 -> T3 -> T4
 ```
 
 ## Task Breakdown
@@ -38,13 +38,27 @@ T1 -> T2 -> T3 -> T4
 
 **What**: validar código, specs e sensor sem fotos reais.
 **Where**: `.specs/features/deploy-gemini-web/validation.md`
-**Depends on**: T2
+**Depends on**: T5
 **Reuses**: scripts/check-quality.sh, avaliador offline e validadores TLC.
-**Requirement**: AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7
+**Requirement**: AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-9
 **Tests**: suites backend/frontend/infra e sensor em cópias temporárias
 **Gate**: env -u JWT_SECRET bash scripts/check-quality.sh
 **Commit**: docs(deploy): record Gemini release checks
 - [ ] gate, revisão do autor e sensor; publicação ainda pendente.
+
+### T5: Corrigir corrida da reanálise encontrada no gate
+
+**What**: invalidar consulta anterior antes do retry sem mudar assertions/texto/layout.
+**Where**: `_frontend/src/features/vistoria/CapturaScreen.tsx`
+**Depends on**: T2
+**Reuses**: refs/estado funcional e testes de captura existentes.
+**Requirement**: AC-9
+**Tests**: CapturaScreen.test.tsx, caso determinístico com respostas fora de ordem
+**Gate**: cd _frontend && npx vitest run src/features/vistoria/CapturaScreen.test.tsx
+**Commit**: fix(capture): ignore stale analysis replies after retry
+- [x] RED → GREEN e gate. Falha inicial: gate 305/306, mesmo teste isolado falha.
+  Reprodução determinística também falhou; ambos passaram após invalidação por
+  revisão. Gate completo do componente: 37/37 aprovados em 2026-10-12.
 
 ### T4: Publicação e confirmação externa
 
@@ -68,6 +82,7 @@ test_deploy_env.py, test_smtp_deploy.py e test_deployment_readiness.py.
 | Env/workflow | integração offline | AC-1–5, erros e rollback | _infra/tests/test_gemini_deploy.py | unittest direcionado |
 | Readiness | unidade HTTP/CLI | AC-6–7 e legado | _infra/tests/test_deployment_readiness.py | unittest direcionado |
 | Release | evidência real | AC-8, sem inferência visual | publication.md | GitHub + HTTPS |
+| Captura | componente | AC-9, resposta fora de ordem | CapturaScreen.test.tsx | Vitest direcionado |
 
 ## Gate Check Commands
 
@@ -77,7 +92,7 @@ e Playwright. Nenhum teste de unidade chama Google ou OCI.
 
 ## Diagram Definition Cross-Check
 
-T1 sem dependências; T2 depende T1; T3 depende T2; T4 depende T3. Fluxo linear,
+T1 sem dependências; T2 depende T1; T5 depende T2; T3 depende T5; T4 depende T3. Fluxo linear,
 sem subagentes ou worktrees. Aprovações rotineiras locais dispensadas pelo AGENTS.
 
 ## Test Co-Location

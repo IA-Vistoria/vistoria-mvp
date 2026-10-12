@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CapturaScreen, POLL_INTERVAL_MS, POLL_TIMEOUT_MS } from "./CapturaScreen";
@@ -193,6 +193,29 @@ describe("CapturaScreen", () => {
     await waitFor(() => expect(reanalisarImagem).toHaveBeenCalledWith(10, 100));
     await waitFor(() => expect(screen.getByTestId("resposta-100").textContent)
       .toBe("Não identifiquei sinais de problemas na área visível desta foto. Isso não avalia o ambiente inteiro."));
+    expect(screen.queryByRole("button", { name: "Tentar analisar de novo" })).toBeNull();
+  });
+
+  it("ignora consulta antiga que termina depois do retry no mesmo lote de renderização", async () => {
+    let concluirConsulta!: (value: ImagemAnaliseResponse) => void;
+    let concluirRetry!: (value: ImagemAnaliseResponse) => void;
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "FALHOU")]));
+    vi.mocked(buscarAnaliseImagem)
+      .mockImplementationOnce(() => new Promise((resolve) => { concluirConsulta = resolve; }))
+      .mockResolvedValue(analise("CONCLUIDA"));
+    vi.mocked(reanalisarImagem).mockImplementationOnce(() => new Promise((resolve) => { concluirRetry = resolve; }));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    await waitFor(() => expect(buscarAnaliseImagem).toHaveBeenCalledTimes(1));
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Tentar analisar de novo" }));
+      concluirRetry(analise("PENDENTE"));
+      concluirConsulta(analise("FALHOU"));
+    });
+
+    await waitFor(() => expect(screen.getByTestId("resposta-100").textContent)
+      .toBe("Não identifiquei sinais de problemas na área visível desta foto. Isso não avalia o ambiente inteiro."));
+    expect(buscarAnaliseImagem).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("button", { name: "Tentar analisar de novo" })).toBeNull();
   });
 
