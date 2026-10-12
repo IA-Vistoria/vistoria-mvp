@@ -114,6 +114,31 @@
 
 ## Handoff
 
+- **Data / Feature**: 2026-10-12; `.specs/features/ia-gemini-e-coerencia/`.
+- **Phase / Task**: T1–T7 concluídas no escopo local. Revisão pelo autor, sem
+  subagentes/worktrees ou verificador independente, conforme restrição do usuário.
+- **Completed**: provider Google AI Studio opt-in, schema visual, transporte com
+  falhas/retries limitados; conversa/opções controladas pela aplicação; OCI rejeita
+  escalas inválidas; consolidação preserva confiança do representante e localização;
+  insuficiência não aprova ambiente nem conta cobertura; EXIF compartilhado IA/PDF;
+  avaliador offline e guia em `docs/architecture/gemini-ai-studio.md`.
+- **Gates**: `env -u JWT_SECRET bash scripts/check-quality.sh` exit 0: 866 backend
+  aprovados, 1 skip PostgreSQL preexistente, 306 frontend por base, build/lint/tipos
+  e 65 infra aprovados. Avaliador separado: 4 testes aprovados. Sensor local: 2/2
+  controles aprovados e 2/2 mutantes eliminados. Evidências/aviso de encerramento
+  Surefire em `validation.md`; nenhuma prova de qualidade visual real.
+- **Next step**: inserir chave no `.env` local/ambiente do backend sem enviá-la no
+  chat; autorizar separadamente benchmark com fotos consentidas e orçamento.
+  OCI permanece padrão. Push/PR/deploy/ativação externa não foram realizados.
+- **Limitations**: Oracle real/câmera/API real não testados; ausência de achados
+  limitada à foto. Localização genérica legada ainda pode agrupar ocorrências;
+  identidade física estruturada e planejador único de captura não entregues.
+- **Branch / Preservation**: `codex/ia-gemini-coerente`, base `ec4be05`; código em
+  `a81005d`, seis commits locais. `Wallet_VISTORIADB/` preexistente intocado e não
+  versionado. Nenhuma chave lida/escrita e nenhuma alteração de banco.
+
+## Handoff anterior — conformidade e publicação
+
 - **Feature**: `.specs/features/conformidade-aplicacao/spec.md`; preparação SMTP na subspec de recuperação.
 - **Phase / Task**: T63–T73 concluídas localmente; T25/T26 canceladas por AD-006. PR13 Google/WWW publicada. PR14 preparação SMTP mergeada, mas mainCI falhou antes de Playwright e bloqueou deploy. Fonte local T72/T73 validada, publicação ainda pendente.
 - **Completed**: PR13 CI37820267583 e mainCI37822265058:629backend/628PASS+1skip,17IT,65front por base,36infra,62browser/0flaky. Deploy37824042457 success/readinessSHA1042b7fecfc72a459a280b588f2dcca327b80dd7 em2026-10-08T18:27:16Z. PR14 HEAD20d3382 CI37826564148 PASS:629/17/65porbase/53infra/62browser semflaky; mergea7f685a1a3bf12e37079755ec19df68023f271e8 árvore idêntica. SMTP T1–T4 independente PASS, sem ativação ou envio. T72/T73 candidato c358f97d482b9819a19dce653bd8c93a2fef7b27: Docker frio semrede PASS,65front por base/53infra/64browser semflaky; verificador distinto matou5sensores/5controles PASS, fonte/licença upstream idênticas; execucao-fontes.md preserva prova e limites.

@@ -106,7 +106,7 @@ T1 -> T2 -> T3 -> T4 -> T5 -> T6 -> T7
 **Tests**: suite backend/frontend/infra
 **Gate**: env -u JWT_SECRET bash scripts/check-quality.sh
 - **Commit**: docs(ia): record validated scope and activation limits
-- [ ] gate integrado
+- [x] gate integrado: exit 0; 866 backend aprovados/1 skip histórico, 306 frontend por base, 65 infra e build/lint/tipos aprovados. Evidência em validation.md; revisão local, não independente.
 
 ## Test Coverage Matrix
 

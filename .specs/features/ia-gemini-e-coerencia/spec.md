@@ -82,7 +82,7 @@ fotos amplas repetidas, duas portas distintas, imagem com EXIF e resposta advers
 
 ## Requirement Traceability
 
-| Critério | Tarefa | Evidência planejada |
+| Critério | Tarefa | Evidência verificada em validation.md |
 |---|---|---|
 | AC-1 | T1 | contrato HTTP |
 | AC-2 | T1 | seleção e chave |
