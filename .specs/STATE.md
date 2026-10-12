@@ -100,6 +100,18 @@
   6. Timeline encadeada no chatbot móvel (`CapturaScreen.tsx`) com citação visual da foto e próximo passo destacado.
 - Validação: Verificador Independente PASS com 17/17 ACs comprovados com evidência `file:line`, backend 835 testes PASS, frontend 302 testes PASS, 2 mutantes eliminados pelo sensor de discriminação.
 
+### AD-014: Autoridade da aplicação nas respostas de IA
+
+- Data: 2026-10-12.
+- Decisão: integrar Google AI Studio como provider opt-in, mantendo OCI e documento
+  v2. A aplicação controla certeza da conversa e decisões de revisão; o modelo
+  fornece observações visuais, não autoriza aprovação por resposta descartada.
+- Motivo: trocar o modelo não elimina incoerências no consumo de suas respostas.
+- Trade-off: menor liberdade textual e rejeição de respostas parcialmente inválidas.
+- Escopo: `.specs/features/ia-gemini-e-coerencia/`. Complementa AD-013; preserva
+  boxes, 1920px e fluxo guiado. Substitui tolerância a achados ilegíveis e confiança
+  implícita no texto livre do modelo. Nenhuma ativação externa autorizada.
+
 ## Handoff
 
 - **Feature**: `.specs/features/conformidade-aplicacao/spec.md`; preparação SMTP na subspec de recuperação.
