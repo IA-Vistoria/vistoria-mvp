@@ -112,6 +112,18 @@
   boxes, 1920px e fluxo guiado. Substitui tolerância a achados ilegíveis e confiança
   implícita no texto livre do modelo. Nenhuma ativação externa autorizada.
 
+### AD-015: Ativar Gemini na aplicação web pelo deploy governado
+
+- Data: 2026-10-12. Usuário esclareceu que quer produção, não execução local, e
+  respondeu “pode” à autorização de usar GEMINI_API_KEY do .env como secret GitHub,
+  ajustar o deploy e abrir/mergear PR após CI. Aceitou envio das novas fotos ao
+  Google e consumo de cota/créditos.
+- Decisão: publicar pelo runner/gates existentes, transferindo somente essa chave
+  por stdin sem exibi-la/versioná-la e selecionando Gemini por vars de deploy.
+- Escopo: `.specs/features/deploy-gemini-web/`; complementa AD-014, revogando sua
+  ausência de autorização externa somente para este release. Sem SSH, bypass,
+  alteração de banco/wallet ou benchmark pago. Subagentes/worktrees não autorizados.
+
 ## Handoff
 
 - **Data / Feature**: 2026-10-12; `.specs/features/ia-gemini-e-coerencia/`.
