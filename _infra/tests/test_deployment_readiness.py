@@ -8,6 +8,7 @@ import sys
 import tempfile
 from threading import Thread
 import unittest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / '_infra/scripts/check-deployment.py'
@@ -20,7 +21,7 @@ class DeploymentReadinessTest(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         binary = self.root / 'docker'
-        binary.write_text('#!' + sys.executable + '\n' + '''import os, sys
+        binary.write_text('#!' + sys.executable + '\n' + '''import os, subprocess, sys
 if sys.argv[1:4] == ['compose', 'ps', '-q']:
     print(sys.argv[-1] + '-container')
 elif sys.argv[1] == 'inspect':
@@ -29,7 +30,15 @@ elif sys.argv[1] == 'inspect':
     sha = 'b' * 40 if service == os.environ.get('MISMATCH_SERVICE') else 'a' * 40
     print(state + '|' + sha)
 elif sys.argv[1:5] == ['compose', 'exec', '-T', 'backend']:
-    if os.environ.get('UPLOADS_WRITABLE') == 'false':
+    if 'GEMINI_API_KEY' in sys.argv[-1]:
+        if os.environ.get('TEST_AI_PROBE_FAILURE') == 'true':
+            sys.exit(1)
+        container_env = dict(os.environ)
+        container_env['APP_IA_PROVIDER'] = os.environ.get('TEST_AI_PROVIDER', 'oci')
+        container_env['GEMINI_API_KEY'] = (os.environ.get('GEMINI_API_KEY', 'test-only-key')
+                                         if os.environ.get('TEST_AI_KEY_CONFIGURED') == 'true' else '')
+        sys.exit(subprocess.run(sys.argv[5:], env=container_env).returncode)
+    elif os.environ.get('UPLOADS_WRITABLE') == 'false':
         sys.exit(1)
 else:
     sys.exit(9)
@@ -37,6 +46,7 @@ else:
         binary.chmod(0o755)
         self.env = {**os.environ, 'PATH': str(self.root) + ':' + os.environ['PATH'],
                     'QUALITY_RUN_URL': 'https://github.com/IA-Vistoria/vistoria-mvp/actions/runs/123'}
+        self.env.pop('EXPECTED_IA_PROVIDER', None)
         self.api_status, self.login_status = 200, 200
         self.config = {'demoMode': False, 'googleClientId': ''}
         owner = self
@@ -123,6 +133,44 @@ else:
         self.assertEqual(self.receipt()['http']['api'], {'status': 200, 'valid': False})
         self.assertNotIn('sentinela-nao-publicar', result.stdout + result.stderr)
         self.assertNotIn('sentinela-nao-publicar', (self.root / 'deployment-status.json').read_text())
+
+    def test_gemini_esperado_exige_provider_e_chave_sem_expor_segredo(self):
+        self.env.update(EXPECTED_IA_PROVIDER='gemini', TEST_AI_PROVIDER='gemini',
+                        TEST_AI_KEY_CONFIGURED='true', GEMINI_API_KEY='private-test-no-log')
+        result = self.execute()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.receipt()['ready'])
+        self.assertEqual(self.receipt()['ia'], {'provider': 'gemini', 'keyConfigured': True})
+        self.assertIn('IA configurada: gemini', result.stdout)
+        self.assertNotIn('private-test-no-log', result.stdout + result.stderr +
+                         (self.root / 'deployment-status.json').read_text())
+
+    def test_provider_divergente_bloqueia_mesmo_com_http_saudavel(self):
+        self.env.update(EXPECTED_IA_PROVIDER='gemini', TEST_AI_PROVIDER='oci',
+                        TEST_AI_KEY_CONFIGURED='true')
+        result = self.execute()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.receipt()['ready'])
+        self.assertEqual(self.receipt()['ia']['provider'], 'oci')
+        self.assertTrue(all(probe['valid'] for probe in self.receipt()['http'].values()))
+
+    def test_gemini_sem_chave_bloqueia_readiness(self):
+        self.env.update(EXPECTED_IA_PROVIDER='gemini', TEST_AI_PROVIDER='gemini',
+                        TEST_AI_KEY_CONFIGURED='false')
+        self.assertNotEqual(self.execute().returncode, 0)
+        self.assertFalse(self.receipt()['ready'])
+        self.assertEqual(self.receipt()['ia'], {'provider': 'gemini', 'keyConfigured': False})
+
+    def test_falha_na_consulta_do_provider_nao_aprova_deploy(self):
+        self.env.update(EXPECTED_IA_PROVIDER='gemini', TEST_AI_PROBE_FAILURE='true')
+        self.assertNotEqual(self.execute().returncode, 0)
+        self.assertFalse(self.receipt()['ready'])
+
+    def test_workflow_exige_provider_configurado_na_var(self):
+        workflow = yaml.load((ROOT / '.github/workflows/deploy.yml').read_text(), Loader=yaml.BaseLoader)
+        step = next(step for step in workflow['jobs']['deploy']['steps']
+                    if 'check-deployment.py' in step.get('run', ''))
+        self.assertEqual(step.get('env', {}).get('EXPECTED_IA_PROVIDER'), '${{ vars.APP_IA_PROVIDER }}')
 
 
 if __name__ == '__main__':

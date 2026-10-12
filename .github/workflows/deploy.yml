@@ -153,6 +153,8 @@ jobs:
           docker compose up -d --build --force-recreate
 
       - name: Confere readiness e registra o SHA dos containers
+        env:
+          EXPECTED_IA_PROVIDER: ${{ vars.APP_IA_PROVIDER }}
         run: |
           set -euo pipefail
           python3 "$DEPLOY_DIR/src/_infra/scripts/check-deployment.py" "$DEPLOY_DIR" "$DEPLOY_SHA"

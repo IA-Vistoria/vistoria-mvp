@@ -66,6 +66,22 @@ def uploads_writable(directory):
         return False
 
 
+def runtime_ai(directory):
+    # A chave fica no processo do container. Só dois campos permitidos saem dele.
+    script = ('case "${APP_IA_PROVIDER:-oci}" in '
+              'gemini) provider=gemini ;; oci) provider=oci ;; *) provider=unknown ;; esac; '
+              'configured=false; if [ -n "${GEMINI_API_KEY:-}" ]; then configured=true; fi; '
+              'printf "%s|%s\\n" "$provider" "$configured"')
+    try:
+        provider, configured = command(directory, 'docker', 'compose', 'exec', '-T',
+                                       'backend', 'sh', '-c', script).split('|', 1)
+        if provider in ('oci', 'gemini') and configured in ('true', 'false'):
+            return {'provider': provider, 'keyConfigured': configured == 'true'}
+    except (subprocess.SubprocessError, OSError, ValueError):
+        pass
+    return {'provider': 'unknown', 'keyConfigured': False}
+
+
 def record(directory, status):
     status['observedAt'] = datetime.now(timezone.utc).isoformat()
     with tempfile.NamedTemporaryFile(mode='w', dir=directory, delete=False) as output:
@@ -76,6 +92,7 @@ def record(directory, status):
 
 
 def check(args):
+    expected_provider = os.environ.get('EXPECTED_IA_PROVIDER', '')
     status = {'sha': args.sha, 'ready': False,
               'qualityRun': os.environ.get('QUALITY_RUN_URL', ''), 'services': {}, 'http': {},
               'storage': {'writable': False}}
@@ -85,13 +102,21 @@ def check(args):
         status['http'] = {'api': probe(args.base_url + '/api/config', api=True),
                           'frontend': probe(args.base_url + '/login')}
         status['storage'] = {'writable': uploads_writable(args.directory)}
+        ai_ready = True
+        if expected_provider:
+            status['ia'] = runtime_ai(args.directory)
+            ai_ready = (expected_provider in ('oci', 'gemini') and
+                        status['ia']['provider'] == expected_provider and
+                        (expected_provider != 'gemini' or status['ia']['keyConfigured']))
         status['ready'] = (all(s == {'state': 'running', 'sha': args.sha}
                                for s in status['services'].values()) and
                            all(p['valid'] for p in status['http'].values()) and
-                           status['storage']['writable'])
+                           status['storage']['writable'] and ai_ready)
         record(args.directory, status)
         if status['ready']:
             print(f'Deploy pronto: {args.sha}')
+            if expected_provider:
+                print(f'IA configurada: {status["ia"]["provider"]}')
             return 0
         if attempt + 1 < args.attempts:
             time.sleep(args.interval)

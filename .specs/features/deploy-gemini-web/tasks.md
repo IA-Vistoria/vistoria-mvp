@@ -31,7 +31,8 @@ T1 -> T2 -> T3 -> T4
 **Tests**: test_deployment_readiness.py
 **Gate**: python3 -m unittest _infra.tests.test_deployment_readiness
 **Commit**: fix(deploy): require the expected AI provider at readiness
-- [ ] RED → GREEN, adequação e gate.
+- [x] RED → GREEN, adequação e gate. RED: 11 testes, 4 falhas/1 erro por
+  contrato novo ausente; GREEN: 11 aprovados. Fixture executa o shell real do probe.
 
 ### T3: Gate integrado e validação local
 
