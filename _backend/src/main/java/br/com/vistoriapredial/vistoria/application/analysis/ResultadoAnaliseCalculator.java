@@ -67,9 +67,12 @@ public class ResultadoAnaliseCalculator {
             if (temAltaOuCriticaReprovavel) {
                 resultado = AnaliseVistoria.ResultadoAnalise.NAO_APROVADO;
                 motivo = "Foi identificado ao menos um achado de alta ou crítica gravidade.";
+            } else if (suficientes.size() < grupo.imagens().size()) {
+                resultado = AnaliseVistoria.ResultadoAnalise.INCONCLUSIVO;
+                motivo = "Há evidências insuficientes; outra foto do ambiente não prova que a mesma área foi avaliada.";
             } else if (!achadosDefeito.isEmpty()) {
                 resultado = AnaliseVistoria.ResultadoAnalise.APROVADO_COM_RESSALVAS;
-                motivo = "Foram identificados achados de baixa ou média gravidade.";
+                motivo = "Há apontamentos visuais que exigem revisão, sem evidência suficiente para reprovação.";
             } else {
                 resultado = AnaliseVistoria.ResultadoAnalise.APROVADO;
                 motivo = "As evidências suficientes não apresentaram achados visuais.";
@@ -112,7 +115,7 @@ public class ResultadoAnaliseCalculator {
         return switch (resultado) {
             case NAO_APROVADO -> "Ao menos um ambiente possui achado de alta ou crítica gravidade.";
             case INCONCLUSIVO -> "Ao menos um ambiente não possui evidência suficiente para conclusão.";
-            case APROVADO_COM_RESSALVAS -> "Ao menos um ambiente possui achados de baixa ou média gravidade.";
+            case APROVADO_COM_RESSALVAS -> "Ao menos um ambiente possui apontamentos visuais que exigem revisão.";
             case APROVADO -> "Todos os ambientes analisados possuem evidências suficientes sem achados visuais.";
         };
     }
