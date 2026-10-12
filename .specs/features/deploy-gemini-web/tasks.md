@@ -44,7 +44,9 @@ T1 -> T2 -> T5 -> T3 -> T4
 **Tests**: suites backend/frontend/infra e sensor em cópias temporárias
 **Gate**: env -u JWT_SECRET bash scripts/check-quality.sh
 **Commit**: docs(deploy): record Gemini release checks
-- [ ] gate, revisão do autor e sensor; publicação ainda pendente.
+- [x] Gate exit 0: 866 backend aprovados/1 skip, 307 frontend por base, 78 infra;
+  avaliador adicional 4/4, sensor 2/2 eliminado e controles 2/2. Revisão do autor.
+  Publicação ainda pendente em T4; validation.md registra o gate inicial e correção.
 
 ### T5: Corrigir corrida da reanálise encontrada no gate
 

@@ -126,28 +126,27 @@
 
 ## Handoff
 
-- **Data / Feature**: 2026-10-12; `.specs/features/ia-gemini-e-coerencia/`.
-- **Phase / Task**: T1–T7 concluídas no escopo local. Revisão pelo autor, sem
-  subagentes/worktrees ou verificador independente, conforme restrição do usuário.
-- **Completed**: provider Google AI Studio opt-in, schema visual, transporte com
-  falhas/retries limitados; conversa/opções controladas pela aplicação; OCI rejeita
-  escalas inválidas; consolidação preserva confiança do representante e localização;
-  insuficiência não aprova ambiente nem conta cobertura; EXIF compartilhado IA/PDF;
-  avaliador offline e guia em `docs/architecture/gemini-ai-studio.md`.
-- **Gates**: `env -u JWT_SECRET bash scripts/check-quality.sh` exit 0: 866 backend
-  aprovados, 1 skip PostgreSQL preexistente, 306 frontend por base, build/lint/tipos
-  e 65 infra aprovados. Avaliador separado: 4 testes aprovados. Sensor local: 2/2
-  controles aprovados e 2/2 mutantes eliminados. Evidências/aviso de encerramento
-  Surefire em `validation.md`; nenhuma prova de qualidade visual real.
-- **Next step**: inserir chave no `.env` local/ambiente do backend sem enviá-la no
-  chat; autorizar separadamente benchmark com fotos consentidas e orçamento.
-  OCI permanece padrão. Push/PR/deploy/ativação externa não foram realizados.
-- **Limitations**: Oracle real/câmera/API real não testados; ausência de achados
-  limitada à foto. Localização genérica legada ainda pode agrupar ocorrências;
-  identidade física estruturada e planejador único de captura não entregues.
-- **Branch / Preservation**: `codex/ia-gemini-coerente`, base `ec4be05`; código em
-  `a81005d`, seis commits locais. `Wallet_VISTORIADB/` preexistente intocado e não
-  versionado. Nenhuma chave lida/escrita e nenhuma alteração de banco.
+- **Data / Features**: 2026-10-12; `ia-gemini-e-coerencia` e `deploy-gemini-web`.
+- **Phase / Task**: IA T1–T7 local concluída; deploy T1/T2/T5/T3 local concluído,
+  T4 publicação pendente. Autoridade externa específica em AD-015.
+- **Completed**: integração Google AI Studio/coerência/EXIF e avaliador offline;
+  workflow transmite secret privado, updater valida/preserva configuração e
+  readiness exige provider/chave. Gate descobriu corrida de reanálise: resposta
+  antiga não pode mais encerrar o retry (T5, RED→GREEN determinístico).
+- **Gates**: integrado exit 0 após correção: 866 backend aprovados/1 skip antigo,
+  307 frontend por base, lint/tipos/build, 78 infra. Offline adicional 4/4;
+  sensor deploy 2/2 eliminado/controles aprovados/porcelain intacto. Revisão do
+  autor, não independente; subagentes/worktrees não autorizados. Aviso Surefire
+  preexistente e falha inicial estão em deploy-gemini-web/validation.md; L-005 candidata.
+- **Next step**: usar somente GEMINI_API_KEY local via stdin para secret GitHub,
+  configurar vars, push/PR/CI/merge/mainCI/deploySHA/HTTPS sem bypass, conforme AD-015.
+  Nenhuma ativação real comprovada ainda. Branch já publicada antes do ajuste de deploy.
+- **Limitations**: inferência real/cota/qualidade visual/câmera não testadas;
+  benchmark consentido com orçamento separado. Identidade física estruturada,
+  planejador de captura e reprovisionamento Ansible ficam fora desta entrega.
+- **Branch / Preservation**: `codex/ia-gemini-coerente`, base `ec4be05`, código
+  `246377a`. Wallet local preexistente intocado/não versionado; .env ignorado, chave
+  nunca impressa/versionada. Banco e infraestrutura fora do ajuste CI/CD preservados.
 
 ## Handoff anterior — conformidade e publicação
 

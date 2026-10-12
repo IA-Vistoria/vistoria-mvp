@@ -18,11 +18,28 @@ como padrão e pode ser selecionado novamente com `APP_IA_PROVIDER=oci`.
    Spring não lê automaticamente o `.env` do Compose. Não use comandos com a
    chave literal no histórico do terminal.
 
-Na VM Oracle, o Compose do Ansible já usa `env_file: .env` no backend. As mesmas
-variáveis podem ser adicionadas nesse arquivo após autorização específica de
-deploy. O script de atualização preserva chaves não gerenciadas, mas o template
-de provisão deve ser revisado antes de reprovisionar. Não altere variáveis do
-banco ou leia o wallet para trocar apenas o provedor de IA.
+## Publicar na aplicação web
+
+Após autorização de publicação, configure no repositório GitHub:
+
+- Secret `GEMINI_API_KEY`: chave privada, nunca uma variável pública.
+- Variable `APP_IA_PROVIDER`: `gemini`.
+- Variable `GEMINI_MODEL_ID`: identificador do modelo abaixo.
+
+O workflow encaminha esses valores ao `.env` privado da VM. O Compose do Ansible
+usa `env_file: .env` somente no backend. O atualizador preserva banco/JWT e os
+valores Gemini existentes quando um secret/variable chega vazio; configuração
+Gemini sem chave ou modelo inválido bloqueia o deploy antes da gravação.
+
+O caminho de publicação é PR com CI aprovado → merge → CI da main → deploy do
+mesmo SHA. Readiness exige Gemini no container e presença da chave, além de HTTP,
+revisões e uploads. Logs/recibo registram apenas provider e presença booleana.
+Isso não valida autenticação/cota na API nem qualidade visual. Evidência da
+ativação fica em `.specs/features/deploy-gemini-web/publication.md` após publicação.
+
+Não copie o `.env` local inteiro. Não altere variáveis do banco ou leia o wallet
+para trocar o provedor. O template de provisão Ansible ainda pressupõe OCI:
+revise-o antes de reprovisionar; esta entrega usa o workflow, não reprovisionamento.
 
 Configuração não secreta:
 
@@ -85,10 +102,12 @@ importantes. O script é apoio inicial, não certificação do modelo.
 
 ## Limites e próximos testes
 
-Nenhuma chamada real ou ativação foi feita nesta entrega. O teste real precisa de
-chave local, consentimento para as fotos e autorização de orçamento. Antes disso,
-não podemos afirmar que o modelo lê melhor suas imagens. Não há prova de Oracle
-real ou câmera física; testes locais são H2/mocks. Localizações textuais iguais
+Os testes automatizados não chamam Google ou OCI. Ativação de produção é
+registrada separadamente da validação local e não substitui teste visual real.
+O benchmark precisa de consentimento para as fotos e autorização de orçamento;
+sem isso, não podemos afirmar que o modelo lê melhor suas imagens. Os testes
+locais são H2/mocks, não prova de Oracle real ou câmera física. CI verifica
+migrations em Oracle Free isolado. Localizações textuais iguais
 em documentos antigos ainda podem agrupar ocorrências distintas: identidade
 física estruturada e um planejador único de captura são próximos incrementos,
 não capacidades entregues aqui.

@@ -38,6 +38,12 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: VER-01 (validation.md, spec-precision gap 2) (tests)
 - last seen: 2026-10-09T21:42:14Z
 
+### L-005 - Invalide consultas assíncronas anteriores antes de solicitar reanálise para impedir que respostas antigas encerrem a nova tentativa.
+- signal: `gate_fail` · recurrence: 1 feature(s) · scope: `frontend/captura` · harmful: 0
+- features: deploy-gemini-web
+- evidence: GATE-1 (frontend/captura)
+- last seen: 2026-10-12T20:42:29Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
