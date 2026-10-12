@@ -43,6 +43,12 @@ da captura. Incluir a correção mínima desse bloqueador de coerência, sem alt
 visual/API. Uma consulta anterior pode marcar a foto terminal após o retry e
 impedir a nova consulta. Preservar assertions e controlar a revisão da solicitação.
 
+Ruling após CI: o cenário sequencial antigo também possuía uma precondição
+implícita inválida: botão exibido pelo DTO antes do primeiro GET, porém fixture
+devolvia FALHOU sempre ao primeiro GET, mesmo após POST de retry. Diagnóstico
+instrumentado reproduziu 0 consultas antes do retry/1 depois. Tornar o GET inicial
+explícito no teste, sem enfraquecer assertions; manter o caso adversarial T5 separado.
+
 ### P1 — Configuração privada de produção
 
 - AC-1: WHEN o workflow fornecer Gemini, o atualizador SHALL persistir

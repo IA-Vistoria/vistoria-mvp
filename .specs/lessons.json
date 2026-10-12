@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 6,
+  "next_id": 7,
   "lessons": [
     {
       "id": "L-001",
@@ -95,6 +95,24 @@
       ],
       "created": "2026-10-12T20:42:29Z",
       "last_seen": "2026-10-12T20:42:29Z"
+    },
+    {
+      "id": "L-006",
+      "key": "gate_fail::torne explicito o evento de api que consome a primeira resposta de uma fixture sequencial antes de disparar a proxima acao da interface",
+      "text": "Torne explícito o evento de API que consome a primeira resposta de uma fixture sequencial antes de disparar a próxima ação da interface.",
+      "signal": "gate_fail",
+      "scope": "frontend/tests",
+      "status": "candidate",
+      "features": [
+        "deploy-gemini-web"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "GATE-2 (frontend/tests)"
+      ],
+      "created": "2026-10-12T20:58:23Z",
+      "last_seen": "2026-10-12T20:58:23Z"
     }
   ]
 }

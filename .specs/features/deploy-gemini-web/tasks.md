@@ -3,7 +3,7 @@
 ## Execution Plan
 
 ```text
-T1 -> T2 -> T5 -> T3 -> T4
+T1 -> T2 -> T5 -> T6 -> T3 -> T4
 ```
 
 ## Task Breakdown
@@ -38,13 +38,13 @@ T1 -> T2 -> T5 -> T3 -> T4
 
 **What**: validar código, specs e sensor sem fotos reais.
 **Where**: `.specs/features/deploy-gemini-web/validation.md`
-**Depends on**: T5
+**Depends on**: T6
 **Reuses**: scripts/check-quality.sh, avaliador offline e validadores TLC.
 **Requirement**: AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-9
 **Tests**: suites backend/frontend/infra e sensor em cópias temporárias
 **Gate**: env -u JWT_SECRET bash scripts/check-quality.sh
 **Commit**: docs(deploy): record Gemini release checks
-- [x] Gate exit 0: 866 backend aprovados/1 skip, 307 frontend por base, 78 infra;
+- [ ] Revalidar após T6. Gate anterior exit 0: 866 backend aprovados/1 skip, 307 frontend por base, 78 infra;
   avaliador adicional 4/4, sensor 2/2 eliminado e controles 2/2. Revisão do autor.
   Publicação ainda pendente em T4; validation.md registra o gate inicial e correção.
 
@@ -61,6 +61,21 @@ T1 -> T2 -> T5 -> T3 -> T4
 - [x] RED → GREEN e gate. Falha inicial: gate 305/306, mesmo teste isolado falha.
   Reprodução determinística também falhou; ambos passaram após invalidação por
   revisão. Gate completo do componente: 37/37 aprovados em 2026-10-12.
+
+### T6: Corrigir precondição da fixture sequencial encontrada no CI
+
+**What**: esperar GET inicial da fixture antes do POST, mantendo resultado exato,
+  botão ausente, contador de GETs e teste adversarial separado de respostas antigas.
+**Where**: `_frontend/src/features/vistoria/CapturaScreen.test.tsx`
+**Depends on**: T5
+**Reuses**: waitFor por condição e mocks existentes; sem timeout aumentado.
+**Requirement**: AC-9
+**Tests**: cenário sequencial existente e caso concorrente T5
+**Gate**: cd _frontend && npx vitest run src/features/vistoria/CapturaScreen.test.tsx
+**Commit**: test(capture): make retry fixture precondition explicit
+- [x] RED reproduzido com diagnóstico: 0 GETs antes do retry, 1 total.
+  GREEN: 37/37 casos de captura aprovados; asserções de resultado/botão mantidas,
+  contador exato de GETs acrescentado e caso concorrente T5 preservado.
 
 ### T4: Publicação e confirmação externa
 
@@ -94,7 +109,7 @@ e Playwright. Nenhum teste de unidade chama Google ou OCI.
 
 ## Diagram Definition Cross-Check
 
-T1 sem dependências; T2 depende T1; T5 depende T2; T3 depende T5; T4 depende T3. Fluxo linear,
+T1 sem dependências; T2 depende T1; T5 depende T2; T6 depende T5; T3 depende T6; T4 depende T3. Fluxo linear,
 sem subagentes ou worktrees. Aprovações rotineiras locais dispensadas pelo AGENTS.
 
 ## Test Co-Location

@@ -39,10 +39,25 @@ o trabalho. Tasks é o ledger canônico; não há um segundo fluxo de execução
 O primeiro `env -u JWT_SECRET bash scripts/check-quality.sh` terminou com exit 1:
 backend 867 (0 falhas/erros, 1 skip), frontend 305/306. Log não versionado:
 `/private/tmp/vistoria-quality-deploy-20261012.log`.
-Falha: a consulta anterior marcava a imagem terminal após a reanálise, antes de
-o efeito React reiniciar, cancelando o novo polling. Revisão por foto invalida
-essa resposta sincronamente. Reprodução: `CapturaScreen.test.tsx:199`.
-Novo gate completo foi executado depois da correção e terminou com exit 0.
+A investigação gerou um caso determinístico que comprovou corrida real: consulta
+antiga marcava a imagem terminal após o retry, antes de o efeito React reiniciar.
+Revisão por foto invalida essa resposta sincronamente. O novo gate local passou.
+Não atribuir todo sintoma inicial apenas a essa corrida: CI revelou também a
+precondição inválida da fixture sequencial, descrita em GATE-2.
+
+## GATE-2 — CI e precondição do cenário sequencial
+
+CI PR `38306639027` falhou no gate, base `/api`: 306/307 frontend; primeira base
+307/307 e backend 867/0 falhas/0 erros/1 skip. Oracle/Playwright não rodaram.
+Log não versionado: `/private/tmp/vistoria-pr24-failed-38306639027.log`.
+
+Diagnóstico local instrumentado reproduziu: `Consultas antes do retry: 0; total: 1`.
+O botão já é renderizado a partir do DTO FALHOU, enquanto a fixture assume que seu
+primeiro GET FALHOU ocorre antes do POST. Se o efeito ainda não disparou, o GET
+novo consome esse valor antigo do mock. Tornar a precondição inicial explícita,
+exigir dois GETs e manter a regressão concorrente separada não enfraquece o contrato.
+T6 não altera código de produto nem aumenta timeout/retries. Revalidação em curso;
+nenhum merge/deploy foi feito a partir do CI reprovado.
 
 ## Sensor e gate final
 

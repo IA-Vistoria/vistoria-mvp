@@ -188,11 +188,15 @@ describe("CapturaScreen", () => {
     vi.mocked(reanalisarImagem).mockResolvedValue(analise("PENDENTE"));
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
+    // A primeira resposta do mock pertence à consulta anterior ao retry.
+    // O botão já existe pelo DTO da foto, antes de o efeito disparar esse GET.
+    await waitFor(() => expect(buscarAnaliseImagem).toHaveBeenCalledTimes(1));
     fireEvent.click(await screen.findByRole("button", { name: "Tentar analisar de novo" }));
 
     await waitFor(() => expect(reanalisarImagem).toHaveBeenCalledWith(10, 100));
     await waitFor(() => expect(screen.getByTestId("resposta-100").textContent)
       .toBe("Não identifiquei sinais de problemas na área visível desta foto. Isso não avalia o ambiente inteiro."));
+    expect(buscarAnaliseImagem).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("button", { name: "Tentar analisar de novo" })).toBeNull();
   });
 

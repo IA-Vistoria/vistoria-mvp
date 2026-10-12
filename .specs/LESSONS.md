@@ -44,6 +44,12 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: GATE-1 (frontend/captura)
 - last seen: 2026-10-12T20:42:29Z
 
+### L-006 - Torne explícito o evento de API que consome a primeira resposta de uma fixture sequencial antes de disparar a próxima ação da interface.
+- signal: `gate_fail` · recurrence: 1 feature(s) · scope: `frontend/tests` · harmful: 0
+- features: deploy-gemini-web
+- evidence: GATE-2 (frontend/tests)
+- last seen: 2026-10-12T20:58:23Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

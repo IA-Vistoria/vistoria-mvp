@@ -127,8 +127,8 @@
 ## Handoff
 
 - **Data / Features**: 2026-10-12; `ia-gemini-e-coerencia` e `deploy-gemini-web`.
-- **Phase / Task**: IA T1–T7 local concluída; deploy T1/T2/T5/T3 local concluído,
-  T4 publicação pendente. Autoridade externa específica em AD-015.
+- **Phase / Task**: IA T1–T7 local concluída; deploy T1/T2/T5/T6 local concluído,
+  T3 revalidando após CI reprovado, T4 publicação pendente. AD-015 autoriza externo.
 - **Completed**: integração Google AI Studio/coerência/EXIF e avaliador offline;
   workflow transmite secret privado, updater valida/preserva configuração e
   readiness exige provider/chave. Gate descobriu corrida de reanálise: resposta
@@ -138,9 +138,10 @@
   sensor deploy 2/2 eliminado/controles aprovados/porcelain intacto. Revisão do
   autor, não independente; subagentes/worktrees não autorizados. Aviso Surefire
   preexistente e falha inicial estão em deploy-gemini-web/validation.md; L-005 candidata.
-- **Next step**: usar somente GEMINI_API_KEY local via stdin para secret GitHub,
-  configurar vars, push/PR/CI/merge/mainCI/deploySHA/HTTPS sem bypass, conforme AD-015.
-  Nenhuma ativação real comprovada ainda. Branch já publicada antes do ajuste de deploy.
+- **Next step**: PR24 aberto; CI38306639027 reprovou fixture sequencial de retry
+  (GATE-2, 0 GETs antes do POST). T6 explicita precondição sem reduzir assertions;
+  novo gate completo em curso. Depois atualizar PR/CI/merge/mainCI/deploy/HTTPS.
+  Secret Gemini via stdin e vars configurados; nenhuma ativação real comprovada.
 - **Limitations**: inferência real/cota/qualidade visual/câmera não testadas;
   benchmark consentido com orçamento separado. Identidade física estruturada,
   planejador de captura e reprovisionamento Ansible ficam fora desta entrega.
