@@ -19,7 +19,7 @@ o trabalho. Tasks é o ledger canônico; não há um segundo fluxo de execução
 | AC-6 | `_infra/tests/test_deployment_readiness.py:143` exige provider gemini/keyConfigured true; linha 145 impede segredo em logs/recibo. Fixture executa shell real da consulta. | PASS |
 | AC-7 | `_infra/tests/test_deployment_readiness.py:152` rejeita OCI mesmo com HTTP válido; linha 160 rejeita chave ausente; linha 166 rejeita probe falhando. Caso legado na linha 86 permanece aprovado sem expectativa. | PASS |
 | AC-8 | CI PR/main, deploy SHA/provider e HTTPS serão registrados em publication.md. | PENDING |
-| AC-9 | `_frontend/src/features/vistoria/CapturaScreen.test.tsx:216` exige texto visual limitado após POST→GET antigo no mesmo lote; linha 218 exige dois GETs e 219 botão de retry ausente. | PASS |
+| AC-9 | `_frontend/src/features/vistoria/CapturaScreen.test.tsx:220` exige texto visual limitado após POST→GET antigo no mesmo lote; linha 222 exige dois GETs e 223 botão de retry ausente. Caso sequencial: linhas 193/198/199/200 exigem GET prévio, texto exato, dois GETs e botão ausente. | PASS |
 
 ## RED → GREEN
 
@@ -56,13 +56,15 @@ O botão já é renderizado a partir do DTO FALHOU, enquanto a fixture assume qu
 primeiro GET FALHOU ocorre antes do POST. Se o efeito ainda não disparou, o GET
 novo consome esse valor antigo do mock. Tornar a precondição inicial explícita,
 exigir dois GETs e manter a regressão concorrente separada não enfraquece o contrato.
-T6 não altera código de produto nem aumenta timeout/retries. Revalidação em curso;
-nenhum merge/deploy foi feito a partir do CI reprovado.
+T6 não altera código de produto nem aumenta timeout/retries. Gate final repetido
+aprovou; caso corrigido também passou em 10 execuções consecutivas, sem retry
+interno e sem omitir falhas. Log: /private/tmp/vistoria-capture-fixture-repeat-20261012.log.
+Nenhum merge/deploy foi feito a partir do CI reprovado; novo CI obrigatório.
 
 ## Sensor e gate final
 
 Gate: `env -u JWT_SECRET bash scripts/check-quality.sh`, exit 0. Log não versionado:
-`/private/tmp/vistoria-quality-deploy-fixed-20261012.log`.
+`/private/tmp/vistoria-quality-deploy-fixture-fixed-20261012.log`.
 
 - Backend: 867 testes, 0 falhas/erros, 1 skip PostgreSqlMigrationIntegrationTest
   preexistente (PostgreSQL não é o alvo), 866 aprovados. BUILD SUCCESS.
@@ -70,7 +72,7 @@ Gate: `env -u JWT_SECRET bash scripts/check-quality.sh`, exit 0. Log não versio
   testes/build/exit aprovados. Causa não investigada nesta entrega.
 - Frontend: lint, typegen, TypeScript e build aprovados; 307 testes/39 arquivos
   aprovados para ambas as bases de API, 0 falhas/skips. Antes: 306; delta +1.
-- Infra: 78 testes aprovados (58.007s), 0 falhas/skips. Antes: 65; delta +13.
+- Infra: 78 testes aprovados (67.296s), 0 falhas/skips. Antes: 65; delta +13.
 - Avaliador offline: `node --test scripts/evaluate-vision.test.mjs`, 4 aprovados.
   Comando adicional, não faz parte do gate e não chama API.
 - Spec/tasks validadores TLC: 0 erros/avisos. git diff --check: sem erros.
@@ -97,7 +99,7 @@ existentes, nenhuma assertion preexistente enfraquecida e nenhuma dependência n
 Revisão anterior da integração principal está em ia-gemini-e-coerencia/validation.md.
 Não substituir CI Oracle/Playwright por evidência local.
 
-GATE-1 foi destilado como L-005 candidata pelo script lessons.py; LESSONS não foi
+GATE-1/GATE-2 foram destilados como L-005/L-006 candidatas pelo script lessons.py; LESSONS não foi
 editado manualmente. Nenhum mutante sobrevivente ou desvio de spec não registrado.
 
 ## Revisão e limites
