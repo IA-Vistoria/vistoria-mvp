@@ -32,7 +32,7 @@ Execução local linear com RED/GREEN por alteração de comportamento.
 **Tests**: photo-reply.test.ts, verification-options.test.ts, OciGenAiIntegrationServiceTest
 **Gate**: npm test -- src/features/vistoria/photo-reply.test.ts src/features/vistoria/verification-options.test.ts
 - **Commit**: fix(ia): keep guided replies consistent with evidence
-- [ ] RED → GREEN → gate
+- [x] RED → GREEN → gate: 3 regressões frontend reproduzidas; 28 testes frontend e 46 OCI passaram.
 
 ### T3: Consolidação e resultados conservadores
 
@@ -46,7 +46,7 @@ Execução local linear com RED/GREEN por alteração de comportamento.
 **Tests**: ConsolidadorAchadosTest, ResultadoAnaliseCalculatorTest
 **Gate**: env -u JWT_SECRET ./mvnw -o -Dtest=ConsolidadorAchadosTest,ResultadoAnaliseCalculatorTest test
 - **Commit**: fix(analysis): preserve uncertainty in consolidated evidence
-- [ ] RED → GREEN → gate
+- [x] RED → GREEN → gate: 3 falhas reproduzidas; 22 testes de resultado/consolidação passaram.
 
 ### T4: Contexto de cobertura confiável
 
@@ -60,7 +60,7 @@ Execução local linear com RED/GREEN por alteração de comportamento.
 **Tests**: ImagemAnaliseServiceTest
 **Gate**: env -u JWT_SECRET ./mvnw -o -Dtest=ImagemAnaliseServiceTest test
 - **Commit**: fix(ia): use only usable evidence in room context
-- [ ] RED → GREEN → gate
+- [x] RED → GREEN → gate: 2 falhas reproduzidas; 10 testes do serviço passaram.
 
 ### T5: Orientação visual compartilhada
 

@@ -24,6 +24,13 @@ function rotulos(tipo: string) {
 }
 
 describe("opcoesParaAchado", () => {
+  it("não permite que rótulo gerado transforme negação em confirmação", () => {
+    const opcoes = opcoesParaAchado({ tipo: "Infiltração", opcoesResposta: [
+      { rotulo: "É apenas uma sombra", decisao: "CONCORDO", contexto: "Não existe umidade." },
+    ] });
+    expect(opcoes.map((o) => o.label)).toEqual(UMIDADE);
+    expect(opcoes.find((o) => o.label === "Não é mancha")?.decisao).toBe("CONTESTO");
+  });
   it.each(["Rachadura", "RACHADURA na parede", "Trinca", "FISSURA_APARENTE"])(
     "oferece as opções de fissura na ordem aprovada para %s",
     (tipo) => {
@@ -79,7 +86,7 @@ describe("opcoesParaAchado", () => {
     }
   });
 
-  it("prioriza opcoesResposta geradas pela IA e preserva opcoes de escape", () => {
+  it("ignora opcoesResposta geradas e preserva o catálogo auditável", () => {
     const opcoes = opcoesParaAchado({
       tipo: "Infiltração",
       categoriaCodigo: "UMIDADE_INFILTRACAO",
@@ -89,18 +96,12 @@ describe("opcoesParaAchado", () => {
       ],
     });
 
-    expect(opcoes.map((o) => o.label)).toEqual([
-      "Parece mancha antiga e seca",
-      "Parede está molhada",
-      "Contestar com motivo",
-      "Outra observação",
-      "Não consigo avaliar agora",
-    ]);
-    expect(opcoes[0].contexto).toBe("Mancha antiga e seca ao toque.");
-    expect(opcoes[0].requiresContext).toBe(false);
-    expect(opcoes[2].requiresContext).toBe(true);
+    expect(opcoes.map((o) => o.label)).toEqual(UMIDADE);
+    expect(opcoes[0].contexto).toBe("Está úmida ao toque.");
+    expect(opcoes[0].decisao).toBe("CONCORDO");
+    expect(opcoes[2].decisao).toBe("CONTESTO");
     expect(opcoes[3].requiresContext).toBe(true);
-    expect(opcoes[4].contexto).toBe("Não consigo avaliar agora no local.");
+    expect(opcoes[5].contexto).toBe("Não consigo avaliar agora no local.");
   });
 });
 

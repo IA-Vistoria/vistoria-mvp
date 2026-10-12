@@ -13,16 +13,27 @@ function analise(overrides: Partial<ImagemAnaliseResponse>): ImagemAnaliseRespon
 }
 
 describe("respostaDaFoto", () => {
+  it("não afirma texto livre contraditório com achado de baixa confiança", () => {
+    expect(respostaDaFoto("CONCLUIDA", analise({
+      respostaConversa: "Identifiquei infiltração nesta parede.", achados: [achado("BAIXA")],
+    }))).not.toContain("Identifiquei infiltração");
+  });
+
+  it("não aceita diagnóstico textual quando não há achados", () => {
+    expect(respostaDaFoto("CONCLUIDA", analise({ respostaConversa: "O ambiente está íntegro e aprovado." })))
+      .toBe("Não identifiquei sinais de problemas na área visível desta foto. Isso não avalia o ambiente inteiro.");
+  });
   it.each(["PENDENTE", "PROCESSANDO"] as const)("avisa que está analisando quando %s", (status) => {
     expect(respostaDaFoto(status, undefined)).toBe("Estou analisando esta foto…");
   });
 
-  it("mostra o resumo da IA para foto concluída e suficiente", () => {
-    expect(respostaDaFoto("CONCLUIDA", analise({}))).toBe("Parede e piso visíveis, sem manchas.");
+  it("delimita a conclusão sem achados à área visível", () => {
+    expect(respostaDaFoto("CONCLUIDA", analise({}))).toBe("Não identifiquei sinais de problemas na área visível desta foto. Isso não avalia o ambiente inteiro.");
   });
 
   it("não repete o resumo quando a foto tem achado de confiança baixa", () => {
-    expect(respostaDaFoto("CONCLUIDA", analise({ achados: [achado("ALTA"), achado("BAIXA")] }))).toBe("Analisei esta foto.");
+    expect(respostaDaFoto("CONCLUIDA", analise({ achados: [achado("ALTA"), achado("BAIXA")] })))
+      .toBe("Há 1 apontamento visual nesta foto para você verificar. Outros sinais ainda precisam de uma foto mais próxima para confirmação.");
   });
 
   it("orienta nova foto quando a qualidade é insuficiente", () => {
@@ -34,12 +45,13 @@ describe("respostaDaFoto", () => {
     expect(respostaDaFoto("FALHOU", analise({ statusAnalise: "FALHOU" }))).toBe("Não consegui analisar esta foto agora.");
   });
 
-  it("prefere a resposta conversacional da IA ao resumo técnico", () => {
+  it("não deixa o texto livre definir o próximo passo", () => {
     expect(respostaDaFoto("CONCLUIDA", analise({ respostaConversa: "O box aparece bem. Agora fotografe o ralo." })))
-      .toBe("O box aparece bem. Agora fotografe o ralo.");
+      .toBe("Não identifiquei sinais de problemas na área visível desta foto. Isso não avalia o ambiente inteiro.");
   });
 
   it("usa texto neutro quando a IA não devolveu resumo", () => {
-    expect(respostaDaFoto("CONCLUIDA", analise({ resumoGeral: null }))).toBe("Analisei esta foto.");
+    expect(respostaDaFoto("CONCLUIDA", analise({ resumoGeral: null })))
+      .toBe("Não identifiquei sinais de problemas na área visível desta foto. Isso não avalia o ambiente inteiro.");
   });
 });

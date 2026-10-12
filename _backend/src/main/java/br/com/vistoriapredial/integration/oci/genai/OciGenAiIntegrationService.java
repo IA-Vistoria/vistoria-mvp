@@ -71,7 +71,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
     // uma aspa que nunca chegou.
     private static final int MAX_OUTPUT_TOKENS = 8192;
     private static final String PROVIDER = "oci";
-    private static final String PROMPT_VERSION = "oci-gemini-evidencia-v6";
+    private static final String PROMPT_VERSION = "oci-gemini-evidencia-v7";
     private static final Set<String> SUPPORTED_MEDIA_TYPES = Set.of(
             MediaType.IMAGE_JPEG_VALUE,
             MediaType.IMAGE_PNG_VALUE,
@@ -405,7 +405,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 - SOMBRAS vs DEFEITO: Degradês suaves de luz, sombras projetadas de batentes, móveis ou janelas, e luz rasante NÃO são manchas de umidade, mofo nem falha de pintura. Para apontar mancha ou umidade, exija alteração de cor substancial com bordas definidas ou eflorescência visível.
                 - TEXTURA MANUAL vs DEFEITO: Leves ondulações manuais de massa, textura suave de rolo de pintura e emendas normais de forro/gesso NÃO são defeitos. Só aponte defeito se houver descontinuidade física clara (furo, lasca, descascamento, trinca).
                 - POEIRA E SUJEIRA: Resíduos passageiros de obra (pó, gesso seco no chão) NÃO são defeito de acabamento. Se houver sujeira, registre no máximo UM achado com categoryCode "LIMPEZA_OBRA", defectCode "SUJEIRA" e severidade "BAIXA".
-                - PRINCÍPIO DA DÚVIDA FAVORÁVEL: Na dúvida razoável entre imperfeição da foto (reflexo, compressão, sombra) e defeito real, classifique a superfície como ÍNTEGRA e retorne findings: []. Um relatório sem falsos positivos tem credibilidade técnica; inventar defeitos desmoraliza a vistoria perante a construtora.
+                - INCERTEZA: incerteza não prova integridade. Na dúvida entre artefato da foto e defeito, descreva a hipótese em linguagem condicional com confiança BAIXA e peça confirmação visual. Se a foto impedir a avaliação, use INSUFICIENTE. findings vazio só indica ausência de sinais sustentados na área visível, nunca aprovação do ambiente.
 
                 Seja prudente na severidade e na confiança: use "ALTA" confiança só
                 quando a evidência visual for inequívoca (contraste, textura ou padrão
@@ -637,10 +637,8 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
         AnaliseVistoria.ConfiancaAchado confidence =
                 enumTolerante(AnaliseVistoria.ConfiancaAchado.class, finding.confidence());
         if (severity == null || confidence == null) {
-            // Um achado ilegível não derruba a foto inteira: os demais seguem válidos.
-            LOGGER.warn("Achado da IA descartado por gravidade ou confiança fora da escala: gravidade={}, confianca={}",
-                    finding.severity(), finding.confidence());
-            return null;
+            // Descartar aqui poderia converter uma resposta com defeito em falsa aprovação.
+            throw invalidResponse();
         }
 
         CategoriaAchado categoriaNormalizada = (finding.categoryCode() != null && !finding.categoryCode().isBlank())
