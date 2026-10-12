@@ -308,7 +308,8 @@ public class ImagemAnaliseService {
     private List<String> extrairElementosVisiveis(String json) {
         try {
             AnaliseVistoriaDocumentFactory.ObservacaoImagem obs = deserializar(json);
-            return obs != null && obs.elementosVisiveis() != null ? obs.elementosVisiveis() : List.of();
+            return obs != null && obs.qualidade() == AnaliseVistoria.QualidadeEvidencia.SUFICIENTE
+                    && obs.elementosVisiveis() != null ? obs.elementosVisiveis() : List.of();
         } catch (RuntimeException exception) {
             return List.of();
         }
@@ -317,11 +318,14 @@ public class ImagemAnaliseService {
     private List<String> extrairObservacoesAchados(String json) {
         try {
             AnaliseVistoriaDocumentFactory.ObservacaoImagem obs = deserializar(json);
-            if (obs == null || obs.achados() == null) {
+            if (obs == null || obs.qualidade() != AnaliseVistoria.QualidadeEvidencia.SUFICIENTE
+                    || obs.achados() == null) {
                 return List.of();
             }
             List<String> itens = new ArrayList<>();
             for (AnaliseVistoriaDocumentFactory.ObservacaoAchado a : obs.achados()) {
+                if (a.confianca() != AnaliseVistoria.ConfiancaAchado.MEDIA
+                        && a.confianca() != AnaliseVistoria.ConfiancaAchado.ALTA) continue;
                 ElementoInspecao elemento = ElementoInspecao.inferir(a.elementCode(), a.area(), a.descricao());
                 TipoDefeito defeito = TipoDefeito.inferir(a.defectCode(), a.categoriaCodigo(), a.descricao());
                 if (defeito == TipoDefeito.SUJEIRA) {
@@ -332,7 +336,8 @@ public class ImagemAnaliseService {
                     desc = desc.substring(0, 120);
                 }
                 String grav = a.gravidade() != null ? a.gravidade().name() : "MEDIA";
-                itens.add(elemento.rotulo() + " · " + defeito.rotulo().toLowerCase(Locale.ROOT) + " · gravidade " + grav + " · " + desc);
+                itens.add(elemento.rotulo() + " · " + defeito.rotulo().toLowerCase(Locale.ROOT) + " · gravidade " + grav
+                        + " · " + desc + " · confiança " + a.confianca().name() + " · observação anterior, não confirmação");
             }
             return itens;
         } catch (RuntimeException exception) {
