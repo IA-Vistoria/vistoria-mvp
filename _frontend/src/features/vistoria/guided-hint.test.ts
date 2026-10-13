@@ -17,10 +17,14 @@ function achado(overrides: Partial<AchadoAnaliseImagem>): AchadoAnaliseImagem {
 }
 
 function imagemAnalise(achados: AchadoAnaliseImagem[]): ImagemAnaliseResponse {
-  return { statusAnalise: "CONCLUIDA", resumoGeral: "resumo", achados };
+  return { statusAnalise: "CONCLUIDA", qualidade: "SUFICIENTE", resumoGeral: "resumo", achados };
 }
 
 describe("escolherAchadoGuia", () => {
+  it("ignora achados de foto insuficiente mesmo com alta confiança", () => {
+    expect(escolherAchadoGuia([{ ...imagemAnalise([achado({ gravidade: "CRITICA" })]),
+      qualidade: "INSUFICIENTE" }])).toBeNull();
+  });
   it("retorna null quando não há nenhum achado", () => {
     expect(escolherAchadoGuia([imagemAnalise([])])).toBeNull();
   });

@@ -79,7 +79,7 @@ class ResultadoAnaliseCalculatorTest {
     }
 
     @Test
-    void usaEvidenciaSuficienteAlternativaNoMesmoAmbiente() {
+    void fotoSuficienteNaoSubstituiAreaInsuficienteSemIdentidadeDoAlvo() {
         var resultado = calculator.calcular(List.of(
                 imagem(1L, AnaliseVistoria.QualidadeEvidencia.INSUFICIENTE,
                         AnaliseVistoria.GravidadeAchado.CRITICA),
@@ -87,7 +87,7 @@ class ResultadoAnaliseCalculatorTest {
 
         assertThat(resultado.ambientes()).hasSize(1);
         assertThat(resultado.ambientes().getFirst().resultado())
-                .isEqualTo(AnaliseVistoria.ResultadoAnalise.APROVADO);
+                .isEqualTo(AnaliseVistoria.ResultadoAnalise.INCONCLUSIVO);
     }
 
     @Test

@@ -15,6 +15,7 @@ export function escolherAchadoGuia(
   analises: ImagemAnaliseResponse[],
 ): AchadoAnaliseImagem | null {
   const relevantes = analises
+    .filter((analise) => analise.qualidade === "SUFICIENTE")
     .flatMap((analise) => analise.achados)
     .filter((achado) => achado.confianca != null && CONFIANCA_SUFICIENTE.has(achado.confianca));
 

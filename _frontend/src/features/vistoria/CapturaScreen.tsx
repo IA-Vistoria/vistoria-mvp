@@ -55,6 +55,8 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const pendentesRef = useRef(new Set<number>());
   // Análise CONCLUIDA ou FALHOU não muda mais: novos envios não voltam a consultá-la.
   const terminaisRef = useRef(new Set<number>());
+  // Retry invalida respostas anteriores antes de o efeito reiniciar o polling.
+  const revisoesAnaliseRef = useRef(new Map<number, number>());
   const categoriaProximaFotoRef = useRef<CategoriaEvidencia | null>(null);
 
   const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
@@ -116,17 +118,20 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
 
     for (const id of imagemIds) {
       if (terminaisRef.current.has(id)) continue;
+      const revisao = revisoesAnaliseRef.current.get(id) ?? 0;
+      const consultaAtiva = () => active && (revisoesAnaliseRef.current.get(id) ?? 0) === revisao;
       let finished = false;
       let expired = false;
       const timeout = setTimeout(() => {
-        if (active && !finished) setConsultas((current) => ({ ...current, [id]: "demora" }));
+        if (consultaAtiva() && !finished) setConsultas((current) => ({ ...current, [id]: "demora" }));
       }, POLL_TIMEOUT_MS);
       const limit = setTimeout(() => { expired = true; }, POLL_LIMIT_MS);
       timers.push(timeout, limit);
       const consultar = async () => {
+        if (!consultaAtiva()) return;
         try {
           const result = await buscarAnaliseImagem(vistoriaId, id);
-          if (!active) return;
+          if (!consultaAtiva()) return;
           setAnalises((current) => ({ ...current, [id]: result }));
           if (result.statusAnalise === "PENDENTE" || result.statusAnalise === "PROCESSANDO") {
             if (!expired) {
@@ -145,7 +150,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         } catch {
           finished = true;
           clearTimeout(timeout);
-          if (active) setConsultas((current) => ({ ...current, [id]: "erro" }));
+          if (consultaAtiva()) setConsultas((current) => ({ ...current, [id]: "erro" }));
         }
       };
       void consultar();
@@ -237,14 +242,16 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   }
 
   async function pedirNovaAnalise(imagemId: number) {
+    const revisao = (revisoesAnaliseRef.current.get(imagemId) ?? 0) + 1;
+    revisoesAnaliseRef.current.set(imagemId, revisao);
     try {
       const pendente = await reanalisarImagem(vistoriaId, imagemId);
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || revisoesAnaliseRef.current.get(imagemId) !== revisao) return;
       terminaisRef.current.delete(imagemId);
       setAnalises((current) => ({ ...current, [imagemId]: pendente }));
       setRetry((current) => current + 1);
     } catch (reason: unknown) {
-      if (mountedRef.current) {
+      if (mountedRef.current && revisoesAnaliseRef.current.get(imagemId) === revisao) {
         if (reason instanceof ApiError && reason.problem.type === "urn:vistoria:problem:analysis-retry-limit") {
           setLimitesReanalise((current) => ({ ...current, [imagemId]: true }));
         }
@@ -351,7 +358,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     : 0;
   const concluidas = fotosVisaoGeral
     .map((img) => analises[img.id])
-    .filter((a): a is ImagemAnaliseResponse => a?.statusAnalise === "CONCLUIDA")
+    .filter((a): a is ImagemAnaliseResponse => a?.statusAnalise === "CONCLUIDA" && a.qualidade === "SUFICIENTE")
     .map((a) => ({ ...a, achados: a.achados.filter((achado) => achado.mensagemGuiada?.trim()) }));
   const achadoGuia = escolherAchadoGuia(concluidas);
   const ultimaVisaoGeral = fotosVisaoGeral.reduce<ImagemVistoria | undefined>(
@@ -363,9 +370,10 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const etapa: CategoriaEvidencia = !fotosVisaoGeral.length || refazerFoto ? "VISAO_GERAL" : "DETALHE";
   const visiveis = fotos
     .map((img) => analises[img.id])
-    .filter((a): a is ImagemAnaliseResponse => a?.statusAnalise === "CONCLUIDA")
+    .filter((a): a is ImagemAnaliseResponse => a?.statusAnalise === "CONCLUIDA" && a.qualidade === "SUFICIENTE")
     .flatMap((a) => a.elementosVisiveis ?? []);
-  const temAnaliseConcluida = fotos.some((img) => analises[img.id]?.statusAnalise === "CONCLUIDA");
+  const temAnaliseConcluida = fotos.some((img) => analises[img.id]?.statusAnalise === "CONCLUIDA"
+    && analises[img.id]?.qualidade === "SUFICIENTE");
   const pendentes = elementosPendentes(ambiente.elementosSugeridos, visiveis);
   const faltaFotografar = (etapa === "DETALHE" && temAnaliseConcluida && (ambiente.elementosSugeridos?.length ?? 0) > 0)
     ? (pendentes.length > 0

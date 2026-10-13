@@ -238,6 +238,44 @@ class ImagemAnaliseServiceTest {
         assertThat(evidencia.faltaFotografar()).doesNotContain("PAREDES", "TETO_FORRO", "PISO_RODAPE", "PORTA");
     }
 
+    @Test
+    void fotoInsuficienteNaoContaComoCobertura() throws Exception {
+        var anterior = new ImagemVistoria(imagem.getVistoria(), imagem.getAmbiente(),
+                CategoriaEvidencia.VISAO_GERAL, "escura.jpg", LocalDateTime.now());
+        anterior.setId(21L);
+        anterior.marcarProcessando();
+        anterior.registrarAnaliseIndividual(objectMapper.writeValueAsString(new AnaliseVistoriaDocumentFactory.ObservacaoImagem(
+                "escura.jpg", AnaliseVistoria.QualidadeEvidencia.INSUFICIENTE, "Escura", List.of("Sem luz"),
+                "Acenda a luz", List.of(), null, List.of("PORTA"))));
+        imagem.getVistoria().getImagens().add(anterior);
+        when(iaIntegrationService.analisarImagem(any(), any())).thenReturn(observacaoJson());
+        service.processar(20L);
+        var captor = ArgumentCaptor.forClass(EvidenciaAnaliseIa.class);
+        verify(iaIntegrationService).analisarImagem(eq(10L), captor.capture());
+        assertThat(captor.getValue().jaFotografados()).doesNotContain("PORTA");
+        assertThat(captor.getValue().elementosComFotoAmpla()).doesNotContain("PORTA");
+        assertThat(captor.getValue().faltaFotografar()).contains("PORTA");
+    }
+
+    @Test
+    void hipoteseDeBaixaConfiancaNaoEhRepetidaNaMemoria() throws Exception {
+        var anterior = new ImagemVistoria(imagem.getVistoria(), imagem.getAmbiente(),
+                CategoriaEvidencia.DETALHE, "hipotese.jpg", LocalDateTime.now());
+        anterior.setId(21L);
+        anterior.marcarProcessando();
+        anterior.registrarAnaliseIndividual(objectMapper.writeValueAsString(new AnaliseVistoriaDocumentFactory.ObservacaoImagem(
+                "hipotese.jpg", AnaliseVistoria.QualidadeEvidencia.SUFICIENTE, "Hipótese", List.of(), null,
+                List.of(new AnaliseVistoriaDocumentFactory.ObservacaoAchado("C", "parede", "mancha", "Talvez umidade",
+                        "sombra", "não determinado", AnaliseVistoria.GravidadeAchado.MEDIA,
+                        AnaliseVistoria.ConfiancaAchado.BAIXA, "refotografar", "parede", null, null)))));
+        imagem.getVistoria().getImagens().add(anterior);
+        when(iaIntegrationService.analisarImagem(any(), any())).thenReturn(observacaoJson());
+        service.processar(20L);
+        var captor = ArgumentCaptor.forClass(EvidenciaAnaliseIa.class);
+        verify(iaIntegrationService).analisarImagem(eq(10L), captor.capture());
+        assertThat(captor.getValue().observacoesAnteriores()).isEmpty();
+    }
+
     private ImagemVistoria imagemPendente() {
         Vistoria vistoria = new Vistoria();
         vistoria.setId(10L);

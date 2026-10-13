@@ -2,6 +2,7 @@ package br.com.vistoriapredial.integration.oci.genai;
 
 import br.com.vistoriapredial.integration.oci.genai.config.OciGenAiProperties;
 import br.com.vistoriapredial.storage.StorageService;
+import br.com.vistoriapredial.storage.ImagemOrientada;
 import br.com.vistoriapredial.storage.StoredFile;
 import br.com.vistoriapredial.vistoria.application.IaIntegrationService;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
@@ -37,13 +38,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 
-import javax.imageio.ImageIO;
-import java.awt.Color;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
@@ -71,7 +66,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
     // uma aspa que nunca chegou.
     private static final int MAX_OUTPUT_TOKENS = 8192;
     private static final String PROVIDER = "oci";
-    private static final String PROMPT_VERSION = "oci-gemini-evidencia-v6";
+    private static final String PROMPT_VERSION = "oci-gemini-evidencia-v7";
     private static final Set<String> SUPPORTED_MEDIA_TYPES = Set.of(
             MediaType.IMAGE_JPEG_VALUE,
             MediaType.IMAGE_PNG_VALUE,
@@ -300,43 +295,14 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
             return imagem;
         }
         try {
-            BufferedImage original = ImageIO.read(new ByteArrayInputStream(imagem.bytes()));
+            BufferedImage original = ImagemOrientada.ler(imagem.bytes());
             if (original == null) {
                 return imagem;
             }
-            int largura = original.getWidth();
-            int altura = original.getHeight();
-            if (largura <= MAX_DIMENSAO_IMAGEM_IA && altura <= MAX_DIMENSAO_IMAGEM_IA) {
-                return imagem;
-            }
-
-            int novaLargura;
-            int novaAltura;
-            if (largura >= altura) {
-                novaLargura = MAX_DIMENSAO_IMAGEM_IA;
-                novaAltura = Math.max(1, (int) Math.round(((double) altura * MAX_DIMENSAO_IMAGEM_IA) / largura));
-            } else {
-                novaAltura = MAX_DIMENSAO_IMAGEM_IA;
-                novaLargura = Math.max(1, (int) Math.round(((double) largura * MAX_DIMENSAO_IMAGEM_IA) / altura));
-            }
-
-            BufferedImage redimensionada = new BufferedImage(novaLargura, novaAltura, BufferedImage.TYPE_INT_RGB);
-            Graphics2D g2d = redimensionada.createGraphics();
-            try {
-                g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-                g2d.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-                g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2d.drawImage(original, 0, 0, novaLargura, novaAltura, Color.WHITE, null);
-            } finally {
-                g2d.dispose();
-            }
-
-            ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            boolean sucesso = ImageIO.write(redimensionada, "jpg", baos);
-            if (sucesso && baos.size() > 0) {
-                return new ImagemCarregada(MediaType.IMAGE_JPEG_VALUE, baos.toByteArray());
-            }
-            return imagem;
+            // Mesmo sem resize, materializar EXIF em pixels e remover metadados
+            // evita que o provedor interprete orientação diferente do PDF.
+            return new ImagemCarregada(MediaType.IMAGE_JPEG_VALUE,
+                    ImagemOrientada.jpegParaAnalise(original, MAX_DIMENSAO_IMAGEM_IA));
         } catch (Exception exception) {
             LOGGER.warn("Não foi possível otimizar imagem para IA; usando original: {}", exception.getMessage());
             return imagem;
@@ -405,7 +371,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 - SOMBRAS vs DEFEITO: Degradês suaves de luz, sombras projetadas de batentes, móveis ou janelas, e luz rasante NÃO são manchas de umidade, mofo nem falha de pintura. Para apontar mancha ou umidade, exija alteração de cor substancial com bordas definidas ou eflorescência visível.
                 - TEXTURA MANUAL vs DEFEITO: Leves ondulações manuais de massa, textura suave de rolo de pintura e emendas normais de forro/gesso NÃO são defeitos. Só aponte defeito se houver descontinuidade física clara (furo, lasca, descascamento, trinca).
                 - POEIRA E SUJEIRA: Resíduos passageiros de obra (pó, gesso seco no chão) NÃO são defeito de acabamento. Se houver sujeira, registre no máximo UM achado com categoryCode "LIMPEZA_OBRA", defectCode "SUJEIRA" e severidade "BAIXA".
-                - PRINCÍPIO DA DÚVIDA FAVORÁVEL: Na dúvida razoável entre imperfeição da foto (reflexo, compressão, sombra) e defeito real, classifique a superfície como ÍNTEGRA e retorne findings: []. Um relatório sem falsos positivos tem credibilidade técnica; inventar defeitos desmoraliza a vistoria perante a construtora.
+                - INCERTEZA: incerteza não prova integridade. Na dúvida entre artefato da foto e defeito, descreva a hipótese em linguagem condicional com confiança BAIXA e peça confirmação visual. Se a foto impedir a avaliação, use INSUFICIENTE. findings vazio só indica ausência de sinais sustentados na área visível, nunca aprovação do ambiente.
 
                 Seja prudente na severidade e na confiança: use "ALTA" confiança só
                 quando a evidência visual for inequívoca (contraste, textura ou padrão
@@ -637,10 +603,8 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
         AnaliseVistoria.ConfiancaAchado confidence =
                 enumTolerante(AnaliseVistoria.ConfiancaAchado.class, finding.confidence());
         if (severity == null || confidence == null) {
-            // Um achado ilegível não derruba a foto inteira: os demais seguem válidos.
-            LOGGER.warn("Achado da IA descartado por gravidade ou confiança fora da escala: gravidade={}, confianca={}",
-                    finding.severity(), finding.confidence());
-            return null;
+            // Descartar aqui poderia converter uma resposta com defeito em falsa aprovação.
+            throw invalidResponse();
         }
 
         CategoriaAchado categoriaNormalizada = (finding.categoryCode() != null && !finding.categoryCode().isBlank())

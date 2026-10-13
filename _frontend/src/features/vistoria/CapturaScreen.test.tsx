@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CapturaScreen, POLL_INTERVAL_MS, POLL_TIMEOUT_MS } from "./CapturaScreen";
@@ -36,7 +36,7 @@ function analise(
   achados: AchadoAnaliseImagem[] = [],
   extras: Partial<ImagemAnaliseResponse> = {}
 ): ImagemAnaliseResponse {
-  return { statusAnalise, resumoGeral: null, achados, ...extras };
+  return { statusAnalise, qualidade: statusAnalise === "CONCLUIDA" ? "SUFICIENTE" : null, resumoGeral: null, achados, ...extras };
 }
 
 const achado: AchadoAnaliseImagem = {
@@ -152,14 +152,15 @@ describe("CapturaScreen", () => {
     expect(screen.getByRole("button", { name: /Tirar fotos de detalhe/ })).toBeDefined();
   }, POLL_TIMEOUT_MS + 4000);
 
-  it("responde embaixo de cada foto com o resumo da análise", async () => {
+  it("responde por foto sem transformar resumo livre em diagnóstico", async () => {
     vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "CONCLUIDA"), imagem(101, "PROCESSANDO", "DETALHE")]));
     vi.mocked(buscarAnaliseImagem).mockImplementation(async (_v, id) => id === 100
       ? { ...analise("CONCLUIDA"), resumoGeral: "Parede e piso visíveis, sem manchas.", qualidade: "SUFICIENTE" }
       : analise("PROCESSANDO"));
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
-    await waitFor(() => expect(screen.getByTestId("resposta-100").textContent).toBe("Parede e piso visíveis, sem manchas."));
+    await waitFor(() => expect(screen.getByTestId("resposta-100").textContent)
+      .toBe("Não identifiquei sinais de problemas na área visível desta foto. Isso não avalia o ambiente inteiro."));
     expect(screen.getByTestId("resposta-101").textContent).toBe("Estou analisando esta foto…");
   });
 
@@ -187,10 +188,38 @@ describe("CapturaScreen", () => {
     vi.mocked(reanalisarImagem).mockResolvedValue(analise("PENDENTE"));
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
+    // A primeira resposta do mock pertence à consulta anterior ao retry.
+    // O botão já existe pelo DTO da foto, antes de o efeito disparar esse GET.
+    await waitFor(() => expect(buscarAnaliseImagem).toHaveBeenCalledTimes(1));
     fireEvent.click(await screen.findByRole("button", { name: "Tentar analisar de novo" }));
 
     await waitFor(() => expect(reanalisarImagem).toHaveBeenCalledWith(10, 100));
-    await waitFor(() => expect(screen.getByTestId("resposta-100").textContent).toBe("Agora deu para ver a parede inteira."));
+    await waitFor(() => expect(screen.getByTestId("resposta-100").textContent)
+      .toBe("Não identifiquei sinais de problemas na área visível desta foto. Isso não avalia o ambiente inteiro."));
+    expect(buscarAnaliseImagem).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("button", { name: "Tentar analisar de novo" })).toBeNull();
+  });
+
+  it("ignora consulta antiga que termina depois do retry no mesmo lote de renderização", async () => {
+    let concluirConsulta!: (value: ImagemAnaliseResponse) => void;
+    let concluirRetry!: (value: ImagemAnaliseResponse) => void;
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "FALHOU")]));
+    vi.mocked(buscarAnaliseImagem)
+      .mockImplementationOnce(() => new Promise((resolve) => { concluirConsulta = resolve; }))
+      .mockResolvedValue(analise("CONCLUIDA"));
+    vi.mocked(reanalisarImagem).mockImplementationOnce(() => new Promise((resolve) => { concluirRetry = resolve; }));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    await waitFor(() => expect(buscarAnaliseImagem).toHaveBeenCalledTimes(1));
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Tentar analisar de novo" }));
+      concluirRetry(analise("PENDENTE"));
+      concluirConsulta(analise("FALHOU"));
+    });
+
+    await waitFor(() => expect(screen.getByTestId("resposta-100").textContent)
+      .toBe("Não identifiquei sinais de problemas na área visível desta foto. Isso não avalia o ambiente inteiro."));
+    expect(buscarAnaliseImagem).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("button", { name: "Tentar analisar de novo" })).toBeNull();
   });
 

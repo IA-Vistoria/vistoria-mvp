@@ -155,7 +155,10 @@ public class ConsolidadorAchados {
                 continue;
             }
 
-            String chave = item.ambienteId() + "|" + item.elemento().name() + "|" + item.defeito().name();
+            String localizacao = item.achado().localizacao() == null ? "" : item.achado().localizacao()
+                    .strip().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+            String chave = item.ambienteId() + "|" + item.elemento().name() + "|" + item.defeito().name()
+                    + "|" + localizacao;
             gruposApontamentos.computeIfAbsent(chave, k -> new ArrayList<>()).add(item);
         }
 
@@ -164,15 +167,8 @@ public class ConsolidadorAchados {
         for (List<ItemAchado> membros : gruposApontamentos.values()) {
             ItemAchado representante = elegerRepresentante(membros);
 
-            AnaliseVistoria.GravidadeAchado maiorGravidade = membros.stream()
-                    .map(ItemAchado::gravidade)
-                    .max(Comparator.naturalOrder())
-                    .orElse(AnaliseVistoria.GravidadeAchado.BAIXA);
-
-            AnaliseVistoria.ConfiancaAchado maiorConfianca = membros.stream()
-                    .map(ItemAchado::confianca)
-                    .max(Comparator.naturalOrder())
-                    .orElse(AnaliseVistoria.ConfiancaAchado.BAIXA);
+            // Nunca combinar máximos independentes: isso inventaria ALTA/ALTA
+            // a partir de evidências ALTA/BAIXA e BAIXA/ALTA.
 
             List<MembroApontamento> membrosList = membros.stream()
                     .map(ItemAchado::toMembro)
@@ -205,8 +201,8 @@ public class ConsolidadorAchados {
                     representante.elemento(),
                     representante.defeito(),
                     titulo,
-                    maiorGravidade,
-                    maiorConfianca,
+                    representante.gravidade(),
+                    representante.confianca(),
                     representante.toMembro(),
                     membrosList,
                     fotosDistintas,

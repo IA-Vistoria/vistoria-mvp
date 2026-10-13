@@ -100,7 +100,59 @@
   6. Timeline encadeada no chatbot móvel (`CapturaScreen.tsx`) com citação visual da foto e próximo passo destacado.
 - Validação: Verificador Independente PASS com 17/17 ACs comprovados com evidência `file:line`, backend 835 testes PASS, frontend 302 testes PASS, 2 mutantes eliminados pelo sensor de discriminação.
 
+### AD-014: Autoridade da aplicação nas respostas de IA
+
+- Data: 2026-10-12.
+- Decisão: integrar Google AI Studio como provider opt-in, mantendo OCI e documento
+  v2. A aplicação controla certeza da conversa e decisões de revisão; o modelo
+  fornece observações visuais, não autoriza aprovação por resposta descartada.
+- Motivo: trocar o modelo não elimina incoerências no consumo de suas respostas.
+- Trade-off: menor liberdade textual e rejeição de respostas parcialmente inválidas.
+- Escopo: `.specs/features/ia-gemini-e-coerencia/`. Complementa AD-013; preserva
+  boxes, 1920px e fluxo guiado. Substitui tolerância a achados ilegíveis e confiança
+  implícita no texto livre do modelo. Nenhuma ativação externa autorizada.
+
+### AD-015: Ativar Gemini na aplicação web pelo deploy governado
+
+- Data: 2026-10-12. Usuário esclareceu que quer produção, não execução local, e
+  respondeu “pode” à autorização de usar GEMINI_API_KEY do .env como secret GitHub,
+  ajustar o deploy e abrir/mergear PR após CI. Aceitou envio das novas fotos ao
+  Google e consumo de cota/créditos.
+- Decisão: publicar pelo runner/gates existentes, transferindo somente essa chave
+  por stdin sem exibi-la/versioná-la e selecionando Gemini por vars de deploy.
+- Escopo: `.specs/features/deploy-gemini-web/`; complementa AD-014, revogando sua
+  ausência de autorização externa somente para este release. Sem SSH, bypass,
+  alteração de banco/wallet ou benchmark pago. Subagentes/worktrees não autorizados.
+
 ## Handoff
+
+- **Data / Features**: 2026-10-12; `ia-gemini-e-coerencia` e `deploy-gemini-web`.
+- **Phase / Task**: IA T1–T7 local concluída; deploy T1/T2/T5/T6/T7 local concluído,
+  T3 aguardando novo CI após fixture E2E, T4 publicação pendente. AD-015 autoriza externo.
+- **Completed**: integração Google AI Studio/coerência/EXIF e avaliador offline;
+  workflow transmite secret privado, updater valida/preserva configuração e
+  readiness exige provider/chave. Gate descobriu corrida de reanálise: resposta
+  antiga não pode mais encerrar o retry (T5, RED→GREEN determinístico).
+- **Gates**: integrado exit 0 após correção: 866 backend aprovados/1 skip antigo,
+  307 frontend por base, lint/tipos/build, 78 infra. Offline adicional 4/4;
+  sensor deploy 2/2 eliminado/controles aprovados/porcelain intacto. Revisão do
+  autor, não independente; subagentes/worktrees não autorizados. Aviso Surefire
+  preexistente e falha inicial estão em deploy-gemini-web/validation.md; L-005 candidata.
+- **Next step**: PR24 aberto; CI38306639027 reprovou fixture sequencial de retry
+  (GATE-2, corrigida T6, gate completo/10 repetições aprovados). CI38308130114 passou
+  integrado/Oracle mas reprovou seis variantes de captura: fixture sem qualidade
+  esperava orientação personalizada. T7 completa SUFICIENTE sem reduzir assertions;
+  reprodução RED e 90/90 E2E do arquivo/lint/tipos GREEN. Novo PR CI obrigatório,
+  depois merge/mainCI/deploy/HTTPS sem bypass.
+  Secret Gemini via stdin e vars configurados; nenhuma ativação real comprovada.
+- **Limitations**: inferência real/cota/qualidade visual/câmera não testadas;
+  benchmark consentido com orçamento separado. Identidade física estruturada,
+  planejador de captura e reprovisionamento Ansible ficam fora desta entrega.
+- **Branch / Preservation**: `codex/ia-gemini-coerente`, base `ec4be05`, código
+  `246377a`, candidato anterior `da3a192`. Wallet local preexistente intocado/não versionado; .env ignorado, chave
+  nunca impressa/versionada. Banco e infraestrutura fora do ajuste CI/CD preservados.
+
+## Handoff anterior — conformidade e publicação
 
 - **Feature**: `.specs/features/conformidade-aplicacao/spec.md`; preparação SMTP na subspec de recuperação.
 - **Phase / Task**: T63–T73 concluídas localmente; T25/T26 canceladas por AD-006. PR13 Google/WWW publicada. PR14 preparação SMTP mergeada, mas mainCI falhou antes de Playwright e bloqueou deploy. Fonte local T72/T73 validada, publicação ainda pendente.

@@ -65,12 +65,12 @@ async function openGuidedState(page: Page, path: "captura/1" | "gerando" | "chec
         ambientes: [{ id: 1, nome: "Sala", resultado: "APROVADO_COM_RESSALVAS", motivoResultado: "Conferir mancha" }],
         imagens: [{ imagemId: 201, storagePath: null, identificadorAnalise: null,
           ambiente: { id: 1, nome: "Sala", categoria: "VISAO_GERAL" }, resumoGeral: null, limitacoes: [],
-          orientacaoNovaCaptura: null, qualidade: null, achados: [finding] }] },
+          orientacaoNovaCaptura: null, qualidade: { utilizavel: true, nivel: "SUFICIENTE", problemas: [] }, achados: [finding] }] },
       manifestacoes: path === "relatorio" || reviewed ? [{ imagemId: 201, indiceAchado: 0, decisao: "CONTESTO", contexto: "Área já reparada", tipoCorrigido: null, revisadoEm: "2026-10-08T11:00:00" }] : [],
     }),
   }));
   await page.route("**/api/vistorias/21/imagens/201/analise", (route) => route.fulfill({
-    status: 200, contentType: "application/json", body: JSON.stringify({ statusAnalise: "CONCLUIDA", resumoGeral: null,
+    status: 200, contentType: "application/json", body: JSON.stringify({ statusAnalise: "CONCLUIDA", resumoGeral: null, qualidade: "SUFICIENTE",
       achados: [{ indice: 0, tipo: "UMIDADE", descricao: "Mancha na parede", gravidade: "MEDIA", confianca: "ALTA",
         localizacao: "Ao lado da janela", mensagemGuiada: finding.mensagemGuiada, areaMarcada: finding.areaMarcada }] }),
   }));

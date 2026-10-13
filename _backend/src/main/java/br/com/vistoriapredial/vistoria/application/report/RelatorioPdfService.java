@@ -2,6 +2,7 @@ package br.com.vistoriapredial.vistoria.application.report;
 
 import br.com.vistoriapredial.vistoria.application.ImageDimensionGuard;
 import br.com.vistoriapredial.storage.StorageService;
+import br.com.vistoriapredial.storage.ImagemOrientada;
 import br.com.vistoriapredial.storage.StoredFile;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
 import br.com.vistoriapredial.vistoria.application.review.DecisaoRevisao;
@@ -17,9 +18,6 @@ import br.com.vistoriapredial.vistoria.web.LimpezaPendenteResponseDto;
 import br.com.vistoriapredial.vistoria.web.VistoriaResponseDto;
 import br.com.vistoriapredial.vistoria.web.VistoriaResponseMapper;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
-import com.drew.imaging.ImageMetadataReader;
-import com.drew.metadata.Metadata;
-import com.drew.metadata.exif.ExifIFD0Directory;
 import org.springframework.stereotype.Service;
 
 import java.util.Comparator;
@@ -32,7 +30,6 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
-import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -171,81 +168,7 @@ public class RelatorioPdfService {
     }
 
     static BufferedImage aplicarOrientacaoExif(byte[] bytes, BufferedImage imagem) {
-        if (imagem == null || bytes == null || bytes.length == 0) {
-            return imagem;
-        }
-        int orientation = 1;
-        try {
-            Metadata metadata = ImageMetadataReader.readMetadata(new ByteArrayInputStream(bytes));
-            ExifIFD0Directory directory = metadata.getFirstDirectoryOfType(ExifIFD0Directory.class);
-            if (directory != null && directory.containsTag(ExifIFD0Directory.TAG_ORIENTATION)) {
-                orientation = directory.getInt(ExifIFD0Directory.TAG_ORIENTATION);
-            }
-        } catch (Exception ignored) {
-            return imagem;
-        }
-
-        if (orientation <= 1) {
-            return imagem;
-        }
-
-        int w = imagem.getWidth();
-        int h = imagem.getHeight();
-        AffineTransform tx = new AffineTransform();
-
-        switch (orientation) {
-            case 6 -> { // 90 CW
-                tx.translate(h, 0);
-                tx.rotate(Math.PI / 2.0);
-                return transformar(imagem, tx, h, w);
-            }
-            case 3 -> { // 180
-                tx.translate(w, h);
-                tx.rotate(Math.PI);
-                return transformar(imagem, tx, w, h);
-            }
-            case 8 -> { // 270 CW (90 CCW)
-                tx.translate(0, w);
-                tx.rotate(-Math.PI / 2.0);
-                return transformar(imagem, tx, h, w);
-            }
-            case 2 -> { // Flip horizontal
-                tx.scale(-1.0, 1.0);
-                tx.translate(-w, 0);
-                return transformar(imagem, tx, w, h);
-            }
-            case 4 -> { // Flip vertical
-                tx.scale(1.0, -1.0);
-                tx.translate(0, -h);
-                return transformar(imagem, tx, w, h);
-            }
-            case 5 -> { // 90 CW + Flip horizontal
-                tx.rotate(Math.PI / 2.0);
-                tx.scale(-1.0, 1.0);
-                return transformar(imagem, tx, h, w);
-            }
-            case 7 -> { // 90 CCW + Flip horizontal
-                tx.rotate(-Math.PI / 2.0);
-                tx.scale(-1.0, 1.0);
-                return transformar(imagem, tx, h, w);
-            }
-            default -> {
-                return imagem;
-            }
-        }
-    }
-
-    private static BufferedImage transformar(BufferedImage imagem, AffineTransform tx, int targetW, int targetH) {
-        BufferedImage rotacionada = new BufferedImage(targetW, targetH, BufferedImage.TYPE_INT_RGB);
-        Graphics2D g = rotacionada.createGraphics();
-        try {
-            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-            g.drawImage(imagem, tx, null);
-        } finally {
-            g.dispose();
-        }
-        return rotacionada;
+        return ImagemOrientada.aplicar(bytes, imagem);
     }
 
     private BufferedImage paraRgbOpaco(BufferedImage origem) {
@@ -362,6 +285,14 @@ public class RelatorioPdfService {
                 continue;
             }
             if (apontamentosAmbiente.isEmpty() && limpezaAmbiente.isEmpty()) {
+                boolean haInsuficiente = imagensDoAmbiente.stream().anyMatch(imagem -> imagem.qualidade() != null
+                        && (imagem.qualidade().nivel() == AnaliseVistoria.QualidadeEvidencia.INSUFICIENTE
+                            || Boolean.FALSE.equals(imagem.qualidade().utilizavel())));
+                if (haInsuficiente) {
+                    html.append(cardSimples("Parte das fotos não permitiu análise",
+                            "A ausência de apontamentos nas outras fotos não conclui a avaliação deste ambiente."));
+                    continue;
+                }
                 html.append(cardSimples("Sem apontamentos nesta área",
                         "Nada chamou atenção nas fotos enviadas."));
                 continue;

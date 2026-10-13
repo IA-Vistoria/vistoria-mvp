@@ -182,6 +182,8 @@ class ConsolidadorAchadosTest {
                 new AnaliseVistoria(2, List.of(imagem(1L, amb, baixa), imagem(2L, amb, alta))),
                 List.of(new ConsolidadorAchados.AmbienteInfo(1L, "Sala", 0)), List.of());
         assertThat(resGrav.apontamentos().getFirst().representante().imagemId()).isEqualTo(2L);
+        assertThat(resGrav.apontamentos().getFirst().gravidade()).isEqualTo(AnaliseVistoria.GravidadeAchado.ALTA);
+        assertThat(resGrav.apontamentos().getFirst().confianca()).isEqualTo(AnaliseVistoria.ConfiancaAchado.BAIXA);
 
         // Caso 2: mesma gravidade, maior confiança
         AnaliseVistoria.AchadoIa confMedia = new AnaliseVistoria.AchadoIa(0, "C", "Porta", "T", "Lasca na porta", null, null,
@@ -263,6 +265,21 @@ class ConsolidadorAchadosTest {
         // Parede com tomada desalinhada vira tomada
         assertThat(ElementoInspecao.inferir(null, "Parede", "A tomada está desalinhada"))
                 .isEqualTo(ElementoInspecao.TOMADAS_INTERRUPTORES);
+    }
+
+    @Test
+    void portasEmLocalizacoesDistintasNoMesmoAmbienteNaoJuntam() {
+        var ambiente = new AnaliseVistoria.AmbienteImagem(1L, "Sala", CategoriaEvidencia.DETALHE);
+        var entrada = new AnaliseVistoria.AchadoIa(0, "C", "Porta", "T", "Lasca na porta", null, null,
+                AnaliseVistoria.GravidadeAchado.MEDIA, AnaliseVistoria.ConfiancaAchado.ALTA,
+                null, "Porta de entrada", null, null, null);
+        var banheiro = new AnaliseVistoria.AchadoIa(0, "C", "Porta", "T", "Lasca na porta", null, null,
+                AnaliseVistoria.GravidadeAchado.MEDIA, AnaliseVistoria.ConfiancaAchado.ALTA,
+                null, "Porta do banheiro", null, null, null);
+        var resultado = consolidador.consolidar(new AnaliseVistoria(2, List.of(
+                imagem(1L, ambiente, entrada), imagem(2L, ambiente, banheiro))), List.of(), List.of());
+        assertThat(resultado.apontamentos()).hasSize(2);
+        assertThat(resultado.apontamentos()).allSatisfy(a -> assertThat(a.membros()).hasSize(1));
     }
 
     private AnaliseVistoria.ImagemAnalise imagem(long id, AnaliseVistoria.AmbienteImagem amb, AnaliseVistoria.AchadoIa achado) {

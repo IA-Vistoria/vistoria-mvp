@@ -289,7 +289,7 @@ class OciGenAiIntegrationServiceTest {
     }
 
     @Test
-    void deveDescartarSoOAchadoComGravidadeDesconhecida() throws Exception {
+    void deveRejeitarRespostaComAchadoDeGravidadeDesconhecida() throws Exception {
         String respostaInvalida = """
                 {
                   "imageQuality":"SUFICIENTE",
@@ -307,10 +307,9 @@ class OciGenAiIntegrationServiceTest {
                 """;
         prepararResposta(respostaInvalida);
 
-        // Só o achado inválido é descartado; a foto continua analisada.
-        JsonNode imagem = objectMapper.readTree(service.analisar(solicitacaoPadrao())).path("images").get(0);
-        assertThat(imagem.path("findings")).isEmpty();
-        assertThat(imagem.path("imageQuality").textValue()).isEqualTo("SUFICIENTE");
+        assertThatThrownBy(() -> service.analisar(solicitacaoPadrao()))
+                .isInstanceOf(OciGenAiIntegrationException.class)
+                .extracting("categoria").isEqualTo(OciGenAiFailureCategory.IA_INVALID_RESPONSE);
     }
 
     @Test
@@ -324,7 +323,7 @@ class OciGenAiIntegrationServiceTest {
                      "impact":"i","severity":"MODERADA","confidence":"ALTA","recommendation":"r",
                      "location":"l","guidance":"g","boundingBox":null},
                     {"criterion":"c","area":"piso","category":"risco","description":"d2","evidence":"e",
-                     "impact":"i","severity":"SEM_SENTIDO","confidence":"ALTA","recommendation":"r",
+                     "impact":"i","severity":"BAIXA","confidence":"ALTA","recommendation":"r",
                      "location":"l","guidance":"g","boundingBox":null}
                   ]
                 }
@@ -332,7 +331,7 @@ class OciGenAiIntegrationServiceTest {
 
         JsonNode imagem = objectMapper.readTree(service.analisar(solicitacaoPadrao())).path("images").get(0);
 
-        assertThat(imagem.path("findings")).hasSize(1);
+        assertThat(imagem.path("findings")).hasSize(2);
         assertThat(imagem.path("findings").get(0).path("severity").textValue()).isEqualTo("MEDIA");
         assertThat(imagem.path("findings").get(0).path("description").textValue()).isEqualTo("d");
     }
@@ -603,7 +602,7 @@ class OciGenAiIntegrationServiceTest {
 
     @Test
     void deveExporVersaoDoPromptUsadaNaAnalise() {
-        assertThat(service.versaoPrompt()).isEqualTo("oci-gemini-evidencia-v6");
+        assertThat(service.versaoPrompt()).isEqualTo("oci-gemini-evidencia-v7");
     }
 
     @Test
@@ -647,7 +646,9 @@ class OciGenAiIntegrationServiceTest {
         var original = new OciGenAiIntegrationService.ImagemCarregada("image/jpeg", baos.toByteArray());
         var otimizada = service.otimizarParaIa(original);
 
-        assertThat(otimizada.bytes()).isSameAs(original.bytes());
+        BufferedImage resultado = ImageIO.read(new ByteArrayInputStream(otimizada.bytes()));
+        assertThat(resultado.getWidth()).isEqualTo(800);
+        assertThat(resultado.getHeight()).isEqualTo(600);
     }
 
     @Test
@@ -752,6 +753,8 @@ class OciGenAiIntegrationServiceTest {
 
         String prompt = textoDa(chatClient.ultimaRequisicao());
         assertThat(prompt)
+                .doesNotContain("classifique a superfície como ÍNTEGRA")
+                .contains("incerteza não prova integridade")
                 .contains("Nunca peça foto de perto")
                 .contains("LIMPEZA_OBRA")
                 .contains("elementCode")
