@@ -4,6 +4,8 @@
 
 Implementação local de AC-01–13 concluída e validada em 2026-10-13. AC-14 permanece parcialmente medido: o cenário E2E confirmou que três fotos existentes geram somente três downloads e a fixture usada possui 1.714.284 bytes, mas não houve medição confiável de memória em aparelho físico modesto. Nenhum endpoint ou armazenamento de miniatura foi criado.
 
+Checkpoint da implementação: `c90fc32` (`feat: melhora conversa guiada e polling em lote`).
+
 Não houve chamada à IA real, acesso a produção, push ou deploy.
 
 ## Evidência por critério

@@ -106,7 +106,7 @@
 
 - [ ] Medir tráfego/memória em cenário representativo; tráfego local foi contado, mas memória/aparelho físico continuam pendentes.
 - [x] Rodar `bash scripts/check-quality.sh`, matriz visual V1 e testes de acessibilidade pertinentes; registrar comandos, saídas e limitações.
-- [ ] Revisar diff, preservar arquivos alheios e criar commits locais por entrega lógica validada.
+- [x] Revisar diff, preservar arquivos alheios e criar commits locais por entrega lógica validada.
 
 ## Rastreabilidade
 
