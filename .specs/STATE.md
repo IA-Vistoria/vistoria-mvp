@@ -1,6 +1,22 @@
 # STATE
 
-## Handoff — melhoria da conversa guiada
+## Handoff — fluidez do chatbot e checklist visual
+
+- **Data / feature**: 2026-10-13, `.specs/features/fluidez-chat-e-checklist/`.
+- **Estado local**: AC-01–12 implementados; branch `feat/fluidez-chat-e-checklist` com 3 commits atômicos (T1: `13eabdf`, T2: `8e4f0fa`, T3: `d733c36`) à frente de `main`.
+- **Entregue**:
+  - Respostas acolhedoras e humanizadas no chat de captura citando elementos visíveis e apontamentos detectados com empatia, sem jargões ou isenções de responsabilidade.
+  - Componente `RoomChecklistBar` com chips visuais e barra de progresso no topo da captura, atualizado dinamicamente com base nas análises de IA e preservado mesmo quando há defeitos no ambiente.
+  - Timeline de chat fluida e compacta: miniaturas alinhadas à direita no padrão mensageiro moderno, envio sem layout shift, remoção do rótulo cinza `.chat-citacao` e da caixa isolada `chat-bubble--proximo-passo` (instrução integrada na conversa).
+  - Ação dinâmica de conclusão de ambiente no rodapé quando a cobertura sugerida for completada.
+- **Evidência**:
+  - Verificador Independente PASS em `validation.md` com 12/12 ACs cobertos por evidências `file:line`.
+  - Sensor de discriminação: 2 mutantes injetados em scratch isolado e ambos eliminados (100% mortos), porcelain intacto.
+  - Gate determinístico `validate_state.py`: exit 0 (0 erros).
+  - Frontend completo: 43 arquivos de teste, 332 testes executados, 332 PASS (0 falhas); ESLint 0 erros/0 avisos, TypeScript 0 erros.
+- **Preservação / limites**: `Wallet_VISTORIADB/` e diretórios `graphify-out/` preexistentes mantidos fora dos commits. Sem push, PR ou deploy remoto sem confirmação explícita.
+
+## Handoff anterior — melhoria da conversa guiada
 
 - **Data / feature**: 2026-10-13, `.specs/features/melhoria-conversa-guiada/`.
 - **Estado local**: AC-01–13 implementados; checkpoint `c90fc32` na branch
