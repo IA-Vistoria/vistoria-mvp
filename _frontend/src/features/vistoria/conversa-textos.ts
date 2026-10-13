@@ -3,18 +3,55 @@ export const TEXTOS_FOTO = {
   analisando: "Estou analisando esta foto…",
   falha: "Não consegui analisar esta foto agora.",
   neutra: "Analisei esta foto.",
-  insuficiente: "Essa ficou difícil de analisar. Tente de novo com mais luz e enquadrando a área inteira.",
+  insuficiente: "Essa foto ficou um pouco difícil de avaliar com precisão. Consegue acender a luz ou aproximar um pouco mais e tentar novamente?",
   incerta: "Há sinais incertos nesta foto. Envie uma foto mais próxima e bem iluminada para confirmar.",
   novaVisaoGeral: "Tire outra foto da visão geral com boa luz e enquadre a área inteira.",
   detalheAchado: "Registre uma foto de detalhe da área apontada, com boa luz e sem cortar a região.",
 } as const;
 
+export const NOMES_ELEMENTOS_FALA: Record<string, string> = {
+  PAREDES: "as paredes",
+  TETO_FORRO: "o forro do teto",
+  PISO_RODAPE: "o piso e os rodapés",
+  JANELA_ESQUADRIA: "as janelas e esquadrias",
+  PORTA: "as portas",
+  TOMADAS_INTERRUPTORES: "os pontos elétricos e tomadas",
+  BANCADA_CUBA: "a bancada e cuba",
+  REJUNTE_REVESTIMENTO: "o revestimento e rejunte",
+  PONTOS_AGUA_GAS: "os pontos de água e gás",
+  BOX_VEDACAO: "o box e vedação",
+  RALO_CAIMENTO: "o ralo e caimento",
+  LOUCAS_METAIS: "as louças e metais",
+  TANQUE: "o tanque",
+  GUARDA_CORPO: "o guarda-corpo",
+  QUADRO_ELETRICO: "o quadro elétrico",
+  INTERFONE: "o interfone",
+};
+
+export function formatarElementosVisiveis(elementos?: (string | null | undefined)[]): string | null {
+  if (!elementos || elementos.length === 0) return null;
+  const nomes = Array.from(new Set(
+    elementos
+      .filter((e): e is string => Boolean(e && e.trim()))
+      .map((e) => NOMES_ELEMENTOS_FALA[e.trim().toUpperCase()] ?? e.toLowerCase())
+  ));
+  if (nomes.length === 0) return null;
+  if (nomes.length === 1) return nomes[0];
+  if (nomes.length === 2) return `${nomes[0]} e ${nomes[1]}`;
+  return `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}`;
+}
+
 const SEM_ACHADOS = [
-  "Não identifiquei sinais de problemas na área visível desta foto. Isso não avalia o ambiente inteiro.",
-  "Nesta foto, não apareceram sinais de problemas na área visível. O restante do ambiente ainda precisa ser conferido.",
+  "Foto registrada! A área visível ficou bem enquadrada e sem sinais aparentes de problemas por aqui.",
+  "Boa foto! A área visível está clara e não identifiquei anomalias evidentes nessa parte.",
 ] as const;
 
-export function textoSemAchados(indiceFoto = 0): string {
+export function textoSemAchados(indiceFoto = 0, elementosFormatados?: string | null): string {
+  if (elementosFormatados) {
+    return Math.abs(indiceFoto) % 2 === 0
+      ? `Foto registrada! Consegui ver bem ${elementosFormatados}, tudo em ordem nessa parte!`
+      : `Boa foto! ${elementosFormatados.charAt(0).toUpperCase()}${elementosFormatados.slice(1)} ficaram bem visíveis e sem sinais aparentes de problemas.`;
+  }
   return SEM_ACHADOS[Math.abs(indiceFoto) % SEM_ACHADOS.length];
 }
 

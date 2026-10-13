@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aberturaCaptura, aberturaVerificacao, saudacao, textoAnalisesEmAndamento } from "./conversa-textos";
+import { aberturaCaptura, aberturaVerificacao, formatarElementosVisiveis, saudacao, textoAnalisesEmAndamento } from "./conversa-textos";
 
 describe("textos da conversa guiada", () => {
   it("limita a saudação pelo índice explícito e mantém o resultado após recarga", () => {
@@ -18,5 +18,12 @@ describe("textos da conversa guiada", () => {
     expect(aberturaVerificacao(0, 3)).toContain("um de cada vez");
     expect(aberturaVerificacao(2, 3)).toBe("Você já conferiu 2 de 3. Vamos continuar de onde parou.");
     expect(aberturaCaptura("Sala", true)).toContain("continuar fotografando");
+  });
+
+  it("formata lista de elementos visíveis em português falado", () => {
+    expect(formatarElementosVisiveis(["PAREDES"])).toBe("as paredes");
+    expect(formatarElementosVisiveis(["PAREDES", "PISO_RODAPE"])).toBe("as paredes e o piso e os rodapés");
+    expect(formatarElementosVisiveis(["PAREDES", "PISO_RODAPE", "TETO_FORRO"])).toBe("as paredes, o piso e os rodapés e o forro do teto");
+    expect(formatarElementosVisiveis([])).toBeNull();
   });
 });

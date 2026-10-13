@@ -228,7 +228,7 @@ describe("CapturaScreen", () => {
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
     await waitFor(() => expect(screen.getByTestId("resposta-100").textContent)
-      .toBe("Não identifiquei sinais de problemas na área visível desta foto. Isso não avalia o ambiente inteiro."));
+      .toBe("Foto registrada! A área visível ficou bem enquadrada e sem sinais aparentes de problemas por aqui."));
     expect(screen.queryByTestId("resposta-101")).toBeNull();
     expect(screen.getByText("Analisando 1 foto, pode continuar.")).toBeDefined();
   });
@@ -264,7 +264,7 @@ describe("CapturaScreen", () => {
 
     await waitFor(() => expect(reanalisarImagem).toHaveBeenCalledWith(10, 100));
     await waitFor(() => expect(screen.getByTestId("resposta-100").textContent)
-      .toBe("Não identifiquei sinais de problemas na área visível desta foto. Isso não avalia o ambiente inteiro."));
+      .toBe("Foto registrada! A área visível ficou bem enquadrada e sem sinais aparentes de problemas por aqui."));
     expect(buscarAnaliseImagem).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("button", { name: "Tentar analisar de novo" })).toBeNull();
   });
@@ -287,7 +287,7 @@ describe("CapturaScreen", () => {
     });
 
     await waitFor(() => expect(screen.getByTestId("resposta-100").textContent)
-      .toBe("Não identifiquei sinais de problemas na área visível desta foto. Isso não avalia o ambiente inteiro."));
+      .toBe("Foto registrada! A área visível ficou bem enquadrada e sem sinais aparentes de problemas por aqui."));
     expect(buscarAnaliseImagem).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("button", { name: "Tentar analisar de novo" })).toBeNull();
   });
