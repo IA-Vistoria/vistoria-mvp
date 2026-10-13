@@ -124,7 +124,31 @@
   ausência de autorização externa somente para este release. Sem SSH, bypass,
   alteração de banco/wallet ou benchmark pago. Subagentes/worktrees não autorizados.
 
+### AD-016: Corrigir rejeição do contrato Gemini e republicar
+
+- Data: 2026-10-13. Usuário: “prossiga”, após proposta de corrigir backend,
+  testar, abrir PR e publicar; pedido anterior de limpar branches permanece.
+- Evidência: AI Studio mostrou HTTP 400 `INVALID_ARGUMENT` nas chamadas reais;
+  restrição de 8627 acima do máximo 5888. Chave e modelo chegam ao Google.
+- Decisão: usar modo JSON da API sem `responseSchema` aninhado, descrever o
+  formato no prompt v2 e manter validação local estrita. Sondagem com imagem
+  sintética confirmou HTTP 200; precisão em foto real continua não comprovada.
+- Escopo: `.specs/features/correcao-schema-gemini/`. PR/merge/deploy pelo CI
+  normal são autorizados para este hotfix, sem bypass, SSH, alteração de chave,
+  banco ou wallet. Apagar apenas branches cujos commits estiverem na main.
+
 ## Handoff
+
+- **Data / Feature atual**: 2026-10-13; `correcao-schema-gemini`.
+- **Estado**: schema complexo causava HTTP 400 na API real; correção local usa
+  JSON mode + prompt v2 + parser estrito. RED/GREEN, probe sintético HTTP 200 e
+  gate integrado exit 0 (869 backend/1 skip, 307 frontend por base, 78 infra).
+- **Próximo**: revisar diff, commit, PR/CI, merge/main CI/deploy, smoke e limpeza
+  de branches. Não presumir sucesso em foto pessoal sem nova tentativa humana.
+- **Preservação**: `Wallet_VISTORIADB/` preexistente continua intocado e fora do
+  commit; `.env` ignorado e chave nunca exibida/versionada.
+
+## Handoff anterior — Gemini publicado
 
 - **Data / Features**: 2026-10-12; `ia-gemini-e-coerencia` e `deploy-gemini-web`.
 - **Phase / Task**: IA T1–T7 local concluída; deploy T1/T2/T5/T6/T7 local concluído,
