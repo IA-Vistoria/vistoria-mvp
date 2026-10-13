@@ -14,6 +14,7 @@ import { respostaDaFoto } from "./photo-reply";
 import { aberturaCaptura, saudacao, textoAnalisesEmAndamento, TEXTOS_FOTO } from "./conversa-textos";
 import { useAutoScroll } from "./use-auto-scroll";
 import { elementosPendentes, textoChecklist, textoFaltaFotografar } from "./room-checklist";
+import { RoomChecklistBar } from "./RoomChecklistBar";
 import { buscarAnalisesAmbiente, buscarEvidenciaUrl, buscarVistoria, enviarImagem, reanalisarImagem, removerImagem } from "./vistoria-service";
 import type { AmbienteVistoria, CategoriaEvidencia, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
 
@@ -400,6 +401,10 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         : "Tudo que eu sugeri já apareceu nas fotos. Pode concluir o ambiente quando quiser.")
     : undefined;
 
+  const checklistCompleto = (ambiente.elementosSugeridos?.length ?? 0) > 0
+    && temAnaliseConcluida
+    && pendentes.length === 0;
+
   const instrucao = refazerFoto ? TEXTOS_FOTO.novaVisaoGeral
     : achadoGuia ? TEXTOS_FOTO.detalheAchado
     : faltaFotografar
@@ -417,6 +422,12 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         </div>
         <span className="badge badge--info">{pct}%</span>
       </header>
+
+      <RoomChecklistBar
+        elementosSugeridos={ambiente.elementosSugeridos}
+        elementosVisiveis={visiveis}
+        ambienteNome={ambiente.nome}
+      />
 
       <div className="chat-region">
       <div ref={containerRef} onScroll={onScroll} className="chat" aria-live="polite">
@@ -478,13 +489,8 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
             </div>
             </div>
             {consultas[foto.id] === "erro" || !["CONCLUIDA", "FALHOU"].includes(analise?.statusAnalise ?? foto.statusAnalise) ? null : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                <span data-testid={`citacao-${foto.id}`} className="chat-citacao" style={{ fontSize: "0.75rem", color: "var(--cor-mutted, #6b7280)", paddingLeft: 4 }}>
-                  Sobre a Foto {index + 1} ({foto.categoria === "VISAO_GERAL" ? "Visão geral" : "Detalhe"}):
-                </span>
-                <div data-testid={`resposta-${foto.id}`} className="chat-bubble chat-bubble--ai">
-                  {respostaDaFoto(analise?.statusAnalise ?? foto.statusAnalise, analise, foto.id)}
-                </div>
+              <div data-testid={`resposta-${foto.id}`} className="chat-bubble chat-bubble--ai">
+                {respostaDaFoto(analise?.statusAnalise ?? foto.statusAnalise, analise, foto.id)}
               </div>
             )}
             {(analise?.statusAnalise ?? foto.statusAnalise) === "FALHOU" && consultas[foto.id] !== "erro" && !limitesReanalise[foto.id] ? (
@@ -497,9 +503,9 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         })}
         {emAnalise > 0 ? <p className="chat-analysis-progress" role="status">{textoAnalisesEmAndamento(emAnalise)}</p> : null}
         {enviando.map((url, posicao) => (
-          <div key={`enviando-${posicao}`} className="chat-bubble chat-bubble--me">
+          <div key={`enviando-${posicao}`} className="chat-bubble chat-bubble--me capture-photo-sending">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {url ? <img src={url} alt="Foto sendo enviada" style={{ width: "100%", maxHeight: 180, objectFit: "cover", borderRadius: 10, opacity: 0.7 }} /> : <span>Foto escolhida</span>}
+            {url ? <img src={url} alt="Foto sendo enviada" style={{ width: "100%", maxHeight: 160, objectFit: "cover", borderRadius: 10, opacity: 0.7 }} /> : <span>Foto escolhida</span>}
           </div>
         ))}
         {enviando.length ? (
@@ -508,11 +514,8 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
           </div>
         ) : null}
         {fotosVisaoGeral.length ? (
-          <div className="chat-bubble chat-bubble--ai chat-bubble--proximo-passo" style={{ borderLeft: "3px solid var(--cor-primaria, #2563eb)" }}>
-            <span style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", opacity: 0.8, marginBottom: 4 }}>
-              Próximo passo
-            </span>
-            <p style={{ margin: 0 }}>{instrucao}</p>
+          <div className="chat-bubble chat-bubble--ai">
+            {instrucao}
           </div>
         ) : null}
       </div>
@@ -532,7 +535,11 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
             <button className="capture-screen__gallery" onClick={() => { categoriaProximaFotoRef.current = null; galleryInputRef.current?.click(); }}>
               Escolher da galeria
             </button>
-            {fotosDetalhe.length ? (
+            {checklistCompleto ? (
+              <button className="button button--secondary" onClick={() => router.push(`/imovel/${vistoriaId}/ambientes`)}>
+                Concluir {ambiente.nome} e avançar
+              </button>
+            ) : fotosDetalhe.length ? (
               <button className="button button--secondary" onClick={() => router.push(`/imovel/${vistoriaId}/ambientes`)}>
                 Voltar aos ambientes
               </button>
