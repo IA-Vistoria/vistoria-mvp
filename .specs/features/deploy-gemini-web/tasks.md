@@ -44,10 +44,10 @@ T1 -> T2 -> T5 -> T6 -> T7 -> T3 -> T4
 **Tests**: suites backend/frontend/infra e sensor em cópias temporárias
 **Gate**: env -u JWT_SECRET bash scripts/check-quality.sh
 **Commit**: docs(deploy): record Gemini release checks
-- [ ] Gate após T6 exit 0: 866 backend aprovados/1 skip, 307 frontend por base, 78 infra;
+- [x] Gate após T7 exit 0: 866 backend aprovados/1 skip, 307 frontend por base, 78 infra;
   avaliador adicional 4/4, sensor 2/2 eliminado e controles 2/2. Revisão do autor.
-  Após T7, lint/tipos e 90 E2E do arquivo afetado passaram. Novo CI integrado do
-  HEAD é obrigatório antes de marcar T3 revalidado e publicar em T4.
+  Lint/tipos/build e 90 E2E do arquivo afetado passaram. CI integrado do HEAD também
+  aprovado; Oracle/jornada remotos e publicação continuam obrigatórios em T4.
 
 ### T5: Corrigir corrida da reanálise encontrada no gate
 
@@ -103,7 +103,9 @@ T1 -> T2 -> T5 -> T6 -> T7 -> T3 -> T4
 **Tests**: checks GitHub e smoke público sem conta/fotos reais
 **Gate**: CI PR e main aprovados, deploy mesmo SHA/provider, HTTPS login/config
 **Commit**: docs(deploy): record production activation evidence
-- [ ] publicação comprovada. Commit de evidência posterior não altera código implantado.
+- [x] Publicação comprovada: PR CI38334756441 e main CI38336297493 aprovados;
+  merge/deploy `aed2868`, deploy38337615779 success/provider gemini e 4/4 smokes
+  HTTPS pós-deploy aprovados. Evidência posterior não altera código implantado.
 
 ## Test Coverage Matrix
 

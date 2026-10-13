@@ -1,9 +1,10 @@
 # Validation — deploy Gemini web
 
-## Validation: PENDING
+## Validation: PASS
 
-Data: 2026-10-12 (local). Gate local anterior aprovado; após T7, novo CI e
-publicação (AC-8) ainda pendentes.
+Data: 2026-10-12 (local), confirmação final `2026-10-13T02:39:22.690Z`.
+Gate local revalidado após T7; CI PR/main, deploy SHA/provider e HTTPS aprovados.
+9/9 critérios comprovados; nenhuma inferência visual real presumida.
 Revisão pelo autor, **não independente**; o usuário não autorizou subagentes ou
 worktrees. Specs/TLC, TDD, depuração, pipeline frontend e regras React orientaram
 o trabalho. Tasks é o ledger canônico; não há um segundo fluxo de execução.
@@ -19,7 +20,7 @@ o trabalho. Tasks é o ledger canônico; não há um segundo fluxo de execução
 | AC-5 | `_infra/tests/test_gemini_deploy.py:121` exige uma ocorrência por chave; linha 122 modo 0600 e linha 124 bytes idênticos no redeploy. | PASS |
 | AC-6 | `_infra/tests/test_deployment_readiness.py:143` exige provider gemini/keyConfigured true; linha 145 impede segredo em logs/recibo. Fixture executa shell real da consulta. | PASS |
 | AC-7 | `_infra/tests/test_deployment_readiness.py:152` rejeita OCI mesmo com HTTP válido; linha 160 rejeita chave ausente; linha 166 rejeita probe falhando. Caso legado na linha 86 permanece aprovado sem expectativa. | PASS |
-| AC-8 | CI PR/main, deploy SHA/provider e HTTPS serão registrados em publication.md. | PENDING |
+| AC-8 | `publication.md:41` registra PR CI success; linha 51 main CI success; linhas 66/67 exigem o mesmo SHA aed2868 e provider gemini no readiness real; linhas 75/77/78/79/80 registram 4/4 HTTPS pós-deploy com status 200/contrato válido e exit 0. | PASS |
 | AC-9 | `_frontend/src/features/vistoria/CapturaScreen.test.tsx:220` exige texto visual limitado após POST→GET antigo no mesmo lote; linha 222 exige dois GETs e 223 botão de retry ausente. Caso sequencial: linhas 193/198/199/200 exigem GET prévio, texto exato, dois GETs e botão ausente. | PASS |
 
 ## RED → GREEN
@@ -89,7 +90,9 @@ evidência histórica; novo CI do HEAD continua necessário. Nenhum merge/bypass
 ## Sensor e gate final
 
 Gate: `env -u JWT_SECRET bash scripts/check-quality.sh`, exit 0. Log não versionado:
-`/private/tmp/vistoria-quality-deploy-fixture-fixed-20261012.log`.
+`/private/tmp/vistoria-quality-deploy-final-20261012.log`, candidato `e7a8a79`.
+O gate anterior após T6 também passou; seu log
+`/private/tmp/vistoria-quality-deploy-fixture-fixed-20261012.log` permanece histórico.
 
 - Backend: 867 testes, 0 falhas/erros, 1 skip PostgreSqlMigrationIntegrationTest
   preexistente (PostgreSQL não é o alvo), 866 aprovados. BUILD SUCCESS.
@@ -97,7 +100,7 @@ Gate: `env -u JWT_SECRET bash scripts/check-quality.sh`, exit 0. Log não versio
   testes/build/exit aprovados. Causa não investigada nesta entrega.
 - Frontend: lint, typegen, TypeScript e build aprovados; 307 testes/39 arquivos
   aprovados para ambas as bases de API, 0 falhas/skips. Antes: 306; delta +1.
-- Infra: 78 testes aprovados (67.296s), 0 falhas/skips. Antes: 65; delta +13.
+- Infra: 78 testes aprovados (58.428s), 0 falhas/skips. Antes: 65; delta +13.
 - Avaliador offline: `node --test scripts/evaluate-vision.test.mjs`, 4 aprovados.
   Comando adicional, não faz parte do gate e não chama API.
 - Spec/tasks validadores TLC: 0 erros/avisos. git diff --check: sem erros.
@@ -114,6 +117,10 @@ Sensor após gate em cópias `/private/tmp/vistoria-deploy-sensor.oPxoIM`, sem w
 Resultado: 2/2 mutantes eliminados, 0 sobreviventes. Não houve mutação real, reset,
 remoção de arquivos do usuário ou revisão independente. T5 tem RED→GREEN próprio
 com respostas fora de ordem determinísticas, não usa timeout aumentado/retry de teste.
+Sensor repetido após o gate final de T7: os mesmos dois mutantes foram eliminados,
+controles antes/depois 2/2 aprovados e porcelain real idêntico. Os scripts/testes
+de infra são byte idênticos entre `da3a192` e `e7a8a79`; apenas fixture E2E e docs
+mudaram no candidato final. Avaliador offline repetido: 4/4, 0 skips/cancelamentos.
 
 ## Revisão do autor e distilação
 
@@ -128,6 +135,13 @@ GATE-1/GATE-2/GATE-3 foram destilados como L-005/L-006/L-007 candidatas pelo scr
 editado manualmente. Nenhum mutante sobrevivente ou desvio de spec não registrado.
 
 ## Revisão e limites
+
+Publicação: PR24 mergeado sem bypass após aprovação de `e7a8a79`; merge `aed2868`
+tem árvore idêntica. Main CI38336297493 e deploy38337615779 apontam ao mesmo SHA;
+CI PR/main incluem 17 ITs Oracle Free e 176 casos browser, 0 falhas/flaky.
+Readiness real confirma Gemini e chave presente; HTTPS público pós-deploy 4/4.
+Histórico de falhas não foi apagado e nenhum CI reprovado foi usado para publicar.
+As evidências e limites externos completos estão em publication.md.
 
 Mudança restrita ao updater/readiness/workflow e ao bloqueador de reanálise.
 Sem novo endpoint público, layout, dependências, migration ou reprovisionamento.

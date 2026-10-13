@@ -25,6 +25,8 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
@@ -58,7 +60,7 @@ class GeminiIntegrationServiceTest {
         server.expect(requestTo(GeminiConfiguration.API_URL + "/models/gemini-3.8-flash:generateContent"))
                 .andExpect(header("x-goog-api-key", "chave-ficticia"))
                 .andExpect(jsonPath("$.generationConfig.responseMimeType").value("application/json"))
-                .andExpect(jsonPath("$.generationConfig.responseSchema.required").isArray())
+                .andExpect(jsonPath("$.generationConfig.responseSchema").doesNotExist())
                 .andExpect(jsonPath("$.contents[0].parts[1].inlineData.mimeType").value("image/jpeg"))
                 .andRespond(withSuccess(resposta("STOP", valido()), MediaType.APPLICATION_JSON));
         var resultado = mapper.readTree(service.analisarImagem(3L, evidencia));
@@ -67,6 +69,26 @@ class GeminiIntegrationServiceTest {
         assertThat(resultado.path("achados").size()).isZero();
         assertThat(resultado.path("modelo").asText()).isEqualTo("gemini-3.8-flash");
         assertThat(service.provedor()).isEqualTo("gemini");
+        server.verify();
+    }
+
+    @Test
+    void jsonSemSchemaAninhadoDescreveContratoEProcessaAchadoSemCaixaNemCodigos() throws Exception {
+        String visual = valido().replace("\"achados\":[]", """
+                "achados":[{"criterio":"Acabamento","area":"porta","tipo":"LASCA",
+                "descricao":"Lasca junto à maçaneta","evidencia":"Descontinuidade visível",
+                "impacto":"Aspecto visual","gravidade":"BAIXA","confianca":"MEDIA",
+                "recomendacao":"Conferir no local","localizacao":"Porta de entrada"}]
+                """);
+        server.expect(anything())
+                .andExpect(jsonPath("$.generationConfig.responseSchema").doesNotExist())
+                .andExpect(jsonPath("$.systemInstruction.parts[0].text")
+                        .value(allOf(containsString("\"qualidade\""), containsString("\"achados\""),
+                                containsString("\"descricao\""), containsString("\"box_2d\""))))
+                .andRespond(withSuccess(resposta("STOP", visual), MediaType.APPLICATION_JSON));
+        var resultado = mapper.readTree(service.analisarImagem(3L, evidencia));
+        assertThat(resultado.path("achados").size()).isEqualTo(1);
+        assertThat(resultado.path("achados").get(0).path("areaMarcada").isNull()).isTrue();
         server.verify();
     }
 
@@ -111,6 +133,21 @@ class GeminiIntegrationServiceTest {
         String invalid = valido().replace("\"achados\":[]", "\"achados\":[{\"gravidade\":\"EXTREMA\"}]");
         server.expect(anything()).andRespond(withSuccess(resposta("STOP", invalid), MediaType.APPLICATION_JSON));
         assertThatThrownBy(() -> service.analisarImagem(3L, evidencia)).hasMessageContaining("IA_INVALID_RESPONSE");
+    }
+
+    @Test
+    void achadoSemCampoEssencialNaoViraSucessoNoModoJson() throws Exception {
+        String invalid = valido().replace("\"achados\":[]", """
+                "achados":[{"criterio":"Acabamento","area":"porta","tipo":"LASCA",
+                "evidencia":"Descontinuidade visível","impacto":"Aspecto visual",
+                "gravidade":"BAIXA","confianca":"MEDIA","recomendacao":"Conferir no local",
+                "localizacao":"Porta de entrada"}]
+                """);
+        server.expect(anything()).andRespond(withSuccess(resposta("STOP", invalid), MediaType.APPLICATION_JSON));
+        assertThatThrownBy(() -> service.analisarImagem(3L, evidencia))
+                .isInstanceOf(GeminiIntegrationException.class)
+                .hasMessageContaining("IA_INVALID_RESPONSE");
+        server.verify();
     }
 
     @Test

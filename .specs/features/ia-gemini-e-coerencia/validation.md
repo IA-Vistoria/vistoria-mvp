@@ -130,3 +130,13 @@ houve reset, checkout destrutivo ou exclusão de arquivos do usuário.
 
 Sem critério local descoberto como não coberto, mutante sobrevivente ou desvio
 material da spec nesta validação. Nenhuma edição manual de `.specs/LESSONS.md`.
+
+## Atualização posterior — ativação web autorizada por AD-015
+
+O relatório acima é histórico do escopo local em `a81005d`. A chave foi depois
+configurada privadamente e a ativação publicada pela feature deploy-gemini-web:
+PR24/CI PR e main aprovados, deploy38337615779 success, SHA `aed2868`, provider
+Gemini confirmado e HTTPS pós-deploy 4/4 em `2026-10-13T02:39:22.690Z`.
+Registro completo: `.specs/features/deploy-gemini-web/publication.md`.
+Os limites de fotos reais, cota, acurácia e revisão independente permanecem;
+nenhum benchmark foi executado nem superioridade do modelo declarada.
