@@ -49,6 +49,13 @@ devolvia FALHOU sempre ao primeiro GET, mesmo após POST de retry. Diagnóstico
 instrumentado reproduziu 0 consultas antes do retry/1 depois. Tornar o GET inicial
 explícito no teste, sem enfraquecer assertions; manter o caso adversarial T5 separado.
 
+Ruling após o segundo CI: seis variações do mesmo cenário Playwright de captura
+falharam porque a fixture omitia qualidade na análise por foto e usava null na
+análise agregada, mas esperava orientação personalizada. Reprodução no frontend
+compilado confirmou análise concluída, resposta neutra e próximo passo genérico.
+A regra vigente só usa evidência suficiente; completar a fixture desse cenário
+com SUFICIENTE, sem alterar texto esperado, assertions, timeout ou código de produto.
+
 ### P1 — Configuração privada de produção
 
 - AC-1: WHEN o workflow fornecer Gemini, o atualizador SHALL persistir

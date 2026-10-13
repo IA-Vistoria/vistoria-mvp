@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 7,
+  "next_id": 8,
   "lessons": [
     {
       "id": "L-001",
@@ -113,6 +113,24 @@
       ],
       "created": "2026-10-12T20:58:23Z",
       "last_seen": "2026-10-12T20:58:23Z"
+    },
+    {
+      "id": "L-007",
+      "key": "gate_fail::fixtures de captura guiada precisam informar a qualidade da evidencia compativel com a orientacao esperada",
+      "text": "Fixtures de captura guiada precisam informar a qualidade da evidência compatível com a orientação esperada.",
+      "signal": "gate_fail",
+      "scope": "frontend/tests",
+      "status": "candidate",
+      "features": [
+        "deploy-gemini-web"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "GATE-3 (frontend/tests)"
+      ],
+      "created": "2026-10-13T01:58:33Z",
+      "last_seen": "2026-10-13T01:58:33Z"
     }
   ]
 }

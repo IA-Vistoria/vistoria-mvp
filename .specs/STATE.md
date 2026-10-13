@@ -127,8 +127,8 @@
 ## Handoff
 
 - **Data / Features**: 2026-10-12; `ia-gemini-e-coerencia` e `deploy-gemini-web`.
-- **Phase / Task**: IA T1–T7 local concluída; deploy T1/T2/T5/T6 local concluído,
-  T3 revalidado após CI reprovado, T4 publicação pendente. AD-015 autoriza externo.
+- **Phase / Task**: IA T1–T7 local concluída; deploy T1/T2/T5/T6/T7 local concluído,
+  T3 aguardando novo CI após fixture E2E, T4 publicação pendente. AD-015 autoriza externo.
 - **Completed**: integração Google AI Studio/coerência/EXIF e avaliador offline;
   workflow transmite secret privado, updater valida/preserva configuração e
   readiness exige provider/chave. Gate descobriu corrida de reanálise: resposta
@@ -139,15 +139,17 @@
   autor, não independente; subagentes/worktrees não autorizados. Aviso Surefire
   preexistente e falha inicial estão em deploy-gemini-web/validation.md; L-005 candidata.
 - **Next step**: PR24 aberto; CI38306639027 reprovou fixture sequencial de retry
-  (GATE-2, 0 GETs antes do POST). T6 explicita precondição sem reduzir assertions;
-  novo gate completo aprovado, cenário sequencial 10/10 execuções. Atualizar
-  PR/CI/merge/mainCI/deploy/HTTPS sem bypass.
+  (GATE-2, corrigida T6, gate completo/10 repetições aprovados). CI38308130114 passou
+  integrado/Oracle mas reprovou seis variantes de captura: fixture sem qualidade
+  esperava orientação personalizada. T7 completa SUFICIENTE sem reduzir assertions;
+  reprodução RED e 90/90 E2E do arquivo/lint/tipos GREEN. Novo PR CI obrigatório,
+  depois merge/mainCI/deploy/HTTPS sem bypass.
   Secret Gemini via stdin e vars configurados; nenhuma ativação real comprovada.
 - **Limitations**: inferência real/cota/qualidade visual/câmera não testadas;
   benchmark consentido com orçamento separado. Identidade física estruturada,
   planejador de captura e reprovisionamento Ansible ficam fora desta entrega.
 - **Branch / Preservation**: `codex/ia-gemini-coerente`, base `ec4be05`, código
-  `246377a`. Wallet local preexistente intocado/não versionado; .env ignorado, chave
+  `246377a`, candidato anterior `da3a192`. Wallet local preexistente intocado/não versionado; .env ignorado, chave
   nunca impressa/versionada. Banco e infraestrutura fora do ajuste CI/CD preservados.
 
 ## Handoff anterior — conformidade e publicação

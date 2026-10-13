@@ -3,7 +3,7 @@
 ## Execution Plan
 
 ```text
-T1 -> T2 -> T5 -> T6 -> T3 -> T4
+T1 -> T2 -> T5 -> T6 -> T7 -> T3 -> T4
 ```
 
 ## Task Breakdown
@@ -38,15 +38,16 @@ T1 -> T2 -> T5 -> T6 -> T3 -> T4
 
 **What**: validar código, specs e sensor sem fotos reais.
 **Where**: `.specs/features/deploy-gemini-web/validation.md`
-**Depends on**: T6
+**Depends on**: T7
 **Reuses**: scripts/check-quality.sh, avaliador offline e validadores TLC.
 **Requirement**: AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-9
 **Tests**: suites backend/frontend/infra e sensor em cópias temporárias
 **Gate**: env -u JWT_SECRET bash scripts/check-quality.sh
 **Commit**: docs(deploy): record Gemini release checks
-- [x] Revalidado após T6. Gate exit 0: 866 backend aprovados/1 skip, 307 frontend por base, 78 infra;
+- [ ] Gate após T6 exit 0: 866 backend aprovados/1 skip, 307 frontend por base, 78 infra;
   avaliador adicional 4/4, sensor 2/2 eliminado e controles 2/2. Revisão do autor.
-  Publicação ainda pendente em T4; validation.md registra gates iniciais e correções.
+  Após T7, lint/tipos e 90 E2E do arquivo afetado passaram. Novo CI integrado do
+  HEAD é obrigatório antes de marcar T3 revalidado e publicar em T4.
 
 ### T5: Corrigir corrida da reanálise encontrada no gate
 
@@ -76,6 +77,21 @@ T1 -> T2 -> T5 -> T6 -> T3 -> T4
 - [x] RED reproduzido com diagnóstico: 0 GETs antes do retry, 1 total.
   GREEN: 37/37 casos de captura aprovados; asserções de resultado/botão mantidas,
   contador exato de GETs acrescentado e caso concorrente T5 preservado.
+
+### T7: Completar qualidade da fixture de orientação contextual E2E
+
+**What**: informar SUFICIENTE na análise por foto e agregada do cenário guiado,
+  mantendo texto esperado, layout e assertions originais.
+**Where**: `_frontend/e2e/v1-authenticated-layout.spec.ts`
+**Depends on**: T6
+**Reuses**: cenário Playwright existente, frontend compilado e mocks HTTP locais.
+**Requirement**: AC-8; ia-gemini-e-coerencia AC-5/AC-11
+**Tests**: seis variações desktop/mobile de captura e arquivo E2E completo
+**Gate**: cd _frontend && E2E_BASE_URL=http://127.0.0.1:3181 npx playwright test e2e/v1-authenticated-layout.spec.ts --reporter=list --retries=0
+**Commit**: test(capture): align guided browser fixture with evidence quality
+- [x] RED → GREEN e gate. RED local: mensagem ausente, análise concluída,
+  resposta neutra e próximo passo genérico, reproduzindo as seis falhas do CI.
+  GREEN: 6/6 variações e 90/90 casos do arquivo E2E, sem retries; lint/tipos aprovados.
 
 ### T4: Publicação e confirmação externa
 
@@ -109,7 +125,7 @@ e Playwright. Nenhum teste de unidade chama Google ou OCI.
 
 ## Diagram Definition Cross-Check
 
-T1 sem dependências; T2 depende T1; T5 depende T2; T6 depende T5; T3 depende T6; T4 depende T3. Fluxo linear,
+T1 sem dependências; T2 depende T1; T5 depende T2; T6 depende T5; T7 depende T6; T3 depende T7; T4 depende T3. Fluxo linear,
 sem subagentes ou worktrees. Aprovações rotineiras locais dispensadas pelo AGENTS.
 
 ## Test Co-Location

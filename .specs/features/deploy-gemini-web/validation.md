@@ -2,7 +2,8 @@
 
 ## Validation: PENDING
 
-Data: 2026-10-12. Gate local aprovado; publicação (AC-8) ainda pendente.
+Data: 2026-10-12 (local). Gate local anterior aprovado; após T7, novo CI e
+publicação (AC-8) ainda pendentes.
 Revisão pelo autor, **não independente**; o usuário não autorizou subagentes ou
 worktrees. Specs/TLC, TDD, depuração, pipeline frontend e regras React orientaram
 o trabalho. Tasks é o ledger canônico; não há um segundo fluxo de execução.
@@ -61,6 +62,30 @@ aprovou; caso corrigido também passou em 10 execuções consecutivas, sem retry
 interno e sem omitir falhas. Log: /private/tmp/vistoria-capture-fixture-repeat-20261012.log.
 Nenhum merge/deploy foi feito a partir do CI reprovado; novo CI obrigatório.
 
+## GATE-3 — fixture E2E sem qualidade da evidência
+
+CI PR `38308130114`: gate integrado e Oracle Free isolado aprovados (17 ITs,
+0 falhas/erros/skips). Jornada common: 162 aprovados/6 reprovados; são as seis
+variações desktop/mobile e 390/768/1440px do mesmo cenário de captura. Demais
+suítes failure/Google não executaram. Log não versionado:
+`/private/tmp/vistoria-pr24-browser-failed-38308130114.log`.
+
+Reprodução local no frontend compilado, Playwright sem retry: 1 falha esperada,
+mensagem guiada ausente; snapshot registra foto visível e análise concluída,
+resposta "Analisei esta foto." e próximo passo genérico. A fixture omitia qualidade
+no GET da foto e usava null na análise agregada. O contrato vigente só guia a
+captura com qualidade SUFICIENTE; ignorar qualidade desconhecida não é bug.
+
+T7 completa esses dois valores na fixture, sem alterar código de produto, texto
+esperado, assertions, quantidade de testes, timeout ou retries. GREEN: 6/6
+variações e 90/90 casos do arquivo completo (34.9s), sem retries; lint e tsc
+aprovados. Unidade frontend completa: 307/307 em 39 arquivos; avisos jsdom de
+navegação não implementada, sem falhas. Log E2E:
+`/private/tmp/vistoria-playwright-fixture-suite-20261012.log`.
+Este gate de fixture usa frontend compilado e mocks HTTP em loopback, não substitui
+a suíte completa com backend/proxy do CI. Gate canônico anterior foi mantido como
+evidência histórica; novo CI do HEAD continua necessário. Nenhum merge/bypass.
+
 ## Sensor e gate final
 
 Gate: `env -u JWT_SECRET bash scripts/check-quality.sh`, exit 0. Log não versionado:
@@ -99,7 +124,7 @@ existentes, nenhuma assertion preexistente enfraquecida e nenhuma dependência n
 Revisão anterior da integração principal está em ia-gemini-e-coerencia/validation.md.
 Não substituir CI Oracle/Playwright por evidência local.
 
-GATE-1/GATE-2 foram destilados como L-005/L-006 candidatas pelo script lessons.py; LESSONS não foi
+GATE-1/GATE-2/GATE-3 foram destilados como L-005/L-006/L-007 candidatas pelo script lessons.py; LESSONS não foi
 editado manualmente. Nenhum mutante sobrevivente ou desvio de spec não registrado.
 
 ## Revisão e limites

@@ -50,6 +50,12 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: GATE-2 (frontend/tests)
 - last seen: 2026-10-12T20:58:23Z
 
+### L-007 - Fixtures de captura guiada precisam informar a qualidade da evidência compatível com a orientação esperada.
+- signal: `gate_fail` · recurrence: 1 feature(s) · scope: `frontend/tests` · harmful: 0
+- features: deploy-gemini-web
+- evidence: GATE-3 (frontend/tests)
+- last seen: 2026-10-13T01:58:33Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
