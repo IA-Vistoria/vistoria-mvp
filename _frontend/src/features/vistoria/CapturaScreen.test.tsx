@@ -938,6 +938,7 @@ describe("CapturaScreen", () => {
       render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
       expect(await screen.findByRole("button", { name: "Concluir Sala e avançar" })).toBeDefined();
+      expect(screen.getByTestId("resposta-200").textContent).toContain("Marquei paredes no checklist.");
       fireEvent.click(within(screen.getByTestId("foto-200")).getByRole("button", { name: "Remover foto" }));
       fireEvent.click(within(screen.getByRole("dialog", { name: "Remover foto?" })).getByRole("button", { name: "Remover foto" }));
 

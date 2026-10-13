@@ -587,7 +587,10 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
             </div>
             {consultas[foto.id] === "erro" || !["CONCLUIDA", "FALHOU"].includes(analise?.statusAnalise ?? foto.statusAnalise) ? null : (
               <div data-testid={`resposta-${foto.id}`} className="chat-bubble chat-bubble--ai">
-                {respostaDaFoto(analise?.statusAnalise ?? foto.statusAnalise, analise, foto.id)}
+                {respostaDaFoto(analise?.statusAnalise ?? foto.statusAnalise, analise, foto.id, {
+                  alvo: foto.categoria === "DETALHE" ? foto.elementoAlvo : null,
+                  proximo: proximoAlvo(itensRoteiro, elementoSelecionado),
+                })}
               </div>
             )}
             {(analise?.statusAnalise ?? foto.statusAnalise) === "FALHOU" && consultas[foto.id] !== "erro" && !limitesReanalise[foto.id] ? (
