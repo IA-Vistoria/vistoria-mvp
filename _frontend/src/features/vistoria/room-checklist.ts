@@ -55,23 +55,6 @@ export function rotuloElemento(elemento: string): string {
 }
 
 /**
- * Calcula os elementos sugeridos que ainda não foram fotografados, com base
- * na união dos elementos visíveis já identificados nas análises do ambiente.
- */
-export function elementosPendentes(
-  sugeridos: string[] | undefined,
-  visiveis: (string | null | undefined)[]
-): string[] {
-  if (!sugeridos || sugeridos.length === 0) return [];
-  const vistos = new Set(
-    visiveis
-      .filter((v): v is string => Boolean(v && v.trim()))
-      .map((v) => v.trim().toUpperCase())
-  );
-  return sugeridos.filter((elem) => !vistos.has(elem.trim().toUpperCase()));
-}
-
-/**
  * Formata o texto "Falta fotografar: ..." a partir dos elementos pendentes.
  */
 export function textoFaltaFotografar(pendentes: string[]): string | null {

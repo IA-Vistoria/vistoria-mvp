@@ -13,7 +13,8 @@ import { FormatoNaoSuportadoError, prepararFoto } from "./photo-prep";
 import { respostaDaFoto } from "./photo-reply";
 import { aberturaCaptura, saudacao, textoAnalisesEmAndamento, TEXTOS_FOTO } from "./conversa-textos";
 import { useAutoScroll } from "./use-auto-scroll";
-import { elementosPendentes, rotuloElemento, textoChecklist, textoFaltaFotografar } from "./room-checklist";
+import { rotuloElemento, textoChecklist, textoFaltaFotografar } from "./room-checklist";
+import { calcularRoteiro } from "./roteiro-captura";
 import { RoomChecklistBar } from "./RoomChecklistBar";
 import { buscarAnalisesAmbiente, buscarEvidenciaUrl, buscarVistoria, enviarImagem, reanalisarImagem, removerImagem } from "./vistoria-service";
 import type { AmbienteVistoria, CategoriaEvidencia, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
@@ -398,7 +399,14 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     .flatMap((a) => a.elementosVisiveis ?? []);
   const temAnaliseConcluida = fotos.some((img) => analises[img.id]?.statusAnalise === "CONCLUIDA"
     && analises[img.id]?.qualidade === "SUFICIENTE");
-  const pendentes = elementosPendentes(ambiente.elementosSugeridos, visiveis);
+  const pendentes = calcularRoteiro(
+    ambiente.elementosSugeridos,
+    ambiente.elementosDispensados,
+    fotos,
+    analises,
+  )
+    .filter((item) => item.estado === "pendente")
+    .map((item) => item.codigo);
 
   const elementoAlvo = (elementoSelecionado && pendentes.includes(elementoSelecionado))
     ? elementoSelecionado

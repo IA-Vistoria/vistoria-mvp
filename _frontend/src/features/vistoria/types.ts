@@ -50,6 +50,7 @@ export interface AmbienteVistoria {
   nome: string;
   ordem: number;
   elementosSugeridos?: string[];
+  elementosDispensados?: string[];
 }
 
 export interface CriarVistoriaRequest {
@@ -74,6 +75,7 @@ export interface ImagemVistoria {
   dataUpload: string;
   conteudoUrl: string;
   statusAnalise: StatusAnaliseImagem;
+  elementoAlvo?: string | null;
 }
 
 export interface OpcaoRespostaIa {

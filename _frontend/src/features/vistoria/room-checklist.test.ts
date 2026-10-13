@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   CHECKLIST_POR_TIPO,
-  elementosPendentes,
   rotuloElemento,
   textoChecklist,
   textoFaltaFotografar,
@@ -34,7 +33,7 @@ describe("checklist por ambiente", () => {
   });
 });
 
-describe("elementosPendentes e textoFaltaFotografar", () => {
+describe("rótulos e textoFaltaFotografar", () => {
   it("converte código do elemento em rótulo em português legível", () => {
     expect(rotuloElemento("BOX_VEDACAO")).toBe("box e vedação");
     expect(rotuloElemento("RALO_CAIMENTO")).toBe("ralo e caimento do piso");
@@ -42,19 +41,7 @@ describe("elementosPendentes e textoFaltaFotografar", () => {
     expect(rotuloElemento("CODIGO_DESCONHECIDO")).toBe("codigo desconhecido");
   });
 
-  it("calcula elementos pendentes a partir dos visíveis", () => {
-    const sugeridos = ["BOX_VEDACAO", "RALO_CAIMENTO", "PORTA"];
-    const visiveis = ["box_vedacao"];
-
-    const pendentes = elementosPendentes(sugeridos, visiveis);
-    expect(pendentes).toEqual(["RALO_CAIMENTO", "PORTA"]);
-  });
-
-  it("retorna lista vazia quando todos os elementos já foram fotografados", () => {
-    const sugeridos = ["BOX_VEDACAO", "PORTA"];
-    const visiveis = ["BOX_VEDACAO", "PORTA", "OUTRO_EXTRA"];
-
-    expect(elementosPendentes(sugeridos, visiveis)).toEqual([]);
+  it("não mostra texto de pendência quando não há itens", () => {
     expect(textoFaltaFotografar([])).toBeNull();
   });
 
