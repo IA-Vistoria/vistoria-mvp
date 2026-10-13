@@ -240,7 +240,8 @@ class VistoriaControllerTest {
         mockMvc.perform(multipart("/api/vistorias/10/imagens")
                         .file(file)
                         .param("ambienteId", "11")
-                        .param("categoria", "VISAO_GERAL"))
+                .param("categoria", "VISAO_GERAL")
+                .param("elementoAlvo", "JANELA_ESQUADRIA"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(10))
                 .andExpect(jsonPath("$.imagens[0].id").value(20))
@@ -258,6 +259,7 @@ class VistoriaControllerTest {
         verify(vistoriaService).uploadImagem(eq(10L), eq(cliente), command.capture(), eq(file));
         assertThat(command.getValue().ambienteId()).isEqualTo(11L);
         assertThat(command.getValue().categoria()).isEqualTo("VISAO_GERAL");
+        assertThat(command.getValue()).hasFieldOrPropertyWithValue("elementoAlvo", "JANELA_ESQUADRIA");
     }
 
     @Test

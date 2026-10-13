@@ -63,10 +63,15 @@ abstract class FotosIntegrationSupport extends VistoriaIntegrationSupport {
         return out.toByteArray();
     }
     HttpResponse<byte[]> upload(Usuario owner, long id, Long room, String category, String name, String mime, byte[] bytes) throws Exception {
+        return upload(owner, id, room, category, null, name, mime, bytes);
+    }
+    HttpResponse<byte[]> upload(Usuario owner, long id, Long room, String category, String elementoAlvo,
+            String name, String mime, byte[] bytes) throws Exception {
         String boundary = "fixture-" + UUID.randomUUID();
         var body = new ByteArrayOutputStream();
         if (room != null) field(body, boundary, "ambienteId", room.toString());
         if (category != null) field(body, boundary, "categoria", category);
+        if (elementoAlvo != null) field(body, boundary, "elementoAlvo", elementoAlvo);
         body.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" + name
                 + "\"\r\nContent-Type: " + mime + "\r\n\r\n").getBytes(StandardCharsets.UTF_8));
         body.write(bytes); body.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));

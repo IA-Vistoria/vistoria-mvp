@@ -206,7 +206,11 @@ public class VistoriaAnalysisProcessor {
                 tipoImovel,
                 elementosSugeridos,
                 List.of(),
-                List.of());
+                List.of(),
+                new EvidenciaAnaliseIa.FotosNoAmbiente(0, 0),
+                List.of(),
+                List.of(),
+                imagem.getElementoAlvo() == null ? null : imagem.getElementoAlvo().name());
     }
 
     private String contentType(String storagePath) {

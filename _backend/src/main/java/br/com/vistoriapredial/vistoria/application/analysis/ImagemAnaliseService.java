@@ -305,7 +305,8 @@ public class ImagemAnaliseService {
                 observacoesAnteriores,
                 new EvidenciaAnaliseIa.FotosNoAmbiente(visaoGeral, detalhe),
                 elementosComFotoAmpla,
-                faltaFotografar);
+                faltaFotografar,
+                imagem.getElementoAlvo() == null ? null : imagem.getElementoAlvo().name());
     }
 
     private List<String> extrairElementosVisiveis(String json) {

@@ -159,13 +159,14 @@ public class VistoriaController {
             @PathVariable Long id,
             @RequestParam(value = "ambienteId", required = false) Long ambienteId,
             @RequestParam(value = "categoria", required = false) String categoria,
+            @RequestParam(value = "elementoAlvo", required = false) String elementoAlvo,
             @RequestParam("file") MultipartFile file,
         Authentication auth) {
         Usuario cliente = getUsuario(auth);
         Vistoria vistoria = vistoriaService.uploadImagem(
                 id,
                 cliente,
-                new RegistrarEvidenciaCommand(ambienteId, categoria),
+                new RegistrarEvidenciaCommand(ambienteId, categoria, elementoAlvo),
                 file);
         return ResponseEntity.ok(responseMapper.toResponse(vistoria));
     }

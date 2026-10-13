@@ -14,6 +14,7 @@ public record ImagemVistoriaResponseDto(
         String ambienteNome,
         CategoriaEvidencia categoria,
         String protocoloItem,
+        String elementoAlvo,
         @JsonSerialize(using = DataUtcSerializer.class) LocalDateTime dataUpload,
         String conteudoUrl,
         StatusAnaliseImagem statusAnalise
@@ -25,6 +26,7 @@ public record ImagemVistoriaResponseDto(
                 imagem.getAmbiente() == null ? null : imagem.getAmbiente().getNome(),
                 imagem.getCategoria(),
                 imagem.getProtocoloItem(),
+                imagem.getElementoAlvo() == null ? null : imagem.getElementoAlvo().name(),
                 imagem.getDataUpload(),
                 "/api/vistorias/" + vistoriaId + "/imagens/" + imagem.getId() + "/conteudo",
                 imagem.getStatusAnalise()

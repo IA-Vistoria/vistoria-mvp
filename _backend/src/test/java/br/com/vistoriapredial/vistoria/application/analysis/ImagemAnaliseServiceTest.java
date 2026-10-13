@@ -4,6 +4,7 @@ import br.com.vistoriapredial.vistoria.application.IaIntegrationService;
 import br.com.vistoriapredial.vistoria.application.ia.EvidenciaAnaliseIa;
 import br.com.vistoriapredial.vistoria.domain.AmbienteVistoria;
 import br.com.vistoriapredial.vistoria.domain.CategoriaEvidencia;
+import br.com.vistoriapredial.vistoria.domain.ElementoInspecao;
 import br.com.vistoriapredial.vistoria.domain.ImagemVistoria;
 import br.com.vistoriapredial.vistoria.domain.StatusAnaliseImagem;
 import br.com.vistoriapredial.vistoria.domain.TipoAmbiente;
@@ -110,6 +111,7 @@ class ImagemAnaliseServiceTest {
     void devePassarVistoriaEEvidenciaCorretasParaOProvedor() {
         when(iaIntegrationService.analisarImagem(any(), any())).thenReturn(observacaoJson());
         ArgumentCaptor<EvidenciaAnaliseIa> captor = ArgumentCaptor.forClass(EvidenciaAnaliseIa.class);
+        imagem.setElementoAlvo(ElementoInspecao.JANELA_ESQUADRIA);
 
         service.processar(20L);
 
@@ -118,6 +120,7 @@ class ImagemAnaliseServiceTest {
         assertThat(captor.getValue().ambienteId()).isEqualTo(30L);
         assertThat(captor.getValue().ambienteNome()).isEqualTo("Sala integrada");
         assertThat(captor.getValue().storagePath()).isEqualTo("uploads/sala.jpg");
+        assertThat(captor.getValue().elementoAlvo()).isEqualTo("JANELA_ESQUADRIA");
         assertThat(captor.getValue().contentType()).isEqualTo("image/jpeg");
     }
 

@@ -8,6 +8,7 @@ import br.com.vistoriapredial.vistoria.domain.ImagemVistoria;
 import br.com.vistoriapredial.vistoria.domain.StatusAnaliseImagem;
 import br.com.vistoriapredial.vistoria.domain.AmbienteVistoria;
 import br.com.vistoriapredial.vistoria.domain.CategoriaEvidencia;
+import br.com.vistoriapredial.vistoria.domain.ElementoInspecao;
 import br.com.vistoriapredial.vistoria.domain.Vistoria;
 import br.com.vistoriapredial.vistoria.domain.VistoriaStatus;
 import br.com.vistoriapredial.vistoria.application.command.AtualizarRoteiroCommand;
@@ -262,6 +263,7 @@ public class VistoriaService {
         AmbienteVistoria ambiente = validarAmbiente(vistoria, command);
         validarCotasDeUpload(vistoria, ambiente);
         CategoriaEvidencia categoria = validarCategoria(command);
+        ElementoInspecao elementoAlvo = validarElementoAlvo(command, ambiente);
 
         ValidatedEvidence validated = evidenceFileValidator.validate(file);
         String fileName = vistoriaId + "_" + UUID.randomUUID() + validated.extension();
@@ -273,6 +275,7 @@ public class VistoriaService {
                 categoria,
                 storedPath,
                 LocalDateTime.now(clock));
+        img.setElementoAlvo(elementoAlvo);
         
         vistoria.getImagens().add(img);
         try {
@@ -444,6 +447,24 @@ public class VistoriaService {
             throw new InvalidEvidenceException(
                     "A categoria da evidência deve ser VISAO_GERAL ou DETALHE.");
         }
+    }
+
+    private ElementoInspecao validarElementoAlvo(
+            RegistrarEvidenciaCommand command,
+            AmbienteVistoria ambiente) {
+        String valor = command == null ? null : command.elementoAlvo();
+        if (valor == null || valor.isBlank()) {
+            return null;
+        }
+        try {
+            ElementoInspecao elemento = ElementoInspecao.valueOf(valor.strip().toUpperCase(Locale.ROOT));
+            if (ElementoInspecao.elementosPara(ambiente.getTipo()).contains(elemento)) {
+                return elemento;
+            }
+        } catch (IllegalArgumentException ignored) {
+            // A mesma resposta cobre código inexistente e elemento fora do catálogo do ambiente.
+        }
+        throw new InvalidEvidenceException("O item informado não faz parte do checklist deste ambiente.");
     }
 
     @Transactional
