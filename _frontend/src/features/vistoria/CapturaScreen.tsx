@@ -393,18 +393,15 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const refazerFoto = ultimaAnalise?.statusAnalise === "CONCLUIDA"
     && ultimaAnalise.qualidade === "INSUFICIENTE";
   const etapa: CategoriaEvidencia = !fotosVisaoGeral.length || refazerFoto ? "VISAO_GERAL" : "DETALHE";
-  const visiveis = fotos
-    .map((img) => analises[img.id])
-    .filter((a): a is ImagemAnaliseResponse => a?.statusAnalise === "CONCLUIDA" && a.qualidade === "SUFICIENTE")
-    .flatMap((a) => a.elementosVisiveis ?? []);
   const temAnaliseConcluida = fotos.some((img) => analises[img.id]?.statusAnalise === "CONCLUIDA"
     && analises[img.id]?.qualidade === "SUFICIENTE");
-  const pendentes = calcularRoteiro(
+  const itensRoteiro = calcularRoteiro(
     ambiente.elementosSugeridos,
     ambiente.elementosDispensados,
     fotos,
     analises,
-  )
+  );
+  const pendentes = itensRoteiro
     .filter((item) => item.estado === "pendente")
     .map((item) => item.codigo);
 
@@ -452,8 +449,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
       </header>
 
       <RoomChecklistBar
-        elementosSugeridos={ambiente.elementosSugeridos}
-        elementosVisiveis={visiveis}
+        itens={itensRoteiro}
         ambienteNome={ambiente.nome}
         elementoAtivo={etapa === "DETALHE" ? elementoAlvo : null}
         onElementoClick={(codigo) => {

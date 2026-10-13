@@ -1,129 +1,96 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { RoomChecklistBar } from "./RoomChecklistBar";
+import type { ItemRoteiro } from "./roteiro-captura";
+
+function item(codigo: string, rotulo: string, estado: ItemRoteiro["estado"]): ItemRoteiro {
+  return { codigo, rotulo, estado, fotoId: estado === "coberto" ? 10 : null };
+}
 
 describe("RoomChecklistBar", () => {
-  it("não renderiza nada se elementosSugeridos estiver vazio ou não informado", () => {
-    const { container: c1 } = render(
-      <RoomChecklistBar elementosSugeridos={[]} elementosVisiveis={[]} />
-    );
-    expect(c1.firstChild).toBeNull();
+  it("não renderiza nada se não houver itens no roteiro", () => {
+    const { container } = render(<RoomChecklistBar itens={[]} />);
 
-    const { container: c2 } = render(
-      <RoomChecklistBar elementosSugeridos={undefined} elementosVisiveis={[]} />
-    );
-    expect(c2.firstChild).toBeNull();
+    expect(container.firstChild).toBeNull();
   });
 
-  it("renderiza chips para todos os elementos sugeridos em estado pendente por padrão", () => {
-    const sugeridos = ["PAREDES", "PISO_RODAPE", "TETO_FORRO"];
+  it("mostra os quatro estados do roteiro e contabiliza somente os itens cobertos", () => {
     render(
       <RoomChecklistBar
-        elementosSugeridos={sugeridos}
-        elementosVisiveis={[]}
+        itens={[
+          item("PAREDES", "paredes", "coberto"),
+          item("PORTA", "porta", "dispensado"),
+          item("TETO_FORRO", "teto", "em_analise"),
+          item("JANELA_ESQUADRIA", "janela", "pendente"),
+        ]}
         ambienteNome="Sala"
-      />
+        elementoAtivo="JANELA_ESQUADRIA"
+      />,
     );
 
-    expect(screen.getByTestId("room-checklist-bar")).not.toBeNull();
-    expect(screen.getByText("paredes")).not.toBeNull();
-    expect(screen.getByText("piso e rodapé")).not.toBeNull();
-    expect(screen.getByText("teto")).not.toBeNull();
-
-    expect(screen.getByTestId("checklist-progresso-contador").textContent).toBe("0 de 3 cobertos");
-
-    const chipParedes = screen.getByTestId("chip-PAREDES");
-    expect(chipParedes.getAttribute("data-coberto")).toBe("false");
-    expect(chipParedes.className).toContain("room-checklist-chip--pendente");
-    expect(screen.getByTestId("circle-icon-PAREDES")).not.toBeNull();
+    expect(screen.getByTestId("checklist-progresso-contador").textContent).toBe("1 de 4 cobertos · 1 dispensado");
+    expect(screen.getByTestId("chip-PAREDES").getAttribute("data-estado")).toBe("coberto");
+    expect(screen.getByTestId("chip-PORTA").getAttribute("data-estado")).toBe("dispensado");
+    expect(screen.getByTestId("chip-TETO_FORRO").getAttribute("data-estado")).toBe("em_analise");
+    expect(screen.getByTestId("chip-JANELA_ESQUADRIA").getAttribute("data-estado")).toBe("pendente");
+    expect(screen.getByTestId("chip-PAREDES").className).toContain("room-checklist-chip--coberto");
+    expect(screen.getByTestId("chip-PORTA").className).toContain("room-checklist-chip--dispensado");
+    expect(screen.getByTestId("chip-TETO_FORRO").className).toContain("room-checklist-chip--em-analise");
+    expect(screen.getByTestId("chip-JANELA_ESQUADRIA").className).toContain("room-checklist-chip--ativo");
+    expect(screen.getByText("Coberto")).toBeDefined();
+    expect(screen.getByText("Dispensado")).toBeDefined();
+    expect(screen.getByText("Em análise")).toBeDefined();
+    expect(screen.getByText("Pendente")).toBeDefined();
   });
 
-  it("marca chips como cobertos quando aparecem em elementosVisiveis", () => {
-    const sugeridos = ["PAREDES", "PISO_RODAPE", "PORTA"];
-    const visiveis = ["paredes", "PORTA"];
-
+  it("mostra a dica de enquadramento do próximo item", () => {
     render(
       <RoomChecklistBar
-        elementosSugeridos={sugeridos}
-        elementosVisiveis={visiveis}
-        ambienteNome="Quarto"
-      />
+        itens={[item("JANELA_ESQUADRIA", "janela", "pendente")]}
+        elementoAtivo="JANELA_ESQUADRIA"
+      />,
     );
 
-    expect(screen.getByTestId("checklist-progresso-contador").textContent).toBe("2 de 3 cobertos");
-
-    const chipParedes = screen.getByTestId("chip-PAREDES");
-    expect(chipParedes.getAttribute("data-coberto")).toBe("true");
-    expect(chipParedes.className).toContain("room-checklist-chip--coberto");
-    expect(screen.getByTestId("check-icon-PAREDES")).not.toBeNull();
-
-    const chipPiso = screen.getByTestId("chip-PISO_RODAPE");
-    expect(chipPiso.getAttribute("data-coberto")).toBe("false");
-    expect(chipPiso.className).toContain("room-checklist-chip--pendente");
-
-    const chipPorta = screen.getByTestId("chip-PORTA");
-    expect(chipPorta.getAttribute("data-coberto")).toBe("true");
-    expect(chipPorta.className).toContain("room-checklist-chip--coberto");
-    expect(screen.getByTestId("check-icon-PORTA")).not.toBeNull();
-
-    const progressbar = screen.getByRole("progressbar");
-    expect(progressbar.getAttribute("aria-valuenow")).toBe("67");
+    expect(screen.getByTestId("checklist-dica").textContent).toContain("Dica para fotografar janela");
+    expect(screen.getByTestId("checklist-dica").textContent).toContain("janela inteira");
   });
 
-  it("chama onElementoClick ao clicar no chip", () => {
-    const onClick = vi.fn();
-    const sugeridos = ["PAREDES", "PORTA"];
-
+  it("permite selecionar um item pendente ou dispensado para fotografar", () => {
+    const onElementoClick = vi.fn();
     render(
       <RoomChecklistBar
-        elementosSugeridos={sugeridos}
-        elementosVisiveis={["PAREDES"]}
-        onElementoClick={onClick}
-      />
+        itens={[
+          item("PAREDES", "paredes", "coberto"),
+          item("PORTA", "porta", "dispensado"),
+          item("TETO_FORRO", "teto", "pendente"),
+        ]}
+        onElementoClick={onElementoClick}
+      />,
     );
 
     fireEvent.click(screen.getByTestId("chip-PORTA"));
-    expect(onClick).toHaveBeenCalledWith("PORTA");
+    fireEvent.click(screen.getByTestId("chip-TETO_FORRO"));
+
+    expect(onElementoClick).toHaveBeenNthCalledWith(1, "PORTA");
+    expect(onElementoClick).toHaveBeenNthCalledWith(2, "TETO_FORRO");
+    expect(screen.getByTestId("chip-PAREDES").tagName).toBe("DIV");
   });
 
-  it("marca 100% de cobertura quando todos os itens sugeridos foram vistos", () => {
-    const sugeridos = ["PAREDES", "TETO_FORRO"];
-    const visiveis = ["PAREDES", "TETO_FORRO", "ELEMENTO_EXTRA"];
-
+  it("expõe a ação de dispensar somente para um item pendente", () => {
+    const onDispensarElemento = vi.fn();
     render(
       <RoomChecklistBar
-        elementosSugeridos={sugeridos}
-        elementosVisiveis={visiveis}
-      />
+        itens={[
+          item("PORTA", "porta", "pendente"),
+          item("TETO_FORRO", "teto", "em_analise"),
+        ]}
+        onDispensarElemento={onDispensarElemento}
+      />,
     );
 
-    expect(screen.getByTestId("checklist-progresso-contador").textContent).toBe("2 de 2 cobertos");
-    const progressbar = screen.getByRole("progressbar");
-    expect(progressbar.getAttribute("aria-valuenow")).toBe("100");
-  });
+    fireEvent.click(screen.getByRole("button", { name: "Marcar porta como não tem aqui" }));
 
-  it("destaca visualmente o elemento ativo com Target icon e tag Próximo", () => {
-    const sugeridos = ["PAREDES", "TETO_FORRO", "PORTA"];
-    const visiveis = ["PAREDES"];
-
-    render(
-      <RoomChecklistBar
-        elementosSugeridos={sugeridos}
-        elementosVisiveis={visiveis}
-        elementoAtivo="TETO_FORRO"
-      />
-    );
-
-    const chipTeto = screen.getByTestId("chip-TETO_FORRO");
-    expect(chipTeto.getAttribute("data-ativo")).toBe("true");
-    expect(chipTeto.className).toContain("room-checklist-chip--ativo");
-    expect(chipTeto.getAttribute("aria-current")).toBe("true");
-    expect(screen.getByTestId("target-icon-TETO_FORRO")).not.toBeNull();
-    expect(screen.getByText("Próximo")).not.toBeNull();
-
-    const chipPorta = screen.getByTestId("chip-PORTA");
-    expect(chipPorta.getAttribute("data-ativo")).toBe("false");
-    expect(chipPorta.className).not.toContain("room-checklist-chip--ativo");
-    expect(screen.queryByTestId("target-icon-PORTA")).toBeNull();
+    expect(onDispensarElemento).toHaveBeenCalledWith("PORTA");
+    expect(screen.queryByRole("button", { name: "Marcar teto como não tem aqui" })).toBeNull();
   });
 });

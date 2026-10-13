@@ -526,18 +526,22 @@ a {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  align-items: flex-start;
 }
+
+.room-checklist-bar__item { display: flex; gap: 6px; align-items: stretch; }
 
 .room-checklist-chip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 10px;
+  min-height: 44px;
+  padding: 7px 10px;
   border-radius: var(--radius-pill);
   font-size: 12px;
   font-weight: 600;
   line-height: 1.2;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
   user-select: none;
   border: 1px solid transparent;
   cursor: default;
@@ -545,6 +549,8 @@ a {
 
 button.room-checklist-chip {
   cursor: pointer;
+  font: inherit;
+  text-align: left;
 }
 
 .room-checklist-chip--coberto {
@@ -559,6 +565,23 @@ button.room-checklist-chip {
   border-color: var(--line);
 }
 
+.room-checklist-chip--dispensado {
+  background: #f8fafc;
+  color: #52636a;
+  border-color: #cbd5e1;
+  border-style: dashed;
+}
+
+.room-checklist-chip--em-analise {
+  background: #eef6ff;
+  color: #22557a;
+  border-color: #9cc8e7;
+}
+
+.room-checklist-chip--em-analise .room-checklist-chip__icon svg {
+  animation: checklist-spin 1.2s linear infinite;
+}
+
 .room-checklist-chip--ativo {
   background: #f0fdf9;
   color: var(--deep);
@@ -567,7 +590,7 @@ button.room-checklist-chip {
   font-weight: 700;
 }
 
-.room-checklist-chip__icon--target {
+.room-checklist-chip--ativo .room-checklist-chip__icon {
   color: var(--teal);
 }
 
@@ -585,6 +608,39 @@ button.room-checklist-chip {
   line-height: 1.2;
 }
 
+.room-checklist-chip__state {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.2px;
+}
+
+.room-checklist-chip__dismiss {
+  min-height: 44px;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.room-checklist-chip__dismiss:hover { color: var(--deep); border-color: var(--teal); }
+.room-checklist-chip__dismiss:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+.room-checklist-bar__hint {
+  margin: 0;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: #f0fdf9;
+  color: var(--deep);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
 button.room-checklist-chip:hover {
   transform: translateY(-1px);
   filter: brightness(0.96);
@@ -596,6 +652,18 @@ button.room-checklist-chip:focus-visible {
 
 .room-checklist-chip__icon {
   flex-shrink: 0;
+}
+
+@keyframes checklist-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .room-checklist-chip,
+  .room-checklist-chip--em-analise .room-checklist-chip__icon svg { animation: none; transition: none; }
+}
+
+@media (max-width: 440px) {
+  .room-checklist-bar__item { width: 100%; }
+  .room-checklist-chip { flex: 1; }
 }
 
 .confirm-action {
