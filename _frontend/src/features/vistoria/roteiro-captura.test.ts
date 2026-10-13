@@ -151,4 +151,17 @@ describe("roteiro de captura", () => {
       "Fotografar janela",
     );
   });
+
+  it("usa a orientação genérica da tela quando o ambiente não tem elementos sugeridos", () => {
+    const base = { etapa: "DETALHE" as const, fotosVisaoGeral: 4, alvo: null, refazerVisaoGeral: false, temAchadoGuia: false };
+
+    expect(instrucaoGuia({ ...base, itens: [], detalheGenerico: "Agora fotografe os detalhes da sala: paredes e teto." })).toBe(
+      "Agora fotografe os detalhes da sala: paredes e teto.",
+    );
+    expect(instrucaoGuia({ ...base, itens: [] })).toBe("Tire fotos de detalhe do ambiente, com boa iluminação.");
+    const itens = calcularRoteiro(["PORTA"], [], [], {});
+    expect(instrucaoGuia({ ...base, itens, detalheGenerico: "ignorado" })).toBe(
+      "Escolha um item pendente do checklist para fotografar.",
+    );
+  });
 });

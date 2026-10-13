@@ -1,3 +1,4 @@
+import { TEXTOS_FOTO } from "./conversa-textos";
 import { rotuloElemento } from "./room-checklist";
 import type { ImagemAnaliseResponse, ImagemVistoria } from "./types";
 
@@ -159,6 +160,8 @@ export interface ContextoCaptura {
 
 export interface InstrucaoGuiaArgs extends ContextoCaptura {
   itens: readonly ItemRoteiro[];
+  /** Orientação para ambiente sem elementosSugeridos; definida pela tela com o checklist do tipo. */
+  detalheGenerico?: string;
 }
 
 export function instrucaoGuia({
@@ -168,9 +171,10 @@ export function instrucaoGuia({
   itens,
   refazerVisaoGeral,
   temAchadoGuia,
+  detalheGenerico,
 }: InstrucaoGuiaArgs): string {
   if (refazerVisaoGeral) {
-    return "A visão geral não ficou suficiente. Refaça mostrando o ambiente inteiro, com boa iluminação.";
+    return TEXTOS_FOTO.novaVisaoGeral;
   }
   if (etapa === "VISAO_GERAL") {
     const numero = Math.min(fotosVisaoGeral + 1, META_VISAO_GERAL);
@@ -180,7 +184,10 @@ export function instrucaoGuia({
     return `Agora fotografe ${rotuloElemento(alvo)}. ${dicaEnquadramento(alvo)}`;
   }
   if (temAchadoGuia) {
-    return "Há um ponto indicado para conferir. Fotografe-o em detalhe, com boa iluminação.";
+    return TEXTOS_FOTO.detalheAchado;
+  }
+  if (itens.length === 0) {
+    return detalheGenerico ?? "Tire fotos de detalhe do ambiente, com boa iluminação.";
   }
   if (roteiroCompleto(itens)) {
     return "Checklist coberto. Você pode concluir o ambiente ou registrar mais fotos.";
