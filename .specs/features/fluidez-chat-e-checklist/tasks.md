@@ -111,12 +111,12 @@ T3
 - Skill: `tlc-spec-driven`
 
 **Done when**:
-- [ ] Renderiza chips com nomes legíveis para cada item de `elementosSugeridos`.
-- [ ] Chips de elementos presentes em `elementosVisiveis` recebem estilo visual concluído e ícone de check.
-- [ ] Chips pendentes exibem indicador sutil de espera.
-- [ ] Exibe indicador de progresso de cobertura do ambiente (ex.: "4 de 6 cobertos").
-- [ ] Testes unitários em `RoomChecklistBar.test.tsx` cobrem todos os estados de renderização.
-- [ ] Gate check passa: `cd _frontend && npx vitest run src/features/vistoria/RoomChecklistBar.test.tsx`.
+- [x] Renderiza chips com nomes legíveis para cada item de `elementosSugeridos`.
+- [x] Chips de elementos presentes em `elementosVisiveis` recebem estilo visual concluído e ícone de check.
+- [x] Chips pendentes exibem indicador sutil de espera.
+- [x] Exibe indicador de progresso de cobertura do ambiente (ex.: "4 de 6 cobertos").
+- [x] Testes unitários em `RoomChecklistBar.test.tsx` cobrem todos os estados de renderização.
+- [x] Gate check passa: `cd _frontend && npx vitest run src/features/vistoria/RoomChecklistBar.test.tsx`.
 
 **Tests**: unit  
 **Gate**: quick  

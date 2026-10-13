@@ -455,6 +455,99 @@ a {
 .capture-photo-entry__actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
 .capture-photo-entry__actions .button { min-height: 44px; width: auto; padding: 6px 10px; font-size: 12px; }
 
+/* ---------- Room Checklist Bar ---------- */
+.room-checklist-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 2px 8px rgba(20, 33, 31, 0.03);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.room-checklist-bar__header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.room-checklist-bar__title-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+.room-checklist-bar__title {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.room-checklist-bar__count {
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.room-checklist-bar__progress {
+  height: 6px;
+  background: var(--bg);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.room-checklist-bar__progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--teal2), var(--teal));
+  border-radius: var(--radius-pill);
+  transition: width 0.3s ease;
+}
+
+.room-checklist-bar__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.room-checklist-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  transition: all 0.2s ease;
+  user-select: none;
+  border: 1px solid transparent;
+  cursor: default;
+}
+
+button.room-checklist-chip {
+  cursor: pointer;
+}
+
+.room-checklist-chip--coberto {
+  background: var(--menta);
+  color: var(--deep);
+  border-color: var(--menta2);
+}
+
+.room-checklist-chip--pendente {
+  background: var(--surface);
+  color: var(--muted);
+  border-color: var(--line);
+}
+
+.room-checklist-chip__icon {
+  flex-shrink: 0;
+}
+
 .confirm-action {
   position: fixed;
   inset: 0;
