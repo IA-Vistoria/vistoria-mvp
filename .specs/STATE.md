@@ -128,7 +128,7 @@
 
 - **Data / Features**: 2026-10-12; `ia-gemini-e-coerencia` e `deploy-gemini-web`.
 - **Phase / Task**: IA T1–T7 local concluída; deploy T1/T2/T5/T6/T7 local concluído,
-  T3 aguardando novo CI após fixture E2E, T4 publicação pendente. AD-015 autoriza externo.
+  T3 revalidado após fixture E2E, T4 publicada/comprovada. AD-015 autorizou externo.
 - **Completed**: integração Google AI Studio/coerência/EXIF e avaliador offline;
   workflow transmite secret privado, updater valida/preserva configuração e
   readiness exige provider/chave. Gate descobriu corrida de reanálise: resposta
@@ -137,19 +137,23 @@
   307 frontend por base, lint/tipos/build, 78 infra. Offline adicional 4/4;
   sensor deploy 2/2 eliminado/controles aprovados/porcelain intacto. Revisão do
   autor, não independente; subagentes/worktrees não autorizados. Aviso Surefire
-  preexistente e falha inicial estão em deploy-gemini-web/validation.md; L-005 candidata.
-- **Next step**: PR24 aberto; CI38306639027 reprovou fixture sequencial de retry
-  (GATE-2, corrigida T6, gate completo/10 repetições aprovados). CI38308130114 passou
-  integrado/Oracle mas reprovou seis variantes de captura: fixture sem qualidade
-  esperava orientação personalizada. T7 completa SUFICIENTE sem reduzir assertions;
-  reprodução RED e 90/90 E2E do arquivo/lint/tipos GREEN. Novo PR CI obrigatório,
-  depois merge/mainCI/deploy/HTTPS sem bypass.
-  Secret Gemini via stdin e vars configurados; nenhuma ativação real comprovada.
+  preexistente e falhas iniciais estão em deploy-gemini-web/validation.md;
+  L-005/L-006/L-007 candidatas. T7 fixture E2E: RED e 90/90 GREEN, sem enfraquecer
+  assertions; novo gate local e sensor após T7 aprovados.
+- **Publication**: PR24 mergeado após CI38334756441 completo, candidato `e7a8a79`.
+  Merge `aed28687299849a1c34b9b6e827823e5d7ceebdb` tem árvore idêntica;
+  main CI38336297493 aprovado (17 Oracle/176 browser, 0 flaky). Deploy38337615779
+  success em `2026-10-13T02:37:56Z`, readiness registra esse SHA/provider gemini.
+  HTTPS pós-deploy `02:39:22.690Z`: login/config apex+WWW 4/4 aprovados, TLS normal.
+  Secret Gemini via stdin e vars configurados; evidência em publication.md.
+- **Next step**: usuário pode testar nova captura na aplicação web. Acurácia real
+  exige fotos consentidas/rótulos/orçamento; não há prova de superioridade do modelo.
 - **Limitations**: inferência real/cota/qualidade visual/câmera não testadas;
   benchmark consentido com orçamento separado. Identidade física estruturada,
   planejador de captura e reprovisionamento Ansible ficam fora desta entrega.
-- **Branch / Preservation**: `codex/ia-gemini-coerente`, base `ec4be05`, código
-  `246377a`, candidato anterior `da3a192`. Wallet local preexistente intocado/não versionado; .env ignorado, chave
+- **Branch / Preservation**: `codex/ia-gemini-coerente`, base `ec4be05`, candidato
+  `e7a8a79`, código publicado `aed2868`; encerramento documental separado nessa
+  branch sem novo deploy. Wallet local preexistente intocado/não versionado; .env ignorado, chave
   nunca impressa/versionada. Banco e infraestrutura fora do ajuste CI/CD preservados.
 
 ## Handoff anterior — conformidade e publicação
