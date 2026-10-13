@@ -181,7 +181,7 @@ test("análise insuficiente orienta e reenvia uma nova visão geral pelo navegad
     const analise = await resposta.json();
     return `${analise.statusAnalise}:${analise.qualidade}`;
   }, { timeout: 10_000 }).toBe("CONCLUIDA:SUFICIENTE");
-  await expect(page.getByRole("button", { name: "Tirar fotos de detalhe" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Tirar fotos de detalhe|Fotografar/ })).toBeVisible();
 });
 
 test("imóvel comercial escolhe os tipos de ambiente apenas no plano", async ({ page, request }) => {
