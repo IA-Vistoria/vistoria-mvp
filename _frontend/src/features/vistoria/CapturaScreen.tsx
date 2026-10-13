@@ -13,7 +13,7 @@ import { FormatoNaoSuportadoError, prepararFoto } from "./photo-prep";
 import { respostaDaFoto } from "./photo-reply";
 import { aberturaCaptura, saudacao, textoAnalisesEmAndamento, TEXTOS_FOTO } from "./conversa-textos";
 import { useAutoScroll } from "./use-auto-scroll";
-import { elementosPendentes, textoChecklist, textoFaltaFotografar } from "./room-checklist";
+import { elementosPendentes, rotuloElemento, textoChecklist, textoFaltaFotografar } from "./room-checklist";
 import { RoomChecklistBar } from "./RoomChecklistBar";
 import { buscarAnalisesAmbiente, buscarEvidenciaUrl, buscarVistoria, enviarImagem, reanalisarImagem, removerImagem } from "./vistoria-service";
 import type { AmbienteVistoria, CategoriaEvidencia, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
@@ -77,6 +77,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const [error, setError] = useState("");
   const [limitesReanalise, setLimitesReanalise] = useState<Record<number, boolean>>({});
   const [confirmacao, setConfirmacao] = useState<{ acao: "remover" | "substituir"; foto: ImagemVistoria; acionador: HTMLElement } | null>(null);
+  const [elementoSelecionado, setElementoSelecionado] = useState<string | null>(null);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -381,7 +382,10 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const concluidas = fotosVisaoGeral
     .map((img) => analises[img.id])
     .filter((a): a is ImagemAnaliseResponse => a?.statusAnalise === "CONCLUIDA" && a.qualidade === "SUFICIENTE");
-  const achadoGuia = escolherAchadoGuia(concluidas);
+  const fotosDetalheConcluidas = fotosDetalhe.filter(
+    (img) => analises[img.id]?.statusAnalise === "CONCLUIDA" && analises[img.id]?.qualidade === "SUFICIENTE"
+  );
+  const achadoGuia = fotosDetalheConcluidas.length === 0 ? escolherAchadoGuia(concluidas) : null;
   const ultimaVisaoGeral = fotosVisaoGeral.reduce<ImagemVistoria | undefined>(
     (ultima, foto) => !ultima || foto.id > ultima.id ? foto : ultima, undefined);
   const ultimaAnalise = ultimaVisaoGeral ? analises[ultimaVisaoGeral.id] : undefined;
@@ -395,6 +399,13 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const temAnaliseConcluida = fotos.some((img) => analises[img.id]?.statusAnalise === "CONCLUIDA"
     && analises[img.id]?.qualidade === "SUFICIENTE");
   const pendentes = elementosPendentes(ambiente.elementosSugeridos, visiveis);
+
+  const elementoAlvo = (elementoSelecionado && pendentes.includes(elementoSelecionado))
+    ? elementoSelecionado
+    : pendentes.length > 0
+      ? pendentes[0]
+      : null;
+
   const faltaFotografar = (etapa === "DETALHE" && temAnaliseConcluida && (ambiente.elementosSugeridos?.length ?? 0) > 0)
     ? (pendentes.length > 0
         ? textoFaltaFotografar(pendentes)
@@ -409,6 +420,15 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     : achadoGuia ? TEXTOS_FOTO.detalheAchado
     : faltaFotografar
       || `Agora fotografe os detalhes ${doAmbiente(ambiente.nome)}: ${textoChecklist(ambiente.tipo)}.`;
+
+  let textoBotaoCaptura = "Tirar fotos de detalhe";
+  if (refazerFoto) {
+    textoBotaoCaptura = "Refazer visão geral";
+  } else if (etapa === "VISAO_GERAL") {
+    textoBotaoCaptura = "Tirar fotos da visão geral";
+  } else if (elementoAlvo) {
+    textoBotaoCaptura = `Fotografar ${rotuloElemento(elementoAlvo)}`;
+  }
 
   return (
     <main className="screen capture-screen">
@@ -427,6 +447,12 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         elementosSugeridos={ambiente.elementosSugeridos}
         elementosVisiveis={visiveis}
         ambienteNome={ambiente.nome}
+        elementoAtivo={etapa === "DETALHE" ? elementoAlvo : null}
+        onElementoClick={(codigo) => {
+          if (pendentes.includes(codigo)) {
+            setElementoSelecionado(codigo);
+          }
+        }}
       />
 
       <div className="chat-region">
@@ -528,16 +554,33 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         {error ? <div className="form-alert" role="alert">{error}</div> : null}
         {busy ? <p className="capture-screen__busy">Enviando fotos…</p> : (
           <>
-            <button className="button button--primary" onClick={() => { categoriaProximaFotoRef.current = null; cameraInputRef.current?.click(); }}>
-              <Camera size={20} aria-hidden="true" />
-              {refazerFoto ? "Refazer visão geral" : etapa === "VISAO_GERAL" ? "Tirar fotos da visão geral" : "Tirar fotos de detalhe"}
-            </button>
+            {checklistCompleto ? (
+              <button
+                className="button button--primary"
+                onClick={() => router.push(`/imovel/${vistoriaId}/ambientes`)}
+                data-testid="btn-concluir-ambiente"
+              >
+                Concluir {ambiente.nome} e avançar
+              </button>
+            ) : (
+              <button
+                className="button button--primary"
+                onClick={() => { categoriaProximaFotoRef.current = null; cameraInputRef.current?.click(); }}
+                data-testid="btn-captura-primario"
+              >
+                <Camera size={20} aria-hidden="true" />
+                {textoBotaoCaptura}
+              </button>
+            )}
             <button className="capture-screen__gallery" onClick={() => { categoriaProximaFotoRef.current = null; galleryInputRef.current?.click(); }}>
               Escolher da galeria
             </button>
             {checklistCompleto ? (
-              <button className="button button--secondary" onClick={() => router.push(`/imovel/${vistoriaId}/ambientes`)}>
-                Concluir {ambiente.nome} e avançar
+              <button
+                className="button button--secondary"
+                onClick={() => { categoriaProximaFotoRef.current = null; cameraInputRef.current?.click(); }}
+              >
+                Tirar mais fotos de detalhe
               </button>
             ) : fotosDetalhe.length ? (
               <button className="button button--secondary" onClick={() => router.push(`/imovel/${vistoriaId}/ambientes`)}>

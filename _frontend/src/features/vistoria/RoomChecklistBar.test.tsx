@@ -101,4 +101,29 @@ describe("RoomChecklistBar", () => {
     const progressbar = screen.getByRole("progressbar");
     expect(progressbar.getAttribute("aria-valuenow")).toBe("100");
   });
+
+  it("destaca visualmente o elemento ativo com Target icon e tag Próximo", () => {
+    const sugeridos = ["PAREDES", "TETO_FORRO", "PORTA"];
+    const visiveis = ["PAREDES"];
+
+    render(
+      <RoomChecklistBar
+        elementosSugeridos={sugeridos}
+        elementosVisiveis={visiveis}
+        elementoAtivo="TETO_FORRO"
+      />
+    );
+
+    const chipTeto = screen.getByTestId("chip-TETO_FORRO");
+    expect(chipTeto.getAttribute("data-ativo")).toBe("true");
+    expect(chipTeto.className).toContain("room-checklist-chip--ativo");
+    expect(chipTeto.getAttribute("aria-current")).toBe("true");
+    expect(screen.getByTestId("target-icon-TETO_FORRO")).not.toBeNull();
+    expect(screen.getByText("Próximo")).not.toBeNull();
+
+    const chipPorta = screen.getByTestId("chip-PORTA");
+    expect(chipPorta.getAttribute("data-ativo")).toBe("false");
+    expect(chipPorta.className).not.toContain("room-checklist-chip--ativo");
+    expect(screen.queryByTestId("target-icon-PORTA")).toBeNull();
+  });
 });

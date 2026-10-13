@@ -559,6 +559,41 @@ button.room-checklist-chip {
   border-color: var(--line);
 }
 
+.room-checklist-chip--ativo {
+  background: #f0fdf9;
+  color: var(--deep);
+  border-color: var(--teal);
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+  font-weight: 700;
+}
+
+.room-checklist-chip__icon--target {
+  color: var(--teal);
+}
+
+.room-checklist-chip__tag {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--teal);
+  color: #fff;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+button.room-checklist-chip:hover {
+  transform: translateY(-1px);
+  filter: brightness(0.96);
+}
+
+button.room-checklist-chip:focus-visible {
+  box-shadow: 0 0 0 2px var(--teal);
+}
+
 .room-checklist-chip__icon {
   flex-shrink: 0;
 }
@@ -733,6 +768,16 @@ button.room-checklist-chip {
   width: 32px;
   height: 32px;
   background: url("/v1/rosto-ia-lente.svg") center / contain no-repeat;
+}
+
+.capture-screen .chat-bubble--ai + .chat-bubble--ai {
+  margin-top: -6px;
+  border-top-left-radius: 8px;
+}
+
+.capture-screen .chat-bubble--ai + .chat-bubble--ai::before,
+.verification-chat .chat-bubble--ai + .chat-bubble--ai::before {
+  display: none !important;
 }
 
 .capture-screen .chat-bubble--me {

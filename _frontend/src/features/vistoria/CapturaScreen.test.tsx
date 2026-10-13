@@ -776,6 +776,37 @@ describe("CapturaScreen", () => {
       fireEvent.click(screen.getByRole("button", { name: "Concluir Sala e avançar" }));
       expect(push).toHaveBeenCalledWith("/imovel/10/ambientes");
     });
+
+    it("destaca o próximo elemento pendente no checklist e atualiza o botão contextual de captura", async () => {
+      vi.mocked(buscarVistoria).mockResolvedValue({
+        ...vistoria([imagem(100, "CONCLUIDA", "VISAO_GERAL")]),
+        ambientes: [{ id: 5, tipo: "SALA", nome: "Sala", ordem: 0, elementosSugeridos: ["PAREDES", "TETO_FORRO", "JANELA_ESQUADRIA"] }],
+      });
+      vi.mocked(buscarAnaliseImagem).mockResolvedValue({
+        ...analise("CONCLUIDA"),
+        elementosVisiveis: ["PAREDES"],
+      });
+      render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+      await screen.findByTestId("room-checklist-bar");
+      await waitFor(() => {
+        expect(screen.getByTestId("chip-PAREDES").getAttribute("data-coberto")).toBe("true");
+      });
+
+      // TETO_FORRO é o primeiro pendente -> alvo ativo
+      const chipTeto = screen.getByTestId("chip-TETO_FORRO");
+      expect(chipTeto.getAttribute("data-ativo")).toBe("true");
+      expect(screen.getByRole("button", { name: /Fotografar teto/ })).toBeDefined();
+
+      // Clicar em JANELA_ESQUADRIA muda o alvo ativo e o botão
+      const chipJanela = screen.getByTestId("chip-JANELA_ESQUADRIA");
+      expect(chipJanela.getAttribute("data-ativo")).toBe("false");
+      fireEvent.click(chipJanela);
+
+      expect(chipJanela.getAttribute("data-ativo")).toBe("true");
+      expect(chipTeto.getAttribute("data-ativo")).toBe("false");
+      expect(screen.getByRole("button", { name: /Fotografar janela/ })).toBeDefined();
+    });
   });
 });
 
