@@ -970,5 +970,77 @@ describe("CapturaScreen", () => {
       expect(screen.getByTestId("chip-PORTA").getAttribute("data-estado")).toBe("dispensado");
     });
   });
+
+  describe("ações compactas e anúncio acessível (AC-04/AC-20)", () => {
+    it("foto insuficiente expõe Substituir como ação direta e guarda Remover no menu Mais ações", async () => {
+      vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "CONCLUIDA")]));
+      vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA", [], { qualidade: "INSUFICIENTE" }));
+      vi.mocked(removerImagem).mockResolvedValue(undefined);
+      render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+      const card = await screen.findByTestId("foto-100");
+      expect(await within(card).findByRole("button", { name: "Substituir foto" })).toBeDefined();
+      expect(within(card).queryByRole("button", { name: "Remover foto" })).toBeNull();
+
+      fireEvent.click(within(card).getByRole("button", { name: "Mais ações" }));
+      fireEvent.click(within(card).getByRole("menuitem", { name: "Remover foto" }));
+
+      expect(await screen.findByRole("dialog", { name: "Remover foto?" })).toBeDefined();
+      expect(removerImagem).not.toHaveBeenCalled();
+    });
+
+    it("foto concluída sem pendências tem Remover como única ação, sem menu", async () => {
+      vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "CONCLUIDA")]));
+      vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
+      render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+      const card = await screen.findByTestId("foto-100");
+      await within(card).findByText("Análise concluída");
+      expect(within(card).getByRole("button", { name: "Remover foto" })).toBeDefined();
+      expect(within(card).queryByRole("button", { name: "Mais ações" })).toBeNull();
+    });
+
+    it("foto com falha expõe Tentar analisar de novo e guarda Remover no menu", async () => {
+      vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "FALHOU")]));
+      vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("FALHOU"));
+      render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+      const card = await screen.findByTestId("foto-100");
+      expect(await within(card).findByRole("button", { name: "Tentar analisar de novo" })).toBeDefined();
+      expect(within(card).queryByRole("button", { name: "Remover foto" })).toBeNull();
+
+      fireEvent.click(within(card).getByRole("button", { name: "Mais ações" }));
+      expect(within(card).getByRole("menuitem", { name: "Remover foto" })).toBeDefined();
+    });
+
+    it("menu Mais ações fecha com Escape devolvendo o foco ao botão", async () => {
+      vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "FALHOU")]));
+      vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("FALHOU"));
+      render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+      const card = await screen.findByTestId("foto-100");
+      const gatilho = await within(card).findByRole("button", { name: "Mais ações" });
+      fireEvent.click(gatilho);
+      const menu = within(card).getByRole("menu");
+      expect(gatilho.getAttribute("aria-expanded")).toBe("true");
+
+      fireEvent.keyDown(menu, { key: "Escape" });
+
+      expect(within(card).queryByRole("menu")).toBeNull();
+      expect(gatilho.getAttribute("aria-expanded")).toBe("false");
+      expect(document.activeElement).toBe(gatilho);
+    });
+
+    it("anuncia apenas a fala mais recente e mantém o andamento da análise em estado separado", async () => {
+      vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100)]));
+      render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+      const card = await screen.findByTestId("foto-100");
+      expect(card.closest(".chat")!.getAttribute("aria-live")).toBeNull();
+      const instrucao = screen.getByText("Registre a visão geral do ambiente (2 de 4), mostrando o espaço inteiro.");
+      expect(instrucao.getAttribute("aria-live")).toBe("polite");
+      expect(screen.getByText("Analisando 1 foto, pode continuar.").getAttribute("role")).toBe("status");
+    });
+  });
 });
 

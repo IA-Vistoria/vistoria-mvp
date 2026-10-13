@@ -463,6 +463,20 @@ a {
 }
 .capture-photo-entry__actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 4px; }
 .capture-photo-entry__actions .button { min-height: 34px; width: auto; padding: 4px 8px; font-size: 11px; }
+.capture-photo-entry__menu { position: relative; display: inline-flex; }
+.capture-photo-entry__menu [role="menu"] {
+  position: absolute; bottom: calc(100% + 4px); right: 0; z-index: 30;
+  display: flex; flex-direction: column; min-width: 180px; padding: 4px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+.capture-photo-entry__menu [role="menuitem"] {
+  min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--ink); font: inherit; font-size: 13px; text-align: left; cursor: pointer;
+}
+.capture-photo-entry__menu [role="menuitem"]:hover,
+.capture-photo-entry__menu [role="menuitem"]:focus-visible { background: var(--deep); color: var(--surface); outline: none; }
+.capture-photo-entry__menu [role="menuitem"]:disabled { opacity: 0.6; cursor: default; }
 
 .capture-photo-sending {
   max-width: 240px !important;

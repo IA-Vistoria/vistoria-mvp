@@ -88,6 +88,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const [error, setError] = useState("");
   const [limitesReanalise, setLimitesReanalise] = useState<Record<number, boolean>>({});
   const [confirmacao, setConfirmacao] = useState<{ acao: "remover" | "substituir"; foto: ImagemVistoria; acionador: HTMLElement } | null>(null);
+  const [menuAcoesAberto, setMenuAcoesAberto] = useState<number | null>(null);
   const [elementoSelecionado, setElementoSelecionado] = useState<string | null>(null);
   const [pulouParaDetalhes, setPulouParaDetalhes] = useState(() => puloDetalhesPersistido(vistoriaId, ambienteId));
 
@@ -309,6 +310,37 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     onContentChange();
   }
 
+  type AcaoFoto = "remover" | "substituir" | "reanalisar" | "reconsultar";
+
+  function rotuloAcaoFoto(acao: AcaoFoto): string {
+    if (acao === "remover") return "Remover foto";
+    if (acao === "substituir") return "Substituir foto";
+    if (acao === "reanalisar") return "Tentar analisar de novo";
+    return "Tentar consultar novamente";
+  }
+
+  function executarAcaoFoto(acao: AcaoFoto, foto: ImagemVistoria, acionador: HTMLElement) {
+    if (acao === "remover" || acao === "substituir") {
+      setConfirmacao({ acao, foto, acionador });
+      return;
+    }
+    if (acao === "reanalisar") {
+      void pedirNovaAnalise(foto.id);
+      return;
+    }
+    setConsultas((current) => {
+      const next = { ...current };
+      delete next[foto.id];
+      return next;
+    });
+    setRetry((current) => current + 1);
+  }
+
+  function classeAcaoFoto(acao: AcaoFoto, foto: ImagemVistoria): string {
+    if (acao === "remover") return `button ${limitesReanalise[foto.id] ? "button--primary" : "button--ghost"}`;
+    return "button button--secondary";
+  }
+
   function aplicarVistoriaAtualizada(resultado: VistoriaResponse) {
     setVistoria(resultado);
     const ambienteAtualizado = resultado.ambientes.find((item) => item.id === ambienteId);
@@ -527,7 +559,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
       />
 
       <div className="chat-region">
-      <div ref={containerRef} onScroll={onScroll} className="chat" aria-live="polite">
+      <div ref={containerRef} onScroll={onScroll} className="chat">
         <div className="chat-bubble chat-bubble--ai">
           {fotosVisaoGeral.length
             ? aberturaCaptura(ambiente.nome, true)
@@ -538,6 +570,12 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
           const analise = analises[foto.id];
           const status = analise?.statusAnalise ?? foto.statusAnalise;
           const alerta = status === "FALHOU" || analise?.qualidade === "INSUFICIENTE" || consultas[foto.id] === "erro";
+          const acoesFoto: AcaoFoto[] = [];
+          if (consultas[foto.id]) acoesFoto.push("reconsultar");
+          if (status === "FALHOU" && consultas[foto.id] !== "erro" && !limitesReanalise[foto.id]) acoesFoto.push("reanalisar");
+          if (analise?.qualidade === "INSUFICIENTE") acoesFoto.push("substituir");
+          acoesFoto.push("remover");
+          const [acaoDireta, ...acoesMenu] = acoesFoto;
           return (
             <Fragment key={foto.id}>
             <div data-testid={`foto-${foto.id}`} className="capture-photo-entry">
@@ -557,31 +595,55 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
             <div className="capture-photo-entry__actions">
               <button
                 type="button"
-                className={`button ${limitesReanalise[foto.id] ? "button--primary" : "button--ghost"}`}
+                className={classeAcaoFoto(acaoDireta, foto)}
                 disabled={busy}
-                onClick={(event) => setConfirmacao({ acao: "remover", foto, acionador: event.currentTarget })}
+                onClick={(event) => executarAcaoFoto(acaoDireta, foto, event.currentTarget)}
               >
-                Remover foto
+                {rotuloAcaoFoto(acaoDireta)}
               </button>
-              {analises[foto.id]?.qualidade === "INSUFICIENTE" ? (
-                <button
-                  type="button"
-                  className="button button--secondary"
-                  disabled={busy}
-                  onClick={(event) => setConfirmacao({ acao: "substituir", foto, acionador: event.currentTarget })}
-                >
-                  Substituir foto
-                </button>
-              ) : null}
-              {consultas[foto.id] ? (
-                <button type="button" className="button button--secondary" onClick={() => {
-                  setConsultas((current) => {
-                    const next = { ...current };
-                    delete next[foto.id];
-                    return next;
-                  });
-                  setRetry((current) => current + 1);
-                }}>Tentar consultar novamente</button>
+              {acoesMenu.length ? (
+                <div className="capture-photo-entry__menu">
+                  <button
+                    type="button"
+                    className="button button--ghost"
+                    disabled={busy}
+                    aria-haspopup="menu"
+                    aria-expanded={menuAcoesAberto === foto.id}
+                    onClick={() => setMenuAcoesAberto(menuAcoesAberto === foto.id ? null : foto.id)}
+                  >
+                    Mais ações
+                  </button>
+                  {menuAcoesAberto === foto.id ? (
+                    <div
+                      role="menu"
+                      aria-label={`Ações da foto ${index + 1}`}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") {
+                          setMenuAcoesAberto(null);
+                          (event.currentTarget.previousElementSibling as HTMLElement | null)?.focus();
+                        }
+                      }}
+                    >
+                      {acoesMenu.map((acao) => (
+                        <button
+                          key={acao}
+                          type="button"
+                          role="menuitem"
+                          disabled={busy}
+                          onClick={(event) => {
+                            const gatilho = event.currentTarget
+                              .closest(".capture-photo-entry__menu")
+                              ?.querySelector<HTMLElement>("button");
+                            setMenuAcoesAberto(null);
+                            executarAcaoFoto(acao, foto, gatilho ?? event.currentTarget);
+                          }}
+                        >
+                          {rotuloAcaoFoto(acao)}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
               ) : null}
             </div>
             </div>
@@ -593,11 +655,6 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
                 })}
               </div>
             )}
-            {(analise?.statusAnalise ?? foto.statusAnalise) === "FALHOU" && consultas[foto.id] !== "erro" && !limitesReanalise[foto.id] ? (
-              <button type="button" className="button button--secondary" onClick={() => { void pedirNovaAnalise(foto.id); }}>
-                Tentar analisar de novo
-              </button>
-            ) : null}
             </Fragment>
           );
         })}
@@ -613,7 +670,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
             {enviando.length === 1 ? "Recebi a foto. Estou enviando…" : `Recebi ${enviando.length} fotos. Estou enviando…`}
           </div>
         ) : null}
-        <div className="chat-bubble chat-bubble--ai">{instrucao}</div>
+        <div className="chat-bubble chat-bubble--ai" aria-live="polite">{instrucao}</div>
         {podePularParaDetalhes ? (
           <button
             type="button"
