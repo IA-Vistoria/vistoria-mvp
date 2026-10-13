@@ -24,6 +24,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/vistorias")
@@ -268,6 +269,21 @@ public class VistoriaController {
         ImagemAnaliseService.ResultadoImagemAnalise resultado =
                 vistoriaService.buscarAnaliseImagem(vistoriaId, imagemId, usuario);
         return ResponseEntity.ok(ImagemAnaliseResponseDto.from(resultado));
+    }
+
+    public record AnaliseAmbienteResponseDto(Long imagemId, ImagemAnaliseResponseDto analise) {}
+
+    @GetMapping("/{vistoriaId}/ambientes/{ambienteId}/analises")
+    @PreAuthorize("hasRole('CLIENTE')")
+    public ResponseEntity<List<AnaliseAmbienteResponseDto>> buscarAnalisesAmbiente(
+            @PathVariable Long vistoriaId,
+            @PathVariable Long ambienteId,
+            Authentication auth) {
+        List<AnaliseAmbienteResponseDto> lote = vistoriaService
+                .buscarAnalisesAmbiente(vistoriaId, ambienteId, getUsuario(auth)).stream()
+                .map(item -> new AnaliseAmbienteResponseDto(item.imagemId(), ImagemAnaliseResponseDto.from(item.analise())))
+                .toList();
+        return ResponseEntity.ok(lote);
     }
 
 }

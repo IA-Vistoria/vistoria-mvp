@@ -106,6 +106,15 @@ export function buscarAnaliseImagem(vistoriaId: number, imagemId: number): Promi
   return apiFetch<ImagemAnaliseResponse>(`/vistorias/${vistoriaId}/imagens/${imagemId}/analise`);
 }
 
+export interface AnaliseAmbienteItem {
+  imagemId: number;
+  analise: ImagemAnaliseResponse;
+}
+
+export function buscarAnalisesAmbiente(vistoriaId: number, ambienteId: number): Promise<AnaliseAmbienteItem[]> {
+  return apiFetch<AnaliseAmbienteItem[]>(`/vistorias/${vistoriaId}/ambientes/${ambienteId}/analises`);
+}
+
 export function removerImagem(vistoriaId: number, imagemId: number): Promise<void> {
   return apiFetch<void>(`/vistorias/${vistoriaId}/imagens/${imagemId}`, { method: "DELETE" });
 }

@@ -1,5 +1,24 @@
 # STATE
 
+## Handoff — melhoria da conversa guiada
+
+- **Data / feature**: 2026-10-13, `.specs/features/melhoria-conversa-guiada/`.
+- **Estado local**: AC-01–13 implementados; checkpoint `c90fc32` na branch
+  `codex/corrige-schema-gemini`. AC-14 mantém medição de memória/tempo em aparelho
+  físico pendente; nenhuma miniatura foi criada.
+- **Entregue**: scroll contextual; progresso e selos agregados; confirmação acessível;
+  verificação sem atraso artificial, com contagem global, rodapé e transição contínua;
+  linguagem controlada sem usar prosa livre do provider como próximo passo; endpoint
+  autorizado de análises por ambiente e polling frontend sequencial com backoff.
+- **Evidência**: backend 870 testes (0 falhas/erros, 1 skip); frontend 325/325 em
+  cada uma das duas bases de API; lint, typegen e TypeScript aprovados; 17/17 E2E
+  mobile dirigidos; 78/78 infra; build Webpack no host e Turbopack no Docker aprovados.
+  O gate canônico foi executado, mas o Turbopack no host recebeu `Operation not
+  permitted` ao abrir porta interna; detalhes completos em `validation.md`.
+- **Preservação / limites**: `Wallet_VISTORIADB/` e diretórios `graphify-out/`
+  preexistentes foram mantidos fora dos commits. Sem provider real, Oracle real,
+  câmera física, push, PR, merge ou deploy nesta execução.
+
 ## Decisions
 
 ### AD-001: Executar a conformidade completa

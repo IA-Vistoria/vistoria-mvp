@@ -1,10 +1,11 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { VerificacaoScreen } from "./VerificacaoScreen";
 import { buscarEvidenciaUrl, buscarVistoria, revisarLote } from "./vistoria-service";
 import type { VistoriaResponse } from "./types";
+import { listarApontamentos } from "./apontamentos";
 import { ApiError } from "../../lib/api";
 
 const push = vi.fn();
@@ -82,6 +83,59 @@ describe("VerificacaoScreen", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(buscarVistoria).mockResolvedValue(vistoria());
+  });
+
+  it("retoma com a posição global após um apontamento já respondido", async () => {
+    const result = vistoriaComAchado();
+    const primeiro = listarApontamentos(result)[0];
+    result.apontamentos = [
+      { ...primeiro, id: "respondido", respondido: true },
+      { ...primeiro, id: "pendente", respondido: false },
+    ];
+    vi.mocked(buscarVistoria).mockResolvedValue(result);
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+    render(<VerificacaoScreen vistoriaId={10} />);
+    expect(await screen.findByText("Você já conferiu 1 de 2. Vamos continuar de onde parou.")).toBeDefined();
+    expect(screen.getByText("Item 2 de 2")).toBeDefined();
+    expect(screen.getByText("Item 2 de 2 · Sala")).toBeDefined();
+  });
+
+  it("avança quando a API confirma sem esperar temporizador artificial", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado());
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+    vi.mocked(revisarLote).mockResolvedValue(vistoria());
+    render(<VerificacaoScreen vistoriaId={10} />);
+    await screen.findByRole("img", { name: /foto do achado/i });
+    fireEvent.click(screen.getByRole("button", { name: "Confirmo" }));
+    await act(async () => { await Promise.resolve(); });
+    expect(push).toHaveBeenCalledWith("/imovel/10/checklist");
+  });
+
+  it("mantém as escolhas fora da área rolável do chat", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado());
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+    const { container } = render(<VerificacaoScreen vistoriaId={10} />);
+    await screen.findByRole("img", { name: /foto do achado/i });
+    const footer = container.querySelector(".screen__footer") as HTMLElement;
+    expect(within(footer).getByRole("button", { name: "Confirmo" })).toBeDefined();
+  });
+
+  it("passa ao próximo ambiente no chat sem exigir outro toque", async () => {
+    const result = vistoriaComAchado();
+    result.ambientes.push({ id: 6, tipo: "QUARTO", nome: "Quarto", ordem: 1 });
+    const anterior = result.analiseIa!.imagens[0];
+    result.analiseIa!.imagens.push({ ...anterior, imagemId: 9,
+      ambiente: { id: 6, nome: "Quarto", categoria: "VISAO_GERAL" },
+      achados: [{ ...anterior.achados[0], mensagemGuiada: "Confira a parede do quarto." }] });
+    vi.mocked(buscarVistoria).mockResolvedValue(result);
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto");
+    vi.mocked(revisarLote).mockResolvedValue(result);
+    render(<VerificacaoScreen vistoriaId={10} />);
+    await screen.findByRole("img", { name: /foto do achado/i });
+    fireEvent.click(screen.getByRole("button", { name: "Confirmo" }));
+    expect(await screen.findByText("Agora vamos para Quarto.")).toBeDefined();
+    expect(await screen.findByText("Confira a parede do quarto.")).toBeDefined();
+    expect(screen.queryByRole("button", { name: /Iniciar verificação/ })).toBeNull();
   });
 
   it("usa a superfície clara da verificação guiada", async () => {
@@ -376,7 +430,7 @@ describe("VerificacaoScreen", () => {
   it("mostra só o rótulo da opção pré-definida na bolha da pessoa", async () => {
     vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado("FISSURA_APARENTE"));
     vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
-    vi.mocked(revisarLote).mockResolvedValue(vistoria());
+    vi.mocked(revisarLote).mockImplementation(() => new Promise(() => {}));
     const user = userEvent.setup();
     const { container } = render(<VerificacaoScreen vistoriaId={10} />);
     await screen.findByRole("img", { name: /foto do achado/i });
@@ -398,7 +452,7 @@ describe("VerificacaoScreen", () => {
   it("mostra rótulo e texto digitado na bolha da pessoa", async () => {
     vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado("FISSURA_APARENTE"));
     vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
-    vi.mocked(revisarLote).mockResolvedValue(vistoria());
+    vi.mocked(revisarLote).mockImplementation(() => new Promise(() => {}));
     const user = userEvent.setup();
     const { container } = render(<VerificacaoScreen vistoriaId={10} />);
     await screen.findByRole("img", { name: /foto do achado/i });

@@ -69,11 +69,11 @@ test("opções de cada item ficam visíveis depois que a foto atrasada carrega",
     await expect(fotos).toHaveCount(item);
     await expect.poll(() => fotos.nth(item - 1).evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
     await expect(primeiraOpcao).toBeEnabled();
-    // Área visível da conversa: a parte da caixa do chat que está dentro da janela.
+    // As opções ficam no rodapé persistente e precisam permanecer inteiras na viewport.
     await expect.poll(() => primeiraOpcao.evaluate((botao) => {
-      const chat = botao.closest(".verification-chat")!.getBoundingClientRect();
+      const footer = botao.closest(".verification-screen__footer")!.getBoundingClientRect();
       const caixa = botao.getBoundingClientRect();
-      return caixa.top >= Math.max(chat.top, 0) && caixa.bottom <= Math.min(chat.bottom, window.innerHeight);
+      return caixa.top >= Math.max(footer.top, 0) && caixa.bottom <= Math.min(footer.bottom, window.innerHeight);
     }), { message: `primeira opção do item ${item} visível`, timeout: 3000 }).toBe(true);
   }
 });

@@ -705,6 +705,25 @@ public class VistoriaService {
         return imagemAnaliseService.consultar(imagem.getId());
     }
 
+    public record AnaliseAmbiente(Long imagemId, ImagemAnaliseService.ResultadoImagemAnalise analise) {}
+
+    @Transactional(readOnly = true)
+    public List<AnaliseAmbiente> buscarAnalisesAmbiente(Long vistoriaId, Long ambienteId, Usuario usuario) {
+        Vistoria vistoria = vistoriaRepository.findById(vistoriaId)
+                .orElseThrow(EvidenceNotFoundException::new);
+        autorizarLeitura(vistoria, usuario);
+        boolean ambienteExiste = vistoria.getAmbientes().stream()
+                .anyMatch(ambiente -> ambiente.getId().equals(ambienteId));
+        if (!ambienteExiste) {
+            throw new EvidenceNotFoundException();
+        }
+        return vistoria.getImagens().stream()
+                .filter(imagem -> imagem.getAmbiente() != null && ambienteId.equals(imagem.getAmbiente().getId()))
+                .sorted(java.util.Comparator.comparing(ImagemVistoria::getId))
+                .map(imagem -> new AnaliseAmbiente(imagem.getId(), imagemAnaliseService.consultar(imagem)))
+                .toList();
+    }
+
     /**
      * Nova tentativa de análise de uma foto que falhou, ainda na captura. Volta a foto para PENDENTE e dispara o
      * mesmo fluxo assíncrono do envio; a reivindicação atômica de {@link ImagemAnaliseService} evita chamada dupla.

@@ -27,11 +27,11 @@ async function abrirCapturaComTresFotos(page: Page) {
     imagens.push(imagem(201 + imagens.length, categoria));
     return route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify(vistoria(imagens)) });
   });
-  await page.route("**/api/vistorias/21/imagens/*/analise", (route) => {
+  await page.route("**/api/vistorias/21/ambientes/1/analises", (route) => {
     requisicoes.analise += 1;
     return route.fulfill({ status: 200, contentType: "application/json",
-      body: JSON.stringify({ statusAnalise: "CONCLUIDA", resumoGeral: "Parede e piso visíveis.", qualidade: "SUFICIENTE",
-        orientacaoNovaCaptura: null, achados: [] }) });
+      body: JSON.stringify(imagens.map((item) => ({ imagemId: item.id, analise: { statusAnalise: "CONCLUIDA",
+        resumoGeral: "Parede e piso visíveis.", qualidade: "SUFICIENTE", orientacaoNovaCaptura: null, achados: [] } }))) });
   });
   await page.route("**/api/vistorias/21/imagens/*/conteudo", (route) => {
     requisicoes.conteudo += 1;
@@ -70,19 +70,19 @@ async function analiseConcluida(page: Page, id: number) {
   await expect(page.getByTestId(`foto-${id}`).getByRole("status")).toHaveText("Análise concluída");
 }
 
-test("abrir com 3 análises concluídas e enviar 3 consulta 3 vezes no início e 1 vez por foto nova", async ({ page }) => {
+test("abrir com 3 análises concluídas e enviar 3 consulta uma vez por lote", async ({ page }) => {
   const { foto, requisicoes } = await abrirCapturaComTresFotos(page);
   for (const id of [201, 202, 203]) await analiseConcluida(page, id);
-  expect(requisicoes.analise).toBe(3);
+  expect(requisicoes.analise).toBe(1);
 
-  // Uma foto por vez: só a análise já terminada tem a garantia de não ser consultada de novo.
+  // Uma foto por vez: cada mudança no lote inicia uma consulta sequencial do ambiente.
   for (const id of [204, 205, 206]) {
     await page.getByTestId("gallery-input").setInputFiles({ name: `detalhe-${id}.png`, mimeType: "image/png", buffer: foto });
     await analiseConcluida(page, id);
   }
   await page.waitForTimeout(1000);
 
-  expect(requisicoes.analise).toBe(6);
+  expect(requisicoes.analise).toBe(4);
 });
 
 function extrairDimensoesJpeg(buffer: Buffer): { largura: number; altura: number } {
@@ -124,9 +124,10 @@ test("reduz foto grande para jpeg com lado maior de no máximo 2048px antes do e
     }
     return route.fallback();
   });
-  await page.route("**/api/vistorias/21/imagens/*/analise", (route) => route.fulfill({
+  await page.route("**/api/vistorias/21/ambientes/1/analises", (route) => route.fulfill({
     status: 200, contentType: "application/json",
-    body: JSON.stringify({ statusAnalise: "CONCLUIDA", resumoGeral: "Parede visível.", qualidade: "SUFICIENTE", achados: [] }),
+    body: JSON.stringify(imagens.map((item) => ({ imagemId: item.id, analise: { statusAnalise: "CONCLUIDA",
+      resumoGeral: "Parede visível.", qualidade: "SUFICIENTE", achados: [] } }))),
   }));
   await page.route("**/api/vistorias/21/imagens/*/conteudo", (route) => route.fulfill({
     status: 200, contentType: "image/png", body: Buffer.from([]),
