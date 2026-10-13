@@ -2,9 +2,10 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CapturaScreen, POLL_INTERVAL_MS, POLL_TIMEOUT_MS } from "./CapturaScreen";
-import { buscarAnaliseImagem, buscarEvidenciaUrl, buscarVistoria, enviarImagem, reanalisarImagem, removerImagem } from "./vistoria-service";
+import { buscarAnaliseImagem, buscarAnalisesAmbiente, buscarEvidenciaUrl, buscarVistoria, enviarImagem, reanalisarImagem, removerImagem } from "./vistoria-service";
 import type { AchadoAnaliseImagem, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
 import { ApiError } from "@/lib/api";
+import { TEXTOS_FOTO } from "./conversa-textos";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -12,6 +13,7 @@ vi.mock("./vistoria-service", () => ({
   buscarVistoria: vi.fn(),
   enviarImagem: vi.fn(),
   buscarAnaliseImagem: vi.fn(),
+  buscarAnalisesAmbiente: vi.fn(),
   buscarEvidenciaUrl: vi.fn(),
   reanalisarImagem: vi.fn(),
   removerImagem: vi.fn(),
@@ -57,7 +59,73 @@ describe("CapturaScreen", () => {
     vi.mocked(enviarImagem).mockReset();
     vi.mocked(removerImagem).mockReset();
     vi.mocked(buscarAnaliseImagem).mockReset().mockResolvedValue(analise("PENDENTE"));
+    vi.mocked(buscarAnalisesAmbiente).mockReset();
+    // Compatibilidade dos cenários unitários antigos: cada resultado simulado por foto
+    // é empacotado no contrato de lote. O teste específico acima verifica o transporte.
+    vi.mocked(buscarAnalisesAmbiente).mockImplementation(async (vistoriaId, ambienteId) => {
+      const atual = await buscarVistoria(vistoriaId);
+      return Promise.all(atual.imagens.filter((foto) => foto.ambienteId === ambienteId)
+        .map(async (foto) => ({ imagemId: foto.id, analise: await buscarAnaliseImagem(vistoriaId, foto.id) })));
+    });
     vi.mocked(buscarEvidenciaUrl).mockReset().mockResolvedValue("blob:foto");
+  });
+
+  it("consulta duas fotos em um único pedido por ambiente", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100), imagem(101, "PROCESSANDO", "DETALHE")]));
+    vi.mocked(buscarAnalisesAmbiente).mockResolvedValue([
+      { imagemId: 100, analise: analise("CONCLUIDA") },
+      { imagemId: 101, analise: analise("FALHOU") },
+    ]);
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    await waitFor(() => expect(buscarAnalisesAmbiente).toHaveBeenCalledWith(10, 5));
+    await screen.findByTestId("resposta-100");
+    expect(buscarAnalisesAmbiente).toHaveBeenCalledTimes(1);
+    expect(buscarAnaliseImagem).not.toHaveBeenCalled();
+  });
+
+  it("não sobrepõe consultas e aumenta o intervalo quando a análise continua pendente", async () => {
+    let concluirPrimeira!: (lote: { imagemId: number; analise: ImagemAnaliseResponse }[]) => void;
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100)]));
+    vi.mocked(buscarAnalisesAmbiente)
+      .mockImplementationOnce(() => new Promise((resolve) => { concluirPrimeira = resolve; }))
+      .mockResolvedValue([{ imagemId: 100, analise: analise("PENDENTE") }]);
+    const view = render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    await waitFor(() => expect(buscarAnalisesAmbiente).toHaveBeenCalledTimes(1));
+    vi.useFakeTimers();
+    try {
+      await act(async () => { await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS * 3); });
+      expect(buscarAnalisesAmbiente).toHaveBeenCalledTimes(1);
+      await act(async () => { concluirPrimeira([{ imagemId: 100, analise: analise("PENDENTE") }]); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS); });
+      expect(buscarAnalisesAmbiente).toHaveBeenCalledTimes(2);
+      await act(async () => { await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS); });
+      expect(buscarAnalisesAmbiente).toHaveBeenCalledTimes(2);
+      await act(async () => { await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS); });
+      expect(buscarAnalisesAmbiente).toHaveBeenCalledTimes(3);
+    } finally {
+      view.unmount();
+      vi.useRealTimers();
+    }
+  });
+
+  it("agrega duas análises em andamento sem duas respostas repetidas", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100), imagem(101, "PROCESSANDO", "DETALHE")]));
+    vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("PROCESSANDO"));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+    expect(await screen.findByText("Analisando 2 fotos, pode continuar.")).toBeDefined();
+    expect(screen.queryByTestId("resposta-100")).toBeNull();
+    expect(screen.queryByTestId("resposta-101")).toBeNull();
+    expect(within(screen.getByTestId("foto-100")).getByRole("status").textContent).toMatch(/Análise pendente|Processando análise/);
+  });
+
+  it("mantém estado acessível com selo compacto sobre a foto", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "CONCLUIDA")]));
+    vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    const foto = await screen.findByTestId("foto-100");
+    expect((await within(foto).findByTestId("selo-100")).querySelector("svg.lucide-check")).not.toBeNull();
+    expect(within(foto).getByRole("status").textContent).toBe("Análise concluída");
   });
 
   it("oferece câmera e galeria como entradas separadas, sem forçar câmera na galeria", async () => {
@@ -75,7 +143,7 @@ describe("CapturaScreen", () => {
 
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
-    expect(await screen.findByText(achado.mensagemGuiada!)).toBeDefined();
+    expect(await screen.findByText(TEXTOS_FOTO.detalheAchado)).toBeDefined();
     expect(within(screen.getByTestId("foto-100")).getByText("Análise concluída")).toBeDefined();
     expect(within(screen.getByTestId("foto-101")).getByText("Análise falhou")).toBeDefined();
     expect(screen.getByRole("button", { name: /Tirar fotos de detalhe/ })).toBeDefined();
@@ -88,7 +156,7 @@ describe("CapturaScreen", () => {
 
     expect(await within(await screen.findByTestId("foto-100")).findByText("Processando análise")).toBeDefined();
     expect(screen.getByRole("button", { name: /Tirar fotos de detalhe/ })).toBeDefined();
-    await waitFor(() => expect(screen.getByText(achado.mensagemGuiada!)).toBeDefined(), { timeout: POLL_INTERVAL_MS + 1500 });
+    await waitFor(() => expect(screen.getByText(TEXTOS_FOTO.detalheAchado)).toBeDefined(), { timeout: POLL_INTERVAL_MS + 1500 });
   });
 
   it("não transforma baixa confiança ou mensagem vazia em orientação personalizada", async () => {
@@ -112,7 +180,7 @@ describe("CapturaScreen", () => {
     } as ImagemAnaliseResponse);
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
-    expect(await screen.findByText("Refaça a visão geral com iluminação uniforme.")).toBeDefined();
+    expect(await screen.findByText(TEXTOS_FOTO.novaVisaoGeral)).toBeDefined();
     expect(screen.queryByText(/Agora fotografe os detalhes/)).toBeNull();
     expect(screen.getByRole("button", { name: /Refazer visão geral/ })).toBeDefined();
     vi.mocked(enviarImagem).mockResolvedValue(vistoria([imagem(100, "CONCLUIDA"), imagem(101, "PENDENTE")]));
@@ -161,7 +229,8 @@ describe("CapturaScreen", () => {
 
     await waitFor(() => expect(screen.getByTestId("resposta-100").textContent)
       .toBe("Não identifiquei sinais de problemas na área visível desta foto. Isso não avalia o ambiente inteiro."));
-    expect(screen.getByTestId("resposta-101").textContent).toBe("Estou analisando esta foto…");
+    expect(screen.queryByTestId("resposta-101")).toBeNull();
+    expect(screen.getByText("Analisando 1 foto, pode continuar.")).toBeDefined();
   });
 
   it("mostra a foto escolhida e responde antes de a API confirmar o envio", async () => {
@@ -250,23 +319,33 @@ describe("CapturaScreen", () => {
     vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "CONCLUIDA"), imagem(101, "CONCLUIDA")]));
     vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
     vi.mocked(removerImagem).mockResolvedValue(undefined);
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
     fireEvent.click(await within(await screen.findByTestId("foto-100")).findByRole("button", { name: "Remover foto" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Remover foto?" })).getByRole("button", { name: "Remover foto" }));
 
     await waitFor(() => expect(screen.queryByTestId("foto-100")).toBeNull());
     expect(removerImagem).toHaveBeenCalledWith(10, 100);
     expect(screen.getByTestId("foto-101")).toBeDefined();
   });
 
+  it("não remove a foto antes da confirmação na folha", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "CONCLUIDA")]));
+    vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    fireEvent.click(await within(await screen.findByTestId("foto-100")).findByRole("button", { name: "Remover foto" }));
+    const dialog = screen.getByRole("dialog", { name: "Remover foto?" });
+    expect(removerImagem).not.toHaveBeenCalled();
+    expect(within(dialog).getByRole("button", { name: "Voltar" })).toBe(document.activeElement);
+  });
+
   it("mantém a foto quando a pessoa cancela a remoção", async () => {
     vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "CONCLUIDA")]));
     vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
-    vi.spyOn(window, "confirm").mockReturnValue(false);
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
     fireEvent.click(await within(await screen.findByTestId("foto-100")).findByRole("button", { name: "Remover foto" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Remover foto?" })).getByRole("button", { name: "Voltar" }));
 
     expect(removerImagem).not.toHaveBeenCalled();
     expect(screen.getByTestId("foto-100")).toBeDefined();
@@ -346,7 +425,7 @@ describe("CapturaScreen", () => {
     vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA", [achado]));
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
     const foto = await within(await screen.findByTestId("foto-100")).findByRole("img");
-    await screen.findByText(achado.mensagemGuiada!);
+    await screen.findByText(TEXTOS_FOTO.detalheAchado);
     const chat = foto.closest(".chat") as HTMLDivElement;
     Object.defineProperty(chat, "scrollHeight", { configurable: true, value: 800 });
     chat.scrollTop = 0;
@@ -359,19 +438,22 @@ describe("CapturaScreen", () => {
   it.each([
     ["CONCLUIDA", "Análise concluída"],
     ["FALHOU", "Análise falhou"],
-  ] as const)("não consulta de novo a análise %s depois do envio de outra foto", async (status, texto) => {
+  ] as const)("preserva a análise %s depois do envio de outra foto", async (status, texto) => {
     vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, status)]));
     vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise(status));
     vi.mocked(enviarImagem).mockResolvedValue(vistoria([imagem(100, status), imagem(101, "PENDENTE", "DETALHE")]));
+    vi.mocked(buscarAnalisesAmbiente).mockImplementation(async () => {
+      const ids = vi.mocked(enviarImagem).mock.calls.length ? [100, 101] : [100];
+      return Promise.all(ids.map(async (id) => ({ imagemId: id, analise: await buscarAnaliseImagem(10, id) })));
+    });
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
     await within(await screen.findByTestId("foto-100")).findByText(texto);
 
     await selecionarFoto();
 
     await within(await screen.findByTestId("foto-101")).findByText(texto);
-    const consultasPorFoto = (id: number) => vi.mocked(buscarAnaliseImagem).mock.calls.filter(([, imagemId]) => imagemId === id);
-    expect(consultasPorFoto(100)).toHaveLength(1);
-    expect(consultasPorFoto(101)).toHaveLength(1);
+    expect(buscarAnalisesAmbiente).toHaveBeenCalledTimes(2);
+    expect(within(screen.getByTestId("foto-100")).getByText(texto)).toBeDefined();
   });
 
   describe("miniaturas", () => {
@@ -438,12 +520,13 @@ describe("CapturaScreen", () => {
     vi.mocked(buscarVistoria).mockResolvedValueOnce(comOutroAmbiente)
       .mockImplementationOnce(() => new Promise(() => {}));
     vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA", [achado]));
+    vi.mocked(buscarAnalisesAmbiente).mockResolvedValue([{ imagemId: 100, analise: analise("CONCLUIDA", [achado]) }]);
     const view = render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
-    await screen.findByText(achado.mensagemGuiada!);
+    await screen.findByText(TEXTOS_FOTO.detalheAchado);
 
     view.rerender(<CapturaScreen vistoriaId={10} ambienteId={6} />);
 
-    expect(screen.queryByText(achado.mensagemGuiada!)).toBeNull();
+    expect(screen.queryByText(TEXTOS_FOTO.detalheAchado)).toBeNull();
     expect(screen.getByText("Preparando a captura deste ambiente…")).toBeDefined();
   });
 
@@ -500,7 +583,7 @@ describe("CapturaScreen", () => {
 
       render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
-      expect(await screen.findByText("Aproxime-se e melhore a iluminação.")).toBeDefined();
+      expect(await screen.findByText(TEXTOS_FOTO.novaVisaoGeral)).toBeDefined();
       expect(screen.queryByText(/Falta fotografar/)).toBeNull();
     });
 
@@ -534,7 +617,6 @@ describe("CapturaScreen", () => {
         );
         vi.mocked(removerImagem).mockResolvedValue(undefined);
         vi.mocked(enviarImagem).mockResolvedValue(vistoria([imagem(101, "PENDENTE", "DETALHE")]));
-        vi.spyOn(window, "confirm").mockReturnValue(true);
 
         render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
@@ -547,6 +629,7 @@ describe("CapturaScreen", () => {
         const clickSpy = vi.spyOn(cameraInput, "click");
 
         fireEvent.click(substituirBtn);
+        fireEvent.click(within(screen.getByRole("dialog", { name: "Substituir foto?" })).getByRole("button", { name: "Substituir foto" }));
 
         await waitFor(() => expect(removerImagem).toHaveBeenCalledWith(10, 100));
         expect(clickSpy).toHaveBeenCalledTimes(1);
@@ -581,7 +664,6 @@ describe("CapturaScreen", () => {
           status: 500,
         })
       );
-      vi.spyOn(window, "confirm").mockReturnValue(true);
 
       render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
@@ -593,6 +675,7 @@ describe("CapturaScreen", () => {
       const clickSpy = vi.spyOn(cameraInput, "click");
 
       fireEvent.click(substituirBtn);
+      fireEvent.click(within(screen.getByRole("dialog", { name: "Substituir foto?" })).getByRole("button", { name: "Substituir foto" }));
 
       await waitFor(() => expect(removerImagem).toHaveBeenCalledWith(10, 100));
       expect(clickSpy).not.toHaveBeenCalled();
@@ -608,7 +691,6 @@ describe("CapturaScreen", () => {
           qualidade: "INSUFICIENTE",
         })
       );
-      vi.spyOn(window, "confirm").mockReturnValue(false);
 
       render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
@@ -620,6 +702,7 @@ describe("CapturaScreen", () => {
       const clickSpy = vi.spyOn(cameraInput, "click");
 
       fireEvent.click(substituirBtn);
+      fireEvent.click(within(screen.getByRole("dialog", { name: "Substituir foto?" })).getByRole("button", { name: "Voltar" }));
 
       expect(removerImagem).not.toHaveBeenCalled();
       expect(clickSpy).not.toHaveBeenCalled();
@@ -656,7 +739,7 @@ describe("CapturaScreen", () => {
       expect(await screen.findByTestId("citacao-100")).toBeDefined();
       expect(screen.getByTestId("citacao-100").textContent).toContain("Sobre a Foto 1 (Visão geral)");
       expect(await screen.findByText("Próximo passo")).toBeDefined();
-      expect(await screen.findByText(achado.mensagemGuiada!)).toBeDefined();
+      expect(await screen.findByText(TEXTOS_FOTO.detalheAchado)).toBeDefined();
     });
   });
 });

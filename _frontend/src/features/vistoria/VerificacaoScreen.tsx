@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
@@ -11,12 +11,16 @@ import { buscarEvidenciaUrl, buscarVistoria, revisarLote } from "./vistoria-serv
 import type { AchadoIa, Apontamento, AreaMarcada, VistoriaResponse } from "./types";
 import { DEFAULT_OPTIONS, opcoesParaAchado, type GuidedOption } from "./verification-options";
 import { listarApontamentos } from "./apontamentos";
+import { useAutoScroll } from "./use-auto-scroll";
+import { aberturaVerificacao } from "./conversa-textos";
 
 interface VerificacaoScreenProps {
   vistoriaId: number;
 }
 
 interface PendingApontamento {
+  ordemGlobal: number;
+  totalGlobal: number;
   apontamento: Apontamento;
   ordemAmbiente: number;
   imagemId: number;
@@ -29,21 +33,20 @@ type ChatMessage =
   | { k: "ai"; text: string }
   | { k: "me"; text: string }
   | { k: "typing" }
+  | { k: "divider"; text: string }
   | { k: "photo"; url: string; localizacao: string | null; areaMarcada: AreaMarcada | null };
 
 const ROTULO_GRAVIDADE: Record<string, string> = { CRITICA: "crítica", ALTA: "alta", MEDIA: "média", BAIXA: "baixa" };
 
 export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
   const router = useRouter();
-  const chatRef = useRef<HTMLDivElement>(null);
+  const { containerRef, onScroll, onContentChange, scrollToLatest, hasNewMessages } = useAutoScroll();
 
   const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
   const [pendentes, setPendentes] = useState<PendingApontamento[]>([]);
+  const [totalApontamentos, setTotalApontamentos] = useState(0);
   const [index, setIndex] = useState(0);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  // Tela de transição entre ambientes: mostrada quando o próximo apontamento
-  // pendente pertence a um ambiente diferente do atual.
-  const [transicaoAmbiente, setTransicaoAmbiente] = useState<{ concluido: string; proximo: string } | null>(null);
   const [awaitingContext, setAwaitingContext] = useState<GuidedOption | null>(null);
   const [contexto, setContexto] = useState("");
   const [busy, setBusy] = useState(false);
@@ -103,7 +106,9 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
       finding.achado?.mensagemGuiada ??
       finding.achado?.descricao ??
       finding.apontamento.titulo;
-    setMessages((current) => [...current, { k: "ai", text: texto }]);
+    setMessages((current) => [...current,
+      { k: "divider", text: `Item ${finding.ordemGlobal + 1} de ${finding.totalGlobal} · ${finding.ambienteNome}` },
+      { k: "ai", text: texto }]);
     await loadPhoto(finding);
   }
 
@@ -121,9 +126,12 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
         const ordemDoAmbiente = new Map(result.ambientes.map((ambiente) => [ambiente.id, ambiente.ordem]));
 
         const todosApontamentos = listarApontamentos(result);
+        setTotalApontamentos(todosApontamentos.length);
+        const respondidos = todosApontamentos.filter((ap) => ap.respondido).length;
         const flat: PendingApontamento[] = todosApontamentos
-          .filter((ap) => !ap.respondido)
-          .map((ap) => {
+          .map((ap, ordemGlobal) => ({ ap, ordemGlobal }))
+          .filter(({ ap }) => !ap.respondido)
+          .map(({ ap, ordemGlobal }) => {
             const imgRep = result.analiseIa?.imagens?.find((i) => i.imagemId === ap.representante.imagemId);
             const achadoRep = imgRep?.achados?.find((a) => a.indice === ap.representante.indiceAchado) ?? null;
             const ambId = ap.ambienteId;
@@ -131,6 +139,8 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
             const ambNome = ambId != null ? (ambientesPorId.get(ambId) ?? ap.ambienteNome) : ap.ambienteNome;
 
             return {
+              ordemGlobal,
+              totalGlobal: todosApontamentos.length,
               apontamento: ap,
               ordemAmbiente: ordem,
               imagemId: ap.representante.imagemId,
@@ -144,8 +154,8 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
         setPendentes(flat);
         if (flat.length > 0) {
           const nome = primeiroNome(getSession());
-          const abertura = "Vou mostrar, um de cada vez, o que notei nas fotos. Você confirma ou corrige cada item.";
-          setMessages([{ k: "ai", text: nome ? `Oi, ${nome}! ${abertura}` : abertura }]);
+          const abertura = aberturaVerificacao(respondidos, todosApontamentos.length);
+          setMessages([{ k: "ai", text: nome && respondidos === 0 ? `Oi, ${nome}! ${abertura}` : abertura }]);
           loadFinding(flat[0]);
         }
       })
@@ -160,9 +170,11 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
   }, [vistoriaId, router]);
 
   function rolarConversaAteOFim() {
-    if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
+    onContentChange();
   }
 
+  // O pin é guardado em ref; somente o histórico aciona o efeito.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(rolarConversaAteOFim, [messages]);
 
   if (loadError) {
@@ -181,7 +193,6 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
     );
   }
 
-  const nome = primeiroNome(getSession());
   const atual = pendentes[index];
   const concluido = pendentes.length === 0 || index >= pendentes.length;
   const opcoes = atual?.achado ? opcoesParaAchado(atual.achado) : DEFAULT_OPTIONS;
@@ -199,22 +210,21 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
         decisao: opcao.decisao,
         contexto: textoDigitado ?? opcao.contexto,
       });
-      setTimeout(() => {
-        setMessages((current) => current.filter((m) => m.k !== "typing"));
-        const proximo = index + 1;
-        setIndex(proximo);
-        if (proximo >= pendentes.length) {
-          router.push(`/imovel/${vistoriaId}/checklist`);
-        } else {
-          const proximoAmbiente = pendentes[proximo].ambienteNome;
-          if (proximoAmbiente !== atual.ambienteNome) {
-            setTransicaoAmbiente({ concluido: atual.ambienteNome, proximo: proximoAmbiente });
-          } else {
-            loadFinding(pendentes[proximo]);
-          }
+      setMessages((current) => current.filter((m) => m.k !== "typing"));
+      const proximo = index + 1;
+      setIndex(proximo);
+      if (proximo >= pendentes.length) {
+        router.push(`/imovel/${vistoriaId}/checklist`);
+      } else {
+        const proximoAmbiente = pendentes[proximo].ambienteNome;
+        if (proximoAmbiente !== atual.ambienteNome) {
+          setMessages((current) => [...current,
+            { k: "divider", text: `${atual.ambienteNome} verificado` },
+            { k: "ai", text: `Agora vamos para ${proximoAmbiente}.` }]);
         }
-        setBusy(false);
-      }, 500);
+        loadFinding(pendentes[proximo]);
+      }
+      setBusy(false);
     } catch (reason: unknown) {
       setMessages((current) => current.filter((m) => m.k !== "typing"));
       if (reason instanceof ApiError && reason.problem.type === "urn:vistoria:problem:report-finalized") {
@@ -229,17 +239,10 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
   function desfazerUltimaResposta() {
     const anterior = index - 1;
     if (anterior < 0 || busy) return;
-    setTransicaoAmbiente(null);
     setError("");
     setIndex(anterior);
     setMessages((current) => [...current, { k: "ai", text: "Tudo bem, vamos rever o item anterior. Escolha a resposta de novo." }]);
     loadFinding(pendentes[anterior]);
-  }
-
-  function avancarParaProximoAmbiente() {
-    setTransicaoAmbiente(null);
-    const proximo = pendentes[index];
-    if (proximo) loadFinding(proximo);
   }
 
   return (
@@ -253,38 +256,22 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
             Verificação guiada{atual ? ` · ${atual.ambienteNome}` : ""}
           </h1>
           <span>
-            {concluido ? "Concluída" : `Item ${index + 1} de ${pendentes.length}`}
+            {concluido ? "Concluída" : `Item ${atual.ordemGlobal + 1} de ${totalApontamentos}`}
           </span>
         </div>
-        {!concluido ? <span className="badge badge--info verification-screen__progress">{index + 1}/{pendentes.length}</span> : null}
+        {!concluido ? <span className="badge badge--info verification-screen__progress">{atual.ordemGlobal + 1}/{totalApontamentos}</span> : null}
       </header>
 
-      {transicaoAmbiente ? (
-        <div
-          className="screen__body screen--canvas"
-          style={{ padding: 24, alignItems: "center", justifyContent: "center", textAlign: "center", gap: 14, background: "var(--success-bg)" }}
-        >
-          <div
-            style={{ width: 64, height: 64, borderRadius: "50%", background: "var(--success-text)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30, fontWeight: 800 }}
-          >
-            <CheckCircle2 size={32} strokeWidth={2.2} aria-hidden="true" />
-          </div>
-          <p style={{ fontSize: 18, fontWeight: 800, color: "var(--success-text)" }}>
-            Verificação da {transicaoAmbiente.concluido} concluída!
-          </p>
-          <p style={{ fontSize: 13.5, color: "var(--success-text)" }}>
-            {nome ? `Boa, ${nome}! ` : ""}Vamos continuar para o próximo ambiente.
-          </p>
-        </div>
-      ) : concluido ? (
+      {concluido ? (
         <div className="screen__body screen--canvas" style={{ padding: 16, alignItems: "center", justifyContent: "center", textAlign: "center", gap: 10 }}>
           <p style={{ fontSize: 16, fontWeight: 800 }}>Verificação concluída</p>
           <p style={{ fontSize: 13.5, color: "var(--text-secondary)" }}>
-            {pendentes.length === 0 ? "Não havia apontamentos para conferir." : "Todos os apontamentos foram respondidos."}
+            {totalApontamentos === 0 ? "Não havia apontamentos para conferir." : "Todos os apontamentos foram respondidos."}
           </p>
         </div>
       ) : (
-        <div ref={chatRef} className="chat verification-chat" aria-live="polite">
+        <div className="chat-region">
+        <div ref={containerRef} onScroll={onScroll} className="chat verification-chat" aria-live="polite">
           {messages.map((message, idx) => {
             if (message.k === "typing") {
               return (
@@ -305,6 +292,9 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
                   onCarregada={rolarConversaAteOFim}
                 />
               );
+            }
+            if (message.k === "divider") {
+              return <div key={idx} className="verification-chat__divider">{message.text}</div>;
             }
             return (
               <div key={idx} className={`chat-bubble chat-bubble--${message.k === "ai" ? "ai" : "me"}`}>
@@ -347,68 +337,39 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
             </div>
           ) : null}
 
-          {!busy && !awaitingContext ? (
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 2 }}>
-              {opcoes.map((option) => (
-                <button
-                  key={option.label}
-                  type="button"
-                  className="chip"
-                  disabled={photoStatus !== "ready"}
-                  onClick={() => (option.requiresContext ? setAwaitingContext(option) : enviarDecisao(option))}
-                >
-                  {option.label}
-                </button>
-              ))}
-              {index > 0 ? (
-                <button type="button" className="chip" onClick={desfazerUltimaResposta}>
-                  Desfazer última resposta
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-
-          {awaitingContext ? (
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <label htmlFor="verificacao-contexto" style={{ fontSize: 13, fontWeight: 700 }}>Sua observação</label>
-              <textarea
-                id="verificacao-contexto"
-                value={contexto}
-                onChange={(event) => setContexto(event.target.value)}
-                maxLength={1000}
-                rows={3}
-                placeholder="O que você quer acrescentar? (ex: o que um profissional disse no local, se você acha que não é isso, histórico do imóvel...)"
-                style={{ width: "100%", padding: "13px 14px", border: "1px solid var(--border)", borderRadius: "var(--radius-md)", fontSize: 14, fontFamily: "inherit" }}
-              />
-              <button
-                className="button button--primary"
-                disabled={!contexto.trim() || busy || photoStatus !== "ready"}
-                onClick={() => {
-                  enviarDecisao(awaitingContext, contexto.trim());
-                }}
-              >
-                Enviar
-              </button>
-            </div>
-          ) : null}
+        </div>
+        {hasNewMessages ? (
+          <button type="button" className="chat-region__new" onClick={scrollToLatest}>Novas mensagens ↓</button>
+        ) : null}
         </div>
       )}
 
-      <div className="screen__footer">
+      <div className="screen__footer verification-screen__footer">
         {error ? <div className="form-alert" role="alert">{error}</div> : null}
+        {!concluido && !relatorioFinalizado && !busy && !awaitingContext ? (
+          <div className="verification-screen__choices">
+            {opcoes.map((option) => (
+              <button key={option.label} type="button" className="chip" disabled={photoStatus !== "ready"}
+                onClick={() => (option.requiresContext ? setAwaitingContext(option) : enviarDecisao(option))}>
+                {option.label}
+              </button>
+            ))}
+            {index > 0 ? <button type="button" className="chip" onClick={desfazerUltimaResposta}>Desfazer última resposta</button> : null}
+          </div>
+        ) : null}
+        {awaitingContext ? (
+          <div className="verification-screen__context">
+            <label htmlFor="verificacao-contexto">Sua observação</label>
+            <textarea id="verificacao-contexto" value={contexto} onChange={(event) => setContexto(event.target.value)}
+              maxLength={1000} rows={3} placeholder="O que você quer acrescentar?" />
+            <button className="button button--primary" disabled={!contexto.trim() || busy || photoStatus !== "ready"}
+              onClick={() => { void enviarDecisao(awaitingContext, contexto.trim()); }}>Enviar</button>
+          </div>
+        ) : null}
         {relatorioFinalizado ? (
           <button className="button button--primary" onClick={() => router.push(`/imovel/${vistoriaId}/relatorio`)}>
             Ver relatório
           </button>
-        ) : transicaoAmbiente ? (
-          <>
-            <button className="button button--primary" onClick={avancarParaProximoAmbiente}>
-              Iniciar verificação: {transicaoAmbiente.proximo}
-            </button>
-            <button className="button button--secondary" onClick={desfazerUltimaResposta}>
-              Desfazer última resposta
-            </button>
-          </>
         ) : concluido ? (
           <button className="button button--primary" onClick={() => router.push(`/imovel/${vistoriaId}/checklist`)}>
             Voltar ao checklist

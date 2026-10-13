@@ -69,10 +69,10 @@ async function openGuidedState(page: Page, path: "captura/1" | "gerando" | "chec
       manifestacoes: path === "relatorio" || reviewed ? [{ imagemId: 201, indiceAchado: 0, decisao: "CONTESTO", contexto: "Área já reparada", tipoCorrigido: null, revisadoEm: "2026-10-08T11:00:00" }] : [],
     }),
   }));
-  await page.route("**/api/vistorias/21/imagens/201/analise", (route) => route.fulfill({
-    status: 200, contentType: "application/json", body: JSON.stringify({ statusAnalise: "CONCLUIDA", resumoGeral: null, qualidade: "SUFICIENTE",
+  await page.route("**/api/vistorias/21/ambientes/1/analises", (route) => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify([{ imagemId: 201, analise: { statusAnalise: "CONCLUIDA", resumoGeral: null, qualidade: "SUFICIENTE",
       achados: [{ indice: 0, tipo: "UMIDADE", descricao: "Mancha na parede", gravidade: "MEDIA", confianca: "ALTA",
-        localizacao: "Ao lado da janela", mensagemGuiada: finding.mensagemGuiada, areaMarcada: finding.areaMarcada }] }),
+        localizacao: "Ao lado da janela", mensagemGuiada: finding.mensagemGuiada, areaMarcada: finding.areaMarcada }] } }]),
   }));
   const photo = await readFile(resolve(process.cwd(), "../docs/spec/vini/design/prototype/assets/evidencia-sala-visao-geral.png"));
   await page.route("**/api/vistorias/21/imagens/201/conteudo", (route) => route.fulfill({ status: 200, contentType: "image/png", body: photo }));
@@ -249,7 +249,7 @@ for (const viewport of widths) {
 
     test("captura retoma foto analisada e orientação contextual sem chat livre", async ({ page }) => {
       await openGuidedState(page, "captura/1");
-      await expect(page.getByText("Na sala, aproxime a câmera da mancha ao lado da janela.")).toBeVisible();
+      await expect(page.getByText("Registre uma foto de detalhe da área apontada, com boa luz e sem cortar a região.")).toBeVisible();
       await expect(page.getByRole("img", { name: "Foto 1 da sala" })).toBeVisible();
       await expect(page.getByText("Análise concluída")).toBeVisible();
       await expect(page.getByRole("textbox")).toHaveCount(0);

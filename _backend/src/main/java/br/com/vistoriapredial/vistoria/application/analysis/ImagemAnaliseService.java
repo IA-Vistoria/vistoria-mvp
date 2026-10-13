@@ -99,7 +99,10 @@ public class ImagemAnaliseService {
      * upload esperando o resultado da IA.
      */
     public ResultadoImagemAnalise consultar(Long imagemId) {
-        ImagemVistoria imagem = buscar(imagemId);
+        return consultar(buscar(imagemId));
+    }
+
+    public ResultadoImagemAnalise consultar(ImagemVistoria imagem) {
         if (imagem.getStatusAnalise() != StatusAnaliseImagem.CONCLUIDA) {
             return new ResultadoImagemAnalise(imagem.getStatusAnalise(), null);
         }

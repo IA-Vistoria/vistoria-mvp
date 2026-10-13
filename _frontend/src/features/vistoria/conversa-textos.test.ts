@@ -1,0 +1,22 @@
+import { describe, expect, it } from "vitest";
+import { aberturaCaptura, aberturaVerificacao, saudacao, textoAnalisesEmAndamento } from "./conversa-textos";
+
+describe("textos da conversa guiada", () => {
+  it("limita a saudação pelo índice explícito e mantém o resultado após recarga", () => {
+    expect(saudacao("Ana", 0, "Vamos começar.")).toBe("Ana, vamos começar.");
+    expect(saudacao("Ana", 1, "Vamos continuar.")).toBe("Vamos continuar.");
+    expect(saudacao("Ana", 3, "Vamos continuar.")).toBe("Ana, vamos continuar.");
+    expect(saudacao("Ana", 3, "Vamos continuar.")).toBe("Ana, vamos continuar.");
+  });
+
+  it("não envia nome para estado de progresso e mantém singular/plural", () => {
+    expect(textoAnalisesEmAndamento(1)).toBe("Analisando 1 foto, pode continuar.");
+    expect(textoAnalisesEmAndamento(2)).toBe("Analisando 2 fotos, pode continuar.");
+  });
+
+  it("distingue início e retomada da verificação com total real", () => {
+    expect(aberturaVerificacao(0, 3)).toContain("um de cada vez");
+    expect(aberturaVerificacao(2, 3)).toBe("Você já conferiu 2 de 3. Vamos continuar de onde parou.");
+    expect(aberturaCaptura("Sala", true)).toContain("continuar fotografando");
+  });
+});

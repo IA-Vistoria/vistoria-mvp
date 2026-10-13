@@ -79,27 +79,16 @@ test("imóvel, roteiro de três ambientes, upload real, bytes e reload", async (
   }, { timeout: 10_000 }).toBe(true);
   const ambienteComGuia = guias[0].ambienteId;
   const textosDoAmbiente = guias.filter((guia) => guia.ambienteId === ambienteComGuia).map((guia) => guia.texto);
+  const orientacaoControlada = "Registre uma foto de detalhe da área apontada, com boa luz e sem cortar a região.";
 
   await page.goto(`/login`);
   await page.evaluate((value) => localStorage.setItem("vistoria.session", JSON.stringify(value)), session);
   await page.goto(`/imovel/${vistoria.id}/captura/${ambienteComGuia}`);
-  await expect.poll(async () => {
-    for (const texto of textosDoAmbiente) {
-      if (await page.getByText(texto, { exact: true }).isVisible()) return texto;
-    }
-    return "";
-  }).not.toBe("");
-  const textoExibido = (await Promise.all(textosDoAmbiente.map(async (texto) =>
-    (await page.getByText(texto, { exact: true }).isVisible()) ? texto : ""))).find(Boolean);
-  expect(textoExibido).toBeTruthy();
+  await expect(page.getByText(orientacaoControlada, { exact: true })).toBeVisible();
+  for (const texto of textosDoAmbiente) await expect(page.getByText(texto, { exact: true })).toHaveCount(0);
   await expect(page.locator("textarea")).toHaveCount(0);
   await page.reload();
-  await expect.poll(async () => {
-    for (const texto of textosDoAmbiente) {
-      if (await page.getByText(texto, { exact: true }).isVisible()) return texto;
-    }
-    return "";
-  }).not.toBe("");
+  await expect(page.getByText(orientacaoControlada, { exact: true })).toBeVisible();
   await page.goto(`/imovel/${vistoria.id}/ambientes`);
   await expect(page).toHaveURL(new RegExp(`/imovel/${vistoria.id}/ambientes`));
   await page.reload();
@@ -175,7 +164,8 @@ test("análise insuficiente orienta e reenvia uma nova visão geral pelo navegad
   await page.goto("/login");
   await page.evaluate((value) => localStorage.setItem("vistoria.session", JSON.stringify(value)), session);
   await page.goto(`/imovel/${vistoria.id}/captura/${vistoria.ambientes[0].id}`);
-  await expect(page.getByText(orientacao, { exact: true })).toBeVisible();
+  await expect(page.getByText("Tire outra foto da visão geral com boa luz e enquadre a área inteira.", { exact: true })).toBeVisible();
+  await expect(page.getByText(orientacao, { exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Refazer visão geral" })).toBeVisible();
   await page.getByTestId("gallery-input").setInputFiles(fixture);
   let novaImagemId = 0;

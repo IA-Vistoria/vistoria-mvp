@@ -3,9 +3,9 @@
 ## Estado da especificação
 
 - Data: 2026-10-13.
-- Estado: proposta para revisão do usuário; esta spec não comprova implementação.
+- Estado: AC-01–13 implementados e validados localmente; AC-14 mantém medição física pendente. Evidências em `validation.md`.
 - Origem: plano externo `PLANO-MELHORIA-CHAT-2026-10-13.md`, confrontado com o código local e com AD-013/AD-014 em `.specs/STATE.md`.
-- Próximos artefatos, após a revisão desta spec: `design.md`, `tasks.md` e, durante a execução, `validation.md`.
+- Artefatos associados: `design.md`, `tasks.md` e, durante a execução, `validation.md`.
 
 ## Problema e resultado esperado
 

@@ -2,16 +2,19 @@
 
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Camera } from "lucide-react";
+import { ArrowLeft, Camera, Check, CircleAlert, LoaderCircle } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
+import { ConfirmarAcaoSheet } from "./ConfirmarAcaoSheet";
 import { ApiError } from "@/lib/api";
 import { getSession, primeiroNome } from "@/lib/auth";
 import { escolherAchadoGuia } from "./guided-hint";
 import { FormatoNaoSuportadoError, prepararFoto } from "./photo-prep";
 import { respostaDaFoto } from "./photo-reply";
+import { aberturaCaptura, saudacao, textoAnalisesEmAndamento, TEXTOS_FOTO } from "./conversa-textos";
+import { useAutoScroll } from "./use-auto-scroll";
 import { elementosPendentes, textoChecklist, textoFaltaFotografar } from "./room-checklist";
-import { buscarAnaliseImagem, buscarEvidenciaUrl, buscarVistoria, enviarImagem, reanalisarImagem, removerImagem } from "./vistoria-service";
+import { buscarAnalisesAmbiente, buscarEvidenciaUrl, buscarVistoria, enviarImagem, reanalisarImagem, removerImagem } from "./vistoria-service";
 import type { AmbienteVistoria, CategoriaEvidencia, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
 
 interface CapturaScreenProps {
@@ -21,7 +24,7 @@ interface CapturaScreenProps {
 
 type Consulta = "erro" | "demora";
 
-export const POLL_INTERVAL_MS = 2000;
+export const POLL_INTERVAL_MS = 2500;
 export const POLL_TIMEOUT_MS = 20000;
 const POLL_LIMIT_MS = 90000;
 
@@ -47,7 +50,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const nome = primeiroNome(getSession());
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
-  const chatRef = useRef<HTMLDivElement>(null);
+  const { containerRef, onScroll, onContentChange, scrollToLatest, hasNewMessages } = useAutoScroll();
   const mountedRef = useRef(false);
   const scopeRef = useRef(`${vistoriaId}:${ambienteId}`);
   // Cada miniatura é baixada no máximo uma vez; a foto enviada daqui usa o próprio arquivo.
@@ -72,6 +75,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const [reloadKey, setReloadKey] = useState(0);
   const [error, setError] = useState("");
   const [limitesReanalise, setLimitesReanalise] = useState<Record<number, boolean>>({});
+  const [confirmacao, setConfirmacao] = useState<{ acao: "remover" | "substituir"; foto: ImagemVistoria; acionador: HTMLElement } | null>(null);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -108,6 +112,10 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const ids = fotos.map((img) => img.id).join(",");
   const fotosVisaoGeral = fotos.filter((img) => img.categoria === "VISAO_GERAL");
   const fotosDetalhe = fotos.filter((img) => img.categoria === "DETALHE");
+  const emAnalise = fotos.filter((foto) => {
+    const status = analises[foto.id]?.statusAnalise ?? foto.statusAnalise;
+    return consultas[foto.id] !== "erro" && (status === "PENDENTE" || status === "PROCESSANDO");
+  }).length;
   const ready = vistoria?.id === vistoriaId && ambiente?.id === ambienteId;
 
   useEffect(() => {
@@ -115,46 +123,59 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     let active = true;
     const timers: ReturnType<typeof setTimeout>[] = [];
     const imagemIds = ids.split(",").map(Number);
-
-    for (const id of imagemIds) {
-      if (terminaisRef.current.has(id)) continue;
-      const revisao = revisoesAnaliseRef.current.get(id) ?? 0;
-      const consultaAtiva = () => active && (revisoesAnaliseRef.current.get(id) ?? 0) === revisao;
-      let finished = false;
-      let expired = false;
-      const timeout = setTimeout(() => {
-        if (consultaAtiva() && !finished) setConsultas((current) => ({ ...current, [id]: "demora" }));
-      }, POLL_TIMEOUT_MS);
-      const limit = setTimeout(() => { expired = true; }, POLL_LIMIT_MS);
-      timers.push(timeout, limit);
-      const consultar = async () => {
-        if (!consultaAtiva()) return;
-        try {
-          const result = await buscarAnaliseImagem(vistoriaId, id);
-          if (!consultaAtiva()) return;
-          setAnalises((current) => ({ ...current, [id]: result }));
-          if (result.statusAnalise === "PENDENTE" || result.statusAnalise === "PROCESSANDO") {
-            if (!expired) {
-              timers.push(setTimeout(consultar, POLL_INTERVAL_MS));
-            }
-          } else {
-            finished = true;
-            terminaisRef.current.add(id);
-            clearTimeout(timeout);
-            setConsultas((current) => {
-              const next = { ...current };
-              delete next[id];
-              return next;
-            });
-          }
-        } catch {
-          finished = true;
+    const revisoes = new Map(imagemIds.map((id) => [id, revisoesAnaliseRef.current.get(id) ?? 0]));
+    const pendente = (id: number) => !terminaisRef.current.has(id)
+      && (revisoesAnaliseRef.current.get(id) ?? 0) === revisoes.get(id);
+    if (!imagemIds.some(pendente)) return;
+    let expired = false;
+    let intervalo = POLL_INTERVAL_MS;
+    const timeout = setTimeout(() => {
+      if (!active) return;
+      setConsultas((current) => {
+        const next = { ...current };
+        imagemIds.filter(pendente).forEach((id) => { next[id] = "demora"; });
+        return next;
+      });
+    }, POLL_TIMEOUT_MS);
+    const limit = setTimeout(() => { expired = true; }, POLL_LIMIT_MS);
+    timers.push(timeout, limit);
+    const consultar = async () => {
+      if (!active || !imagemIds.some(pendente)) return;
+      try {
+        const lote = await buscarAnalisesAmbiente(vistoriaId, ambienteId);
+        if (!active) return;
+        const resultados = lote.filter((item) => revisoesAnaliseRef.current.get(item.imagemId) === revisoes.get(item.imagemId)
+          || (!revisoesAnaliseRef.current.has(item.imagemId) && revisoes.get(item.imagemId) === 0))
+          .filter((item) => imagemIds.includes(item.imagemId));
+        setAnalises((current) => {
+          const next = { ...current };
+          resultados.forEach((item) => { next[item.imagemId] = item.analise; });
+          return next;
+        });
+        const concluidos = resultados.filter((item) => item.analise.statusAnalise === "CONCLUIDA"
+          || item.analise.statusAnalise === "FALHOU");
+        concluidos.forEach((item) => terminaisRef.current.add(item.imagemId));
+        if (concluidos.length) setConsultas((current) => {
+          const next = { ...current };
+          concluidos.forEach((item) => { delete next[item.imagemId]; });
+          return next;
+        });
+        if (!expired && imagemIds.some(pendente)) {
+          timers.push(setTimeout(consultar, intervalo));
+          intervalo = Math.min(intervalo * 2, 10000);
+        } else {
           clearTimeout(timeout);
-          if (consultaAtiva()) setConsultas((current) => ({ ...current, [id]: "erro" }));
         }
-      };
-      void consultar();
-    }
+      } catch {
+        clearTimeout(timeout);
+        if (active) setConsultas((current) => {
+          const next = { ...current };
+          imagemIds.filter(pendente).forEach((id) => { next[id] = "erro"; });
+          return next;
+        });
+      }
+    };
+    void consultar();
     return () => {
       active = false;
       timers.forEach(clearTimeout);
@@ -196,11 +217,12 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   }, [vistoriaId, ambienteId, ids, ready]);
 
   useEffect(() => {
-    if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
+    onContentChange();
+    // O pin é guardado em ref; somente conteúdo novo aciona este efeito.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [analises, consultas, vistoria]);
 
   async function removerFoto(imagemId: number) {
-    if (!window.confirm("Remover esta foto da vistoria?")) return;
     try {
       await removerImagem(vistoriaId, imagemId);
       if (!mountedRef.current) return;
@@ -220,7 +242,6 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   }
 
   async function substituirFoto(foto: ImagemVistoria) {
-    if (!window.confirm("Substituir esta foto por uma nova?")) return;
     try {
       await removerImagem(vistoriaId, foto.id);
       if (!mountedRef.current) return;
@@ -261,7 +282,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   }
 
   function manterUltimaOrientacaoVisivel() {
-    if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
+    onContentChange();
   }
 
   async function onFilesSelected(files: FileList | null) {
@@ -358,15 +379,13 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     : 0;
   const concluidas = fotosVisaoGeral
     .map((img) => analises[img.id])
-    .filter((a): a is ImagemAnaliseResponse => a?.statusAnalise === "CONCLUIDA" && a.qualidade === "SUFICIENTE")
-    .map((a) => ({ ...a, achados: a.achados.filter((achado) => achado.mensagemGuiada?.trim()) }));
+    .filter((a): a is ImagemAnaliseResponse => a?.statusAnalise === "CONCLUIDA" && a.qualidade === "SUFICIENTE");
   const achadoGuia = escolherAchadoGuia(concluidas);
   const ultimaVisaoGeral = fotosVisaoGeral.reduce<ImagemVistoria | undefined>(
     (ultima, foto) => !ultima || foto.id > ultima.id ? foto : ultima, undefined);
   const ultimaAnalise = ultimaVisaoGeral ? analises[ultimaVisaoGeral.id] : undefined;
   const refazerFoto = ultimaAnalise?.statusAnalise === "CONCLUIDA"
-    && ultimaAnalise.qualidade === "INSUFICIENTE"
-    && ultimaAnalise.orientacaoNovaCaptura?.trim() ? ultimaAnalise : undefined;
+    && ultimaAnalise.qualidade === "INSUFICIENTE";
   const etapa: CategoriaEvidencia = !fotosVisaoGeral.length || refazerFoto ? "VISAO_GERAL" : "DETALHE";
   const visiveis = fotos
     .map((img) => analises[img.id])
@@ -381,10 +400,10 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         : "Tudo que eu sugeri já apareceu nas fotos. Pode concluir o ambiente quando quiser.")
     : undefined;
 
-  const instrucao = refazerFoto?.orientacaoNovaCaptura?.trim()
-    || achadoGuia?.mensagemGuiada?.trim()
-    || faltaFotografar
-    || `Agora fotografe os detalhes ${doAmbiente(ambiente.nome)}: ${textoChecklist(ambiente.tipo)}.`;
+  const instrucao = refazerFoto ? TEXTOS_FOTO.novaVisaoGeral
+    : achadoGuia ? TEXTOS_FOTO.detalheAchado
+    : faltaFotografar
+      || `Agora fotografe os detalhes ${doAmbiente(ambiente.nome)}: ${textoChecklist(ambiente.tipo)}.`;
 
   return (
     <main className="screen capture-screen">
@@ -399,28 +418,40 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         <span className="badge badge--info">{pct}%</span>
       </header>
 
-      <div ref={chatRef} className="chat" aria-live="polite">
+      <div className="chat-region">
+      <div ref={containerRef} onScroll={onScroll} className="chat" aria-live="polite">
         <div className="chat-bubble chat-bubble--ai">
           {fotosVisaoGeral.length
-            ? `Você pode continuar fotografando ${artigo(ambiente.nome)} enquanto as análises são consultadas.`
-            : `${nome ? `${nome}, vamos` : "Vamos"} fotografar ${artigo(ambiente.nome)}. Comece pela visão geral: fotografe cada parede inteira, o piso e o teto.`}
+            ? aberturaCaptura(ambiente.nome, true)
+            : saudacao(nome, 0, aberturaCaptura(ambiente.nome, false))}
         </div>
         {fotos.map((foto, index) => {
           const miniatura = miniaturas[foto.id];
           const analise = analises[foto.id];
+          const status = analise?.statusAnalise ?? foto.statusAnalise;
+          const alerta = status === "FALHOU" || analise?.qualidade === "INSUFICIENTE" || consultas[foto.id] === "erro";
           return (
             <Fragment key={foto.id}>
-            <div data-testid={`foto-${foto.id}`} className="chat-bubble chat-bubble--me" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <div data-testid={`foto-${foto.id}`} className="capture-photo-entry">
+            <div className="chat-bubble chat-bubble--me capture-photo-entry__card">
+              <div className="capture-photo-entry__preview">
               {miniatura === undefined ? <span>Carregando imagem…</span>
                 : miniatura === null ? <span>Imagem indisponível</span>
                 // eslint-disable-next-line @next/next/no-img-element
-                : <img src={miniatura} alt={`Foto ${index + 1} ${doAmbiente(ambiente.nome)}`} onLoad={manterUltimaOrientacaoVisivel} style={{ width: "100%", maxHeight: 180, objectFit: "cover", borderRadius: 10 }} />}
+                : <img src={miniatura} alt={`Foto ${index + 1} ${doAmbiente(ambiente.nome)}`} onLoad={manterUltimaOrientacaoVisivel} />}
+              <span data-testid={`selo-${foto.id}`} className="capture-photo-entry__badge" aria-hidden="true">
+                {alerta ? <CircleAlert size={16} /> : status === "CONCLUIDA" ? <Check size={16} /> : <LoaderCircle size={16} />}
+              </span>
+              </div>
               <span>Foto {index + 1} · {foto.categoria === "VISAO_GERAL" ? "Visão geral" : "Detalhe"}</span>
+              <span className="sr-only" role="status">{textoStatus(foto, analises[foto.id], consultas[foto.id])}</span>
+            </div>
+            <div className="capture-photo-entry__actions">
               <button
                 type="button"
                 className={`button ${limitesReanalise[foto.id] ? "button--primary" : "button--ghost"}`}
                 disabled={busy}
-                onClick={() => { void removerFoto(foto.id); }}
+                onClick={(event) => setConfirmacao({ acao: "remover", foto, acionador: event.currentTarget })}
               >
                 Remover foto
               </button>
@@ -429,12 +460,11 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
                   type="button"
                   className="button button--secondary"
                   disabled={busy}
-                  onClick={() => { void substituirFoto(foto); }}
+                  onClick={(event) => setConfirmacao({ acao: "substituir", foto, acionador: event.currentTarget })}
                 >
                   Substituir foto
                 </button>
               ) : null}
-              <span role="status">{textoStatus(foto, analises[foto.id], consultas[foto.id])}</span>
               {consultas[foto.id] ? (
                 <button type="button" className="button button--secondary" onClick={() => {
                   setConsultas((current) => {
@@ -446,13 +476,14 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
                 }}>Tentar consultar novamente</button>
               ) : null}
             </div>
-            {consultas[foto.id] === "erro" ? null : (
+            </div>
+            {consultas[foto.id] === "erro" || !["CONCLUIDA", "FALHOU"].includes(analise?.statusAnalise ?? foto.statusAnalise) ? null : (
               <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                 <span data-testid={`citacao-${foto.id}`} className="chat-citacao" style={{ fontSize: "0.75rem", color: "var(--cor-mutted, #6b7280)", paddingLeft: 4 }}>
                   Sobre a Foto {index + 1} ({foto.categoria === "VISAO_GERAL" ? "Visão geral" : "Detalhe"}):
                 </span>
                 <div data-testid={`resposta-${foto.id}`} className="chat-bubble chat-bubble--ai">
-                  {respostaDaFoto(analise?.statusAnalise ?? foto.statusAnalise, analise)}
+                  {respostaDaFoto(analise?.statusAnalise ?? foto.statusAnalise, analise, foto.id)}
                 </div>
               </div>
             )}
@@ -464,6 +495,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
             </Fragment>
           );
         })}
+        {emAnalise > 0 ? <p className="chat-analysis-progress" role="status">{textoAnalisesEmAndamento(emAnalise)}</p> : null}
         {enviando.map((url, posicao) => (
           <div key={`enviando-${posicao}`} className="chat-bubble chat-bubble--me">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -483,6 +515,10 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
             <p style={{ margin: 0 }}>{instrucao}</p>
           </div>
         ) : null}
+      </div>
+      {hasNewMessages ? (
+        <button type="button" className="chat-region__new" onClick={scrollToLatest}>Novas mensagens ↓</button>
+      ) : null}
       </div>
 
       <div className="screen__footer capture-screen__footer">
@@ -509,6 +545,23 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         style={{ display: "none" }} onChange={(event) => { void onFilesSelected(event.target.files); }} />
       <input ref={galleryInputRef} data-testid="gallery-input" type="file" accept="image/*" multiple
         style={{ display: "none" }} onChange={(event) => { void onFilesSelected(event.target.files); }} />
+      {confirmacao ? (
+        <ConfirmarAcaoSheet
+          title={confirmacao.acao === "remover" ? "Remover foto?" : "Substituir foto?"}
+          description={confirmacao.acao === "remover"
+            ? "Esta foto sairá da vistoria. Você poderá tirar outra depois."
+            : "Esta foto sairá da vistoria e a câmera será aberta para uma nova captura."}
+          confirmLabel={confirmacao.acao === "remover" ? "Remover foto" : "Substituir foto"}
+          returnFocusTo={confirmacao.acionador}
+          onClose={() => setConfirmacao(null)}
+          onConfirm={() => {
+            const { acao, foto } = confirmacao;
+            setConfirmacao(null);
+            if (acao === "remover") void removerFoto(foto.id);
+            else void substituirFoto(foto);
+          }}
+        />
+      ) : null}
     </main>
   );
 }

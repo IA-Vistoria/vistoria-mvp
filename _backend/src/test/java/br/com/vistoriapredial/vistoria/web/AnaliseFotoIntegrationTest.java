@@ -24,6 +24,35 @@ import static org.mockito.Mockito.*;
         properties = "spring.datasource.url=jdbc:h2:mem:analise-foto;MODE=Oracle;DB_CLOSE_DELAY=-1")
 @AutoConfigureMockMvc
 class AnaliseFotoIntegrationTest extends FotosIntegrationSupport {
+    @Test
+    void loteDoAmbienteEntregaEstadosOrdenadosSemDispararIaEProtegePosse() throws Exception {
+        var owner = user();
+        var v = create(owner);
+        long id = v.get("id").longValue();
+        long ambienteId = v.get("ambientes").get(0).get("id").longValue();
+        mutate(id, stored -> {
+            var ambiente = stored.getAmbientes().get(0);
+            stored.getImagens().add(new ImagemVistoria(stored, ambiente, CategoriaEvidencia.VISAO_GERAL,
+                    "primeira.jpg", LocalDateTime.now()));
+            var segunda = new ImagemVistoria(stored, ambiente, CategoriaEvidencia.DETALHE,
+                    "segunda.jpg", LocalDateTime.now());
+            segunda.falharAnaliseIndividual();
+            stored.getImagens().add(segunda);
+        });
+        String path = "/api/vistorias/" + id + "/ambientes/" + ambienteId + "/analises";
+        var response = httpGet(owner, path);
+        assertThat(response.statusCode()).isEqualTo(200);
+        var lote = mapper.readTree(response.body());
+        assertThat(lote.size()).isEqualTo(2);
+        assertThat(lote.get(0).get("imagemId").longValue()).isLessThan(lote.get(1).get("imagemId").longValue());
+        assertThat(lote.get(0).get("analise").get("statusAnalise").asText()).isEqualTo("PENDENTE");
+        assertThat(lote.get(1).get("analise").get("statusAnalise").asText()).isEqualTo("FALHOU");
+        assertThat(httpGet(user(), path).statusCode()).isEqualTo(403);
+        assertThat(httpGet(owner, "/api/vistorias/" + id + "/ambientes/" + Long.MAX_VALUE + "/analises").statusCode())
+                .isEqualTo(404);
+        verify(ia, never()).analisarImagem(any(), any());
+    }
+
     record Photo(Usuario owner, long inspection, long image) {
         String path() { return "/api/vistorias/" + inspection + "/imagens/" + image + "/analise"; }
     }
