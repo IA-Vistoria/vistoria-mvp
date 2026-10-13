@@ -209,3 +209,54 @@ test("imóvel comercial escolhe os tipos de ambiente apenas no plano", async ({ 
     { tipo: "ESCRITORIO", nome: "Escritório" },
   ]);
 });
+
+test("captura móvel rola somente a conversa e mantém a câmera acessível", async ({ page, request }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile-chromium", "A medida é específica da viewport móvel.");
+
+  const session = await cliente(request);
+  const headers = { Authorization: `Bearer ${session.token}` };
+  const criacao = await request.post("/api/vistorias", {
+    headers,
+    data: { endereco: "Rua Chat Rolável, 44", tipoImovel: "APARTAMENTO", ambientes: [{ tipo: "SALA", nome: "Sala" }] },
+  });
+  expect(criacao.status()).toBe(201);
+  const vistoria = await criacao.json();
+  const fixture = resolve(process.cwd(), "../docs/spec/vini/design/prototype/assets/evidencia-sala-visao-geral.png");
+  const bytes = await readFile(fixture);
+
+  for (let indice = 0; indice < 8; indice += 1) {
+    const upload = await request.post(`/api/vistorias/${vistoria.id}/imagens?ambienteId=${vistoria.ambientes[0].id}&categoria=VISAO_GERAL`, {
+      headers,
+      multipart: { file: { name: `visao-geral-${indice}.png`, mimeType: "image/png", buffer: bytes } },
+    });
+    expect(upload.status()).toBe(200);
+  }
+
+  await page.goto("/login");
+  await page.evaluate((value) => localStorage.setItem("vistoria.session", JSON.stringify(value)), session);
+  await page.goto(`/imovel/${vistoria.id}/captura/${vistoria.ambientes[0].id}`);
+  await expect(page.getByTestId("btn-captura-primario")).toBeVisible();
+  await expect(page.locator("[data-testid^='foto-']")).toHaveCount(8);
+
+  const medidas = await page.locator(".capture-screen").evaluate((screen) => {
+    const chat = screen.querySelector<HTMLElement>(".chat");
+    const footer = screen.querySelector<HTMLElement>(".capture-screen__footer");
+    const primary = screen.querySelector<HTMLElement>("[data-testid='btn-captura-primario']");
+    if (!chat || !footer || !primary) throw new Error("Estrutura de captura não encontrada.");
+    return {
+      chatTemRolagem: chat.scrollHeight > chat.clientHeight,
+      footerVisivel: footer.getBoundingClientRect().bottom <= window.innerHeight,
+      cameraVisivel: primary.getBoundingClientRect().bottom <= window.innerHeight,
+      semOverflowHorizontal: document.documentElement.scrollWidth <= window.innerWidth,
+      semRolagemDaPagina: document.documentElement.scrollHeight <= window.innerHeight,
+    };
+  });
+
+  expect(medidas).toEqual({
+    chatTemRolagem: true,
+    footerVisivel: true,
+    cameraVisivel: true,
+    semOverflowHorizontal: true,
+    semRolagemDaPagina: true,
+  });
+});
