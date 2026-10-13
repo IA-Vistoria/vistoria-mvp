@@ -26,6 +26,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -258,6 +259,19 @@ class ImagemAnaliseServiceTest {
         assertThat(captor.getValue().jaFotografados()).doesNotContain("PORTA");
         assertThat(captor.getValue().elementosComFotoAmpla()).doesNotContain("PORTA");
         assertThat(captor.getValue().faltaFotografar()).contains("PORTA");
+    }
+
+    @Test
+    void itemDispensadoSaiDeFaltaFotografar() {
+        ReflectionTestUtils.setField(imagem.getAmbiente(), "elementosDispensados",
+                Set.of(ElementoInspecao.JANELA_ESQUADRIA));
+        when(iaIntegrationService.analisarImagem(eq(10L), any())).thenReturn(observacaoJson());
+
+        service.processar(20L);
+
+        ArgumentCaptor<EvidenciaAnaliseIa> captor = ArgumentCaptor.forClass(EvidenciaAnaliseIa.class);
+        verify(iaIntegrationService).analisarImagem(eq(10L), captor.capture());
+        assertThat(captor.getValue().faltaFotografar()).doesNotContain("JANELA_ESQUADRIA");
     }
 
     @Test

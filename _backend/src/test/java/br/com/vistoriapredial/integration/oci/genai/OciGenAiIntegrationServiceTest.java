@@ -777,7 +777,8 @@ class OciGenAiIntegrationServiceTest {
                 new EvidenciaAnaliseIa.FotosNoAmbiente(1, 2),
                 List.of("PAREDES"),
                 List.of("PORTA"),
-                "JANELA_ESQUADRIA");
+                "JANELA_ESQUADRIA",
+                List.of("PORTA"));
 
         service.analisarImagem(77L, evidenciaComEspeciais);
 
@@ -793,6 +794,7 @@ class OciGenAiIntegrationServiceTest {
         assertThat(contextoNode.path("elementosComFotoAmpla").get(0).textValue()).isEqualTo("PAREDES");
         assertThat(contextoNode.path("faltaFotografar").get(0).textValue()).isEqualTo("PORTA");
         assertThat(contextoNode.path("elementoAlvo").textValue()).isEqualTo("JANELA_ESQUADRIA");
+        assertThat(contextoNode.path("elementosDispensados").get(0).textValue()).isEqualTo("PORTA");
         assertThat(contextoNode.path("observacoesAnteriores").get(0).textValue())
                 .contains("aspas", "\n", "\\");
     }

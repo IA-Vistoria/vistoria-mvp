@@ -17,6 +17,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -98,6 +99,18 @@ class VistoriaResponseMapperTest {
         assertThat(response).isNotNull();
         assertThat(response.analiseIa()).isNull();
         assertThat(response.id()).isEqualTo(10L);
+    }
+
+    @Test
+    void deveMapearItensDispensadosDoAmbiente() {
+        Vistoria vistoria = criarVistoriaComImagem();
+        AmbienteVistoria ambiente = vistoria.getAmbientes().get(0);
+        ReflectionTestUtils.setField(ambiente, "elementosDispensados", Set.of(br.com.vistoriapredial.vistoria.domain.ElementoInspecao.JANELA_ESQUADRIA));
+
+        VistoriaResponseDto response = mapper.toResponse(vistoria);
+
+        assertThat(response.ambientes().get(0).elementosDispensados())
+                .containsExactly("JANELA_ESQUADRIA");
     }
 
     private Vistoria criarVistoriaComImagem() {

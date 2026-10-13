@@ -525,6 +525,7 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
         json.append("  \"etapa\": \"").append(evidencia.categoria().name()).append("\",\n");
         json.append("  \"elementoAlvo\": ").append(evidencia.elementoAlvo() == null ? "null" : mapperValor(mapper, evidencia.elementoAlvo())).append(",\n");
         json.append("  \"elementosSugeridos\": ").append(listaParaJson(evidencia.elementosSugeridos(), mapper)).append(",\n");
+        json.append("  \"elementosDispensados\": ").append(listaParaJson(evidencia.elementosDispensados(), mapper)).append(",\n");
         json.append("  \"jaFotografados\": ").append(listaParaJson(evidencia.jaFotografados(), mapper)).append(",\n");
         json.append("  \"faltaFotografar\": ").append(listaParaJson(evidencia.faltaFotografar(), mapper)).append(",\n");
         int vg = evidencia.fotosNoAmbiente() != null ? evidencia.fotosNoAmbiente().visaoGeral() : 0;

@@ -1,7 +1,9 @@
 package br.com.vistoriapredial.vistoria.domain;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Entity;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
@@ -13,6 +15,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 import java.util.Objects;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "tb_ambiente_vistoria")
@@ -35,6 +39,12 @@ public class AmbienteVistoria {
 
     @Column(nullable = false)
     private int ordem;
+
+    @ElementCollection
+    @CollectionTable(name = "tb_ambiente_elemento_dispensado", joinColumns = @JoinColumn(name = "ambiente_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "elemento", length = 30)
+    private Set<ElementoInspecao> elementosDispensados = new HashSet<>();
 
     protected AmbienteVistoria() {
     }
@@ -94,5 +104,14 @@ public class AmbienteVistoria {
 
     public int getOrdem() {
         return ordem;
+    }
+
+    public Set<ElementoInspecao> getElementosDispensados() {
+        return Set.copyOf(elementosDispensados);
+    }
+
+    public void substituirElementosDispensados(Set<ElementoInspecao> elementos) {
+        elementosDispensados.clear();
+        elementosDispensados.addAll(Objects.requireNonNull(elementos, "Os itens dispensados são obrigatórios."));
     }
 }

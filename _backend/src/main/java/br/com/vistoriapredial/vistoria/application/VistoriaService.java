@@ -294,6 +294,7 @@ public class VistoriaService {
             // docs/architecture/analise-incremental-por-ambiente.md.
             eventPublisher.publishEvent(new ImagemEnviadaEvent(novaImagemId));
             compensarArquivoSeTransacaoNaoConcluir(storedPath, vistoriaId);
+            inicializarElementosDispensados(saved);
             return saved;
         } catch (RuntimeException persistenceFailure) {
             vistoria.getImagens().remove(img);
@@ -465,6 +466,46 @@ public class VistoriaService {
             // A mesma resposta cobre código inexistente e elemento fora do catálogo do ambiente.
         }
         throw new InvalidEvidenceException("O item informado não faz parte do checklist deste ambiente.");
+    }
+
+    @Transactional
+    public Vistoria dispensarElementos(
+            Long vistoriaId,
+            Long ambienteId,
+            Usuario cliente,
+            List<String> codigos) {
+        Vistoria vistoria = buscarPorIdEValidarClienteSemRevelar(vistoriaId, cliente);
+        if (vistoria.getStatus() != VistoriaStatus.EM_RASCUNHO) {
+            throw new StaleInspectionException();
+        }
+        AmbienteVistoria ambiente = vistoria.getAmbientes().stream()
+                .filter(item -> Objects.equals(item.getId(), ambienteId))
+                .findFirst()
+                .orElseThrow(VistoriaNotFoundException::new);
+        ambiente.substituirElementosDispensados(validarElementosDispensados(codigos, ambiente));
+        return salvarComControleConcorrencia(vistoria);
+    }
+
+    private Set<ElementoInspecao> validarElementosDispensados(
+            List<String> codigos,
+            AmbienteVistoria ambiente) {
+        if (codigos == null) {
+            throw new InvalidEvidenceException("Informe a lista de itens dispensados.");
+        }
+        Set<ElementoInspecao> elementos = new HashSet<>();
+        for (String codigo : codigos) {
+            try {
+                ElementoInspecao elemento = ElementoInspecao.valueOf(codigo.strip().toUpperCase(Locale.ROOT));
+                if (ElementoInspecao.elementosPara(ambiente.getTipo()).contains(elemento)) {
+                    elementos.add(elemento);
+                    continue;
+                }
+            } catch (IllegalArgumentException | NullPointerException ignored) {
+                // O mesmo Problem Details cobre código inexistente, vazio e item fora do catálogo.
+            }
+            throw new InvalidEvidenceException("O item informado não faz parte do checklist deste ambiente.");
+        }
+        return elementos;
     }
 
     @Transactional
@@ -786,7 +827,17 @@ public class VistoriaService {
         if (!vistoria.getCliente().getId().equals(cliente.getId())) {
             throw new VistoriaAccessDeniedException();
         }
-        vistoria.getAmbientes().size();
+        inicializarElementosDispensados(vistoria);
+        return vistoria;
+    }
+
+    private Vistoria buscarPorIdEValidarClienteSemRevelar(Long vistoriaId, Usuario cliente) {
+        Vistoria vistoria = vistoriaRepository.findById(vistoriaId)
+                .orElseThrow(VistoriaNotFoundException::new);
+        if (!vistoria.getCliente().getId().equals(cliente.getId())) {
+            throw new VistoriaNotFoundException();
+        }
+        inicializarElementosDispensados(vistoria);
         return vistoria;
     }
 
@@ -795,7 +846,7 @@ public class VistoriaService {
         Vistoria vistoria = vistoriaRepository.findById(vistoriaId)
                 .orElseThrow(VistoriaNotFoundException::new);
         autorizarAcessoAVistoria(vistoria, usuario);
-        vistoria.getAmbientes().forEach(AmbienteVistoria::getNome);
+        inicializarElementosDispensados(vistoria);
         vistoria.getImagens().forEach(img -> {
             if (img.getAmbiente() != null) {
                 img.getAmbiente().getNome();
@@ -907,12 +958,19 @@ public class VistoriaService {
                 .collect(Collectors.toMap(Vistoria::getId, Function.identity()));
         vistoriaRepository.findWithAmbientesByIdIn(ids);
         List<Vistoria> comImagens = ids.stream().map(porId::get).toList();
+        comImagens.forEach(this::inicializarElementosDispensados);
         return new PageImpl<>(comImagens, pagina.getPageable(), pagina.getTotalElements());
+    }
+
+    private void inicializarElementosDispensados(Vistoria vistoria) {
+        vistoria.getAmbientes().forEach(ambiente -> ambiente.getElementosDispensados().size());
     }
 
     private Vistoria salvarComControleConcorrencia(Vistoria vistoria) {
         try {
-            return vistoriaRepository.saveAndFlush(vistoria);
+            Vistoria salva = vistoriaRepository.saveAndFlush(vistoria);
+            inicializarElementosDispensados(salva);
+            return salva;
         } catch (OptimisticLockingFailureException exception) {
             throw new StaleInspectionException();
         }

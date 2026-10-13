@@ -171,6 +171,18 @@ public class VistoriaController {
         return ResponseEntity.ok(responseMapper.toResponse(vistoria));
     }
 
+    @PutMapping("/{vistoriaId}/ambientes/{ambienteId}/elementos-dispensados")
+    @PreAuthorize("hasRole('CLIENTE')")
+    public ResponseEntity<VistoriaResponseDto> dispensarElementos(
+            @PathVariable Long vistoriaId,
+            @PathVariable Long ambienteId,
+            @RequestBody @Valid ElementosDispensadosRequestDto request,
+            Authentication auth) {
+        Vistoria vistoria = vistoriaService.dispensarElementos(
+                vistoriaId, ambienteId, getUsuario(auth), request.elementos());
+        return ResponseEntity.ok(responseMapper.toResponse(vistoria));
+    }
+
     @PostMapping("/{id}/submeter")
     @PreAuthorize("hasRole('CLIENTE')")
     public ResponseEntity<VistoriaResponseDto> submeterVistoria(

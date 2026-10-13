@@ -239,6 +239,9 @@ public class ImagemAnaliseService {
         TipoImovel tipoImovel = vistoria != null ? vistoria.getTipoImovel() : null;
         List<String> elementosSugeridos = ElementoInspecao.elementosPara(ambiente.getTipo())
                 .stream().map(Enum::name).toList();
+        List<String> elementosDispensados = ambiente.getElementosDispensados().stream()
+                .map(Enum::name)
+                .toList();
 
         List<String> jaFotografados = List.of();
         List<String> observacoesAnteriores = List.of();
@@ -289,6 +292,7 @@ public class ImagemAnaliseService {
         List<String> finalJaFotografados = jaFotografados;
         List<String> faltaFotografar = elementosSugeridos.stream()
                 .filter(el -> !finalJaFotografados.contains(el))
+                .filter(el -> !elementosDispensados.contains(el))
                 .toList();
 
         return new EvidenciaAnaliseIa(
@@ -306,7 +310,8 @@ public class ImagemAnaliseService {
                 new EvidenciaAnaliseIa.FotosNoAmbiente(visaoGeral, detalhe),
                 elementosComFotoAmpla,
                 faltaFotografar,
-                imagem.getElementoAlvo() == null ? null : imagem.getElementoAlvo().name());
+                imagem.getElementoAlvo() == null ? null : imagem.getElementoAlvo().name(),
+                elementosDispensados);
     }
 
     private List<String> extrairElementosVisiveis(String json) {

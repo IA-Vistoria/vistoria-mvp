@@ -22,7 +22,8 @@ public record EvidenciaAnaliseIa(
         FotosNoAmbiente fotosNoAmbiente,
         List<String> elementosComFotoAmpla,
         List<String> faltaFotografar,
-        String elementoAlvo) {
+        String elementoAlvo,
+        List<String> elementosDispensados) {
 
     public record FotosNoAmbiente(int visaoGeral, int detalhe) {
         public static FotosNoAmbiente zero() {
@@ -53,6 +54,7 @@ public record EvidenciaAnaliseIa(
         elementosComFotoAmpla = elementosComFotoAmpla == null ? List.of() : List.copyOf(elementosComFotoAmpla);
         faltaFotografar = faltaFotografar == null ? List.of() : List.copyOf(faltaFotografar);
         elementoAlvo = elementoAlvo == null || elementoAlvo.isBlank() ? null : elementoAlvo.strip();
+        elementosDispensados = elementosDispensados == null ? List.of() : List.copyOf(elementosDispensados);
     }
 
     /** Evidência sem tipo de ambiente conhecido; o prompt omite essa linha. */
@@ -82,7 +84,7 @@ public record EvidenciaAnaliseIa(
             List<String> observacoesAnteriores) {
         this(imagemId, ambienteId, ambienteNome, categoria, storagePath, contentType,
                 tipoAmbiente, tipoImovel, elementosSugeridos, jaFotografados, observacoesAnteriores,
-                FotosNoAmbiente.zero(), List.of(), List.of(), null);
+                FotosNoAmbiente.zero(), List.of(), List.of(), null, List.of());
     }
 
     /** Contrato anterior à captura guiada, preservado para integrações e fixtures existentes. */
@@ -103,7 +105,7 @@ public record EvidenciaAnaliseIa(
             List<String> faltaFotografar) {
         this(imagemId, ambienteId, ambienteNome, categoria, storagePath, contentType,
                 tipoAmbiente, tipoImovel, elementosSugeridos, jaFotografados, observacoesAnteriores,
-                fotosNoAmbiente, elementosComFotoAmpla, faltaFotografar, null);
+                fotosNoAmbiente, elementosComFotoAmpla, faltaFotografar, null, List.of());
     }
 
     private static String textoObrigatorio(String valor, String mensagem) {

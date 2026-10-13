@@ -79,10 +79,12 @@ class GeminiIntegrationServiceTest {
                 1L, 2L, "Sala", CategoriaEvidencia.DETALHE, "sala.jpg", "image/jpeg",
                 TipoAmbiente.SALA, null, null, null, null,
                 new EvidenciaAnaliseIa.FotosNoAmbiente(0, 1), java.util.List.of(), java.util.List.of(),
-                "JANELA_ESQUADRIA");
+                "JANELA_ESQUADRIA", java.util.List.of("PORTA"));
         server.expect(anything())
                 .andExpect(jsonPath("$.contents[0].parts[0].text")
-                        .value(containsString("\"elementoAlvo\":\"JANELA_ESQUADRIA\"")))
+                        .value(allOf(
+                                containsString("\"elementoAlvo\":\"JANELA_ESQUADRIA\""),
+                                containsString("\"elementosDispensados\":[\"PORTA\"]"))))
                 .andRespond(withSuccess(resposta("STOP", valido()), MediaType.APPLICATION_JSON));
 
         service.analisarImagem(3L, evidenciaComAlvo);
