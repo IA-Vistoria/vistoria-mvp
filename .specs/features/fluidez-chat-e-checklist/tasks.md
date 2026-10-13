@@ -139,14 +139,14 @@ T3
 - Skill: `tlc-spec-driven`
 
 **Done when**:
-- [ ] A miniatura da foto entra na timeline imediatamente no momento da seleção com estado de upload sem piscar.
-- [ ] Fotos possuem formato compacto e alinhado à direita no padrão de chat moderno.
-- [ ] Removido o rótulo cinza `.chat-citacao` e o bloco duplicado `.chat-bubble--proximo-passo`.
-- [ ] Ação de remover é embutida discretamente no card da foto.
-- [ ] `RoomChecklistBar` permanece visível no topo da área de captura.
-- [ ] Rodapé exibe botão de concluir ambiente quando a cobertura for atendida.
-- [ ] Testes em `CapturaScreen.test.tsx` passam integralmente.
-- [ ] Gate check passa: `cd _frontend && npm run lint && npx tsc --noEmit && npm test`.
+- [x] A miniatura da foto entra na timeline imediatamente no momento da seleção com estado de upload sem piscar.
+- [x] Fotos possuem formato compacto e alinhado à direita no padrão de chat moderno.
+- [x] Removido o rótulo cinza `.chat-citacao` e o bloco duplicado `.chat-bubble--proximo-passo`.
+- [x] Ação de remover é embutida discretamente no card da foto.
+- [x] `RoomChecklistBar` permanece visível no topo da área de captura.
+- [x] Rodapé exibe botão de concluir ambiente quando a cobertura for atendida.
+- [x] Testes em `CapturaScreen.test.tsx` passam integralmente.
+- [x] Gate check passa: `cd _frontend && npm run lint && npx tsc --noEmit && npm test`.
 
 **Tests**: component  
 **Gate**: build  

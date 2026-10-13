@@ -731,15 +731,50 @@ describe("CapturaScreen", () => {
       });
     });
 
-    it("exibe cabecalho com citacao da foto correspondente e destaque do proximo passo", async () => {
+    it("não exibe rótulo citacao nem tarja de proximo passo, mantendo resposta fluida e instrucao", async () => {
       vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "CONCLUIDA", "VISAO_GERAL")]));
       vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA", [achado]));
       render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
-      expect(await screen.findByTestId("citacao-100")).toBeDefined();
-      expect(screen.getByTestId("citacao-100").textContent).toContain("Sobre a Foto 1 (Visão geral)");
-      expect(await screen.findByText("Próximo passo")).toBeDefined();
+      expect(await screen.findByTestId("resposta-100")).toBeDefined();
+      expect(screen.queryByTestId("citacao-100")).toBeNull();
+      expect(screen.queryByText("Próximo passo")).toBeNull();
       expect(await screen.findByText(TEXTOS_FOTO.detalheAchado)).toBeDefined();
+    });
+
+    it("mantém a barra de checklist visível mesmo quando há apontamento na foto", async () => {
+      vi.mocked(buscarVistoria).mockResolvedValue({
+        ...vistoria([imagem(100, "CONCLUIDA", "VISAO_GERAL")]),
+        ambientes: [{ id: 5, tipo: "SALA", nome: "Sala", ordem: 0, elementosSugeridos: ["PAREDES", "PISO_RODAPE"] }],
+      });
+      vi.mocked(buscarAnaliseImagem).mockResolvedValue({
+        ...analise("CONCLUIDA", [achado]),
+        elementosVisiveis: ["PAREDES"],
+      });
+      render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+      expect(await screen.findByTestId("room-checklist-bar")).toBeDefined();
+      await waitFor(() => {
+        expect(screen.getByTestId("chip-PAREDES").getAttribute("data-coberto")).toBe("true");
+      });
+      expect(screen.getByTestId("chip-PISO_RODAPE").getAttribute("data-coberto")).toBe("false");
+    });
+
+    it("habilita botão de concluir ambiente no rodapé quando a cobertura sugerida for completa", async () => {
+      vi.mocked(buscarVistoria).mockResolvedValue({
+        ...vistoria([imagem(100, "CONCLUIDA", "VISAO_GERAL"), imagem(101, "CONCLUIDA", "DETALHE")]),
+        ambientes: [{ id: 5, tipo: "SALA", nome: "Sala", ordem: 0, elementosSugeridos: ["PAREDES"] }],
+      });
+      vi.mocked(buscarAnaliseImagem).mockImplementation(async (_v, id) => ({
+        ...analise("CONCLUIDA"),
+        id,
+        elementosVisiveis: ["PAREDES"],
+      }));
+      render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+      expect(await screen.findByRole("button", { name: "Concluir Sala e avançar" })).toBeDefined();
+      fireEvent.click(screen.getByRole("button", { name: "Concluir Sala e avançar" }));
+      expect(push).toHaveBeenCalledWith("/imovel/10/ambientes");
     });
   });
 });

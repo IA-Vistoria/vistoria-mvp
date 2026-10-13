@@ -439,21 +439,36 @@ a {
 
 .capture-photo-entry {
   align-self: flex-end;
-  width: min(86%, 520px);
+  max-width: 240px;
+  width: fit-content;
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
-.capture-photo-entry__card { width: 100%; max-width: 100% !important; display: flex; flex-direction: column; gap: 8px; }
-.capture-photo-entry__preview { position: relative; }
-.capture-photo-entry__preview img { display: block; width: 100%; max-height: 180px; object-fit: cover; border-radius: 10px; }
+.capture-photo-entry__card {
+  width: 100%;
+  max-width: 240px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 8px 10px !important;
+  border-radius: 16px 16px 4px 16px !important;
+}
+.capture-photo-entry__preview { position: relative; border-radius: 10px; overflow: hidden; }
+.capture-photo-entry__preview img { display: block; width: 100%; max-height: 160px; object-fit: cover; border-radius: 10px; }
 .capture-photo-entry__badge {
-  position: absolute; right: 8px; bottom: 8px; display: grid; place-items: center;
-  min-width: 28px; height: 28px; padding: 0 6px; border-radius: 999px;
+  position: absolute; right: 6px; bottom: 6px; display: grid; place-items: center;
+  min-width: 26px; height: 26px; padding: 0 5px; border-radius: 999px;
   color: var(--surface); background: var(--deep); font-weight: 800;
 }
-.capture-photo-entry__actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
-.capture-photo-entry__actions .button { min-height: 44px; width: auto; padding: 6px 10px; font-size: 12px; }
+.capture-photo-entry__actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 4px; }
+.capture-photo-entry__actions .button { min-height: 34px; width: auto; padding: 4px 8px; font-size: 11px; }
+
+.capture-photo-sending {
+  max-width: 240px !important;
+  padding: 8px !important;
+  border-radius: 16px 16px 4px 16px !important;
+}
 
 /* ---------- Room Checklist Bar ---------- */
 .room-checklist-bar {
