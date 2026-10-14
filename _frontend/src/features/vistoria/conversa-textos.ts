@@ -33,7 +33,8 @@ export function formatarElementosVisiveis(elementos?: (string | null | undefined
   const nomes = Array.from(new Set(
     elementos
       .filter((e): e is string => Boolean(e && e.trim()))
-      .map((e) => NOMES_ELEMENTOS_FALA[e.trim().toUpperCase()] ?? e.toLowerCase())
+      .map((e) => NOMES_ELEMENTOS_FALA[e.trim().toUpperCase()])
+      .filter((nome): nome is string => typeof nome === "string")
   ));
   if (nomes.length === 0) return null;
   if (nomes.length === 1) return nomes[0];
@@ -42,15 +43,15 @@ export function formatarElementosVisiveis(elementos?: (string | null | undefined
 }
 
 const SEM_ACHADOS = [
-  "Foto registrada! A área visível ficou bem enquadrada e sem sinais aparentes de problemas por aqui.",
-  "Boa foto! A área visível está clara e não identifiquei anomalias evidentes nessa parte.",
+  "Foto registrada. Não identifiquei apontamentos visuais na área mostrada.",
+  "Foto registrada. Não encontrei indícios visuais de problemas nesta imagem.",
 ] as const;
 
 export function textoSemAchados(indiceFoto = 0, elementosFormatados?: string | null): string {
   if (elementosFormatados) {
     return Math.abs(indiceFoto) % 2 === 0
-      ? `Foto registrada! Consegui ver bem ${elementosFormatados}, tudo em ordem nessa parte!`
-      : `Boa foto! ${elementosFormatados.charAt(0).toUpperCase()}${elementosFormatados.slice(1)} ficaram bem visíveis e sem sinais aparentes de problemas.`;
+      ? `Foto registrada. Consegui ver ${elementosFormatados}; não identifiquei apontamentos nesta imagem.`
+      : `Foto registrada. ${elementosFormatados.charAt(0).toUpperCase()}${elementosFormatados.slice(1)} estão visíveis; não encontrei indícios de problemas nesta foto.`;
   }
   return SEM_ACHADOS[Math.abs(indiceFoto) % SEM_ACHADOS.length];
 }

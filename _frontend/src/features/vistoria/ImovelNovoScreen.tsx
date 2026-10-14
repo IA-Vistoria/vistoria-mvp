@@ -74,7 +74,7 @@ export function ImovelNovoScreen() {
         </div>
 
         <div className="field new-inspection__datetime">
-          <label htmlFor="imovel-data-vistoria">Data e hora da entrega das chaves (opcional)</label>
+          <label htmlFor="imovel-data-vistoria">Data e hora agendadas para a vistoria (opcional)</label>
           <input
             id="imovel-data-vistoria"
             type="datetime-local"

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { getPublicConfig } from "@/features/auth/auth-service";
+import { PrazosGerais } from "@/features/vistoria/PrazosGerais";
 
 export function AjudaScreen() {
   const router = useRouter();
@@ -194,25 +195,15 @@ export function AjudaScreen() {
             <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Prazos para reclamar</h2>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13, lineHeight: 1.5, color: "var(--text-secondary)" }}>
-            <p style={{ margin: 0 }}>
-              <strong>Defeitos aparentes:</strong> conforme o Código de Defesa do Consumidor (art. 26), você tem até <strong>90 dias</strong> a partir da entrega para notificar a construtora.
-            </p>
-            <p style={{ margin: 0 }}>
-              <strong>Defeitos ocultos:</strong> o prazo de 90 dias conta a partir do momento em que o vício se manifestar.
-            </p>
-            <p style={{ margin: 0 }}>
-              <strong>Solidez e segurança da obra:</strong> a construtora responde legalmente por até 5 anos (Código Civil, art. 618).
-            </p>
-          </div>
+          <PrazosGerais />
         </section>
 
         {/* Rever introdução */}
         <section
           className="card"
-          style={{ padding: 16, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}
+          style={{ padding: 16, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}
         >
-          <div>
+          <div style={{ flex: "1 1 180px", minWidth: 0 }}>
             <strong style={{ fontSize: 14 }}>Quer rever o tutorial inicial?</strong>
             <p style={{ fontSize: 13, color: "var(--text-secondary)", margin: "2px 0 0" }}>
               Veja as telas de boas-vindas e introdução ao aplicativo.
@@ -222,7 +213,7 @@ export function AjudaScreen() {
             type="button"
             className="button button--secondary"
             style={{ padding: "8px 12px", fontSize: 13, flexShrink: 0 }}
-            onClick={() => router.push("/onboarding")}
+            onClick={() => router.push("/onboarding?voltar=ajuda")}
           >
             <RotateCcw size={14} style={{ marginRight: 6 }} aria-hidden="true" />
             Rever a introdução

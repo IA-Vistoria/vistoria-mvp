@@ -65,4 +65,13 @@ describe("ResetPasswordPage", () => {
       expect((screen.getByRole("button", { name: "Salvar senha" }) as HTMLButtonElement).disabled).toBe(false);
     },
   );
+
+  it("sem token mostra link inválido e oferece novo link sem pedir senha", () => {
+    searchParams.delete("token");
+    window.location.hash = "";
+    render(<ResetPasswordPage />);
+    expect(screen.getByRole("heading", { name: "Link inválido ou incompleto" })).toBeDefined();
+    expect(screen.queryByLabelText("Nova senha")).toBeNull();
+    expect(screen.getByRole("link", { name: "Solicitar novo link" }).getAttribute("href")).toBe("/recuperar-senha");
+  });
 });

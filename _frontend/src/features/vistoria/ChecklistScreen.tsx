@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Check } from "lucide-react";
@@ -9,6 +10,11 @@ import { ApiError } from "@/lib/api";
 import { SEVERITY_BADGE_CLASS, severityVariant } from "./severity";
 import { buscarVistoria, concluirRelatorio, reabrirParaNovasFotos } from "./vistoria-service";
 import { formatarElementosLimpeza, listarApontamentos, resumoVerificacao } from "./apontamentos";
+import { resumirEvidencias, type SituacaoEvidencia } from "./resumo-evidencias";
+import { ErroLeitura } from "./ErroLeitura";
+import { destinoPorEstado } from "./jornada-vistoria";
+import { RevisaoFinalDialog, type LacunaRevisao, type ResumoRevisaoFinal } from "./RevisaoFinalDialog";
+import { classificarDecisao, ROTULO_LEITURA, type LeituraDecisao } from "./verification-options";
 import type { Apontamento, LimpezaPendente, VistoriaResponse } from "./types";
 
 interface ChecklistScreenProps {
@@ -22,43 +28,70 @@ interface GroupedAmbiente {
   limpeza: LimpezaPendente | null;
   motivoResultado: string | null;
   fotografado: boolean;
+  situacao: SituacaoEvidencia;
 }
+
+// Ambiente fotografado sem apontamentos só recebe selo positivo quando há
+// evidência suficiente; nos demais casos a ausência de achado é uma lacuna.
+const SEM_APONTAMENTOS_POR_SITUACAO: Partial<
+  Record<SituacaoEvidencia, { titulo: string; selo: string; texto: string }>
+> = {
+  INSUFICIENTE: {
+    titulo: "Fotos insuficientes para avaliar",
+    selo: "Lacuna",
+    texto: "As fotos deste ambiente não permitiram avaliação. Confira pessoalmente no local.",
+  },
+  FALHA: {
+    titulo: "Análise das fotos não concluída",
+    selo: "Lacuna",
+    texto: "Não foi possível analisar as fotos deste ambiente. Confira pessoalmente no local.",
+  },
+  EM_ANALISE: {
+    titulo: "Fotos ainda em análise",
+    selo: "Em análise",
+    texto: "O resultado deste ambiente ainda não está disponível.",
+  },
+  QUALIDADE_DESCONHECIDA: {
+    titulo: "Qualidade das fotos não informada",
+    selo: "Sem confirmação",
+    texto: "Nenhum apontamento foi registrado, mas a análise não informou se as fotos permitiam avaliar este ambiente.",
+  },
+};
 
 export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
   const router = useRouter();
   const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
-  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState<unknown>(null);
+  const [tentativa, setTentativa] = useState(0);
   const [reopenError, setReopenError] = useState("");
   const [reopening, setReopening] = useState(false);
   const [formalizing, setFormalizing] = useState(false);
   const [formalizeError, setFormalizeError] = useState("");
+  const [revisandoFinal, setRevisandoFinal] = useState(false);
 
   useEffect(() => {
     let active = true;
     buscarVistoria(vistoriaId)
       .then((result) => {
         if (!active) return;
-        if (result.status === "AGUARDANDO_IA") {
-          router.replace(`/imovel/${vistoriaId}/gerando`);
+        const destino = destinoPorEstado(vistoriaId, result.status, "checklist");
+        if (destino) {
+          router.replace(destino);
           return;
         }
+        setLoadError(null);
         setVistoria(result);
       })
       .catch((reason: unknown) => {
-        if (!active) return;
-        setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível carregar o checklist.");
+        if (active) setLoadError(reason ?? new Error("falha"));
       });
     return () => {
       active = false;
     };
-  }, [vistoriaId, router]);
+  }, [vistoriaId, router, tentativa]);
 
-  if (error) {
-    return (
-      <main className="screen">
-        <AsyncState role="alert" title="Não foi possível carregar" description={error} />
-      </main>
-    );
+  if (loadError) {
+    return <ErroLeitura reason={loadError} onTentarDeNovo={() => { setLoadError(null); setTentativa((t) => t + 1); }} />;
   }
 
   if (!vistoria) {
@@ -82,6 +115,7 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
   }
 
   const todosApontamentos = listarApontamentos(vistoria);
+  const resumoEvidencias = resumirEvidencias(vistoria);
   const limpezaPorAmbiente = new Map<number | null, LimpezaPendente>();
   (vistoria.limpezaPendente ?? []).forEach((lp) => {
     limpezaPorAmbiente.set(lp.ambienteId, lp);
@@ -91,7 +125,8 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
     const apontamentosAmbiente = todosApontamentos.filter((a) => a.ambienteId === ambiente.id);
     const limpezaAmbiente = limpezaPorAmbiente.get(ambiente.id) ?? null;
     const resultado = analise?.ambientes?.find((item) => item.id === ambiente.id);
-    const fotografado = vistoria.imagens.some((img) => img.ambienteId === ambiente.id);
+    const evidencias = resumoEvidencias.ambientes.find((item) => item.ambienteId === ambiente.id);
+    const fotografado = (evidencias?.enviadas ?? 0) > 0;
     return {
       ambienteId: ambiente.id,
       nome: ambiente.nome,
@@ -99,6 +134,7 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
       limpeza: limpezaAmbiente,
       motivoResultado: resultado?.motivoResultado ?? null,
       fotografado,
+      situacao: evidencias?.situacao ?? "SEM_FOTOS",
     };
   });
 
@@ -109,6 +145,37 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
     0,
   );
   const pendentes = groups.filter((group) => !group.fotografado);
+  // Lacuna = ambiente sem foto ou sem apontamentos e sem evidência suficiente
+  // (o mesmo critério do cartão de alerta exibido no grupo).
+  const gruposComLacuna = groups.filter(
+    (group) => !group.fotografado
+      || (group.apontamentos.length === 0 && !group.limpeza && group.situacao !== "SUFICIENTE"),
+  );
+  const lacunas = gruposComLacuna.length;
+
+  const leituraDe = (apontamento: Apontamento): LeituraDecisao => {
+    const { imagemId, indiceAchado } = apontamento.representante;
+    const manifestacao = vistoria.manifestacoes.find((m) => m.imagemId === imagemId && m.indiceAchado === indiceAchado);
+    return classificarDecisao(manifestacao?.decisao ?? apontamento.decisao, manifestacao?.contexto);
+  };
+  const leituras = todosApontamentos.map(leituraDe);
+  const contar = (leitura: LeituraDecisao) => leituras.filter((item) => item === leitura).length;
+  const semLacunas = lacunas === 0 && contar("NAO_AVALIADO") === 0;
+  const motivoLacuna = (group: GroupedAmbiente): string =>
+    !group.fotografado ? "sem fotos"
+      : group.situacao === "INSUFICIENTE" ? "com fotos insuficientes"
+        : group.situacao === "FALHA" ? "com análise não concluída"
+          : group.situacao === "EM_ANALISE" ? "com fotos ainda em análise"
+            : "sem qualidade das fotos informada";
+  const resumoFinal: ResumoRevisaoFinal = {
+    ambientesTotal: resumoEvidencias.total,
+    ambientesComEvidencia: resumoEvidencias.comEvidenciaSuficiente,
+    lacunas: gruposComLacuna.map((group): LacunaRevisao => ({ ambienteNome: group.nome, motivo: motivoLacuna(group) })),
+    confirmados: contar("CONFIRMADO"),
+    contestados: contar("CONTESTADO"),
+    comContexto: contar("CONTEXTO"),
+    naoAvaliados: contar("NAO_AVALIADO"),
+  };
 
   async function fotografarPendentes() {
     if (reopening) return;
@@ -134,6 +201,11 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
       router.push(`/imovel/${vistoriaId}/relatorio`);
       return;
     }
+    // Formalizar é irreversível: primeiro a pessoa revisa cobertura e respostas.
+    setRevisandoFinal(true);
+  }
+
+  async function formalizar() {
     if (formalizing) return;
     setFormalizing(true);
     setFormalizeError("");
@@ -143,6 +215,7 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
     } catch (reason: unknown) {
       setFormalizeError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível formalizar o relatório. Tente novamente.");
       setFormalizing(false);
+      setRevisandoFinal(false);
     }
   }
 
@@ -159,9 +232,13 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
         <section className="checklist-hero" aria-label="Resumo do checklist">
           <p>{vistoria.endereco}</p>
           <h1>Checklist da vistoria</h1>
-          <strong>{tudoConferido ? "Tudo conferido" : `${totalApontamentos} ${totalApontamentos === 1 ? "ponto para conferir" : "pontos para conferir"}`}</strong>
-          <span className={`checklist-hero__ring${tudoConferido ? " is-done" : ""}`} role="img" aria-label={tudoConferido ? "Todos os pontos conferidos" : "Pontos ainda pendentes"}>
-            {tudoConferido ? <Check size={32} strokeWidth={3} aria-hidden="true" /> : <span className="checklist-hero__dot" />}
+          <strong>{tudoConferido ? "Respostas registradas" : `${totalApontamentos} ${totalApontamentos === 1 ? "ponto para conferir" : "pontos para conferir"}`}</strong>
+          <span
+            className={`checklist-hero__ring${tudoConferido && semLacunas ? " is-done" : ""}`}
+            role="img"
+            aria-label={!tudoConferido ? "Pontos ainda pendentes" : semLacunas ? "Todas as respostas registradas" : "Respostas registradas, com lacunas na vistoria"}
+          >
+            {tudoConferido && semLacunas ? <Check size={32} strokeWidth={3} aria-hidden="true" /> : <span className="checklist-hero__dot" />}
           </span>
           <div className="checklist-hero__tabs" aria-label="Etapas da vistoria">
             <span>Fotografar</span>
@@ -176,7 +253,12 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
 
         <div className="checklist-summary">
           <span>{conferidos} de {totalApontamentos} conferidos</span>
-          {atencoes > 0 ? <span className="badge badge--warn">{atencoes} atenções</span> : <span className="badge badge--ok">Tudo certo</span>}
+          {atencoes > 0 ? <span className="badge badge--warn">{atencoes} atenções</span> : null}
+          {lacunas > 0 ? (
+            <span className="badge badge--warn">{lacunas} {lacunas === 1 ? "ambiente com lacuna" : "ambientes com lacunas"}</span>
+          ) : atencoes === 0 ? (
+            <span className="badge badge--ok">Sem atenções</span>
+          ) : null}
         </div>
 
         {pendentes.length > 0 ? (
@@ -230,6 +312,16 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
                   Esta vistoria foi enviada antes de fotografar este ambiente — confira pessoalmente no local.
                 </p>
               </div>
+            ) : group.apontamentos.length === 0 && !group.limpeza && SEM_APONTAMENTOS_POR_SITUACAO[group.situacao] ? (
+              <div className="card">
+                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
+                  <span style={{ fontSize: 14, fontWeight: 700 }}>{SEM_APONTAMENTOS_POR_SITUACAO[group.situacao]!.titulo}</span>
+                  <span className="badge badge--warn">{SEM_APONTAMENTOS_POR_SITUACAO[group.situacao]!.selo}</span>
+                </div>
+                <p style={{ marginTop: 6, fontSize: 12.8, lineHeight: 1.55, color: "var(--text-secondary)" }}>
+                  {SEM_APONTAMENTOS_POR_SITUACAO[group.situacao]!.texto}
+                </p>
+              </div>
             ) : group.apontamentos.length === 0 && !group.limpeza ? (
               <div className="card">
                 <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
@@ -253,14 +345,8 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
                 )}
                 {group.apontamentos.map((apontamento) => {
                   const variant = severityVariant(apontamento.gravidade);
-                  const status =
-                    apontamento.decisao === "CONCORDO" || apontamento.decisao === "CONFIRMADO"
-                      ? "Registrado"
-                      : apontamento.decisao === "CONTESTO" || apontamento.decisao === "REJEITADO"
-                        ? "Contestado"
-                        : apontamento.decisao
-                          ? "Contexto adicional"
-                          : "Pendente";
+                  const leitura = leituraDe(apontamento);
+                  const status = leitura === "CONFIRMADO" ? "Registrado" : ROTULO_LEITURA[leitura];
                   const imgRep = vistoria.analiseIa?.imagens?.find((i) => i.imagemId === apontamento.representante.imagemId);
                   const achadoRep = imgRep?.achados?.find((a) => a.indice === apontamento.representante.indiceAchado);
                   const descricao = achadoRep?.descricao || apontamento.titulo;
@@ -268,9 +354,18 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
                     <div key={apontamento.id} className="card checklist-item">
                       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
                         <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: "-0.01em" }}>{apontamento.titulo}</span>
-                        <span className={apontamento.respondido ? "badge badge--ok" : SEVERITY_BADGE_CLASS[variant]}>{status}</span>
+                        <span className={leitura === "NAO_AVALIADO" ? "badge badge--warn" : apontamento.respondido ? "badge badge--ok" : SEVERITY_BADGE_CLASS[variant]}>{status}</span>
                       </div>
                       <p style={{ marginTop: 6, fontSize: 12.8, lineHeight: 1.55, color: "var(--text-secondary)" }}>{descricao}</p>
+                      {vistoria.status === "REVISAO_PENDENTE" ? (
+                        <Link
+                          className="checklist-item__rever"
+                          href={`/imovel/${vistoriaId}/verificacao?apontamento=${encodeURIComponent(apontamento.id)}`}
+                          aria-label={`${apontamento.respondido ? "Rever resposta" : "Responder"}: ${apontamento.titulo}`}
+                        >
+                          {apontamento.respondido ? "Rever resposta" : "Responder"}
+                        </Link>
+                      ) : null}
                     </div>
                   );
                 })}
@@ -288,6 +383,15 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
           </p>
         </div>
       </div>
+
+      {revisandoFinal ? (
+        <RevisaoFinalDialog
+          resumo={resumoFinal}
+          finalizando={formalizing}
+          onCancelar={() => setRevisandoFinal(false)}
+          onConfirmar={() => { void formalizar(); }}
+        />
+      ) : null}
 
       {!tudoConferido ? (
         <div className="screen__footer">

@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ApiError } from "@/lib/api";
 import { ChecklistScreen } from "./ChecklistScreen";
 import { buscarVistoria, concluirRelatorio } from "./vistoria-service";
 import type { VistoriaResponse } from "./types";
@@ -37,6 +38,134 @@ function vistoriaParcial(): VistoriaResponse {
   return result;
 }
 
+function imagemAnalisada(imagemId: number, nivel: "SUFICIENTE" | "INSUFICIENTE" | null) {
+  return {
+    imagemId, storagePath: null, identificadorAnalise: null, ambiente: null, resumoGeral: null,
+    limitacoes: [], orientacaoNovaCaptura: null,
+    qualidade: nivel ? { utilizavel: nivel === "SUFICIENTE", nivel, problemas: [] } : null,
+    achados: [],
+  };
+}
+
+function vistoriaComQuarto(nivel: "SUFICIENTE" | "INSUFICIENTE" | null): VistoriaResponse {
+  const result = vistoria();
+  result.ambientes.push({ id: 6, tipo: "QUARTO", nome: "Quarto", ordem: 1 });
+  result.imagens.push({
+    id: 9, ambienteId: 6, ambienteNome: "Quarto", categoria: "VISAO_GERAL", protocoloItem: null,
+    dataUpload: "2026-10-08T10:02:00", conteudoUrl: "/imagem/9", statusAnalise: "CONCLUIDA",
+  });
+  result.analiseIa!.imagens.push(imagemAnalisada(9, nivel));
+  return result;
+}
+
+describe("ChecklistScreen — evidências por ambiente", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("ambiente com fotos insuficientes não aparece como sem apontamentos", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComQuarto("INSUFICIENTE"));
+    render(<ChecklistScreen vistoriaId={10} />);
+    expect(await screen.findByText("Fotos insuficientes para avaliar")).toBeDefined();
+    expect(screen.queryByText("Sem apontamentos nesta área")).toBeNull();
+    expect(screen.queryByText("Tudo certo")).toBeNull();
+  });
+
+  it("ambiente sem qualidade informada não recebe selo positivo", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComQuarto(null));
+    render(<ChecklistScreen vistoriaId={10} />);
+    expect(await screen.findByText("Qualidade das fotos não informada")).toBeDefined();
+    expect(screen.queryByText("Sem apontamentos nesta área")).toBeNull();
+  });
+
+  it("resumo aponta lacunas de ambientes sem foto em vez de Tudo certo", async () => {
+    const result = vistoria();
+    result.analiseIa!.imagens[0].achados = [];
+    result.analiseIa!.imagens[0].qualidade = { utilizavel: true, nivel: "SUFICIENTE", problemas: [] };
+    result.ambientes.push({ id: 6, tipo: "COZINHA", nome: "Cozinha", ordem: 1 });
+    vi.mocked(buscarVistoria).mockResolvedValue(result);
+    render(<ChecklistScreen vistoriaId={10} />);
+    expect(await screen.findByText("1 ambiente com lacuna")).toBeDefined();
+    expect(screen.queryByText("Tudo certo")).toBeNull();
+  });
+});
+
+describe("ChecklistScreen — fechamento consciente (T09)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  function respondida(decisao: "CONCORDO" | "CONTEXTO_ADICIONAL", contexto: string | null = null): VistoriaResponse {
+    const result = vistoria();
+    result.analiseIa!.imagens[0].qualidade = { utilizavel: true, nivel: "SUFICIENTE", problemas: [] };
+    result.manifestacoes = [{ imagemId: 8, indiceAchado: 0, decisao, contexto, tipoCorrigido: null, revisadoEm: "2026-10-08T10:05:00" }];
+    return result;
+  }
+
+  it("não avaliação controlada aparece como Não avaliado, nunca como confirmada", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(respondida("CONTEXTO_ADICIONAL", "Não consigo avaliar agora no local."));
+    render(<ChecklistScreen vistoriaId={10} />);
+    expect(await screen.findByText("Não avaliado")).toBeDefined();
+    expect(screen.queryByText("Registrado")).toBeNull();
+    expect(screen.queryByText("Contexto adicional")).toBeNull();
+  });
+
+  it("cômodo sem foto impede o hero de Tudo conferido", async () => {
+    const result = respondida("CONCORDO");
+    result.ambientes.push({ id: 6, tipo: "COZINHA", nome: "Cozinha", ordem: 1 });
+    vi.mocked(buscarVistoria).mockResolvedValue(result);
+    render(<ChecklistScreen vistoriaId={10} />);
+    expect(await screen.findByText("Respostas registradas")).toBeDefined();
+    expect(screen.queryByText("Tudo conferido")).toBeNull();
+    expect(screen.getByRole("img", { name: "Respostas registradas, com lacunas na vistoria" })).toBeDefined();
+  });
+
+  it("finalizar abre o resumo e cancelar não formaliza", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(respondida("CONCORDO"));
+    const user = userEvent.setup();
+    render(<ChecklistScreen vistoriaId={10} />);
+    await user.click(await screen.findByRole("button", { name: "Finalizar vistoria" }));
+    const dialog = screen.getByRole("dialog", { name: "Revisar antes de finalizar" });
+    expect(dialog.textContent).toContain("Depois de finalizar, o relatório não pode ser alterado.");
+    await user.click(within(dialog).getByRole("button", { name: "Voltar ao checklist" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(concluirRelatorio).not.toHaveBeenCalled();
+  });
+
+  it("vistoria parcial lista lacunas e exige confirmação explícita", async () => {
+    const result = respondida("CONTEXTO_ADICIONAL", "Não consigo avaliar agora no local.");
+    result.ambientes.push({ id: 6, tipo: "COZINHA", nome: "Cozinha", ordem: 1 });
+    vi.mocked(buscarVistoria).mockResolvedValue(result);
+    vi.mocked(concluirRelatorio).mockResolvedValue({ ...result, status: "RELATORIO_DISPONIVEL" });
+    const user = userEvent.setup();
+    render(<ChecklistScreen vistoriaId={10} />);
+    await user.click(await screen.findByRole("button", { name: "Finalizar vistoria" }));
+    const dialog = screen.getByRole("dialog", { name: "Revisar antes de finalizar" });
+    expect(dialog.textContent).toContain("1 de 2 ambientes com evidência suficiente");
+    expect(dialog.textContent).toContain("Cozinha sem fotos");
+    expect(dialog.textContent).toContain("1 apontamento não avaliado");
+    const confirmar = within(dialog).getByRole("button", { name: "Finalizar mesmo assim" });
+    expect(confirmar).toHaveProperty("disabled", true);
+    await user.click(within(dialog).getByRole("checkbox", { name: /Entendo que o relatório ficará parcial/ }));
+    await user.click(confirmar);
+    await waitFor(() => expect(concluirRelatorio).toHaveBeenCalledWith(10));
+    expect(push).toHaveBeenCalledWith("/imovel/10/relatorio");
+  });
+
+  it("vistoria completa confirma sem marcar parcialidade", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(respondida("CONCORDO"));
+    vi.mocked(concluirRelatorio).mockResolvedValue({ ...respondida("CONCORDO"), status: "RELATORIO_DISPONIVEL" });
+    const user = userEvent.setup();
+    render(<ChecklistScreen vistoriaId={10} />);
+    await user.click(await screen.findByRole("button", { name: "Finalizar vistoria" }));
+    const dialog = screen.getByRole("dialog", { name: "Revisar antes de finalizar" });
+    expect(dialog.textContent).toContain("1 de 1 ambiente com evidência suficiente");
+    expect(within(dialog).queryByRole("checkbox")).toBeNull();
+    await user.click(within(dialog).getByRole("button", { name: "Finalizar vistoria" }));
+    await waitFor(() => expect(concluirRelatorio).toHaveBeenCalledWith(10));
+  });
+});
+
 describe("ChecklistScreen", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -62,7 +191,23 @@ describe("ChecklistScreen", () => {
     expect(concluirRelatorio).not.toHaveBeenCalled();
   });
 
-  it("mostra Tudo conferido e formaliza pelo contrato atual", async () => {
+  it("oferece rever cada resposta registrada pelo ID do apontamento", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaParcial());
+    render(<ChecklistScreen vistoriaId={10} />);
+    const rever = await screen.findByRole("link", { name: "Rever resposta: Mancha de umidade · UMIDADE" });
+    expect(rever.getAttribute("href")).toBe("/imovel/10/verificacao?apontamento=a-8-0");
+    expect(screen.getByRole("link", { name: "Responder: Fissura · UMIDADE" }).getAttribute("href"))
+      .toBe("/imovel/10/verificacao?apontamento=a-8-1");
+  });
+
+  it("relatório formalizado não oferece rever respostas", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoriaParcial(), status: "RELATORIO_DISPONIVEL" });
+    render(<ChecklistScreen vistoriaId={10} />);
+    await screen.findByRole("heading", { name: "Checklist da vistoria" });
+    expect(screen.queryByRole("link", { name: /Rever resposta|Responder/ })).toBeNull();
+  });
+
+  it("mostra Respostas registradas e formaliza pelo contrato atual após a revisão final", async () => {
     const result = vistoriaParcial();
     result.manifestacoes.push({
       imagemId: 8, indiceAchado: 1, decisao: "CONTESTO", contexto: "Não é fissura",
@@ -72,15 +217,16 @@ describe("ChecklistScreen", () => {
     vi.mocked(concluirRelatorio).mockResolvedValue({ ...result, status: "RELATORIO_DISPONIVEL" });
     const user = userEvent.setup();
     render(<ChecklistScreen vistoriaId={10} />);
-    expect(await screen.findByText("Tudo conferido")).toBeDefined();
+    expect(await screen.findByText("Respostas registradas")).toBeDefined();
     expect(screen.getByText("2 de 2 conferidos")).toBeDefined();
     expect(screen.getByText("Contestado")).toBeDefined();
     await user.click(screen.getByRole("button", { name: "Finalizar vistoria" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Finalizar vistoria" }));
     expect(concluirRelatorio).toHaveBeenCalledWith(10);
     expect(push).toHaveBeenCalledWith("/imovel/10/relatorio");
   });
 
-  it("mantém Tudo conferido e permite nova tentativa se a formalização falhar", async () => {
+  it("mantém Respostas registradas e permite nova tentativa se a formalização falhar", async () => {
     const result = vistoria();
     result.manifestacoes = [{ imagemId: 8, indiceAchado: 0, decisao: "CONTEXTO_ADICIONAL",
       contexto: "Histórico de pintura", tipoCorrigido: null, revisadoEm: "2026-10-08T10:05:00" }];
@@ -88,12 +234,14 @@ describe("ChecklistScreen", () => {
     vi.mocked(concluirRelatorio).mockRejectedValueOnce(new Error("indisponível")).mockResolvedValueOnce({ ...result, status: "RELATORIO_DISPONIVEL" });
     const user = userEvent.setup();
     render(<ChecklistScreen vistoriaId={10} />);
-    await screen.findByText("Tudo conferido");
+    await screen.findByText("Respostas registradas");
     expect(screen.getByText("Contexto adicional")).toBeDefined();
     await user.click(screen.getByRole("button", { name: "Finalizar vistoria" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Finalizar vistoria" }));
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", expect.stringContaining("formalizar"));
     expect(push).not.toHaveBeenCalledWith("/imovel/10/relatorio");
     await user.click(screen.getByRole("button", { name: "Finalizar vistoria" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Finalizar vistoria" }));
     expect(push).toHaveBeenCalledWith("/imovel/10/relatorio");
   });
 
@@ -122,6 +270,7 @@ describe("ChecklistScreen", () => {
       conteudoUrl: "/imagem/9",
       statusAnalise: "CONCLUIDA",
     });
+    result.analiseIa!.imagens.push(imagemAnalisada(9, "SUFICIENTE"));
     result.apontamentos = [
       {
         id: "a-8-0",
@@ -162,5 +311,19 @@ describe("ChecklistScreen", () => {
     // Quarto sem apontamentos exibe selo fixo "Sem apontamentos" (não "Leve")
     expect(screen.getByText("Sem apontamentos nesta área")).toBeDefined();
     expect(screen.getByText("Sem apontamentos")).toBeDefined();
+  });
+
+  it("rascunho aberto no checklist volta aos ambientes", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria(), status: "EM_RASCUNHO" });
+    render(<ChecklistScreen vistoriaId={10} />);
+    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith("/imovel/10/ambientes"));
+  });
+
+  it("falha de leitura 403 não oferece tentar de novo", async () => {
+    vi.mocked(buscarVistoria).mockRejectedValue(new ApiError({ type: "about:blank", title: "x", status: 403, detail: "negado" }));
+    render(<ChecklistScreen vistoriaId={10} />);
+    expect(await screen.findByText("Sem acesso")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Tentar novamente" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Voltar ao início" })).toBeDefined();
   });
 });

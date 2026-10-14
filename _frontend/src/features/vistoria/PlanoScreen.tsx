@@ -43,6 +43,8 @@ export function PlanoScreen({ vistoriaId }: PlanoScreenProps) {
   const router = useRouter();
   const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
   const [ambientes, setAmbientes] = useState<AmbienteRoteiro[]>([]);
+  // Roteiro como veio da API, para saber se há alteração não salva ao sair.
+  const [ambientesSalvos, setAmbientesSalvos] = useState<AmbienteRoteiro[]>([]);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
   const [saving, setSaving] = useState(false);
@@ -54,6 +56,7 @@ export function PlanoScreen({ vistoriaId }: PlanoScreenProps) {
         if (!active) return;
         setVistoria(result);
         setAmbientes(toRoomPlan(result));
+        setAmbientesSalvos(toRoomPlan(result));
       })
       .catch((reason: unknown) => {
         if (!active) return;
@@ -63,6 +66,12 @@ export function PlanoScreen({ vistoriaId }: PlanoScreenProps) {
       active = false;
     };
   }, [vistoriaId]);
+
+  function voltar() {
+    const alterado = JSON.stringify(ambientes) !== JSON.stringify(ambientesSalvos);
+    if (alterado && !window.confirm("Descartar as alterações nos ambientes?")) return;
+    router.back();
+  }
 
   function atualizarNome(index: number, nome: string) {
     setAmbientes((current) => current.map((ambiente, currentIndex) => currentIndex === index ? { ...ambiente, nome } : ambiente));
@@ -139,7 +148,7 @@ export function PlanoScreen({ vistoriaId }: PlanoScreenProps) {
   return (
     <main className="screen plan-screen">
       <header className="screen__header plan-screen__header">
-        <button className="back-button" onClick={() => router.back()} aria-label="Voltar">
+        <button className="back-button" onClick={voltar} aria-label="Voltar">
           <ArrowLeft size={20} aria-hidden="true" />
         </button>
         <div className="plan-screen__heading">

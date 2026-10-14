@@ -8,7 +8,8 @@ import { ApiError } from "@/lib/api";
 import { TEXTOS_FOTO } from "./conversa-textos";
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+const replace = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace }) }));
 vi.mock("./vistoria-service", () => ({
   buscarVistoria: vi.fn(),
   enviarImagem: vi.fn(),
@@ -58,7 +59,92 @@ async function selecionarFoto() {
   fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [file] } });
 }
 
+function abrirRemocao(card: HTMLElement) {
+  fireEvent.click(within(card).getByRole("button", { name: "Mais ações" }));
+  fireEvent.click(within(card).getByRole("button", { name: "Remover foto" }));
+}
+
 describe("CapturaScreen", () => {
+  it("espera a análise da foto alvo e só então permite concluir o checklist", async () => {
+    let concluir!: (lote: { imagemId: number; analise: ImagemAnaliseResponse }[]) => void;
+    const fotos = [imagem(100, "CONCLUIDA"), imagem(101, "CONCLUIDA"), imagem(102, "CONCLUIDA"), imagem(103, "CONCLUIDA"), imagem(200, "PROCESSANDO", "DETALHE", "PORTA")];
+    vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria(fotos), ambientes: [{ id: 5, tipo: "SALA", nome: "Sala", ordem: 0, elementosSugeridos: ["PORTA"] }] });
+    vi.mocked(buscarAnalisesAmbiente).mockImplementationOnce(() => new Promise((resolve) => { concluir = resolve; }));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    await waitFor(() => expect(buscarAnalisesAmbiente).toHaveBeenCalledOnce());
+    expect(screen.getByRole("button", { name: "Continuar fotografando" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Continuar fotografando" }).className).toContain("button--secondary");
+    expect(screen.queryByRole("button", { name: "Concluir Sala e avançar" })).toBeNull();
+    expect(screen.getByText(/Aguarde o resultado/)).toBeDefined();
+    await act(async () => concluir(fotos.map((foto) => ({ imagemId: foto.id, analise: analise("CONCLUIDA") }))));
+    expect(await screen.findByRole("button", { name: "Concluir Sala e avançar" })).toBeDefined();
+    expect(screen.getByTestId("resposta-200").textContent).toContain("Marquei porta no checklist.");
+  });
+
+  it("retoma detalhes quando apenas a preferência de captura está indisponível", async () => {
+    const original = Storage.prototype.getItem;
+    const getter = vi.spyOn(Storage.prototype, "getItem").mockImplementation(function(this: Storage, key: string) {
+      if (key.startsWith("vistoria.captura.pulou-detalhes")) throw new DOMException("Storage indisponível", "SecurityError");
+      return original.call(this, key);
+    });
+    try {
+      vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria([imagem(100, "CONCLUIDA"), imagem(200, "CONCLUIDA", "DETALHE", "PORTA")]), ambientes: [{ id: 5, tipo: "SALA", nome: "Sala", ordem: 0, elementosSugeridos: ["PORTA", "PAREDES"] }] });
+      vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
+      render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+      expect(await screen.findByRole("button", { name: "Fotografar paredes" })).toBeDefined();
+    } finally { getter.mockRestore(); }
+  });
+
+  it("selecionar outro alvo muda a orientação atual, não a resposta da foto", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue({
+      ...vistoria([imagem(100, "CONCLUIDA"), imagem(101, "CONCLUIDA"), imagem(102, "CONCLUIDA"), imagem(103, "CONCLUIDA"), imagem(200, "CONCLUIDA", "DETALHE", "PISO_RODAPE")]),
+      ambientes: [{ id: 5, tipo: "SALA", nome: "Sala", ordem: 0, elementosSugeridos: ["PISO_RODAPE", "JANELA_ESQUADRIA", "PORTA"] }],
+    });
+    vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    const resposta = await screen.findByTestId("resposta-200");
+    await screen.findByRole("button", { name: "Fotografar janela" });
+    const textoAntes = resposta.textContent;
+    fireEvent.click(screen.getByRole("button", { name: "Ver checklist" }));
+    fireEvent.click(screen.getByRole("button", { name: "Selecionar porta para fotografar; estado pendente" }));
+    expect(await screen.findByRole("button", { name: "Fotografar porta" })).toBeDefined();
+    expect(resposta.textContent).toBe(textoAntes);
+    expect(resposta.textContent).not.toContain("Próximo:");
+  });
+
+  it("abre checklist sob demanda, seleciona alvo e devolve foco à captura", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue({
+      ...vistoria([imagem(100, "CONCLUIDA"), imagem(101, "CONCLUIDA"), imagem(102, "CONCLUIDA"), imagem(103, "CONCLUIDA")]),
+      ambientes: [{ id: 5, tipo: "SALA", nome: "Sala", ordem: 0, elementosSugeridos: ["PAREDES", "PORTA"] }],
+    });
+    vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
+    const view = render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    const abrir = await screen.findByRole("button", { name: "Ver checklist" });
+    expect(screen.queryByRole("list", { name: "Itens do checklist do ambiente" })).toBeNull();
+    fireEvent.click(abrir);
+    const dialog = screen.getByRole("dialog", { name: "Checklist da Sala" });
+    expect(within(dialog).getByRole("button", { name: "Voltar à captura" })).toBe(document.activeElement);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Selecionar porta para fotografar; estado pendente" }));
+    expect(await screen.findByRole("button", { name: "Fotografar porta" })).toBeDefined();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(abrir);
+    fireEvent.click(abrir);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(abrir);
+    view.unmount();
+  });
+
+  it("fecha o checklist ao trocar de ambiente sem reutilizar o acionador antigo", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria(), ambientes: [{ id: 5, tipo: "SALA", nome: "Sala", ordem: 0, elementosSugeridos: ["PORTA"] }] });
+    const view = render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Ver checklist" }));
+    vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria(), ambientes: [{ id: 6, tipo: "COZINHA", nome: "Cozinha", ordem: 0, elementosSugeridos: ["PORTA"] }] });
+    view.rerender(<CapturaScreen vistoriaId={10} ambienteId={6} />);
+    await waitFor(() => expect(screen.getByText("Cozinha", { exact: true })).toBeDefined());
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   beforeEach(() => {
     push.mockReset();
     vi.mocked(buscarVistoria).mockReset().mockResolvedValue(vistoria());
@@ -165,7 +251,7 @@ describe("CapturaScreen", () => {
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
     expect(await within(await screen.findByTestId("foto-100")).findByText("Processando análise")).toBeDefined();
-    expect(screen.getByRole("button", { name: "Tirar visão geral (2 de 4)" })).toBeDefined();
+    expect((screen.getByRole("button", { name: "Continuar fotografando" }) as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(await screen.findByRole("button", { name: "Pular para os detalhes" }, { timeout: POLL_INTERVAL_MS + 1500 }));
     expect(await screen.findByText(TEXTOS_FOTO.detalheAchado)).toBeDefined();
   });
@@ -220,7 +306,7 @@ describe("CapturaScreen", () => {
 
     expect(await within(await screen.findByTestId("foto-100")).findByText("Não foi possível consultar a análise")).toBeDefined();
     expect(screen.getByRole("button", { name: /Tentar consultar novamente/ })).toBeDefined();
-    expect(screen.getByRole("button", { name: "Tirar visão geral (2 de 4)" })).toBeDefined();
+    expect((screen.getByRole("button", { name: "Continuar fotografando" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("marca demora como timeout, permite nova consulta e não bloqueia fotos", async () => {
@@ -231,7 +317,7 @@ describe("CapturaScreen", () => {
     expect(await screen.findByTestId("foto-100")).toBeDefined();
     await waitFor(() => expect(screen.getByText("Análise demorando mais que o esperado")).toBeDefined(), { timeout: POLL_TIMEOUT_MS + 1500 });
     expect(screen.getByRole("button", { name: /Tentar consultar novamente/ })).toBeDefined();
-    expect(screen.getByRole("button", { name: "Tirar visão geral (2 de 4)" })).toBeDefined();
+    expect((screen.getByRole("button", { name: "Continuar fotografando" }) as HTMLButtonElement).disabled).toBe(false);
   }, POLL_TIMEOUT_MS + 4000);
 
   it("responde por foto sem transformar resumo livre em diagnóstico", async () => {
@@ -242,7 +328,7 @@ describe("CapturaScreen", () => {
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
     await waitFor(() => expect(screen.getByTestId("resposta-100").textContent)
-      .toBe("Foto registrada! A área visível ficou bem enquadrada e sem sinais aparentes de problemas por aqui."));
+      .toBe("Foto registrada. Não identifiquei apontamentos visuais na área mostrada."));
     expect(screen.queryByTestId("resposta-101")).toBeNull();
     expect(screen.getByText("Analisando 1 foto, pode continuar.")).toBeDefined();
   });
@@ -278,7 +364,7 @@ describe("CapturaScreen", () => {
 
     await waitFor(() => expect(reanalisarImagem).toHaveBeenCalledWith(10, 100));
     await waitFor(() => expect(screen.getByTestId("resposta-100").textContent)
-      .toBe("Foto registrada! A área visível ficou bem enquadrada e sem sinais aparentes de problemas por aqui."));
+      .toBe("Foto registrada. Não identifiquei apontamentos visuais na área mostrada."));
     expect(buscarAnaliseImagem).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("button", { name: "Tentar analisar de novo" })).toBeNull();
   });
@@ -301,7 +387,7 @@ describe("CapturaScreen", () => {
     });
 
     await waitFor(() => expect(screen.getByTestId("resposta-100").textContent)
-      .toBe("Foto registrada! A área visível ficou bem enquadrada e sem sinais aparentes de problemas por aqui."));
+      .toBe("Foto registrada. Não identifiquei apontamentos visuais na área mostrada."));
     expect(buscarAnaliseImagem).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("button", { name: "Tentar analisar de novo" })).toBeNull();
   });
@@ -335,7 +421,9 @@ describe("CapturaScreen", () => {
     vi.mocked(removerImagem).mockResolvedValue(undefined);
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
-    fireEvent.click(await within(await screen.findByTestId("foto-100")).findByRole("button", { name: "Remover foto" }));
+    const card100 = await screen.findByTestId("foto-100");
+    await within(card100).findByText("Análise concluída");
+    abrirRemocao(card100);
     fireEvent.click(within(screen.getByRole("dialog", { name: "Remover foto?" })).getByRole("button", { name: "Remover foto" }));
 
     await waitFor(() => expect(screen.queryByTestId("foto-100")).toBeNull());
@@ -347,7 +435,9 @@ describe("CapturaScreen", () => {
     vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "CONCLUIDA")]));
     vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
-    fireEvent.click(await within(await screen.findByTestId("foto-100")).findByRole("button", { name: "Remover foto" }));
+    const card100 = await screen.findByTestId("foto-100");
+    await within(card100).findByText("Análise concluída");
+    abrirRemocao(card100);
     const dialog = screen.getByRole("dialog", { name: "Remover foto?" });
     expect(removerImagem).not.toHaveBeenCalled();
     expect(within(dialog).getByRole("button", { name: "Voltar" })).toBe(document.activeElement);
@@ -358,7 +448,9 @@ describe("CapturaScreen", () => {
     vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
-    fireEvent.click(await within(await screen.findByTestId("foto-100")).findByRole("button", { name: "Remover foto" }));
+    const card100 = await screen.findByTestId("foto-100");
+    await within(card100).findByText("Análise concluída");
+    abrirRemocao(card100);
     fireEvent.click(within(screen.getByRole("dialog", { name: "Remover foto?" })).getByRole("button", { name: "Voltar" }));
 
     expect(removerImagem).not.toHaveBeenCalled();
@@ -387,7 +479,7 @@ describe("CapturaScreen", () => {
     expect(await screen.findByText(/^Maria, vamos fotografar a sala\. Comece pela visão geral/)).toBeDefined();
   });
 
-  it("só mostra foto enviada após o retorno conter seu ID e libera o detalhe imediatamente", async () => {
+  it("só mostra foto enviada após o retorno conter seu ID e mantém a captura opcional durante a análise", async () => {
     vi.mocked(enviarImagem).mockResolvedValue(vistoria([imagem(100)]));
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
     await screen.findByText(/Comece pela visão geral/);
@@ -395,7 +487,7 @@ describe("CapturaScreen", () => {
     await selecionarFoto();
 
     expect(await screen.findByTestId("foto-100")).toBeDefined();
-    expect(screen.getByRole("button", { name: "Tirar visão geral (2 de 4)" })).toBeDefined();
+    expect((screen.getByRole("button", { name: "Continuar fotografando" }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.queryByText(/Análise concluída/)).toBeNull();
   });
 
@@ -779,6 +871,7 @@ describe("CapturaScreen", () => {
       render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
       expect(await screen.findByTestId("room-checklist-bar")).toBeDefined();
+      fireEvent.click(screen.getByRole("button", { name: "Ver checklist" }));
       await waitFor(() => {
         expect(screen.getByTestId("chip-PAREDES").getAttribute("data-coberto")).toBe("true");
       });
@@ -797,8 +890,6 @@ describe("CapturaScreen", () => {
       }));
       render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
-      fireEvent.click(await screen.findByRole("button", { name: "Pular para os detalhes" }));
-
       expect(await screen.findByRole("button", { name: "Concluir Sala e avançar" })).toBeDefined();
       fireEvent.click(screen.getByRole("button", { name: "Concluir Sala e avançar" }));
       expect(push).toHaveBeenCalledWith("/imovel/10/ambientes");
@@ -816,11 +907,14 @@ describe("CapturaScreen", () => {
       render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
       await screen.findByTestId("room-checklist-bar");
+      fireEvent.click(screen.getByRole("button", { name: "Ver checklist" }));
       await waitFor(() => {
         expect(screen.getByTestId("chip-PAREDES").getAttribute("data-coberto")).toBe("true");
       });
 
+      fireEvent.click(screen.getByRole("button", { name: "Voltar à captura" }));
       fireEvent.click(await screen.findByRole("button", { name: "Pular para os detalhes" }));
+      fireEvent.click(screen.getByRole("button", { name: "Ver checklist" }));
 
       // TETO_FORRO é o primeiro pendente -> alvo ativo
       const chipTeto = screen.getByTestId("chip-TETO_FORRO");
@@ -832,9 +926,11 @@ describe("CapturaScreen", () => {
       expect(chipJanela.getAttribute("data-ativo")).toBe("false");
       fireEvent.click(chipJanela);
 
-      expect(chipJanela.getAttribute("data-ativo")).toBe("true");
-      expect(chipTeto.getAttribute("data-ativo")).toBe("false");
       expect(screen.getByRole("button", { name: /Fotografar janela/ })).toBeDefined();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Ver checklist" }));
+      expect(screen.getByTestId("chip-JANELA_ESQUADRIA").getAttribute("data-ativo")).toBe("true");
+      expect(screen.getByTestId("chip-TETO_FORRO").getAttribute("data-ativo")).toBe("false");
     });
   });
 
@@ -939,7 +1035,7 @@ describe("CapturaScreen", () => {
 
       expect(await screen.findByRole("button", { name: "Concluir Sala e avançar" })).toBeDefined();
       expect(screen.getByTestId("resposta-200").textContent).toContain("Marquei paredes no checklist.");
-      fireEvent.click(within(screen.getByTestId("foto-200")).getByRole("button", { name: "Remover foto" }));
+      abrirRemocao(screen.getByTestId("foto-200"));
       fireEvent.click(within(screen.getByRole("dialog", { name: "Remover foto?" })).getByRole("button", { name: "Remover foto" }));
 
       expect(await screen.findByRole("button", { name: "Fotografar paredes" })).toBeDefined();
@@ -964,6 +1060,7 @@ describe("CapturaScreen", () => {
       vi.mocked(dispensarElementos).mockResolvedValue(dispensada);
       render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
+      fireEvent.click(await screen.findByRole("button", { name: "Ver checklist" }));
       fireEvent.click(await screen.findByRole("button", { name: "Marcar porta como não tem aqui" }));
 
       await waitFor(() => expect(dispensarElementos).toHaveBeenCalledWith(10, 5, ["PORTA"]));
@@ -983,21 +1080,22 @@ describe("CapturaScreen", () => {
       expect(within(card).queryByRole("button", { name: "Remover foto" })).toBeNull();
 
       fireEvent.click(within(card).getByRole("button", { name: "Mais ações" }));
-      fireEvent.click(within(card).getByRole("menuitem", { name: "Remover foto" }));
+      fireEvent.click(within(card).getByRole("button", { name: "Remover foto" }));
 
       expect(await screen.findByRole("dialog", { name: "Remover foto?" })).toBeDefined();
       expect(removerImagem).not.toHaveBeenCalled();
     });
 
-    it("foto concluída sem pendências tem Remover como única ação, sem menu", async () => {
+    it("foto concluída sem pendências não prioriza Remover: a ação fica recolhida em Mais ações", async () => {
       vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "CONCLUIDA")]));
       vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
       render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
       const card = await screen.findByTestId("foto-100");
       await within(card).findByText("Análise concluída");
+      expect(within(card).queryByRole("button", { name: "Remover foto" })).toBeNull();
+      fireEvent.click(within(card).getByRole("button", { name: "Mais ações" }));
       expect(within(card).getByRole("button", { name: "Remover foto" })).toBeDefined();
-      expect(within(card).queryByRole("button", { name: "Mais ações" })).toBeNull();
     });
 
     it("foto com falha expõe Tentar analisar de novo e guarda Remover no menu", async () => {
@@ -1010,7 +1108,7 @@ describe("CapturaScreen", () => {
       expect(within(card).queryByRole("button", { name: "Remover foto" })).toBeNull();
 
       fireEvent.click(within(card).getByRole("button", { name: "Mais ações" }));
-      expect(within(card).getByRole("menuitem", { name: "Remover foto" })).toBeDefined();
+      expect(within(card).getByRole("button", { name: "Remover foto" })).toBeDefined();
     });
 
     it("menu Mais ações fecha com Escape devolvendo o foco ao botão", async () => {
@@ -1020,13 +1118,16 @@ describe("CapturaScreen", () => {
 
       const card = await screen.findByTestId("foto-100");
       const gatilho = await within(card).findByRole("button", { name: "Mais ações" });
+      expect(gatilho.getAttribute("aria-haspopup")).toBeNull();
       fireEvent.click(gatilho);
-      const menu = within(card).getByRole("menu");
+      const painel = within(card).getByRole("group", { name: "Ações da foto 1" });
       expect(gatilho.getAttribute("aria-expanded")).toBe("true");
-
-      fireEvent.keyDown(menu, { key: "Escape" });
-
+      expect(gatilho.getAttribute("aria-controls")).toBe(painel.id);
       expect(within(card).queryByRole("menu")).toBeNull();
+
+      fireEvent.keyDown(within(painel).getByRole("button", { name: "Remover foto" }), { key: "Escape" });
+
+      expect(within(card).queryByRole("group", { name: "Ações da foto 1" })).toBeNull();
       expect(gatilho.getAttribute("aria-expanded")).toBe("false");
       expect(document.activeElement).toBe(gatilho);
     });
@@ -1037,10 +1138,40 @@ describe("CapturaScreen", () => {
 
       const card = await screen.findByTestId("foto-100");
       expect(card.closest(".chat")!.getAttribute("aria-live")).toBeNull();
-      const instrucao = screen.getByText("Registre a visão geral do ambiente (2 de 4), mostrando o espaço inteiro.");
+      const instrucao = screen.getByText(/Aguarde o resultado para saber se precisa repetir/);
       expect(instrucao.getAttribute("aria-live")).toBe("polite");
       expect(screen.getByText("Analisando 1 foto, pode continuar.").getAttribute("role")).toBe("status");
     });
   });
 });
 
+describe("CapturaScreen — jornada por estado (T14)", () => {
+  beforeEach(() => {
+    replace.mockReset();
+    vi.mocked(buscarAnalisesAmbiente).mockResolvedValue([]);
+    vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("PENDENTE"));
+  });
+
+  it("vistoria formalizada abre a leitura do relatório em vez da captura", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria(), status: "RELATORIO_DISPONIVEL" });
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/imovel/10/relatorio"));
+    expect(screen.queryByTestId("btn-captura-primario")).toBeNull();
+  });
+
+  it("envio com resultado incerto não reenvia sozinho e reconcilia com o servidor", async () => {
+    const recebida = imagem(100, "PENDENTE");
+    vi.mocked(buscarVistoria).mockReset();
+    vi.mocked(buscarVistoria).mockResolvedValueOnce(vistoria()).mockResolvedValue(vistoria([recebida]));
+    vi.mocked(enviarImagem).mockRejectedValue(new ApiError({
+      type: "urn:vistoria:problem:timeout", title: "Tempo limite esgotado", status: 504, detail: "A conexão demorou muito.",
+    }));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    await screen.findByTestId("btn-captura-primario");
+    await selecionarFoto();
+    expect(await screen.findByText(/Não deu para confirmar se a foto chegou/)).toBeDefined();
+    expect(enviarImagem).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(buscarVistoria).toHaveBeenCalledTimes(2));
+    expect(await screen.findByTestId("foto-100")).toBeDefined();
+  });
+});

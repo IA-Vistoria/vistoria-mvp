@@ -1,6 +1,39 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { criarClienteAudit, criarVistoriaAudit, entrarNaJornada } from "./fixtures/vistoria-audit";
+
+for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }]) {
+  test(`conversa ocupa ao menos 40% e checklist abre sem sobrepor o rodapé em ${viewport.width}x${viewport.height}`, async ({ page, request }, testInfo) => {
+    await page.setViewportSize(viewport);
+    const { session, headers } = await criarClienteAudit(request);
+    const vistoria = await criarVistoriaAudit(request, headers);
+    await entrarNaJornada(page, session);
+    await page.goto(`/imovel/${vistoria.id}/captura/${vistoria.ambientes[0].id}`);
+    await expect(page.getByTestId("room-checklist-bar")).toBeVisible();
+    const medidas = await page.locator(".capture-screen").evaluate((screen) => {
+      const chat = screen.querySelector<HTMLElement>(".chat")!.getBoundingClientRect();
+      const footer = screen.querySelector<HTMLElement>(".capture-screen__footer")!.getBoundingClientRect();
+      return { alturaChat: chat.height, alturaTela: innerHeight, fimChat: chat.bottom, inicioFooter: footer.top, fimFooter: footer.bottom };
+    });
+    expect(medidas.alturaChat).toBeGreaterThanOrEqual(medidas.alturaTela * 0.4);
+    expect(medidas.fimChat).toBeLessThanOrEqual(medidas.inicioFooter + 1);
+    expect(medidas.fimFooter).toBeLessThanOrEqual(medidas.alturaTela + 1);
+    await testInfo.attach("geometria da captura", { body: JSON.stringify(medidas), contentType: "application/json" });
+    await page.screenshot({ path: testInfo.outputPath(`captura-${viewport.width}x${viewport.height}.jpg`), type: "jpeg" });
+    await page.getByRole("button", { name: "Ver checklist", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Checklist da Sala" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("listitem")).toHaveCount(6);
+    await page.screenshot({ path: testInfo.outputPath(`checklist-${viewport.width}x${viewport.height}.jpg`), type: "jpeg" });
+    await page.getByRole("button", { name: "Voltar à captura", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Ver checklist", exact: true })).toBeFocused();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(page.getByTestId("btn-captura-primario")).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("captura-desktop.jpg"), type: "jpeg" });
+  });
+}
 
 async function cliente(request: APIRequestContext) {
   const email = `captura-${Date.now()}@vistoria.test`;
@@ -150,6 +183,18 @@ test("análise insuficiente orienta e reenvia uma nova visão geral pelo navegad
   const vistoria = await criacao.json();
   const fixture = resolve(process.cwd(), "../docs/spec/vini/design/prototype/assets/evidencia-sala-visao-geral.png");
   const bytes = await readFile(fixture);
+  // O provider mock alterna cenários pelo ID. Alinhar em outra vistoria evita
+  // que a recaptura comece com 4 gerais e avance automaticamente aos detalhes.
+  const apoio = await criarVistoriaAudit(request, headers, [{ tipo: "SALA", nome: "Sala" }], "Controle da fixture de recaptura");
+  for (let tentativa = 0; tentativa < 4; tentativa++) {
+    const padding = await request.post(`/api/vistorias/${apoio.id}/imagens?ambienteId=${apoio.ambientes[0].id}&categoria=VISAO_GERAL`, {
+      headers,
+      multipart: { file: { name: "controle.png", mimeType: "image/png", buffer: bytes } },
+    });
+    expect(padding.status()).toBe(200);
+    const controle = await padding.json();
+    if (controle.imagens.at(-1).id % 4 === 2) break;
+  }
   let imagemId = 0;
   let quantidade = 0;
   for (let tentativa = 0; tentativa < 4; tentativa++) {

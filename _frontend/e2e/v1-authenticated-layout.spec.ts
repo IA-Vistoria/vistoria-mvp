@@ -56,7 +56,8 @@ async function openGuidedState(page: Page, path: "captura/1" | "gerando" | "chec
   };
   await page.route("**/api/vistorias/21", (route) => route.fulfill({
     status: 200, contentType: "application/json", body: JSON.stringify({
-      id: 21, version: 2, clienteId: 1, status: path === "relatorio" ? "RELATORIO_DISPONIVEL" : path === "gerando" ? "AGUARDANDO_IA" : "REVISAO_PENDENTE",
+      id: 21, version: 2, clienteId: 1, // Captura só existe em rascunho; em revisão o guarda de jornada (T14) leva ao checklist.
+      status: path === "relatorio" ? "RELATORIO_DISPONIVEL" : path === "gerando" ? "AGUARDANDO_IA" : path === "captura/1" ? "EM_RASCUNHO" : "REVISAO_PENDENTE",
       endereco, tipoImovel: "APARTAMENTO",
       ambientes: [{ id: 1, tipo: "SALA", nome: "Sala", ordem: 0 }], dataCriacao: "2026-10-08T10:00:00", dataConclusao: null,
       imagens: [{ id: 201, ambienteId: 1, ambienteNome: "Sala", categoria: "VISAO_GERAL", protocoloItem: null,
@@ -294,7 +295,9 @@ for (const viewport of widths) {
 
     test("verificação mostra foto e escolhas estruturadas para umidade", async ({ page }) => {
       await openGuidedState(page, "verificacao");
-      await expect(page.getByText("Na sala, aproxime a câmera da mancha ao lado da janela.")).toBeVisible();
+      // AD-014: a pergunta é local; a mensagem livre do provider não é exibida como instrução.
+      await expect(page.getByText("Encoste a mão na área marcada: está úmida ou só escurecida?")).toBeVisible();
+      await expect(page.getByText("Na sala, aproxime a câmera da mancha ao lado da janela.")).toHaveCount(0);
       await expect(page.getByRole("img", { name: "Foto do achado em verificação" })).toBeVisible();
       for (const choice of ["Está úmida", "Só escurecida", "Não é mancha", "Outra observação"]) {
         await expect(page.getByRole("button", { name: choice })).toBeEnabled();
@@ -305,7 +308,7 @@ for (const viewport of widths) {
 
     test("checklist conferido reflete a contestação antes de formalizar", async ({ page }) => {
       await openGuidedState(page, "checklist", true);
-      await expect(page.getByText("Tudo conferido")).toBeVisible();
+      await expect(page.getByText("Respostas registradas")).toBeVisible();
       await expect(page.getByText("1 de 1 conferidos")).toBeVisible();
       await expect(page.getByText("Contestado")).toBeVisible();
       await expect(page.getByRole("button", { name: "Finalizar vistoria" })).toBeVisible();

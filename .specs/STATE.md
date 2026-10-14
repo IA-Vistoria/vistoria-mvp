@@ -1,5 +1,55 @@
 # STATE
 
+## Estado atual — experiência cliente, PDF e preparação do PR
+
+- **Data / feature**: 2026-10-14, `.specs/features/avaliacao-cliente-2026-10-14/`.
+- **Implementação**: T01–T15 e código/conteúdo de T16 integrados no checkout principal
+  `codex/captura-guiada-fluida`, até Claude `b236e0f`; ajustes finais `d2c903d`
+  (A18) e `8881be0` (foco, parcialidade da rota direta e retry de foto integral).
+- **Gates**: backend verify 902 contabilizados/0 falhas/1 skip; frontend 467/467
+  nas duas configurações; lint/typegen/tsc aprovados; E2E completo 221 pass/1 skip;
+  infra 78 OK. PDFs: 6 fixtures, todas as 31 páginas inspecionadas.
+- **Limite obrigatório**: gate canônico deste host exit 1 no Turbopack/PostCSS
+  (`Operation not permitted`); Webpack host e Turbopack Docker passaram, separados.
+  AC23 parcial; não declarar CI, Oracle, providers reais ou homologação física verdes.
+  T16/política segue rascunho, revisão operacional/jurídica pendente.
+- **Git**: main remota `498fc7a` é árvore idêntica à base `2b38d52`; reconciliação
+  `ad5c12c` tornou main ancestral sem alterar a árvore validada. Sem rebase/force-push.
+- **Autorização atual**: usuário disse “pode fazer o push e o pr”. Publicar a branch
+  e abrir PR rascunho para revisão/CI está autorizado. Não inclui merge nem deploy,
+  novos agentes/worktrees, banco de produção ou operações destrutivas.
+- **Publicação**: push normal realizado; [PR #30](https://github.com/IA-Vistoria/vistoria-mvp/pull/30)
+  aberto como rascunho, sem conflitos e com CI iniciada. Aprovação remota pendente.
+  GitHub sinalizou alerta alto de dependência na main; não tratado nesta entrega.
+- **Retomada**: `handoff.md`, `validation.md` e `execution.md` atuais. Não recomeçar
+  T05 com base nos handoffs históricos. Grafo final: 6651 nós/17672 arestas/353
+  comunidades no snapshot `c960d19`, incluindo cabeçalhos Markdown determinísticos;
+  fontes semânticas e parsers ausentes têm limites.
+- **Preservação**: wallets/handoffs antigos/graphify-out fora dos commits; stack
+  mock 8180 disponível, stacks temporárias Google/falha paradas sem apagar volumes,
+  Claude 8181 preexistente intacta. Memória no projeto `default/ia-vistoria-vistoria-mvp`.
+
+## Handoff histórico — avaliação cliente e melhorias, T01–T04
+
+- **Data / feature**: 2026-10-14, `.specs/features/avaliacao-cliente-2026-10-14/`.
+- **Autorização atual**: usuário pediu prosseguir com implementação e preparar
+  transferência quando o limite se aproximasse. “Checkout” foi tratado como handoff,
+  não troca de branch. Sem agentes paralelos, novo worktree, push, PR ou deploy.
+- **Estado**: auditoria/17 tarefas registradas em `3dbd2ee`; T01 `c8bb10e`,
+  T02 `7724442`, T03 `9dc1a4f`, T04 `032e185`, na branch
+  `codex/captura-guiada-fluida`. T05–T17 não executadas; melhorias de PDF T10/T11 pendentes.
+- **Entregue neste bloco**: fixtures determinísticas/18 rotas, checklist sob demanda
+  com foco e layout mobile, respostas históricas estáveis e controladas, aguardar
+  análise com captura opcional, retomada dos detalhes pelas fotos persistidas.
+- **Validação atual**: frontend 374/374, lint/typecheck exit 0; E2E captura+jornada
+  25 pass + 1 skip mobile-only no desktop; build Docker/Next mock aprovado.
+  Não confundir com aprovação final do gate integrado T17, ainda pendente.
+- **Retomada**: ler `handoff.md`, `execution.md`, spec/design/tasks da feature;
+  próxima tarefa T05. Grafo AST está no commit da auditoria `2b38d52`, anterior
+  às mudanças deste bloco; atualizar novamente no gate final ou antes de consultá-lo.
+- **Preservação**: handoffs anteriores, Wallet e graphify-out não incluídos em
+  commit. Sem provider real, Oracle real, câmera física ou envio externo.
+
 ## Handoff — captura guiada e fluida
 
 - **Data / feature**: 2026-10-13, `.specs/features/captura-guiada-fluida/`.

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -36,5 +36,11 @@ describe("OnboardingScreen", () => {
 
     await user.click(screen.getByRole("button", { name: "Começar" }));
     expect(replace).toHaveBeenCalledWith("/");
+  });
+
+  it("ao rever pela Ajuda, pular volta para a Ajuda", async () => {
+    render(<OnboardingScreen destinoFinal="/ajuda" />);
+    fireEvent.click(screen.getByRole("button", { name: "Pular" }));
+    expect(replace).toHaveBeenCalledWith("/ajuda");
   });
 });

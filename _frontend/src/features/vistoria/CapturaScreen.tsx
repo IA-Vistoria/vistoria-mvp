@@ -16,6 +16,8 @@ import { useAutoScroll } from "./use-auto-scroll";
 import { calcularRoteiro, etapaAtual, instrucaoGuia, proximoAlvo, roteiroCompleto, rotuloBotaoCaptura } from "./roteiro-captura";
 import { textoChecklist } from "./room-checklist";
 import { RoomChecklistBar } from "./RoomChecklistBar";
+import { RoomChecklistSheet } from "./RoomChecklistSheet";
+import { destinoPorEstado } from "./jornada-vistoria";
 import { buscarAnalisesAmbiente, buscarEvidenciaUrl, buscarVistoria, dispensarElementos, enviarImagem, reanalisarImagem, removerImagem } from "./vistoria-service";
 import type { AmbienteVistoria, CategoriaEvidencia, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
 
@@ -37,7 +39,11 @@ function chavePuloDetalhes(vistoriaId: number, ambienteId: number): string {
 
 function puloDetalhesPersistido(vistoriaId: number, ambienteId: number): boolean {
   if (typeof window === "undefined") return false;
-  return window.localStorage.getItem(chavePuloDetalhes(vistoriaId, ambienteId)) === "1";
+  try {
+    return window.localStorage.getItem(chavePuloDetalhes(vistoriaId, ambienteId)) === "1";
+  } catch {
+    return false;
+  }
 }
 
 function artigo(nome: string): string {
@@ -90,6 +96,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const [confirmacao, setConfirmacao] = useState<{ acao: "remover" | "substituir"; foto: ImagemVistoria; acionador: HTMLElement } | null>(null);
   const [menuAcoesAberto, setMenuAcoesAberto] = useState<number | null>(null);
   const [elementoSelecionado, setElementoSelecionado] = useState<string | null>(null);
+  const [checklistAcionador, setChecklistAcionador] = useState<HTMLButtonElement | null>(null);
   const [pulouParaDetalhes, setPulouParaDetalhes] = useState(() => puloDetalhesPersistido(vistoriaId, ambienteId));
 
   useEffect(() => {
@@ -109,6 +116,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     setEscopoAnterior(escopo);
     setPulouParaDetalhes(puloDetalhesPersistido(vistoriaId, ambienteId));
     setElementoSelecionado(null);
+    setChecklistAcionador(null);
   }
 
   useEffect(() => {
@@ -117,6 +125,11 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     buscarVistoria(vistoriaId)
       .then((result) => {
         if (!active) return;
+        const destino = destinoPorEstado(vistoriaId, result.status, "captura");
+        if (destino) {
+          router.replace(destino);
+          return;
+        }
         const found = result.ambientes.find((item) => item.id === ambienteId);
         if (!found) {
           setLoadError({ scope, message: "Este ambiente não pertence a esta vistoria." });
@@ -131,6 +144,9 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         setLoadError({ scope, message: reason instanceof ApiError ? reason.problem.detail : "Não foi possível carregar este ambiente." });
       });
     return () => { active = false; };
+    // Só a identidade da vistoria/ambiente e o recarregar disparam a leitura; o
+    // router é usado apenas para redirecionar e não deve refazer a busca.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vistoriaId, ambienteId, reloadKey]);
 
   const fotos = vistoria?.imagens.filter((img) => img.ambienteId === ambienteId) ?? [];
@@ -435,10 +451,25 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
       }
     } catch (reason: unknown) {
       if (mountedRef.current && scopeRef.current === scope) {
-        const detalhe = reason instanceof ApiError ? reason.problem.detail
-          : reason instanceof FormatoNaoSuportadoError ? reason.message
-          : "Não foi possível confirmar o envio. Tente novamente.";
+        // Timeout ou queda de rede: a foto pode ter chegado. Nada é reenviado
+        // sozinho; a lista é atualizada com o que o servidor confirma.
+        const incerto = (reason instanceof ApiError && reason.problem.type === "urn:vistoria:problem:timeout")
+          || reason instanceof TypeError;
+        const detalhe = incerto
+          ? "Não deu para confirmar se a foto chegou. Atualizamos a lista com o que o servidor recebeu; confira antes de enviar de novo."
+          : reason instanceof ApiError ? reason.problem.detail
+            : reason instanceof FormatoNaoSuportadoError ? reason.message
+              : "Não foi possível confirmar o envio. Tente novamente.";
         setError(enviados ? `${enviados} foto(s) confirmada(s). ${detalhe}` : detalhe);
+        if (incerto) {
+          buscarVistoria(vistoriaId)
+            .then((atualizada) => {
+              if (mountedRef.current && scopeRef.current === scope) aplicarVistoriaAtualizada(atualizada);
+            })
+            .catch(() => {
+              // Se nem a releitura responder, a mensagem já orienta a conferir antes de reenviar.
+            });
+        }
       }
     } finally {
       categoriaProximaFotoRef.current = null;
@@ -520,7 +551,11 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const elementoAlvo = proximoAlvo(itensRoteiro, elementoSelecionado);
   const checklistCompleto = etapa === "DETALHE" && itensRoteiro.length > 0 && roteiroCompleto(itensRoteiro);
   const podePularParaDetalhes = etapa === "VISAO_GERAL" && !refazerVisaoGeral && concluidas.length > 0;
+  const ultimaFoto = fotos.reduce<ImagemVistoria | undefined>((ultima, foto) => !ultima || foto.id > ultima.id ? foto : ultima, undefined);
+  const statusUltimaFoto = ultimaFoto ? analises[ultimaFoto.id]?.statusAnalise ?? ultimaFoto.statusAnalise : undefined;
+  const aguardandoFoto = statusUltimaFoto === "PENDENTE" || statusUltimaFoto === "PROCESSANDO";
   const instrucao = instrucaoGuia({
+    aguardandoFoto,
     etapa,
     fotosVisaoGeral: fotosVisaoGeral.length,
     alvo: elementoAlvo,
@@ -530,6 +565,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     detalheGenerico: `Agora fotografe os detalhes ${doAmbiente(ambiente.nome)}: ${textoChecklist(ambiente.tipo)}.`,
   });
   const textoBotaoCaptura = rotuloBotaoCaptura({
+    aguardandoFoto,
     etapa,
     fotosVisaoGeral: fotosVisaoGeral.length,
     alvo: elementoAlvo,
@@ -551,11 +587,11 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
       </header>
 
       <RoomChecklistBar
+        compact
         itens={itensRoteiro}
         ambienteNome={ambiente.nome}
         elementoAtivo={etapa === "DETALHE" ? elementoAlvo : null}
-        onElementoClick={(codigo) => { void selecionarElemento(codigo); }}
-        onDispensarElemento={(codigo) => { void dispensarElemento(codigo); }}
+        onOpenChecklist={setChecklistAcionador}
       />
 
       <div className="chat-region">
@@ -574,8 +610,12 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
           if (consultas[foto.id]) acoesFoto.push("reconsultar");
           if (status === "FALHOU" && consultas[foto.id] !== "erro" && !limitesReanalise[foto.id]) acoesFoto.push("reanalisar");
           if (analise?.qualidade === "INSUFICIENTE") acoesFoto.push("substituir");
-          acoesFoto.push("remover");
-          const [acaoDireta, ...acoesMenu] = acoesFoto;
+          // Remover é destrutivo: só vira ação direta quando é o próximo passo
+          // recomendado (limite de reanálises atingido); senão fica recolhido.
+          const removerDireto = Boolean(limitesReanalise[foto.id]) && acoesFoto.length === 0;
+          const acaoDireta: AcaoFoto | null = removerDireto ? "remover" : acoesFoto[0] ?? null;
+          const acoesMenu: AcaoFoto[] = [...acoesFoto.slice(1), ...(removerDireto ? [] : ["remover" as const])];
+          const painelAcoesId = `acoes-foto-${foto.id}`;
           return (
             <Fragment key={foto.id}>
             <div data-testid={`foto-${foto.id}`} className="capture-photo-entry">
@@ -593,29 +633,36 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
               <span className="sr-only" role="status">{textoStatus(foto, analises[foto.id], consultas[foto.id])}</span>
             </div>
             <div className="capture-photo-entry__actions">
-              <button
-                type="button"
-                className={classeAcaoFoto(acaoDireta, foto)}
-                disabled={busy}
-                onClick={(event) => executarAcaoFoto(acaoDireta, foto, event.currentTarget)}
-              >
-                {rotuloAcaoFoto(acaoDireta)}
-              </button>
+              {acaoDireta ? (
+                <button
+                  type="button"
+                  className={classeAcaoFoto(acaoDireta, foto)}
+                  disabled={busy}
+                  onClick={(event) => executarAcaoFoto(acaoDireta, foto, event.currentTarget)}
+                >
+                  {rotuloAcaoFoto(acaoDireta)}
+                </button>
+              ) : null}
               {acoesMenu.length ? (
                 <div className="capture-photo-entry__menu">
                   <button
                     type="button"
                     className="button button--ghost"
                     disabled={busy}
-                    aria-haspopup="menu"
                     aria-expanded={menuAcoesAberto === foto.id}
+                    aria-controls={menuAcoesAberto === foto.id ? painelAcoesId : undefined}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape" && menuAcoesAberto === foto.id) setMenuAcoesAberto(null);
+                    }}
                     onClick={() => setMenuAcoesAberto(menuAcoesAberto === foto.id ? null : foto.id)}
                   >
                     Mais ações
                   </button>
                   {menuAcoesAberto === foto.id ? (
                     <div
-                      role="menu"
+                      id={painelAcoesId}
+                      role="group"
+                      className="capture-photo-entry__menu-panel"
                       aria-label={`Ações da foto ${index + 1}`}
                       onKeyDown={(event) => {
                         if (event.key === "Escape") {
@@ -628,7 +675,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
                         <button
                           key={acao}
                           type="button"
-                          role="menuitem"
+                          className="capture-photo-entry__menu-item"
                           disabled={busy}
                           onClick={(event) => {
                             const gatilho = event.currentTarget
@@ -651,7 +698,6 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
               <div data-testid={`resposta-${foto.id}`} className="chat-bubble chat-bubble--ai">
                 {respostaDaFoto(analise?.statusAnalise ?? foto.statusAnalise, analise, foto.id, {
                   alvo: foto.categoria === "DETALHE" ? foto.elementoAlvo : null,
-                  proximo: proximoAlvo(itensRoteiro, elementoSelecionado),
                 })}
               </div>
             )}
@@ -707,7 +753,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
               </button>
             ) : (
               <button
-                className="button button--primary"
+                className={`button ${aguardandoFoto ? "button--secondary" : "button--primary"}`}
                 onClick={() => { categoriaProximaFotoRef.current = null; cameraInputRef.current?.click(); }}
                 data-testid="btn-captura-primario"
               >
@@ -738,6 +784,16 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         style={{ display: "none" }} onChange={(event) => { void onFilesSelected(event.target.files); }} />
       <input ref={galleryInputRef} data-testid="gallery-input" type="file" accept="image/*" multiple
         style={{ display: "none" }} onChange={(event) => { void onFilesSelected(event.target.files); }} />
+      {checklistAcionador ? (
+        <RoomChecklistSheet itens={itensRoteiro} ambienteNome={ambiente.nome}
+          elementoAtivo={etapa === "DETALHE" ? elementoAlvo : null} mostrarDica={etapa === "DETALHE"}
+          returnFocusTo={checklistAcionador} onClose={() => setChecklistAcionador(null)}
+          onElementoClick={(codigo) => {
+            void selecionarElemento(codigo);
+            setChecklistAcionador(null);
+          }}
+          onDispensarElemento={(codigo) => { void dispensarElemento(codigo); }} />
+      ) : null}
       {confirmacao ? (
         <ConfirmarAcaoSheet
           title={confirmacao.acao === "remover" ? "Remover foto?" : "Substituir foto?"}

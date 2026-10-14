@@ -795,12 +795,14 @@ class RelatorioPdfServiceTest {
             assertThat(text).containsIgnoringCase("O que pedir à construtora");
             // Contém a porta (não contestado):
             assertThat(text).contains("Quarto · Porta · lasca, furo ou amassado");
-            assertThat(text).contains("Pedido: Substituir folha da porta.");
             // Contém a tomada (não contestado):
             assertThat(text).contains("Quarto · Tomadas e interruptores · desalinhado ou solto");
-            assertThat(text).contains("Pedido: Alinhar espelho da tomada.");
+            // A recomendação livre do provider não vira pedido (AD-014, T11); ela
+            // continua no card, atribuída à análise automática.
+            assertThat(text).doesNotContain("Pedido:");
+            String pedidos = text.substring(text.indexOf("O QUE PEDIR À CONSTRUTORA"), text.indexOf("COBERTURA DO IMÓVEL"));
             // NÃO contém o apontamento contestado (Parede):
-            assertThat(text).doesNotContain("Pedido: Solicitar laudo estrutural da trinca.");
+            assertThat(pedidos).doesNotContain("Parede");
 
             // 4. Limpeza final pendente aparece no cômodo
             assertThat(text).contains("Limpeza final pendente: Piso e rodapé");

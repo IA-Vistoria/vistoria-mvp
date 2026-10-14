@@ -86,3 +86,11 @@ async function requestRecovery(
   expect(link).toBeTruthy();
   return link!;
 }
+
+test("reset sem token oferece novo link sem pedir senha", async ({ page }) => {
+  await page.goto("/reset-password");
+  await expect(page.getByRole("heading", { name: "Link inválido ou incompleto" })).toBeVisible();
+  await expect(page.getByLabel("Nova senha")).toHaveCount(0);
+  await page.getByRole("link", { name: "Solicitar novo link" }).click();
+  await expect(page).toHaveURL(/\/recuperar-senha$/);
+});

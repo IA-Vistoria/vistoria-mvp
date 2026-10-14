@@ -2,25 +2,36 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, FileText, Send, Share2 } from "lucide-react";
+import { ArrowLeft, FileText, Send } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
 import { formatarDataHoraVistoria, formatarDataVistoria } from "@/lib/date-time";
-import { baixarRelatorioPdf, buscarVistoria, concluirRelatorio, excluirVistoria } from "./vistoria-service";
+import { baixarRelatorioPdf, buscarVistoria, excluirVistoria } from "./vistoria-service";
 import { listarApontamentos } from "./apontamentos";
-import { calcularPrazoReclamacao } from "./prazos";
+import { ErroLeitura } from "./ErroLeitura";
+import { destinoPorEstado } from "./jornada-vistoria";
+import { PrazosGerais } from "./PrazosGerais";
+import { PrepararEnvioSheet, type ResultadoAcao } from "./PrepararEnvioSheet";
+import { baixarArquivo, leituraDoApontamento, montarMensagemEnvio, type OperacaoExportacao } from "./report-export";
 import type { VistoriaResponse } from "./types";
+import type { LeituraDecisao } from "./verification-options";
 
-export function montarTextoMensagem(vistoria: VistoriaResponse, apontamentosCount: number): string {
-  const dataRef = (vistoria as { dataVistoria?: string | null }).dataVistoria || vistoria.dataConclusao || vistoria.dataCriacao;
-  const dataFormatada = dataRef ? formatarDataVistoria(dataRef) : "";
-  let texto = `Olá! Segue o relatório da vistoria de entrega do imóvel ${vistoria.endereco}, feita em ${dataFormatada}. Peço a correção dos ${apontamentosCount} pontos listados antes da assinatura do termo de recebimento.`;
-  if (vistoria.relatorioCodigoVerificacao) {
-    texto += ` Código de verificação: ${vistoria.relatorioCodigoVerificacao}.`;
-  }
-  return texto;
-}
+const FRASE_LEITURA: Record<LeituraDecisao, string | null> = {
+  CONFIRMADO: "Confirmado por você",
+  CONTESTADO: "Contestado por você",
+  NAO_AVALIADO: "Não avaliado por você",
+  CONTEXTO: "Contexto acrescentado por você",
+  PENDENTE: null,
+};
+
+const SELO_LEITURA: Record<LeituraDecisao, string> = {
+  CONFIRMADO: "Registrado",
+  CONTESTADO: "Contestado",
+  NAO_AVALIADO: "Não avaliado",
+  CONTEXTO: "Contexto",
+  PENDENTE: "Pendente",
+};
 
 interface RelatorioScreenProps {
   vistoriaId: number;
@@ -30,12 +41,13 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
   const router = useRouter();
   const urlsCriadasRef = useRef<Set<string>>(new Set());
   const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
-  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState<unknown>(null);
+  const [tentativa, setTentativa] = useState(0);
   const [toast, setToast] = useState("");
-  const [enviando, setEnviando] = useState(false);
-  const [baixando, setBaixando] = useState(false);
-  const [compartilhando, setCompartilhando] = useState(false);
-  const [enviandoAConstrutora, setEnviandoAConstrutora] = useState(false);
+  // Uma exportação por vez: o ref bloqueia cliques no mesmo tique, o estado atualiza a tela.
+  const [operacao, setOperacao] = useState<OperacaoExportacao>("idle");
+  const operacaoRef = useRef<OperacaoExportacao>("idle");
+  const [preparandoEnvio, setPreparandoEnvio] = useState(false);
   const [suportaCompartilhar] = useState(() => {
     if (typeof navigator !== "undefined" && typeof navigator.share === "function" && typeof navigator.canShare === "function") {
       try {
@@ -60,23 +72,25 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
     let active = true;
     buscarVistoria(vistoriaId)
       .then((result) => {
-        if (active) setVistoria(result);
+        if (!active) return;
+        const destino = destinoPorEstado(vistoriaId, result.status, "relatorio");
+        if (destino) {
+          router.replace(destino);
+          return;
+        }
+        setLoadError(null);
+        setVistoria(result);
       })
       .catch((reason: unknown) => {
-        if (!active) return;
-        setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível carregar o relatório.");
+        if (active) setLoadError(reason ?? new Error("falha"));
       });
     return () => {
       active = false;
     };
-  }, [vistoriaId]);
+  }, [vistoriaId, router, tentativa]);
 
-  if (error) {
-    return (
-      <main className="screen">
-        <AsyncState role="alert" title="Não foi possível carregar" description={error} />
-      </main>
-    );
+  if (loadError) {
+    return <ErroLeitura reason={loadError} onTentarDeNovo={() => { setLoadError(null); setTentativa((t) => t + 1); }} />;
   }
 
   if (!vistoria) {
@@ -91,111 +105,51 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
   const apontamentos = listarApontamentos(vistoria);
   const faltamRevisar = apontamentos.filter((a) => !a.respondido).length;
   const podeFormalizar = vistoria.status === "REVISAO_PENDENTE" && faltamRevisar === 0;
-  const prazoInfo = calcularPrazoReclamacao(vistoria);
+
+  async function exportar(tipo: Exclude<OperacaoExportacao, "idle">, acao: () => Promise<ResultadoAcao>): Promise<ResultadoAcao | null> {
+    if (operacaoRef.current !== "idle" || !pronto) return null;
+    operacaoRef.current = tipo;
+    setOperacao(tipo);
+    try {
+      return await acao();
+    } finally {
+      operacaoRef.current = "idle";
+      setOperacao("idle");
+    }
+  }
+
+  function baixar(): Promise<ResultadoAcao | null> {
+    return exportar("download", async () => {
+      try {
+        baixarArquivo(await baixarRelatorioPdf(vistoriaId), `vistoria-${vistoriaId}.pdf`, urlsCriadasRef.current);
+        return { tipo: "ok", mensagem: "Download do PDF iniciado. Confira a pasta de downloads." };
+      } catch (reason: unknown) {
+        return { tipo: "erro", mensagem: reason instanceof ApiError ? reason.problem.detail : "Não foi possível gerar o PDF agora." };
+      }
+    });
+  }
+
+  function compartilhar(texto: string): Promise<ResultadoAcao | null> {
+    return exportar("share", async () => {
+      try {
+        const blob = await baixarRelatorioPdf(vistoriaId);
+        const arquivo = new File([blob], `vistoria-${vistoriaId}.pdf`, { type: "application/pdf" });
+        await navigator.share({ files: [arquivo], title: "Relatório da vistoria", text: texto });
+        // share() só indica que o app escolhido concluiu; não prova envio nem recebimento.
+        return { tipo: "ok", mensagem: "Compartilhamento concluído no app escolhido. Confira nele se a mensagem foi enviada." };
+      } catch (reason: unknown) {
+        if (reason instanceof Error && reason.name === "AbortError") {
+          return { tipo: "cancelado", mensagem: "Compartilhamento cancelado." };
+        }
+        return { tipo: "erro", mensagem: "Não foi possível abrir o compartilhamento. Baixe o PDF e copie a mensagem." };
+      }
+    });
+  }
 
   async function baixarPdf() {
-    if (baixando || compartilhando || !pronto) return;
-    setBaixando(true);
-    try {
-      const blob = await baixarRelatorioPdf(vistoriaId);
-      const url = URL.createObjectURL(blob);
-      urlsCriadasRef.current.add(url);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `vistoria-${vistoriaId}.pdf`;
-      link.click();
-      setTimeout(() => {
-        if (urlsCriadasRef.current.has(url)) {
-          URL.revokeObjectURL?.(url);
-          urlsCriadasRef.current.delete(url);
-        }
-      }, 60_000);
-    } catch (reason: unknown) {
-      setToast(reason instanceof ApiError ? reason.problem.detail : "Não foi possível gerar o PDF agora.");
-      setTimeout(() => setToast(""), 2200);
-    } finally {
-      setBaixando(false);
-    }
-  }
-
-  async function compartilharPdf() {
-    if (compartilhando || baixando || !pronto) return;
-    setCompartilhando(true);
-    try {
-      const blob = await baixarRelatorioPdf(vistoriaId);
-      const arquivo = new File([blob], `vistoria-${vistoriaId}.pdf`, { type: "application/pdf" });
-      await navigator.share({
-        files: [arquivo],
-        title: "Relatório da vistoria",
-      });
-    } catch (reason: unknown) {
-      if (reason instanceof Error && reason.name === "AbortError") return;
-      setToast(reason instanceof ApiError ? reason.problem.detail : "Não foi possível compartilhar o PDF agora.");
-      setTimeout(() => setToast(""), 2200);
-    } finally {
-      setCompartilhando(false);
-    }
-  }
-
-  async function enviarAConstrutora() {
-    if (enviandoAConstrutora || baixando || !pronto || !vistoria) return;
-    setEnviandoAConstrutora(true);
-    try {
-      const blob = await baixarRelatorioPdf(vistoriaId);
-      const arquivo = new File([blob], `vistoria-${vistoriaId}.pdf`, { type: "application/pdf" });
-      const naoContestados = apontamentos.filter((a) => a.decisao !== "CONTESTO" && a.decisao !== "REJEITADO").length;
-      const texto = montarTextoMensagem(vistoria, naoContestados);
-
-      const podeCompartilhar = typeof navigator !== "undefined" &&
-        Boolean(navigator.canShare?.({ files: [arquivo] })) &&
-        typeof navigator.share === "function";
-
-      if (podeCompartilhar) {
-        await navigator.share({
-          files: [arquivo],
-          title: "Relatório da vistoria",
-          text: texto,
-        });
-      } else {
-        const url = URL.createObjectURL(blob);
-        urlsCriadasRef.current.add(url);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = `vistoria-${vistoriaId}.pdf`;
-        link.click();
-        setTimeout(() => {
-          if (urlsCriadasRef.current.has(url)) {
-            URL.revokeObjectURL?.(url);
-            urlsCriadasRef.current.delete(url);
-          }
-        }, 60_000);
-
-        if (navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(texto);
-        }
-        setToast("PDF baixado e mensagem copiada. Cole no e-mail ou no WhatsApp da construtora.");
-        setTimeout(() => setToast(""), 4000);
-      }
-    } catch (reason: unknown) {
-      if (reason instanceof Error && reason.name === "AbortError") return;
-      setToast(reason instanceof ApiError ? reason.problem.detail : "Não foi possível enviar o relatório agora.");
-      setTimeout(() => setToast(""), 2200);
-    } finally {
-      setEnviandoAConstrutora(false);
-    }
-  }
-
-  async function formalizarRelatorio() {
-    if (enviando || !podeFormalizar) return;
-    setEnviando(true);
-    try {
-      const atualizado = await concluirRelatorio(vistoriaId);
-      setVistoria(atualizado);
-      setToast("Relatório formalizado e disponível para baixar.");
-    } catch (reason: unknown) {
-      setToast(reason instanceof ApiError ? reason.problem.detail : "Não foi possível formalizar o relatório agora.");
-    } finally {
-      setEnviando(false);
+    const resultado = await baixar();
+    if (resultado?.tipo === "erro") {
+      setToast(resultado.mensagem);
       setTimeout(() => setToast(""), 2200);
     }
   }
@@ -220,7 +174,7 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
           <ArrowLeft size={20} aria-hidden="true" />
         </button>
         <span className="report-screen__stage">ETAPA 4 DE 4</span>
-        <button className="report-screen__download" type="button" onClick={baixarPdf} disabled={baixando || !pronto} aria-label="Baixar PDF">
+        <button className="report-screen__download" type="button" onClick={() => { void baixarPdf(); }} disabled={operacao !== "idle" || !pronto} aria-label="Baixar PDF">
           <FileText size={20} aria-hidden="true" />
         </button>
       </header>
@@ -255,8 +209,8 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
               <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>Nenhum apontamento registrado nesta vistoria.</p>
             ) : (
               apontamentos.map((apontamento) => {
-                const contestado = apontamento.decisao === "CONTESTO" || apontamento.decisao === "REJEITADO";
-                const status = contestado ? "Contestado" : apontamento.decisao === "CONTEXTO_ADICIONAL" ? "Contexto" : apontamento.decisao ? "Registrado" : "Pendente";
+                const leitura = leituraDoApontamento(vistoria, apontamento);
+                const frase = FRASE_LEITURA[leitura];
                 const imgRep = vistoria.analiseIa?.imagens?.find((i) => i.imagemId === apontamento.representante.imagemId);
                 const achadoRep = imgRep?.achados?.find((a) => a.indice === apontamento.representante.indiceAchado);
                 const descricao = achadoRep?.descricao || apontamento.titulo;
@@ -271,14 +225,14 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
                     <div className="report-finding__content">
                       <strong>{descricao}</strong>
                       {localizacao ? <span>{localizacao}</span> : null}
-                      {apontamento.decisao ? (
+                      {frase ? (
                         <p>
-                          {contestado ? "Contestado por você" : apontamento.decisao === "CONTEXTO_ADICIONAL" ? "Contexto acrescentado por você" : "Confirmado por você"}
-                          {revisao?.contexto ? <small>{revisao.contexto}</small> : null}
+                          {frase}
+                          {revisao?.contexto && leitura !== "NAO_AVALIADO" ? <small>{revisao.contexto}</small> : null}
                         </p>
                       ) : null}
                     </div>
-                    <span className={`badge ${apontamento.decisao ? "badge--ok" : "badge--warn"}`}>{status}</span>
+                    <span className={`badge ${leitura === "PENDENTE" || leitura === "NAO_AVALIADO" ? "badge--warn" : "badge--ok"}`}>{SELO_LEITURA[leitura]}</span>
                   </div>
                 );
               })
@@ -298,26 +252,14 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
               </div>
             </div>
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              {suportaCompartilhar ? (
-                <button
-                  type="button"
-                  className="button button--secondary"
-                  style={{ width: "auto", padding: "8px 14px", display: "inline-flex", alignItems: "center", gap: 6 }}
-                  disabled={compartilhando || baixando || !pronto}
-                  onClick={compartilharPdf}
-                >
-                  <Share2 size={16} strokeWidth={2.2} aria-hidden="true" />
-                  {compartilhando ? "Compartilhando..." : "Compartilhar"}
-                </button>
-              ) : null}
               <button
                 type="button"
                 className="button button--secondary"
                 style={{ width: "auto", padding: "8px 14px" }}
-                disabled={compartilhando || baixando || !pronto}
-                onClick={baixarPdf}
+                disabled={operacao !== "idle" || !pronto}
+                onClick={() => { void baixarPdf(); }}
               >
-                {baixando ? "Gerando..." : "Baixar PDF"}
+                {operacao === "download" ? "Gerando..." : "Baixar PDF"}
               </button>
             </div>
           </div>
@@ -335,24 +277,7 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
             style={{ marginTop: 12, padding: 14 }}
           >
             <h3 style={{ fontSize: 14, fontWeight: 700, margin: "0 0 8px 0" }}>Prazos para reclamar</h3>
-            <ul style={{ fontSize: 12.5, color: "var(--text)", paddingLeft: 16, margin: "0 0 10px 0", lineHeight: 1.5 }}>
-              <li>
-                <strong>Defeitos aparentes (que dá para ver na entrega):</strong> reclame à construtora em até 90 dias da entrega
-                {prazoInfo ? ` — até ${prazoInfo.dataLimiteFormatada}` : ""}. (Código de Defesa do Consumidor, art. 26, II e § 1º)
-              </li>
-              <li style={{ marginTop: 6 }}>
-                <strong>Defeitos ocultos:</strong> os 90 dias contam a partir de quando o defeito aparece. (CDC, art. 26, § 3º)
-              </li>
-              <li style={{ marginTop: 6 }}>
-                <strong>Solidez e segurança da construção:</strong> a construtora responde por 5 anos. (Código Civil, art. 618)
-              </li>
-              <li style={{ marginTop: 6 }}>
-                <strong>Garantia de cada sistema (impermeabilização, instalações etc.):</strong> veja o Manual do Proprietário entregue pela construtora.
-              </li>
-            </ul>
-            <p style={{ fontSize: 11, color: "var(--text-secondary)", margin: 0, fontStyle: "italic" }}>
-              Informação geral, não é orientação jurídica. Em caso de dúvida, procure um advogado ou o Procon.
-            </p>
+            <PrazosGerais />
           </section>
         ) : null}
       </div>
@@ -363,24 +288,25 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
             <button
               type="button"
               className="button button--primary"
-              disabled={enviandoAConstrutora || baixando}
-              onClick={enviarAConstrutora}
+              disabled={operacao !== "idle"}
+              onClick={() => setPreparandoEnvio(true)}
             >
               <Send size={18} strokeWidth={2.3} aria-hidden="true" />
-              {enviandoAConstrutora ? "Preparando envio..." : "Enviar à construtora"}
+              Preparar envio
             </button>
             <button
               type="button"
               className="button button--secondary"
-              disabled={enviandoAConstrutora || baixando}
-              onClick={baixarPdf}
+              disabled={operacao !== "idle"}
+              onClick={() => { void baixarPdf(); }}
             >
-              {baixando ? "Gerando..." : "Baixar PDF"}
+              {operacao === "download" ? "Gerando..." : "Baixar PDF"}
             </button>
           </>
         ) : (
-          <button className="button button--primary" disabled={enviando || !podeFormalizar} onClick={formalizarRelatorio}>
-            {enviando ? "Formalizando..." : "Formalizar relatório"}
+          <button className="button button--primary" disabled={!podeFormalizar}
+            onClick={() => router.push(`/imovel/${vistoriaId}/checklist`)}>
+            Revisar antes de finalizar
           </button>
         )}
         {!pronto && faltamRevisar > 0 ? (
@@ -400,6 +326,17 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
           Excluir vistoria
         </button>
       </div>
+
+      {preparandoEnvio ? (
+        <PrepararEnvioSheet
+          mensagemInicial={montarMensagemEnvio(vistoria)}
+          operacao={operacao}
+          podeCompartilhar={suportaCompartilhar}
+          onBaixar={async () => (await baixar()) ?? { tipo: "cancelado", mensagem: "Aguarde a operação em andamento." }}
+          onCompartilhar={async (texto) => (await compartilhar(texto)) ?? { tipo: "cancelado", mensagem: "Aguarde a operação em andamento." }}
+          onClose={() => setPreparandoEnvio(false)}
+        />
+      ) : null}
 
       {toast ? <div className="toast">{toast}</div> : null}
     </main>

@@ -4,6 +4,7 @@ import type {
   GravidadeAchado,
   VistoriaResponse,
 } from "./types";
+import { classificarDecisao, ROTULO_LEITURA } from "./verification-options";
 
 /**
  * Retorna os apontamentos consolidados da vistoria.
@@ -144,3 +145,20 @@ export function formatarElementosLimpeza(elementos: string[] | null | undefined)
     .join(", ");
 }
 
+
+/**
+ * Resposta persistida do apontamento (manifestação do representante), em texto
+ * para a pessoa. Deriva do estado salvo, não do histórico da conversa.
+ */
+export function respostaRegistrada(vistoria: VistoriaResponse, apontamento: Apontamento): string | null {
+  const { imagemId, indiceAchado } = apontamento.representante;
+  const manifestacao = (vistoria.manifestacoes ?? []).find(
+    (m) => m.imagemId === imagemId && m.indiceAchado === indiceAchado,
+  );
+  const leitura = classificarDecisao(manifestacao?.decisao ?? apontamento.decisao, manifestacao?.contexto);
+  if (leitura === "PENDENTE") return null;
+  if (leitura === "NAO_AVALIADO") return ROTULO_LEITURA.NAO_AVALIADO;
+  const rotulo = manifestacao?.decisao === "CORRIGIDO" ? "Corrigido" : ROTULO_LEITURA[leitura];
+  const contexto = manifestacao?.contexto?.trim();
+  return contexto ? `${rotulo} — ${contexto}` : rotulo;
+}

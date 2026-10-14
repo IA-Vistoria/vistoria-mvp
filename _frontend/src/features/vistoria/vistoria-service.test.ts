@@ -6,7 +6,7 @@ vi.mock("@/lib/api", () => ({
 }));
 
 import { apiFetch } from "@/lib/api";
-import { dispensarElementos, enviarImagem } from "./vistoria-service";
+import { dispensarElementos, enviarImagem, listarMinhasVistorias } from "./vistoria-service";
 
 describe("vistoria-service", () => {
   beforeEach(() => {
@@ -47,5 +47,10 @@ describe("vistoria-service", () => {
         body: JSON.stringify({ elementos: ["PORTA", "TETO_FORRO"] }),
       },
     );
+  });
+
+  it("pede o grupo ao servidor sem o filtro legado de ativas", async () => {
+    await listarMinhasVistorias({ grupo: "AGENDADA", page: 1, size: 50 });
+    expect(vi.mocked(apiFetch).mock.calls[0][0]).toBe("/vistorias/minhas?grupo=AGENDADA&page=1&size=50");
   });
 });

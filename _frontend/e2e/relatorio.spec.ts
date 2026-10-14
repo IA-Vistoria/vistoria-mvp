@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import type { AuthSession } from "../src/lib/auth";
 import type { VistoriaResponse } from "../src/features/vistoria/types";
+import { criarJornadaAudit } from "./fixtures/vistoria-audit";
 
 const foto = resolve(process.cwd(), "../docs/spec/vini/design/prototype/assets/evidencia-sala-visao-geral.png");
 
@@ -177,8 +178,9 @@ test("formalização muda estado persistido e PDF tem assinatura e conteúdo", a
   await sessaoNoNavegador(page, session);
   await page.goto(`/imovel/${vistoria.id}/checklist`);
   await page.getByRole("button", { name: "Finalizar vistoria" }).click();
+  await confirmarFinalizacao(page);
   await expect(page).toHaveURL(new RegExp(`/imovel/${vistoria.id}/relatorio$`));
-  await expect(page.getByRole("button", { name: /Enviar à construtora/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Preparar envio" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Baixar PDF/ }).first()).toBeVisible();
   expect((await buscar(request, vistoria.id, headers)).status).toBe("RELATORIO_DISPONIVEL");
   const pdf = await request.get(`/api/vistorias/${vistoria.id}/relatorio/pdf`, { headers });
@@ -268,7 +270,43 @@ test("falha na formalização não abre tela de relatório como sucesso", async 
   const reaberta = await request.post(`/api/vistorias/${vistoria.id}/reabrir`, { headers });
   expect(reaberta.status()).toBe(200);
   await page.getByRole("button", { name: "Finalizar vistoria" }).click();
+  await confirmarFinalizacao(page);
   await expect(page.locator(".form-alert[role=alert]")).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/imovel/${vistoria.id}/checklist$`));
   expect((await buscar(request, vistoria.id, headers)).status).toBe("EM_RASCUNHO");
+});
+
+// Formalizar passa pela revisão final; parcial exige marcar a ciência (T09).
+async function confirmarFinalizacao(page: Page) {
+  const dialog = page.getByRole("dialog", { name: "Revisar antes de finalizar" });
+  await expect(dialog).toBeVisible();
+  const ciente = dialog.getByRole("checkbox");
+  if (await ciente.count()) await ciente.check();
+  await dialog.getByRole("button", { name: /^(Finalizar vistoria|Finalizar mesmo assim)$/ }).click();
+}
+
+test("preparar envio mostra prévia editável e baixa o PDF sem alegar entrega", async ({ page, request }) => {
+  const { session, headers, relatorio } = await criarJornadaAudit(request);
+  await sessaoNoNavegador(page, session);
+  await page.goto(`/imovel/${relatorio.id}/relatorio`);
+  await page.getByRole("button", { name: "Preparar envio" }).click();
+  const dialog = page.getByRole("dialog", { name: "Preparar envio" });
+  await expect(dialog).toContainText("O app não envia mensagens nem confirma o recebimento.");
+  const campo = dialog.getByLabel("Mensagem para a construtora");
+  await expect(campo).toHaveValue(/^Olá! Segue em anexo/);
+  await expect(campo).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(dialog.getByRole("button", { name: "Fechar", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(campo).toBeFocused();
+  await campo.fill("Mensagem revisada por mim.");
+  const download = page.waitForEvent("download");
+  await dialog.getByRole("button", { name: "Baixar PDF" }).click();
+  expect((await download).suggestedFilename()).toBe(`vistoria-${relatorio.id}.pdf`);
+  await expect(dialog.getByRole("status")).toHaveText("Download do PDF iniciado. Confira a pasta de downloads.");
+  await expect(dialog).not.toContainText(/foi enviad|recebid/);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Preparar envio", exact: true })).toBeFocused();
+  expect((await (await request.get(`/api/vistorias/${relatorio.id}`, { headers })).json()).status).toBe("RELATORIO_DISPONIVEL");
 });

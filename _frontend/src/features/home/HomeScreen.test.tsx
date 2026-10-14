@@ -35,6 +35,59 @@ function vistoria(imagens: VistoriaResponse["imagens"]): VistoriaResponse {
   };
 }
 
+type Pagina = Awaited<ReturnType<typeof listarMinhasVistorias>>;
+function pagina(content: VistoriaResponse[], totalElementos = content.length, tamanho = 50): Pagina {
+  return { content, pagina: 0, tamanho, totalElementos, totalPaginas: Math.max(1, Math.ceil(totalElementos / tamanho)) };
+}
+
+/** Simula a listagem por grupo: o servidor já filtra, ordena e conta (T15). */
+function mockListagem(grupos: { andamento?: Pagina; agendadas?: Pagina; concluidas?: Pagina }) {
+  vi.mocked(listarMinhasVistorias).mockImplementation(async (options) => {
+    if (options?.grupo === "ANDAMENTO") return grupos.andamento ?? pagina([]);
+    if (options?.grupo === "AGENDADA") return grupos.agendadas ?? pagina([]);
+    return grupos.concluidas ?? pagina([], 0, 20);
+  });
+}
+
+describe("HomeScreen — grupos contados no servidor (T15)", () => {
+  beforeEach(() => {
+    push.mockReset();
+  });
+
+  it("usa totais e próxima agendada do servidor, mesmo fora da primeira página de andamento", async () => {
+    const andamento = Array.from({ length: 50 }, (_, i) => ({ ...vistoria([]), id: 1000 + i, endereco: `Andamento ${i}` }));
+    const proxima = { ...vistoria([]), id: 9, endereco: "Agendada distante na lista", dataVistoria: "2099-01-10T13:00:00Z" };
+    mockListagem({ andamento: pagina(andamento, 120), agendadas: pagina([proxima], 7) });
+    render(<HomeScreen />);
+
+    expect(await screen.findByRole("button", { name: "Ativas 120" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Agendadas 7" })).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Próxima agendada" })).toBeDefined();
+    expect(screen.getByRole("button", { name: /Agendada distante na lista/ })).toBeDefined();
+    expect(listarMinhasVistorias).toHaveBeenCalledWith({ grupo: "ANDAMENTO", page: 0, size: 50 });
+    expect(listarMinhasVistorias).toHaveBeenCalledWith({ grupo: "AGENDADA", page: 0, size: 50 });
+    expect(listarMinhasVistorias).not.toHaveBeenCalledWith(expect.objectContaining({ ativas: true }));
+  });
+
+  it("carregar mais em andamento mantém o total do servidor", async () => {
+    const pagina0 = Array.from({ length: 50 }, (_, i) => ({ ...vistoria([]), id: 2000 + i, endereco: `Item ${i}` }));
+    const pagina1 = [{ ...vistoria([]), id: 3000, endereco: "Item final" }];
+    vi.mocked(listarMinhasVistorias).mockImplementation(async (options) => {
+      if (options?.grupo === "ANDAMENTO") {
+        return options.page === 0
+          ? { content: pagina0, pagina: 0, tamanho: 50, totalElementos: 51, totalPaginas: 2 }
+          : { content: pagina1, pagina: 1, tamanho: 50, totalElementos: 51, totalPaginas: 2 };
+      }
+      return pagina([], 0);
+    });
+    const user = userEvent.setup();
+    render(<HomeScreen />);
+    await user.click(await screen.findByRole("button", { name: "Carregar mais" }));
+    expect(await screen.findByRole("button", { name: /Item final/ })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Ativas 51" })).toBeDefined();
+  });
+});
+
 describe("HomeScreen", () => {
   beforeEach(() => {
     push.mockReset();
@@ -80,7 +133,8 @@ describe("HomeScreen", () => {
 
   it("filtra vistorias ativas e relatórios reais sem exibir agendamentos fictícios", async () => {
     vi.mocked(listarMinhasVistorias).mockImplementation(async (options) => {
-      if (options?.ativas) {
+      if (options?.grupo === "AGENDADA") return pagina([]);
+      if (options?.grupo === "ANDAMENTO") {
         return {
           content: [vistoria([])],
           pagina: 0,
@@ -125,24 +179,8 @@ describe("HomeScreen", () => {
       dataVistoria: null,
     };
 
-    vi.mocked(listarMinhasVistorias).mockImplementation(async (options) => {
-      if (options?.ativas) {
-        return {
-          content: [ativaNormal, futuraDistante, futuraProxima],
-          pagina: 0,
-          tamanho: 50,
-          totalElementos: 3,
-          totalPaginas: 1,
-        };
-      }
-      return {
-        content: [],
-        pagina: 0,
-        tamanho: 20,
-        totalElementos: 0,
-        totalPaginas: 0,
-      };
-    });
+    // O servidor separa os grupos e ordena as agendadas pela data mais próxima (T15).
+    mockListagem({ andamento: pagina([ativaNormal]), agendadas: pagina([futuraProxima, futuraDistante]) });
 
     const user = userEvent.setup();
     render(<HomeScreen />);
@@ -166,12 +204,52 @@ describe("HomeScreen", () => {
   });
 
   it("mostra a data local de formalização na lista inicial", async () => {
-    vi.mocked(listarMinhasVistorias).mockResolvedValue({
-      content: [{ ...vistoria([]), status: "RELATORIO_DISPONIVEL", dataConclusao: "2026-10-09T00:03:48" }],
-      pagina: 0, tamanho: 10, totalElementos: 1, totalPaginas: 1,
+    mockListagem({
+      concluidas: pagina([{ ...vistoria([]), status: "RELATORIO_DISPONIVEL", dataConclusao: "2026-10-09T00:03:48" }], 1, 10),
     });
     render(<HomeScreen />);
     expect(await screen.findByText("Formalizado em 08/10/2026")).toBeDefined();
+  });
+
+  it("revisão sem apontamentos não se apresenta como conferida e mostra ambientes sem fotos", async () => {
+    vi.mocked(listarMinhasVistorias).mockResolvedValue({
+      content: [{
+        ...vistoria([{
+          id: 8, ambienteId: 5, ambienteNome: "Sala", categoria: "VISAO_GERAL", protocoloItem: null,
+          dataUpload: "2026-10-08T10:01:00", conteudoUrl: "/imagem/8", statusAnalise: "CONCLUIDA",
+        }]),
+        status: "REVISAO_PENDENTE",
+        apontamentos: [],
+      }],
+      pagina: 0, tamanho: 10, totalElementos: 1, totalPaginas: 1,
+    });
+    render(<HomeScreen />);
+    expect(await screen.findByText("Nenhum apontamento para conferir · 1 ambiente sem fotos")).toBeDefined();
+    expect(screen.queryByText(/Apontamentos conferidos/)).toBeNull();
+  });
+
+  it("chama de respostas registradas quando todos os apontamentos foram respondidos", async () => {
+    vi.mocked(listarMinhasVistorias).mockResolvedValue({
+      content: [{
+        ...vistoria([
+          { id: 8, ambienteId: 5, ambienteNome: "Sala", categoria: "VISAO_GERAL", protocoloItem: null,
+            dataUpload: "2026-10-08T10:01:00", conteudoUrl: "/imagem/8", statusAnalise: "CONCLUIDA" },
+          { id: 9, ambienteId: 6, ambienteNome: "Quarto", categoria: "VISAO_GERAL", protocoloItem: null,
+            dataUpload: "2026-10-08T10:02:00", conteudoUrl: "/imagem/9", statusAnalise: "CONCLUIDA" },
+        ]),
+        status: "REVISAO_PENDENTE",
+        apontamentos: [{
+          id: "a-8-0", ambienteId: 5, ambienteNome: "Sala", elemento: "PORTA", defeito: "DANO_SUPERFICIAL",
+          titulo: "Porta · dano superficial", gravidade: "MEDIA", confianca: "ALTA",
+          representante: { imagemId: 8, indiceAchado: 0 }, membros: [{ imagemId: 8, indiceAchado: 0 }],
+          fotos: [8], respondido: true, decisao: "CONCORDO",
+        }],
+      }],
+      pagina: 0, tamanho: 10, totalElementos: 1, totalPaginas: 1,
+    });
+    render(<HomeScreen />);
+    expect(await screen.findByText("Respostas registradas")).toBeDefined();
+    expect(screen.queryByText(/Apontamentos conferidos/)).toBeNull();
   });
 
   it("conta apontamentos consolidados e ignora sujeira no progresso e resumo", async () => {
@@ -230,7 +308,8 @@ describe("HomeScreen", () => {
     }));
 
     vi.mocked(listarMinhasVistorias).mockImplementation(async (options) => {
-      if (options?.ativas) {
+      if (options?.grupo === "AGENDADA") return pagina([]);
+      if (options?.grupo === "ANDAMENTO") {
         const page = options.page ?? 0;
         if (page === 0) {
           return {
@@ -294,18 +373,8 @@ describe("HomeScreen", () => {
       dataVistoria: dataFutura,
     };
 
-    vi.mocked(listarMinhasVistorias).mockImplementation(async (options) => {
-      if (options?.ativas) {
-        return {
-          content: [vistoriaAgendada],
-          pagina: 0,
-          tamanho: 50,
-          totalElementos: 1,
-          totalPaginas: 1,
-        };
-      }
-      return { content: [], pagina: 0, tamanho: 20, totalElementos: 0, totalPaginas: 0 };
-    });
+    // O servidor devolve a agendada no grupo AGENDADA (T15).
+    mockListagem({ agendadas: pagina([vistoriaAgendada]) });
 
     render(<HomeScreen />);
     const calBtn = await screen.findByRole("button", { name: "Adicionar ao calendário" });
@@ -319,9 +388,10 @@ describe("HomeScreen", () => {
     });
   });
 
-  it("exibe prazo de defeitos aparentes nos cartões de vistorias concluídas", async () => {
+  it("não calcula prazo individual nos cartões de vistorias concluídas", async () => {
     vi.mocked(listarMinhasVistorias).mockImplementation(async (options) => {
-      if (options?.ativas) {
+      if (options?.grupo === "AGENDADA") return pagina([]);
+      if (options?.grupo === "ANDAMENTO") {
         return { content: [], pagina: 0, tamanho: 50, totalElementos: 0, totalPaginas: 0 };
       }
       return {
@@ -341,7 +411,9 @@ describe("HomeScreen", () => {
     });
     render(<HomeScreen />);
 
-    expect(await screen.findByText(/Prazo para defeitos aparentes: até 13\/01\/2100/)).toBeDefined();
+    expect(await screen.findByText("Casa concluída")).toBeDefined();
+    expect(screen.queryByText(/Prazo para defeitos aparentes/)).toBeNull();
+    expect(screen.queryByText(/encerrado/i)).toBeNull();
   });
 
   it("exibe mensagem e botão tentar novamente quando falha e recupera ao clicar", async () => {

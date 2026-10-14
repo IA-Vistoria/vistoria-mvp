@@ -1,8 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { RelatorioScreen, montarTextoMensagem } from "./RelatorioScreen";
+import { ApiError } from "@/lib/api";
+import { RelatorioScreen } from "./RelatorioScreen";
+import { contarPedidosDeCorrecao } from "./report-export";
 import { baixarRelatorioPdf, buscarVistoria, concluirRelatorio, excluirVistoria } from "./vistoria-service";
 import type { VistoriaResponse } from "./types";
 
@@ -24,6 +26,42 @@ function vistoria(): VistoriaResponse {
   };
 }
 
+function comNaoAvaliado(): VistoriaResponse {
+  const base = vistoria();
+  const apontamento = (id: string, indiceAchado: number, decisao: string) => ({
+    id, ambienteId: 5, ambienteNome: "Sala", elemento: "PAREDES", defeito: "UMIDADE", titulo: `Item ${id}`,
+    gravidade: "MEDIA" as const, confianca: "ALTA" as const, representante: { imagemId: 8, indiceAchado },
+    membros: [{ imagemId: 8, indiceAchado }], fotos: [8], respondido: true, decisao,
+  });
+  return {
+    ...base,
+    apontamentos: [apontamento("a-8-0", 0, "CONCORDO"), apontamento("a-8-1", 1, "CONTEXTO_ADICIONAL")],
+    manifestacoes: [
+      { imagemId: 8, indiceAchado: 0, decisao: "CONCORDO", contexto: null, tipoCorrigido: null, revisadoEm: "2026-10-08T10:05:00" },
+      { imagemId: 8, indiceAchado: 1, decisao: "CONTEXTO_ADICIONAL", contexto: "Não consigo avaliar agora no local.", tipoCorrigido: null, revisadoEm: "2026-10-08T10:06:00" },
+    ],
+  };
+}
+
+describe("RelatorioScreen — leitura das decisões (T09)", () => {
+  beforeEach(() => {
+    vi.mocked(baixarRelatorioPdf).mockResolvedValue(new Blob(["pdf"]));
+  });
+
+  it("não avaliação aparece como Não avaliado, nunca como confirmada ou contexto", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(comNaoAvaliado());
+    render(<RelatorioScreen vistoriaId={10} />);
+    expect(await screen.findByText("Não avaliado por você")).toBeDefined();
+    expect(screen.getByText("Não avaliado")).toBeDefined();
+    expect(screen.queryByText("Contexto acrescentado por você")).toBeNull();
+    expect(screen.getAllByText("Confirmado por você")).toHaveLength(1);
+  });
+
+  it("não pede correção de apontamento não avaliado", () => {
+    expect(contarPedidosDeCorrecao(comNaoAvaliado())).toBe(1);
+  });
+});
+
 describe("RelatorioScreen", () => {
   beforeEach(() => {
     router.push.mockReset();
@@ -34,6 +72,15 @@ describe("RelatorioScreen", () => {
     vi.mocked(concluirRelatorio).mockResolvedValue(vistoria());
     vi.mocked(baixarRelatorioPdf).mockReset();
     vi.mocked(baixarRelatorioPdf).mockResolvedValue(new Blob(["pdf"]));
+  });
+
+  it("entrada direta no relatório não ignora a revisão final de uma vistoria parcial", async () => {
+    const user = userEvent.setup();
+    vi.mocked(buscarVistoria).mockResolvedValue({ ...comNaoAvaliado(), status: "REVISAO_PENDENTE", dataConclusao: null });
+    render(<RelatorioScreen vistoriaId={10} />);
+    await user.click(await screen.findByRole("button", { name: "Revisar antes de finalizar" }));
+    expect(concluirRelatorio).not.toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledWith("/imovel/10/checklist");
   });
 
   it("apresenta o relatório pronto no card editorial do v1", async () => {
@@ -59,15 +106,20 @@ describe("RelatorioScreen", () => {
     expect(await screen.findByText(/Vistoria em 15\/10\/2026.*10:30/)).toBeDefined();
   });
 
-  it("exibe o cartão Prazos para reclamar no relatório formalizado com limite de 90 dias", async () => {
+  it("exibe prazos como informação geral, sem data-limite derivada das datas do app", async () => {
     vi.mocked(buscarVistoria).mockResolvedValue({
       ...vistoria(),
       dataVistoria: "2026-10-15T13:30:00Z",
     });
     render(<RelatorioScreen vistoriaId={10} />);
-    expect(await screen.findByRole("heading", { name: "Prazos para reclamar" })).toBeDefined();
-    expect(screen.getByText(/reclame à construtora em até 90 dias da entrega — até 13\/01\/2027/)).toBeDefined();
-    expect(screen.getByText(/Código Civil, art\. 618/)).toBeDefined();
+    const card = await screen.findByRole("region", { name: "Prazos para reclamar" });
+    expect(card.textContent).toContain("entrega efetiva");
+    expect(card.textContent).toMatch(/o app não registra/);
+    expect(card.textContent).not.toMatch(/até \d{2}\/\d{2}\/\d{4}/);
+    expect(card.textContent).not.toMatch(/encerrado/i);
+    expect(within(card).getByRole("link", { name: /Código de Defesa do Consumidor/ }).getAttribute("href"))
+      .toMatch(/^https:\/\/www\.planalto\.gov\.br\//);
+    expect(within(card).getByRole("link", { name: /Código Civil/ })).toBeDefined();
   });
 
   it("não exibe o cartão Prazos para reclamar quando o relatório ainda não está formalizado", async () => {
@@ -81,15 +133,16 @@ describe("RelatorioScreen", () => {
     expect(screen.queryByRole("heading", { name: "Prazos para reclamar" })).toBeNull();
   });
 
-  it("não anuncia PDF pronto antes da formalização e só oferece download depois", async () => {
+  it("não anuncia PDF pronto nem libera download ao encaminhar para a revisão final", async () => {
     const user = userEvent.setup();
     vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria(), status: "REVISAO_PENDENTE", dataConclusao: null });
     render(<RelatorioScreen vistoriaId={10} />);
     expect(await screen.findByRole("heading", { name: "Relatório ainda não formalizado" })).toBeDefined();
     expect(screen.getAllByRole("button", { name: "Baixar PDF" }).every((button) => (button as HTMLButtonElement).disabled)).toBe(true);
-    await user.click(screen.getByRole("button", { name: "Formalizar relatório" }));
-    expect(concluirRelatorio).toHaveBeenCalledWith(10);
-    expect(await screen.findByRole("heading", { name: "Relatório pronto" })).toBeDefined();
+    await user.click(screen.getByRole("button", { name: "Revisar antes de finalizar" }));
+    expect(concluirRelatorio).not.toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledWith("/imovel/10/checklist");
+    expect(screen.queryByRole("heading", { name: "Relatório pronto" })).toBeNull();
   });
 
   it("separa apontamento da IA de contestação do cliente", async () => {
@@ -151,7 +204,7 @@ describe("RelatorioScreen", () => {
     });
     const user = userEvent.setup();
     render(<RelatorioScreen vistoriaId={10} />);
-    const formalizar = await screen.findByRole("button", { name: "Formalizar relatório" });
+    const formalizar = await screen.findByRole("button", { name: "Revisar antes de finalizar" });
     expect(formalizar).toHaveProperty("disabled", true);
     await user.click(screen.getByRole("button", { name: "Conferir 1 apontamento" }));
     expect(router.push).toHaveBeenCalledWith("/imovel/10/verificacao");
@@ -194,59 +247,6 @@ describe("RelatorioScreen", () => {
         if (originalCreate) Object.defineProperty(URL, "createObjectURL", originalCreate);
         if (originalRevoke) Object.defineProperty(URL, "revokeObjectURL", originalRevoke);
       }
-    });
-
-    it("exibe botão Compartilhar quando suportado e invoca navigator.share com o arquivo PDF", async () => {
-      const user = userEvent.setup();
-      const canShare = vi.fn(({ files }: { files?: File[] }) => Boolean(files?.length));
-      const share = vi.fn().mockResolvedValue(undefined);
-      Object.defineProperty(navigator, "canShare", { configurable: true, writable: true, value: canShare });
-      Object.defineProperty(navigator, "share", { configurable: true, writable: true, value: share });
-
-      try {
-        render(<RelatorioScreen vistoriaId={10} />);
-        const compartilharBtn = await screen.findByRole("button", { name: /Compartilhar/i });
-        expect(compartilharBtn).toBeDefined();
-
-        await user.click(compartilharBtn);
-
-        expect(share).toHaveBeenCalledWith({
-          files: [expect.any(File)],
-          title: "Relatório da vistoria",
-        });
-      } finally {
-        Reflect.deleteProperty(navigator, "canShare");
-        Reflect.deleteProperty(navigator, "share");
-      }
-    });
-
-    it("ignora cancelamento pelo usuário (AbortError) sem exibir toast de erro", async () => {
-      const user = userEvent.setup();
-      const canShare = vi.fn(() => true);
-      const abortError = new Error("AbortError");
-      abortError.name = "AbortError";
-      const share = vi.fn().mockRejectedValue(abortError);
-      Object.defineProperty(navigator, "canShare", { configurable: true, writable: true, value: canShare });
-      Object.defineProperty(navigator, "share", { configurable: true, writable: true, value: share });
-
-      try {
-        render(<RelatorioScreen vistoriaId={10} />);
-        const compartilharBtn = await screen.findByRole("button", { name: /Compartilhar/i });
-
-        await user.click(compartilharBtn);
-
-        expect(screen.queryByText(/Não foi possível compartilhar/)).toBeNull();
-      } finally {
-        Reflect.deleteProperty(navigator, "canShare");
-        Reflect.deleteProperty(navigator, "share");
-      }
-    });
-
-    it("não exibe botão Compartilhar quando navigator.canShare não suporta arquivos", async () => {
-      render(<RelatorioScreen vistoriaId={10} />);
-      await screen.findByRole("heading", { name: "Relatório pronto" });
-
-      expect(screen.queryByRole("button", { name: /Compartilhar/i })).toBeNull();
     });
 
     it("conta apontamentos consolidados e ignora sujeira nas estatísticas e na lista", async () => {
@@ -344,107 +344,88 @@ describe("RelatorioScreen", () => {
     });
   });
 
-  describe("enviar à construtora (G4)", () => {
-    it("monta o texto sugerido com código de verificação quando presente", () => {
-      const v = {
-        ...vistoria(),
-        endereco: "Rua das Flores, 100",
-        dataConclusao: "2026-10-08T11:00:00",
-        relatorioCodigoVerificacao: "SHA-999",
-      };
-      const texto = montarTextoMensagem(v, 3);
-      expect(texto).toBe(
-        "Olá! Segue o relatório da vistoria de entrega do imóvel Rua das Flores, 100, feita em 08/10/2026. Peço a correção dos 3 pontos listados antes da assinatura do termo de recebimento. Código de verificação: SHA-999."
-      );
+  describe("preparar envio (T13)", () => {
+    function comShare(share: ReturnType<typeof vi.fn>) {
+      Object.defineProperty(navigator, "canShare", { configurable: true, writable: true, value: vi.fn(() => true) });
+      Object.defineProperty(navigator, "share", { configurable: true, writable: true, value: share });
+    }
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, "canShare");
+      Reflect.deleteProperty(navigator, "share");
     });
 
-    it("monta o texto sugerido sem código de verificação quando ausente", () => {
-      const v = {
-        ...vistoria(),
-        endereco: "Rua das Flores, 100",
-        dataConclusao: "2026-10-08T11:00:00",
-        relatorioCodigoVerificacao: null,
-      };
-      const texto = montarTextoMensagem(v, 2);
-      expect(texto).toBe(
-        "Olá! Segue o relatório da vistoria de entrega do imóvel Rua das Flores, 100, feita em 08/10/2026. Peço a correção dos 2 pontos listados antes da assinatura do termo de recebimento."
-      );
-    });
-
-    it("dispara navigator.share com o arquivo PDF e mensagem quando canShare suporta", async () => {
+    it("Preparar envio abre a prévia sem baixar nada antes de uma ação", async () => {
       const user = userEvent.setup();
-      const canShare = vi.fn(({ files }: { files?: File[] }) => Boolean(files?.length));
+      render(<RelatorioScreen vistoriaId={10} />);
+      expect(screen.queryByRole("button", { name: "Enviar à construtora" })).toBeNull();
+      await user.click(await screen.findByRole("button", { name: "Preparar envio" }));
+      expect(screen.getByRole("dialog", { name: "Preparar envio" })).toBeDefined();
+      expect((screen.getByLabelText("Mensagem para a construtora") as HTMLTextAreaElement).value).toMatch(/^Olá! Segue em anexo/);
+      expect(baixarRelatorioPdf).not.toHaveBeenCalled();
+    });
+
+    it("compartilha o PDF com o texto editado e não afirma que foi enviado", async () => {
       const share = vi.fn().mockResolvedValue(undefined);
-      Object.defineProperty(navigator, "canShare", { configurable: true, writable: true, value: canShare });
-      Object.defineProperty(navigator, "share", { configurable: true, writable: true, value: share });
-
-      try {
-        render(<RelatorioScreen vistoriaId={10} />);
-        const enviarBtn = await screen.findByRole("button", { name: "Enviar à construtora" });
-        await user.click(enviarBtn);
-
-        expect(share).toHaveBeenCalledWith({
-          files: [expect.any(File)],
-          title: "Relatório da vistoria",
-          text: expect.stringContaining("Olá! Segue o relatório"),
-        });
-      } finally {
-        Reflect.deleteProperty(navigator, "canShare");
-        Reflect.deleteProperty(navigator, "share");
-      }
+      comShare(share);
+      const user = userEvent.setup();
+      render(<RelatorioScreen vistoriaId={10} />);
+      await user.click(await screen.findByRole("button", { name: "Preparar envio" }));
+      const campo = screen.getByLabelText("Mensagem para a construtora");
+      await user.clear(campo);
+      await user.type(campo, "Minha mensagem");
+      await user.click(screen.getByRole("button", { name: "Compartilhar PDF e mensagem" }));
+      expect(share).toHaveBeenCalledWith({ files: [expect.any(File)], title: "Relatório da vistoria", text: "Minha mensagem" });
+      expect(await screen.findByText("Compartilhamento concluído no app escolhido. Confira nele se a mensagem foi enviada.")).toBeDefined();
     });
 
-    it("faz fallback para download e copia texto no clipboard quando sem suporte a share", async () => {
+    it("cancelar o compartilhamento informa cancelamento sem erro", async () => {
+      const abort = new Error("AbortError");
+      abort.name = "AbortError";
+      comShare(vi.fn().mockRejectedValue(abort));
       const user = userEvent.setup();
-      const writeText = vi.fn().mockResolvedValue(undefined);
-      Object.defineProperty(navigator, "clipboard", {
-        configurable: true,
-        writable: true,
-        value: { writeText },
-      });
-      const originalCreate = Object.getOwnPropertyDescriptor(URL, "createObjectURL");
-      const originalRevoke = Object.getOwnPropertyDescriptor(URL, "revokeObjectURL");
-      const createObjectURL = vi.fn(() => "blob:relatorio-pdf");
-      const revokeObjectURL = vi.fn();
-      Object.defineProperty(URL, "createObjectURL", { configurable: true, writable: true, value: createObjectURL });
-      Object.defineProperty(URL, "revokeObjectURL", { configurable: true, writable: true, value: revokeObjectURL });
-
-      try {
-        render(<RelatorioScreen vistoriaId={10} />);
-        const enviarBtn = await screen.findByRole("button", { name: "Enviar à construtora" });
-        await user.click(enviarBtn);
-
-        expect(writeText).toHaveBeenCalledWith(expect.stringContaining("Olá! Segue o relatório"));
-        expect(await screen.findByText(/PDF baixado e mensagem copiada/)).toBeDefined();
-        // Não revoga a URL no mesmo tique do clique
-        expect(revokeObjectURL).not.toHaveBeenCalled();
-      } finally {
-        Reflect.deleteProperty(navigator, "clipboard");
-        if (originalCreate) Object.defineProperty(URL, "createObjectURL", originalCreate);
-        if (originalRevoke) Object.defineProperty(URL, "revokeObjectURL", originalRevoke);
-      }
+      render(<RelatorioScreen vistoriaId={10} />);
+      await user.click(await screen.findByRole("button", { name: "Preparar envio" }));
+      await user.click(screen.getByRole("button", { name: "Compartilhar PDF e mensagem" }));
+      expect(await screen.findByText("Compartilhamento cancelado.")).toBeDefined();
+      expect(screen.queryByText(/Não foi possível/)).toBeNull();
     });
 
-    it("ignora cancelamento (AbortError) ao enviar à construtora", async () => {
+    it("download do cabeçalho durante compartilhamento não duplica a requisição", async () => {
+      comShare(vi.fn(() => new Promise(() => {})));
       const user = userEvent.setup();
-      const canShare = vi.fn(() => true);
-      const abortError = new Error("AbortError");
-      abortError.name = "AbortError";
-      const share = vi.fn().mockRejectedValue(abortError);
-      Object.defineProperty(navigator, "canShare", { configurable: true, writable: true, value: canShare });
-      Object.defineProperty(navigator, "share", { configurable: true, writable: true, value: share });
+      render(<RelatorioScreen vistoriaId={10} />);
+      await user.click(await screen.findByRole("button", { name: "Preparar envio" }));
+      await user.click(screen.getByRole("button", { name: "Compartilhar PDF e mensagem" }));
+      await waitFor(() => expect(baixarRelatorioPdf).toHaveBeenCalledTimes(1));
+      fireEvent.click(screen.getAllByRole("button", { name: "Baixar PDF" })[0]);
+      expect(baixarRelatorioPdf).toHaveBeenCalledTimes(1);
+    });
 
-      try {
-        render(<RelatorioScreen vistoriaId={10} />);
-        const enviarBtn = await screen.findByRole("button", { name: "Enviar à construtora" });
-        await user.click(enviarBtn);
+    it("clique duplo em Baixar PDF faz uma única requisição", async () => {
+      vi.mocked(baixarRelatorioPdf).mockImplementation(() => new Promise(() => {}));
+      render(<RelatorioScreen vistoriaId={10} />);
+      const [baixar] = await screen.findAllByRole("button", { name: "Baixar PDF" });
+      fireEvent.click(baixar);
+      fireEvent.click(baixar);
+      expect(baixarRelatorioPdf).toHaveBeenCalledTimes(1);
+    });
+  });
 
-        expect(screen.queryByText(/Não foi possível enviar/)).toBeNull();
-      } finally {
-        Reflect.deleteProperty(navigator, "canShare");
-        Reflect.deleteProperty(navigator, "share");
-      }
+  describe("jornada por estado (T14)", () => {
+    it("rascunho aberto no relatório volta aos ambientes", async () => {
+      vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria(), status: "EM_RASCUNHO", dataConclusao: null });
+      render(<RelatorioScreen vistoriaId={10} />);
+      await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith("/imovel/10/ambientes"));
+    });
+
+    it("falha temporária de leitura permite tentar de novo", async () => {
+      vi.mocked(buscarVistoria)
+        .mockRejectedValueOnce(new ApiError({ type: "about:blank", title: "x", status: 500, detail: "Erro interno." }))
+        .mockResolvedValueOnce(vistoria());
+      const user = userEvent.setup();
+      render(<RelatorioScreen vistoriaId={10} />);
+      await user.click(await screen.findByRole("button", { name: "Tentar novamente" }));
+      expect(await screen.findByRole("heading", { name: "Relatório pronto" })).toBeDefined();
     });
   });
 });
-

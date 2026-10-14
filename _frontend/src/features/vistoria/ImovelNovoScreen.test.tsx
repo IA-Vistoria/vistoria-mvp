@@ -80,7 +80,7 @@ describe("ImovelNovoScreen", () => {
     render(<ImovelNovoScreen />);
     await user.type(screen.getByLabelText("Imóvel"), "Apto 202");
     await user.type(
-      screen.getByLabelText("Data e hora da entrega das chaves (opcional)"),
+      screen.getByLabelText("Data e hora agendadas para a vistoria (opcional)"),
       "2026-10-15T10:30",
     );
     await user.click(screen.getByRole("button", { name: "Montar plano da vistoria" }));

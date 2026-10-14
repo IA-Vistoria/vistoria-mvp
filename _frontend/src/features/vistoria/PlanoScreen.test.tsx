@@ -137,4 +137,27 @@ describe("PlanoScreen", () => {
     expect(screen.getByRole("button", { name: "Salvar e sair" })).toBeDefined();
     expect(screen.queryByText("Salvar para o dia da chave")).toBeNull();
   });
+
+  it("voltar com alterações não salvas pede confirmação e permite ficar", async () => {
+    const confirmar = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const user = userEvent.setup();
+    render(<PlanoScreen vistoriaId={10} />);
+    const campos = await screen.findAllByRole("textbox");
+    await user.type(campos[0], " grande");
+    await user.click(screen.getByRole("button", { name: "Voltar" }));
+    expect(confirmar).toHaveBeenCalledWith("Descartar as alterações nos ambientes?");
+    expect(router.back).not.toHaveBeenCalled();
+    confirmar.mockRestore();
+  });
+
+  it("voltar sem alterações não pergunta", async () => {
+    const confirmar = vi.spyOn(window, "confirm");
+    const user = userEvent.setup();
+    render(<PlanoScreen vistoriaId={10} />);
+    await screen.findAllByRole("textbox");
+    await user.click(screen.getByRole("button", { name: "Voltar" }));
+    expect(confirmar).not.toHaveBeenCalled();
+    expect(router.back).toHaveBeenCalled();
+    confirmar.mockRestore();
+  });
 });

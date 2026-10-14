@@ -63,3 +63,26 @@ export function opcoesParaAchado(
   if (TERMOS_FISSURA.some((termo) => tipo.includes(termo))) return OPCOES_FISSURA;
   return DEFAULT_OPTIONS;
 }
+
+export type LeituraDecisao = "CONFIRMADO" | "CONTESTADO" | "NAO_AVALIADO" | "CONTEXTO" | "PENDENTE";
+
+/**
+ * Leitura da decisão persistida para exibição. "Não avaliado" só quando o
+ * contexto é exatamente o da opção controlada; outra prosa continua contexto.
+ * Não migra nem reinterpreta manifestações antigas.
+ */
+export function classificarDecisao(decisao: string | null | undefined, contexto: string | null | undefined): LeituraDecisao {
+  if (!decisao) return "PENDENTE";
+  if (decisao === "CONCORDO" || decisao === "CONFIRMADO" || decisao === "CORRIGIDO") return "CONFIRMADO";
+  if (decisao === "CONTESTO" || decisao === "REJEITADO") return "CONTESTADO";
+  if (contexto?.trim() === OPCAO_NAO_AVALIAR_AGORA.contexto) return "NAO_AVALIADO";
+  return "CONTEXTO";
+}
+
+export const ROTULO_LEITURA: Record<LeituraDecisao, string> = {
+  CONFIRMADO: "Confirmado",
+  CONTESTADO: "Contestado",
+  NAO_AVALIADO: "Não avaliado",
+  CONTEXTO: "Contexto adicional",
+  PENDENTE: "Pendente",
+};

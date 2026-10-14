@@ -140,9 +140,9 @@ export interface EtapaAtualArgs {
   pulouParaDetalhes: boolean;
 }
 
-export function etapaAtual({ fotosVisaoGeral, refazerVisaoGeral, pulouParaDetalhes }: EtapaAtualArgs): EtapaCaptura {
+export function etapaAtual({ fotosVisaoGeral, fotosDetalhe, refazerVisaoGeral, pulouParaDetalhes }: EtapaAtualArgs): EtapaCaptura {
   if (refazerVisaoGeral) return "VISAO_GERAL";
-  if (pulouParaDetalhes || fotosVisaoGeral >= META_VISAO_GERAL) return "DETALHE";
+  if (fotosDetalhe > 0 || pulouParaDetalhes || fotosVisaoGeral >= META_VISAO_GERAL) return "DETALHE";
   return "VISAO_GERAL";
 }
 
@@ -156,6 +156,7 @@ export interface ContextoCaptura {
   alvo: string | null;
   refazerVisaoGeral: boolean;
   temAchadoGuia: boolean;
+  aguardandoFoto?: boolean;
 }
 
 export interface InstrucaoGuiaArgs extends ContextoCaptura {
@@ -172,7 +173,11 @@ export function instrucaoGuia({
   refazerVisaoGeral,
   temAchadoGuia,
   detalheGenerico,
+  aguardandoFoto,
 }: InstrucaoGuiaArgs): string {
+  if (aguardandoFoto) {
+    return "Estou analisando esta foto. Aguarde o resultado para saber se precisa repetir; se quiser, pode continuar fotografando.";
+  }
   if (refazerVisaoGeral) {
     return TEXTOS_FOTO.novaVisaoGeral;
   }
@@ -182,6 +187,9 @@ export function instrucaoGuia({
   }
   if (alvo) {
     return `Agora fotografe ${rotuloElemento(alvo)}. ${dicaEnquadramento(alvo)}`;
+  }
+  if (itens.some((item) => item.estado === "em_analise")) {
+    return "Ainda há itens em análise. Aguarde o resultado das fotos enviadas antes de concluir o checklist.";
   }
   if (temAchadoGuia) {
     return TEXTOS_FOTO.detalheAchado;
@@ -201,7 +209,9 @@ export function rotuloBotaoCaptura({
   alvo,
   refazerVisaoGeral,
   temAchadoGuia,
+  aguardandoFoto,
 }: ContextoCaptura): string {
+  if (aguardandoFoto) return "Continuar fotografando";
   if (refazerVisaoGeral) return "Refazer visão geral";
   if (etapa === "VISAO_GERAL") {
     const numero = Math.min(fotosVisaoGeral + 1, META_VISAO_GERAL);

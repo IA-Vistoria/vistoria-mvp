@@ -31,15 +31,20 @@ export function atualizarRoteiro(
   });
 }
 
+export type GrupoListagem = "ANDAMENTO" | "AGENDADA";
+
 export function listarMinhasVistorias(options: {
   status?: VistoriaStatus;
   ativas?: boolean;
+  /** Grupo filtrado, ordenado e contado no servidor; não combina com status/ativas. */
+  grupo?: GrupoListagem;
   page?: number;
   size?: number;
 } = {}): Promise<PaginaResponse<VistoriaResponse>> {
   const params = new URLSearchParams();
   if (options.status) params.set("status", options.status);
   if (options.ativas) params.set("ativas", "true");
+  if (options.grupo) params.set("grupo", options.grupo);
   params.set("page", String(options.page ?? 0));
   params.set("size", String(options.size ?? 5));
   return apiFetch<PaginaResponse<VistoriaResponse>>(`/vistorias/minhas?${params.toString()}`);

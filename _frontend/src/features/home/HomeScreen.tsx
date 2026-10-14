@@ -14,8 +14,8 @@ import { formatarDataVistoria } from "@/lib/date-time";
 import { baixarIcs } from "@/features/vistoria/calendario";
 import { listarMinhasVistorias } from "@/features/vistoria/vistoria-service";
 import { resumoVerificacao } from "@/features/vistoria/apontamentos";
-import { calcularPrazoReclamacao } from "@/features/vistoria/prazos";
-import { classificarVistorias, formatarCartaoProxima } from "./classificacao";
+import { resumirEvidencias } from "@/features/vistoria/resumo-evidencias";
+import { formatarCartaoProxima } from "./classificacao";
 import type { VistoriaResponse } from "@/features/vistoria/types";
 
 function progressoDe(vistoria: VistoriaResponse): { linha: string; rota: string } {
@@ -42,10 +42,17 @@ function progressoDe(vistoria: VistoriaResponse): { linha: string; rota: string 
       };
     case "REVISAO_PENDENTE": {
       const { total, respondidos } = resumoVerificacao(vistoria);
+      // Resposta aos apontamentos não é cobertura do imóvel: ambientes sem
+      // foto continuam visíveis e "0 de 0" não vira "conferido".
+      const { semFotos } = resumirEvidencias(vistoria);
+      const lacuna = semFotos > 0 ? ` · ${semFotos} ${semFotos === 1 ? "ambiente sem fotos" : "ambientes sem fotos"}` : "";
+      if (total === 0) {
+        return { linha: `Nenhum apontamento para conferir${lacuna}`, rota: `/imovel/${vistoria.id}/checklist` };
+      }
       return respondidos >= total
-        ? { linha: "Apontamentos conferidos", rota: `/imovel/${vistoria.id}/checklist` }
+        ? { linha: `Respostas registradas${lacuna}`, rota: `/imovel/${vistoria.id}/checklist` }
         : {
-            linha: `${respondidos} de ${total} apontamentos conferidos`,
+            linha: `${respondidos} de ${total} apontamentos conferidos${lacuna}`,
             rota: `/imovel/${vistoria.id}/verificacao`,
           };
     }
@@ -85,7 +92,6 @@ export function HomeScreen() {
   const [ativas, setAtivas] = useState<VistoriaResponse[] | null>(null);
   const [agendadas, setAgendadas] = useState<VistoriaResponse[] | null>(null);
   const [proxima, setProxima] = useState<VistoriaResponse | null>(null);
-  const [agora] = useState(() => new Date());
   const [totalAtivas, setTotalAtivas] = useState(0);
   const [totalAgendadas, setTotalAgendadas] = useState(0);
   const [paginaAtivas, setPaginaAtivas] = useState(0);
@@ -128,35 +134,30 @@ export function HomeScreen() {
 
   useEffect(() => {
     let active = true;
+    // Cada grupo vem filtrado, ordenado e contado pelo servidor: totais e próxima
+    // agendada não dependem de quais itens couberam na primeira página.
     Promise.all([
-      listarMinhasVistorias({ ativas: true, page: 0, size: TAMANHO_PAGINA_ATIVAS }),
+      listarMinhasVistorias({ grupo: "ANDAMENTO", page: 0, size: TAMANHO_PAGINA_ATIVAS }),
+      listarMinhasVistorias({ grupo: "AGENDADA", page: 0, size: TAMANHO_PAGINA_ATIVAS }),
       listarMinhasVistorias({
         status: "RELATORIO_DISPONIVEL",
         page: 0,
         size: TAMANHO_PAGINA_CONCLUIDAS,
       }),
     ])
-      .then(([resAtivas, resConcluidas]) => {
+      .then(([resAtivas, resAgendadas, resConcluidas]) => {
         if (!active) return;
-        const naoFormalizadas = resAtivas.content.filter(
-          (v) => v.status !== "RELATORIO_DISPONIVEL",
-        );
         const concluidasValidas = resConcluidas.content.filter(
           (v) => v.status === "RELATORIO_DISPONIVEL",
         );
-
-        const { ativas: listaAtivas, agendadas: listaAgendadas, proxima: vistoriaProxima } =
-          classificarVistorias(naoFormalizadas);
+        const listaAtivas = resAtivas.content;
+        const listaAgendadas = resAgendadas.content;
 
         setAtivas(listaAtivas);
         setAgendadas(listaAgendadas);
-        setProxima(vistoriaProxima);
-        const totalAtivasCalculado = Math.max(
-          listaAtivas.length,
-          resAtivas.totalElementos - listaAgendadas.length,
-        );
-        setTotalAtivas(totalAtivasCalculado);
-        setTotalAgendadas(listaAgendadas.length);
+        setProxima(listaAgendadas[0] ?? null);
+        setTotalAtivas(resAtivas.totalElementos);
+        setTotalAgendadas(resAgendadas.totalElementos);
         setPaginaAtivas(0);
         setTemMaisAtivas(1 < resAtivas.totalPaginas);
 
@@ -188,28 +189,16 @@ export function HomeScreen() {
     setErroMaisAtivas("");
     try {
       const res = await listarMinhasVistorias({
-        ativas: true,
+        grupo: "ANDAMENTO",
         page: proximaPag,
         size: TAMANHO_PAGINA_ATIVAS,
       });
-      const novos = res.content.filter((v) => v.status !== "RELATORIO_DISPONIVEL");
-      const { ativas: novasAtivas, agendadas: novasAgendadas } = classificarVistorias(novos);
 
       setAtivas((atuais) => {
         const exibidas = new Set((atuais ?? []).map((v) => v.id));
-        const adicionadas = novasAtivas.filter((v) => !exibidas.has(v.id));
-        const final = [...(atuais ?? []), ...adicionadas];
-        setTotalAtivas(final.length);
-        return final;
+        return [...(atuais ?? []), ...res.content.filter((v) => !exibidas.has(v.id))];
       });
-
-      setAgendadas((atuais) => {
-        const exibidas = new Set((atuais ?? []).map((v) => v.id));
-        const adicionadas = novasAgendadas.filter((v) => !exibidas.has(v.id));
-        const final = [...(atuais ?? []), ...adicionadas];
-        setTotalAgendadas(final.length);
-        return final;
-      });
+      setTotalAtivas(res.totalElementos);
 
       setPaginaAtivas(proximaPag);
       setTemMaisAtivas(proximaPag + 1 < res.totalPaginas);
@@ -528,14 +517,6 @@ export function HomeScreen() {
                       ? `Formalizado em ${formatarDataVistoria(vistoria.dataConclusao)}`
                       : "Relatório formalizado"}
                   </small>
-                  {(() => {
-                    const prazo = calcularPrazoReclamacao(vistoria, agora);
-                    return prazo ? (
-                      <small style={{ color: prazo.expirado ? "var(--text-secondary)" : "var(--primary)" }}>
-                        {prazo.mensagemHome}
-                      </small>
-                    ) : null;
-                  })()}
                 </span>
               </button>
             ))}
