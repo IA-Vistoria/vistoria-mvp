@@ -6,7 +6,8 @@ test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true
 
 function achado(mensagemGuiada: string, area = "Parede") {
   return {
-    indice: 0, criterio: null, area, tipo: "UMIDADE", descricao: "Mancha na parede",
+    // A descrição do provider aparece como observação atribuída; a pergunta é local.
+    indice: 0, criterio: null, area, tipo: "UMIDADE", descricao: mensagemGuiada,
     evidencia: "Foto da sala", impacto: null, gravidade: "MEDIA", gravidadeNormalizada: "MEDIA",
     confianca: "ALTA", confiancaNormalizada: "ALTA", recomendacao: "Conferir de perto",
     localizacao: "Ao lado da janela", mensagemGuiada, areaMarcada: { x: 0.2, y: 0.25, largura: 0.3, altura: 0.25 },
@@ -34,7 +35,7 @@ const vistoria = {
   manifestacoes: [],
 };
 
-async function abrirVerificacao(page: Page) {
+async function abrirVerificacao(page: Page, opcoes: { primeiraCorrompidaUmaVez?: boolean } = {}) {
   const foto = await readFile(resolve(process.cwd(), "../docs/spec/vini/design/prototype/assets/evidencia-sala-visao-geral.png"));
   await page.route("**/api/vistorias/21", (route) => route.fulfill({
     status: 200, contentType: "application/json", body: JSON.stringify(vistoria),
@@ -42,9 +43,14 @@ async function abrirVerificacao(page: Page) {
   await page.route(/\/api\/vistorias\/21\/revisao/, (route) => route.fulfill({
     status: 200, contentType: "application/json", body: JSON.stringify(vistoria),
   }));
-  await page.route("**/api/vistorias/21/imagens/201/conteudo", (route) => route.fulfill({
-    status: 200, contentType: "image/png", body: foto,
-  }));
+  let corrompidas = opcoes.primeiraCorrompidaUmaVez ? 1 : 0;
+  await page.route("**/api/vistorias/21/imagens/201/conteudo", (route) => {
+    if (corrompidas > 0) {
+      corrompidas -= 1;
+      return route.fulfill({ status: 200, contentType: "image/png", body: Buffer.from("isto não é uma imagem") });
+    }
+    return route.fulfill({ status: 200, contentType: "image/png", body: foto });
+  });
   for (const atrasada of [202, 203]) {
     await page.route(`**/api/vistorias/21/imagens/${atrasada}/conteudo`, async (route) => {
       await new Promise((resolveDelay) => setTimeout(resolveDelay, 1000));
@@ -76,4 +82,36 @@ test("opções de cada item ficam visíveis depois que a foto atrasada carrega",
       return caixa.top >= Math.max(footer.top, 0) && caixa.bottom <= Math.min(footer.bottom, window.innerHeight);
     }), { message: `primeira opção do item ${item} visível`, timeout: 3000 }).toBe(true);
   }
+});
+
+test("decisão fica bloqueada enquanto a próxima foto carrega", async ({ page }) => {
+  await abrirVerificacao(page);
+  const primeiraOpcao = page.getByRole("button", { name: "Está úmida" });
+  await primeiraOpcao.click();
+  await expect(page.getByText("Segundo item")).toBeVisible();
+  await expect(primeiraOpcao).toBeDisabled();
+  await expect(page.getByText("Carregando foto do apontamento…")).toBeVisible();
+  await expect(primeiraOpcao).toBeEnabled({ timeout: 5000 });
+});
+
+test("foto com bytes inválidos bloqueia a decisão e o retry recupera", async ({ page }) => {
+  await abrirVerificacao(page, { primeiraCorrompidaUmaVez: true });
+  await expect(page.getByRole("alert").filter({ hasText: "Não foi possível carregar a foto" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Está úmida" })).toBeDisabled();
+  await page.getByRole("button", { name: "Tentar novamente" }).click();
+  await expect(page.getByRole("button", { name: "Está úmida" })).toBeEnabled();
+  await expect(page.getByRole("img", { name: "Foto do achado em verificação" })).toHaveCount(1);
+});
+
+test("foto integral abre em diálogo com zoom e fecha devolvendo o foco", async ({ page }) => {
+  await abrirVerificacao(page);
+  const abrir = page.getByRole("button", { name: "Ver foto inteira" });
+  await abrir.click();
+  const dialog = page.getByRole("dialog", { name: "Fotos do apontamento" });
+  await expect(dialog.getByRole("img", { name: "Foto 1 de 1 do apontamento · Sala" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Ampliar" }).click();
+  await expect(dialog.getByRole("status")).toHaveText("Zoom 150%");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(abrir).toBeFocused();
 });

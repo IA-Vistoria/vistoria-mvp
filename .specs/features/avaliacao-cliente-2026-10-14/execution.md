@@ -158,3 +158,32 @@ Mesma branch local `claude/avaliacao-cliente-t05`. Sem push/PR.
   (`E2E_FAILURE_BASE_URL`). Não executadas com as stacks dedicadas.
 - Teclado verificado de forma automatizada (Enter, Tab, Escape no E2E). Leitor de
   tela real e aparelho físico não foram usados.
+
+## T07 — Verificação segura e evidências visualizáveis (Claude Code)
+
+- RED: `verification-question` e `EvidenceViewer` inexistentes (import); 4 testes da
+  tela falharam: pergunta do provider exibida como instrução, decisão liberada só com a
+  URL, retry sem nova busca e ausência de foto integral.
+- GREEN:
+  - `verification-question.ts`: pergunta por categoria (umidade, fissura, genérica com
+    rótulo local) e elemento só quando é código do catálogo. `perguntaVerificacao`,
+    `mensagemGuiada` e `descricao` do provider nunca viram pergunta (AD-014).
+    A descrição aparece como citação atribuída a "Descrição da análise automática".
+  - Foto: estado `ready` só após `onLoad`; `onError` invalida o cache, bloqueia a
+    decisão e o retry busca a URL de novo, substituindo a foto falha na conversa.
+  - `EvidenceViewer.tsx` (o plano citava `.test.ts`; é `.test.tsx` por usar JSX):
+    diálogo com foto integral, zoom 100–300 % anunciado, legenda, alternância entre
+    fotos do apontamento consolidado com a marcação do achado daquela foto, Escape e
+    foco restaurado, erro com nova tentativa.
+- Ruling: o teste "exibe perguntaVerificacao quando disponível" codificava o
+  comportamento vedado pelo AD-014 e foi invertido. Fixtures que distinguiam achados
+  só pela `mensagemGuiada` passaram a repetir a frase na `descricao`, que continua
+  visível como observação; as assertions de ordem e de item permaneceram. 18 testes
+  ganharam `fotoCarregada()` (jsdom não dispara `load`). O E2E de layout trocou a
+  mensagem do provider pela pergunta local e passou a exigir que a mensagem não apareça.
+- Correções antes do commit: chave duplicada numa fixture (pega pelo `tsc` do build
+  Docker, não pelo Vitest) e `setState` síncrono em efeito (lint).
+- Verificação: 4 arquivos dirigidos 64/64 (depois 40/40 após refatoração do
+  visualizador); suíte 48 arquivos 410/410; lint exit 0; tsc exit 0. E2E na stack do
+  worktree (8181): verificação + layout autenticado + jornada 110/110, incluindo
+  bytes inválidos com retry, bloqueio durante carregamento e visualizador com zoom.

@@ -294,7 +294,9 @@ for (const viewport of widths) {
 
     test("verificação mostra foto e escolhas estruturadas para umidade", async ({ page }) => {
       await openGuidedState(page, "verificacao");
-      await expect(page.getByText("Na sala, aproxime a câmera da mancha ao lado da janela.")).toBeVisible();
+      // AD-014: a pergunta é local; a mensagem livre do provider não é exibida como instrução.
+      await expect(page.getByText("Encoste a mão na área marcada: está úmida ou só escurecida?")).toBeVisible();
+      await expect(page.getByText("Na sala, aproxime a câmera da mancha ao lado da janela.")).toHaveCount(0);
       await expect(page.getByRole("img", { name: "Foto do achado em verificação" })).toBeVisible();
       for (const choice of ["Está úmida", "Só escurecida", "Não é mancha", "Outra observação"]) {
         await expect(page.getByRole("button", { name: choice })).toBeEnabled();

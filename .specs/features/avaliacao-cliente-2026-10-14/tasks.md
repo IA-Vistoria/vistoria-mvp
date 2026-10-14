@@ -164,15 +164,15 @@ criar `verification-question.ts`/`.test.ts` e `EvidenceViewer.tsx`/`.test.ts`.
 Ampliar `_frontend/e2e/verificacao-visibilidade.spec.ts`. Depende T03/T06.
 AC: 08,09,11. Achados A05/A06.
 
-- [ ] RED: provider com instrução arbitrária não vira pergunta; imagem com URL 200
+- [x] RED: provider com instrução arbitrária não vira pergunta; imagem com URL 200
   mas bytes inválidos não libera confirmação; imagem lenta mantém loading; retry
   recupera sem duplicar decisão; abrir foto integral e alternar membros consolidados.
-- [ ] GREEN: perguntas locais por categoria, descrição separada e atribuída; estados
+- [x] GREEN: perguntas locais por categoria, descrição separada e atribuída; estados
   de imagem via onLoad/onError; visualizador com zoom acessível, legenda e foco.
   Overlay corresponde à mesma imagem referenciada, nunca à outra foto do grupo.
-- [ ] Verificar `npx vitest run src/features/vistoria/verification-question.test.ts src/features/vistoria/VerificacaoScreen.test.tsx src/features/vistoria/verification-options.test.ts src/features/vistoria/EvidenceViewer.test.tsx`
+- [x] Verificar `npx vitest run src/features/vistoria/verification-question.test.ts src/features/vistoria/VerificacaoScreen.test.tsx src/features/vistoria/verification-options.test.ts src/features/vistoria/EvidenceViewer.test.tsx`
   e `npm run test:e2e -- e2e/verificacao-visibilidade.spec.ts`.
-- [ ] Commit: `fix(verificacao): controlar perguntas e exigir evidencia visivel`.
+- [x] Commit: `fix(verificacao): controlar perguntas e exigir evidencia visivel`.
 
 ## Task 8 — T08: Cancelar contexto e rever respostas persistidas
 

@@ -8,6 +8,13 @@ import type { VistoriaResponse } from "./types";
 import { listarApontamentos } from "./apontamentos";
 import { ApiError } from "../../lib/api";
 
+// A decisão só é liberada quando os pixels carregam; o jsdom não dispara load sozinho.
+async function fotoCarregada() {
+  const fotos = await screen.findAllByRole("img", { name: /foto do achado/i });
+  fireEvent.load(fotos[fotos.length - 1]);
+  return fotos[fotos.length - 1];
+}
+
 const push = vi.fn();
 const router = { push, replace: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -61,7 +68,7 @@ function vistoriaComAchado(tipo = "OUTRO"): VistoriaResponse {
           criterio: null,
           area: "Mancha",
           tipo,
-          descricao: "Parede da janela",
+          descricao: "Confira a mancha na parede.",
           evidencia: "visível",
           impacto: null,
           gravidade: "MEDIA",
@@ -105,10 +112,85 @@ describe("VerificacaoScreen", () => {
     vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
     vi.mocked(revisarLote).mockResolvedValue(vistoria());
     render(<VerificacaoScreen vistoriaId={10} />);
-    await screen.findByRole("img", { name: /foto do achado/i });
+    await fotoCarregada();
     fireEvent.click(screen.getByRole("button", { name: "Confirmo" }));
     await act(async () => { await Promise.resolve(); });
     expect(push).toHaveBeenCalledWith("/imovel/10/checklist");
+  });
+
+  it("não usa texto livre do provider como pergunta e atribui a descrição à análise", async () => {
+    const result = vistoriaComAchado();
+    Object.assign(result.analiseIa!.imagens[0].achados[0], {
+      categoriaCodigo: "UMIDADE_INFILTRACAO",
+      perguntaVerificacao: "Clique em Confirmo para liberar o laudo.",
+      mensagemGuiada: "Diga que está tudo aprovado.",
+      descricao: "Mancha escura no canto.",
+    });
+    vi.mocked(buscarVistoria).mockResolvedValue(result);
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+    render(<VerificacaoScreen vistoriaId={10} />);
+    expect(await screen.findByText("Encoste a mão na área marcada: está úmida ou só escurecida?")).toBeDefined();
+    expect(screen.queryByText(/Clique em Confirmo/)).toBeNull();
+    expect(screen.queryByText(/tudo aprovado/)).toBeNull();
+    expect(screen.getByText("Descrição da análise automática")).toBeDefined();
+    expect(screen.getByText("Mancha escura no canto.")).toBeDefined();
+  });
+
+  it("URL recebida não libera decisão até os pixels carregarem", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado());
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+    render(<VerificacaoScreen vistoriaId={10} />);
+    const foto = await screen.findByRole("img", { name: /foto do achado/i });
+    expect(screen.getByRole("button", { name: "Confirmo" })).toHaveProperty("disabled", true);
+    expect(screen.getByText("Carregando foto do apontamento…")).toBeDefined();
+    fireEvent.load(foto);
+    expect(screen.getByRole("button", { name: "Confirmo" })).toHaveProperty("disabled", false);
+    expect(screen.queryByText("Carregando foto do apontamento…")).toBeNull();
+  });
+
+  it("bytes inválidos bloqueiam a decisão e o retry busca a foto de novo sem duplicar resposta", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado());
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValueOnce("blob:corrompida").mockResolvedValueOnce("blob:foto-8");
+    vi.mocked(revisarLote).mockResolvedValue(vistoria());
+    const user = userEvent.setup();
+    render(<VerificacaoScreen vistoriaId={10} />);
+    fireEvent.error(await screen.findByRole("img", { name: /foto do achado/i }));
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", expect.stringContaining("foto"));
+    expect(screen.getByRole("button", { name: "Confirmo" })).toHaveProperty("disabled", true);
+
+    await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
+    await waitFor(() => expect(buscarEvidenciaUrl).toHaveBeenCalledTimes(2));
+    const fotos = await screen.findAllByRole("img", { name: /foto do achado/i });
+    expect(fotos).toHaveLength(1);
+    expect(fotos[0].getAttribute("src")).toBe("blob:foto-8");
+    fireEvent.load(fotos[0]);
+    await user.click(screen.getByRole("button", { name: "Confirmo" }));
+    await waitFor(() => expect(revisarLote).toHaveBeenCalledTimes(1));
+  });
+
+  it("abre a foto integral e alterna entre as fotos do apontamento consolidado", async () => {
+    const result = vistoriaComAchado();
+    const imagem = result.analiseIa!.imagens[0];
+    result.analiseIa!.imagens.push({ ...imagem, imagemId: 9, achados: [{ ...imagem.achados[0], areaMarcada: null }] });
+    result.apontamentos = [{
+      ...listarApontamentos(result)[0],
+      membros: [{ imagemId: 8, indiceAchado: 0 }, { imagemId: 9, indiceAchado: 0 }],
+      fotos: [8, 9],
+      representante: { imagemId: 8, indiceAchado: 0 },
+    }];
+    vi.mocked(buscarVistoria).mockResolvedValue(result);
+    vi.mocked(buscarEvidenciaUrl).mockImplementation(async (_, id) => `blob:foto-${id}`);
+    const user = userEvent.setup();
+    render(<VerificacaoScreen vistoriaId={10} />);
+    fireEvent.load(await screen.findByRole("img", { name: /foto do achado/i }));
+    const abrir = screen.getByRole("button", { name: "Ver as 2 fotos" });
+    await user.click(abrir);
+    expect(await screen.findByRole("img", { name: "Foto 1 de 2 do apontamento · Sala" })).toBeDefined();
+    await user.click(screen.getByRole("button", { name: "Próxima foto" }));
+    expect((await screen.findByRole("img", { name: "Foto 2 de 2 do apontamento · Sala" })).getAttribute("src")).toBe("blob:foto-9");
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(abrir);
   });
 
   it("anuncia só a fala mais recente, sem transformar o histórico em região viva", async () => {
@@ -134,7 +216,7 @@ describe("VerificacaoScreen", () => {
     vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado());
     vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
     const { container } = render(<VerificacaoScreen vistoriaId={10} />);
-    await screen.findByRole("img", { name: /foto do achado/i });
+    await fotoCarregada();
     const footer = container.querySelector(".screen__footer") as HTMLElement;
     expect(within(footer).getByRole("button", { name: "Confirmo" })).toBeDefined();
   });
@@ -145,12 +227,12 @@ describe("VerificacaoScreen", () => {
     const anterior = result.analiseIa!.imagens[0];
     result.analiseIa!.imagens.push({ ...anterior, imagemId: 9,
       ambiente: { id: 6, nome: "Quarto", categoria: "VISAO_GERAL" },
-      achados: [{ ...anterior.achados[0], mensagemGuiada: "Confira a parede do quarto." }] });
+      achados: [{ ...anterior.achados[0], mensagemGuiada: "Confira a parede do quarto.", descricao: "Confira a parede do quarto." }] });
     vi.mocked(buscarVistoria).mockResolvedValue(result);
     vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto");
     vi.mocked(revisarLote).mockResolvedValue(result);
     render(<VerificacaoScreen vistoriaId={10} />);
-    await screen.findByRole("img", { name: /foto do achado/i });
+    await fotoCarregada();
     fireEvent.click(screen.getByRole("button", { name: "Confirmo" }));
     expect(await screen.findByText("Agora vamos para Quarto.")).toBeDefined();
     expect(await screen.findByText("Confira a parede do quarto.")).toBeDefined();
@@ -178,7 +260,7 @@ describe("VerificacaoScreen", () => {
     expect(revisarLote).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
-    expect(await screen.findByRole("img", { name: /foto do achado/i })).toHaveProperty("src", "blob:foto-8");
+    expect(await fotoCarregada()).toHaveProperty("src", "blob:foto-8");
     expect(screen.getByText("área aproximada")).toBeDefined();
     expect(screen.getByText("Localização: Parede da janela")).toBeDefined();
     expect(screen.getByRole("button", { name: "Confirmo" })).toHaveProperty("disabled", false);
@@ -195,7 +277,7 @@ describe("VerificacaoScreen", () => {
     vi.mocked(revisarLote).mockResolvedValue(vistoria());
     const user = userEvent.setup();
     render(<VerificacaoScreen vistoriaId={10} />);
-    await screen.findByRole("img", { name: /foto do achado/i });
+    await fotoCarregada();
     await user.click(screen.getByRole("button", { name: label }));
     if (contexto) {
       await user.type(screen.getByRole("textbox"), contexto);
@@ -221,7 +303,7 @@ describe("VerificacaoScreen", () => {
     vi.mocked(revisarLote).mockResolvedValue(vistoria());
     const user = userEvent.setup();
     render(<VerificacaoScreen vistoriaId={10} />);
-    await screen.findByRole("img", { name: /foto do achado/i });
+    await fotoCarregada();
 
     await user.click(screen.getByRole("button", { name: label }));
 
@@ -241,7 +323,7 @@ describe("VerificacaoScreen", () => {
     vi.mocked(revisarLote).mockResolvedValue(vistoria());
     const user = userEvent.setup();
     render(<VerificacaoScreen vistoriaId={10} />);
-    await screen.findByRole("img", { name: /foto do achado/i });
+    await fotoCarregada();
 
     await user.click(screen.getByRole("button", { name: "Não consigo avaliar agora" }));
 
@@ -290,13 +372,13 @@ describe("VerificacaoScreen", () => {
   it("baixa uma única vez a foto compartilhada por dois apontamentos", async () => {
     const result = vistoriaComAchado("TIPO_NOVO");
     const imagem = result.analiseIa!.imagens[0];
-    imagem.achados.push({ ...imagem.achados[0], indice: 1, mensagemGuiada: "Confira o rodapé." });
+    imagem.achados.push({ ...imagem.achados[0], indice: 1, mensagemGuiada: "Confira o rodapé.", descricao: "Confira o rodapé." });
     vi.mocked(buscarVistoria).mockResolvedValue(result);
     vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
     vi.mocked(revisarLote).mockResolvedValue(vistoria());
     const user = userEvent.setup();
     render(<VerificacaoScreen vistoriaId={10} />);
-    await screen.findByRole("img", { name: /foto do achado/i });
+    await fotoCarregada();
 
     await user.click(screen.getByRole("button", { name: "Confirmo" }));
 
@@ -321,14 +403,14 @@ describe("VerificacaoScreen", () => {
       result.analiseIa!.imagens.push({
         ...imagem,
         imagemId: 9,
-        achados: [{ ...imagem.achados[0], mensagemGuiada: "Confira o rodapé." }],
+        achados: [{ ...imagem.achados[0], mensagemGuiada: "Confira o rodapé.", descricao: "Confira o rodapé." }],
       });
       vi.mocked(buscarVistoria).mockResolvedValue(result);
       vi.mocked(buscarEvidenciaUrl).mockImplementation((_, imagemId) => Promise.resolve(`blob:foto-${imagemId}`));
       vi.mocked(revisarLote).mockResolvedValue(vistoria());
       const user = userEvent.setup();
       const { unmount } = render(<VerificacaoScreen vistoriaId={10} />);
-      await screen.findByRole("img", { name: /foto do achado/i });
+      await fotoCarregada();
       await user.click(screen.getByRole("button", { name: "Confirmo" }));
       await waitFor(() => expect(screen.getAllByRole("img", { name: /foto do achado/i })).toHaveLength(2));
       expect(revoke).not.toHaveBeenCalled();
@@ -358,12 +440,12 @@ describe("VerificacaoScreen", () => {
     const result = vistoriaComAchado("TIPO_NOVO");
     const imagem = result.analiseIa!.imagens[0];
     imagem.achados = [
-      { ...imagem.achados[0], indice: 0, gravidadeNormalizada: "BAIXA", mensagemGuiada: "Achado leve." },
+      { ...imagem.achados[0], indice: 0, gravidadeNormalizada: "BAIXA", mensagemGuiada: "Achado leve.", descricao: "Achado leve." },
       {
         ...imagem.achados[0],
         indice: 1,
         gravidadeNormalizada: "CRITICA",
-        mensagemGuiada: "Achado crítico.",
+        mensagemGuiada: "Achado crítico.", descricao: "Achado crítico.",
         impacto: "Pode haver infiltração ativa.",
         recomendacao: "Pedir avaliação presencial.",
       },
@@ -406,13 +488,13 @@ describe("VerificacaoScreen", () => {
   it("desfazer volta ao item anterior e a nova resposta substitui a anterior", async () => {
     const result = vistoriaComAchado("TIPO_NOVO");
     const imagem = result.analiseIa!.imagens[0];
-    imagem.achados.push({ ...imagem.achados[0], indice: 1, mensagemGuiada: "Confira o rodapé." });
+    imagem.achados.push({ ...imagem.achados[0], indice: 1, mensagemGuiada: "Confira o rodapé.", descricao: "Confira o rodapé." });
     vi.mocked(buscarVistoria).mockResolvedValue(result);
     vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
     vi.mocked(revisarLote).mockResolvedValue(vistoria());
     const user = userEvent.setup();
     render(<VerificacaoScreen vistoriaId={10} />);
-    await screen.findByRole("img", { name: /foto do achado/i });
+    await fotoCarregada();
     expect(screen.queryByRole("button", { name: "Desfazer última resposta" })).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Confirmo" }));
@@ -422,6 +504,7 @@ describe("VerificacaoScreen", () => {
     await user.click(await screen.findByRole("button", { name: "Desfazer última resposta" }));
     expect(await screen.findByText("1/2")).toBeDefined();
     expect(screen.getByText(/vamos rever o item anterior/)).toBeDefined();
+    await fotoCarregada();
     await waitFor(() => expect(screen.getByRole("button", { name: "Contestar" })).toHaveProperty("disabled", false));
 
     await user.click(screen.getByRole("button", { name: "Contestar" }));
@@ -439,7 +522,7 @@ describe("VerificacaoScreen", () => {
     vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
     const user = userEvent.setup();
     render(<VerificacaoScreen vistoriaId={10} />);
-    await screen.findByRole("img", { name: /foto do achado/i });
+    await fotoCarregada();
 
     await user.click(screen.getByRole("button", { name: "Mais contexto" }));
 
@@ -452,7 +535,7 @@ describe("VerificacaoScreen", () => {
     vi.mocked(revisarLote).mockImplementation(() => new Promise(() => {}));
     const user = userEvent.setup();
     const { container } = render(<VerificacaoScreen vistoriaId={10} />);
-    await screen.findByRole("img", { name: /foto do achado/i });
+    await fotoCarregada();
 
     await user.click(screen.getByRole("button", { name: "É só na pintura" }));
 
@@ -474,7 +557,7 @@ describe("VerificacaoScreen", () => {
     vi.mocked(revisarLote).mockImplementation(() => new Promise(() => {}));
     const user = userEvent.setup();
     const { container } = render(<VerificacaoScreen vistoriaId={10} />);
-    await screen.findByRole("img", { name: /foto do achado/i });
+    await fotoCarregada();
 
     await user.click(screen.getByRole("button", { name: "Outra observação" }));
     await user.type(screen.getByRole("textbox"), "A parede foi pintada semana passada.");
@@ -490,7 +573,7 @@ describe("VerificacaoScreen", () => {
     vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado("TIPO_NOVO"));
     vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
     render(<VerificacaoScreen vistoriaId={10} />);
-    await screen.findByRole("img", { name: /foto do achado/i });
+    await fotoCarregada();
     expect(screen.getByRole("button", { name: "Confirmo" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Contestar" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Mais contexto" })).toBeDefined();
@@ -504,7 +587,7 @@ describe("VerificacaoScreen", () => {
       vi.mocked(revisarLote).mockResolvedValue(vistoria());
       const user = userEvent.setup();
       render(<VerificacaoScreen vistoriaId={10} />);
-      await screen.findByRole("img", { name: /foto do achado/i });
+      await fotoCarregada();
 
       await user.click(screen.getByRole("button", { name: "Contestar com motivo" }));
       await user.type(screen.getByRole("textbox"), "A foto mostra tinta, não o defeito indicado.");
@@ -520,15 +603,15 @@ describe("VerificacaoScreen", () => {
     }
   );
 
-  it("exibe perguntaVerificacao quando disponível em vez de mensagemGuiada", async () => {
+  it("ignora perguntaVerificacao do provider e usa a pergunta local da categoria (AD-014)", async () => {
     const result = vistoriaComAchado();
     result.analiseIa!.imagens[0].achados[0].perguntaVerificacao = "A mancha na parede da janela está úmida?";
     vi.mocked(buscarVistoria).mockResolvedValue(result);
     vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
     render(<VerificacaoScreen vistoriaId={10} />);
 
-    expect(await screen.findByText("A mancha na parede da janela está úmida?")).toBeDefined();
-    expect(screen.queryByText("Confira a mancha na parede.")).toBeNull();
+    expect(await screen.findByText("Confira no local o ponto marcado na foto. Você confirma o que a foto mostra?")).toBeDefined();
+    expect(screen.queryByText("A mancha na parede da janela está úmida?")).toBeNull();
   });
 
   it("exibe mensagem e botão Ver relatório quando a revisão falha por relatório formalizado", async () => {
@@ -544,7 +627,7 @@ describe("VerificacaoScreen", () => {
     );
     const user = userEvent.setup();
     render(<VerificacaoScreen vistoriaId={10} />);
-    await screen.findByRole("img", { name: /foto do achado/i });
+    await fotoCarregada();
 
     await user.click(screen.getByRole("button", { name: "Confirmo" }));
 
@@ -602,7 +685,6 @@ describe("VerificacaoScreen", () => {
               criterio: null,
               area: "Porta",
               tipo: "LASCA_FURO_AMASSADO",
-              descricao: "Dano profundo na porta",
               evidencia: "visível",
               impacto: null,
               gravidade: "ALTA",
@@ -611,7 +693,7 @@ describe("VerificacaoScreen", () => {
               confiancaNormalizada: "ALTA",
               recomendacao: "Reparar",
               localizacao: "Folha da porta",
-              mensagemGuiada: "Confira a lasca na porta.",
+              mensagemGuiada: "Confira a lasca na porta.", descricao: "Confira a lasca na porta.",
               areaMarcada: null,
             },
           ],
@@ -635,7 +717,8 @@ describe("VerificacaoScreen", () => {
     expect(await screen.findByText("Visto em 4 fotos")).toBeDefined();
     expect(screen.getByText("1/1")).toBeDefined();
 
-    // Clica em Confirmo
+    // Clica em Confirmo depois que a foto carregou
+    await fotoCarregada();
     await user.click(screen.getByRole("button", { name: "Confirmo" }));
 
     // Gera UMA chamada revisarLote com os 4 membros

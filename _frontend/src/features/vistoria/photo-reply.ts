@@ -20,7 +20,7 @@ const ROTULOS_CATEGORIA: Record<string, string> = {
   HIDRAULICA: "elemento hidráulico visível", RALO_CAIMENTO: "ralo ou acabamento do piso", LIMPEZA_OBRA: "limpeza pendente",
 };
 
-function rotuloCategoria(categoria?: string | null, tipo?: string | null): string | null {
+export function rotuloCategoria(categoria?: string | null, tipo?: string | null): string | null {
   for (const valor of [categoria, tipo]) {
     const codigo = valor?.normalize("NFD").replace(/\p{Diacritic}/gu, "").trim().toUpperCase().replace(/[\s-]+/g, "_");
     if (codigo && Object.hasOwn(ROTULOS_CATEGORIA, codigo)) return ROTULOS_CATEGORIA[codigo];
