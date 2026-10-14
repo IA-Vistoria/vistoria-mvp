@@ -433,3 +433,22 @@ Mesma branch local `claude/avaliacao-cliente-t05`. Sem push/PR.
   de envio/edição); teste da Ajuda passou a esperar `/onboarding?voltar=ajuda`.
 - Verificação: arquivos da tarefa verdes; suíte 51 arquivos 462/462; tsc/lint 0.
   E2E (8181): páginas + smoke + responsivo + jornada + auth + mobile 60/60.
+
+## T17 — Gates e inspeção (Claude Code, parcial)
+
+- Regressão encontrada pelo gate: `DownloadRelatorioIntegrationTest` (4) esperava 1
+  imagem no PDF; com o atlas da T11 são 2 (recorte quadrado + foto inteira). As
+  asserções passaram a exigir o recorte quadrado E a foto com proporção original 0,6.
+- `env -u JWT_SECRET bash scripts/check-quality.sh` (Java 21, fora do sandbox):
+  **GATE EXIT 0**. Backend verify 901 testes, 0 falhas, 1 skip, BUILD SUCCESS; lint e
+  tsc 0; frontend 462/462 nas duas configurações de API; `npm run build` compilou;
+  infra 78 OK.
+- E2E completo (stack 8181): 205 pass, 1 skip exclusivamente mobile. Excluídos por
+  exigirem stacks dedicadas: `auth-google` (8182) e `relatorio-falha`.
+- A18 diagnosticado com jstack (`evidencias-implementacao/a18-thread-dump.txt`): `main`
+  em `System.exit` → `ApplicationShutdownHooks.runHooks` → join no
+  `SpringApplicationShutdownHook`, preso em `org.apache.tomcat.util.net.Acceptor.stop`
+  (CountDownLatch) ao parar o Tomcat de contextos `RANDOM_PORT` em cache (8 classes).
+  Não corrigido: exige RED/GREEN próprio; não se aumentou timeout.
+- Pendente em T17: atualizar graphify, `validation.md` final, handoff aditivo em
+  `.specs/STATE.md`, validação manual de teclado/leitor de tela/aparelho físico.

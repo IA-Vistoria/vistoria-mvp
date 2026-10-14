@@ -147,3 +147,12 @@ Ambiente usado:
 - Backend: `env -u JWT_SECRET JAVA_HOME=/Users/teste/.sdkman/candidates/java/21.0.12+1.1-tem ./mvnw ...`.
 - Frontend no worktree: rodar `npx next typegen` antes de `npx tsc --noEmit`.
 - `node_modules/` na raiz do worktree é só cache do Vitest (28 KB), não versionar.
+
+
+## Atualização final do Claude Code (T16 e T17 parcial)
+
+- T16 `b5885b8`; correção de teste + evidências T17 no commit seguinte a este texto.
+- Gate canônico passou (exit 0); E2E 205/1 skip. Detalhes em `execution.md` (T17).
+- Falta para fechar T17: graphify, `validation.md` final, handoff em `STATE.md`,
+  correção do A18 (spec própria) e validações manuais/físicas. T16 tem gate humano
+  bloqueado: política segue rascunho não aprovado.

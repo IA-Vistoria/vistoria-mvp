@@ -56,8 +56,10 @@ class DownloadRelatorioIntegrationTest extends RelatorioIntegrationSupport {
             assertThat(pdf.getNumberOfPages()).isPositive();
             assertThat(text(pdf)).contains("Rua da fixture, 123","SALA","COZINHA","Linha fina no revestimento","Topo da parede","Checar",
                     "Relatório formalizado","Contexto da foto original","Contestado","Solicitar avaliação presencial");
-            var embedded=images(pdf);assertThat(embedded).hasSize(1);var crop=embedded.get(0);
-            assertThat(crop.getWidth()).isEqualTo(crop.getHeight());
+            // T11: recorte quadrado no card + foto inteira (proporção original 300x500) no atlas.
+            var embedded=images(pdf);assertThat(embedded).hasSize(2);
+            var crop=embedded.stream().filter(i->i.getWidth()==i.getHeight()).findFirst().orElseThrow();
+            assertThat(embedded).anySatisfy(i->assertThat((double)i.getWidth()/i.getHeight()).isCloseTo(0.6,org.assertj.core.data.Offset.offset(0.02)));
             assertThat(pixels(crop,new Color(230,120,20),45)).as("achado laranja próximo ao topo preservado no recorte").isGreaterThan(30);
             assertThat(pixels(crop,new Color(250,204,21),45)).as("borda amarela incorporada nos pixels do PDF").isGreaterThan(15);
             assertThat(text(pdf)).doesNotContain(UPLOADS.toString(),"storagePath","fixture-local");
@@ -78,7 +80,7 @@ class DownloadRelatorioIntegrationTest extends RelatorioIntegrationSupport {
                 var rendered=renderer.renderImageWithDPI(page,120);assertThat(rendered.getWidth()).isGreaterThan(800);
                 ImageIO.write(rendered,"png",samples.resolve("relatorio-longo-"+(page+1)+".png").toFile());
             }
-            assertThat(images(pdf)).hasSize(1);
+            assertThat(images(pdf)).hasSize(2);
         }
     }
     @Test void fotoIndisponivelPreservaTextoSemInventarFigura() throws Exception {
@@ -111,7 +113,8 @@ class DownloadRelatorioIntegrationTest extends RelatorioIntegrationSupport {
         try(var pdf=Loader.loadPDF(download(owner,id).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray())) {
             assertThat(text(pdf)).contains("Achado legado na sala","1 apontamentos","SALA")
                     .doesNotContain("Sem apontamentos nesta área","RECOMENDAÇÃO","null");
-            assertThat(images(pdf)).hasSize(1);
+            // Recorte do card + foto inteira no atlas (T11).
+            assertThat(images(pdf)).hasSize(2);
         }
     }
     @Test void outroClienteAusenciaEJwtNaoRevelamPdf() throws Exception {
