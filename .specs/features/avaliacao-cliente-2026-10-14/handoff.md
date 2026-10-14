@@ -24,9 +24,12 @@ Atualizado em 14/10/2026. **O bloco histórico abaixo está superado. Não retom
 
 ## Autorização e próximo passo
 
-Usuário autorizou **push e PR**. Abrir PR rascunho para revisão, com as limitações
-acima; sem merge, deploy, produção, agentes/worktrees novos ou apagamentos.
-Depois verificar estado/CI do PR publicado, sem inferir sucesso nem contornar gate.
+Usuário autorizou **push e PR**. Push normal concluído e
+[PR #30](https://github.com/IA-Vistoria/vistoria-mvp/pull/30) aberto como rascunho,
+sem conflitos; CI iniciada, aprovação remota pendente. Verificar estado/CI do SHA
+publicado, sem inferir sucesso nem contornar gate. Sem merge, deploy, produção,
+agentes/worktrees novos ou apagamentos. GitHub sinalizou alerta alto de dependência
+na main; ele não foi tratado nesta entrega.
 Política definitiva exige aprovação humana; câmera/teclado/share exigem teste real.
 
 Ler primeiro `.specs/STATE.md` e `validation.md`, depois `tasks.md`/`execution.md`;
@@ -37,9 +40,10 @@ Novo handoff ai-memory no escopo `workspace=default`,
 
 ## Grafo, runtime e preservação
 
-Grafo root AST atualizado: **6638 nós, 17659 arestas, 337 comunidades**, zero fontes
-de `.claude/worktrees`, código `8881be0`. Sem chamada LLM/API; docs/imagens sem
-reextração semântica, 27 SQL/34 Terraform/1 HCL sem parser. Não prometer cobertura total.
+Grafo root atualizado: **6651 nós, 17672 arestas, 353 comunidades**, zero fontes de
+`.claude/worktrees`, snapshot `c960d19`. AST e cabeçalhos Markdown determinísticos,
+sem chamada LLM/API; docs/imagens sem reextração semântica, 27 SQL/34 Terraform/1 HCL
+sem parser. Não prometer cobertura total; commits posteriores apenas documentais.
 
 Stack principal mock/H2 8180 disponível; Google 8182 e falha 8183 criadas aqui foram
 paradas, não removidas, volumes preservados. Stack Claude 8181 preexistente intacta.

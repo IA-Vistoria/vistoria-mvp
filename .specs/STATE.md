@@ -18,9 +18,13 @@
 - **Autorização atual**: usuário disse “pode fazer o push e o pr”. Publicar a branch
   e abrir PR rascunho para revisão/CI está autorizado. Não inclui merge nem deploy,
   novos agentes/worktrees, banco de produção ou operações destrutivas.
+- **Publicação**: push normal realizado; [PR #30](https://github.com/IA-Vistoria/vistoria-mvp/pull/30)
+  aberto como rascunho, sem conflitos e com CI iniciada. Aprovação remota pendente.
+  GitHub sinalizou alerta alto de dependência na main; não tratado nesta entrega.
 - **Retomada**: `handoff.md`, `validation.md` e `execution.md` atuais. Não recomeçar
-  T05 com base nos handoffs históricos. Grafo AST: 6638 nós/17659 arestas/337
-  comunidades no código `8881be0`; fontes semânticas e parsers ausentes têm limites.
+  T05 com base nos handoffs históricos. Grafo final: 6651 nós/17672 arestas/353
+  comunidades no snapshot `c960d19`, incluindo cabeçalhos Markdown determinísticos;
+  fontes semânticas e parsers ausentes têm limites.
 - **Preservação**: wallets/handoffs antigos/graphify-out fora dos commits; stack
   mock 8180 disponível, stacks temporárias Google/falha paradas sem apagar volumes,
   Claude 8181 preexistente intacta. Memória no projeto `default/ia-vistoria-vistoria-mvp`.

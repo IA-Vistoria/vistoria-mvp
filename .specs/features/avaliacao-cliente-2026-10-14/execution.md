@@ -497,3 +497,8 @@ Mesma branch local `claude/avaliacao-cliente-t05`. Sem push/PR.
 - T16 segue rascunho sem revisão operacional/jurídica. T17/AC23 não aprovado
   integralmente: gate host e testes físicos pendentes. PR deve declarar isso e ser
   rascunho. Não realizar merge do PR/deploy por inferência desta autorização.
+- Push normal até `c960d19` confirmado, PR30 aberto como rascunho e anexado ao chat;
+  CI iniciada, sem aprovação remota presumida. Grafo final após docs: 6651 nós,
+  17672 arestas/353 comunidades; acréscimos são cabeçalhos Markdown determinísticos,
+  sem extração semântica/LLM. GitHub alertou dependência de severidade alta na main,
+  não tratada nesta entrega. Registro documental da publicação será enviado também.

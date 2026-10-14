@@ -104,9 +104,11 @@ revisão operacional/jurídica obrigatória antes de publicação definitiva.
 
 ### Grafo e preservação
 
-`graphify update .`: exit 0, AST local sem API/LLM; snapshot de código `8881be0`,
-**6638 nós, 17659 arestas, 337 comunidades**, zero fontes em `.claude/worktrees`.
-Documentos/imagens não tiveram extração semântica nova. 27 SQL, 34 Terraform e 1 HCL
+`graphify update .`: exit 0, AST local e cabeçalhos Markdown determinísticos sem
+API/LLM; primeiro snapshot de código `8881be0` (6638/17659/337), atualizado após a
+documentação em `c960d19`: **6651 nós, 17672 arestas, 353 comunidades**, zero fontes
+em `.claude/worktrees`. Documentos/imagens não tiveram extração semântica nova.
+27 SQL, 34 Terraform e 1 HCL
 sem parser; 28 arquivos de código sem símbolos e 40 não classificados. Grafo guia
 navegação; `.specs/` e código vigente continuam sendo a fonte de verdade.
 
@@ -114,6 +116,11 @@ Stacks Google/falha criadas nesta sessão foram paradas, sem excluir containers 
 volumes. Stack mock principal 8180 ficou disponível; stack preexistente Claude 8181
 não foi alterada. Wallet, handoffs antigos e os demais graphify-out preservados,
 fora dos commits. Sem credenciais reais, exclusão de dados, produção ou deploy.
+
+Push normal confirmado e [PR #30](https://github.com/IA-Vistoria/vistoria-mvp/pull/30)
+aberto como rascunho, CI iniciada e aprovação remota ainda pendente. Nenhum merge
+do PR/deploy. Alerta alto de dependência na main sinalizado pelo GitHub, não tratado
+nesta entrega. Registro da publicação posterior não muda o código validado.
 
 ## Evidência histórica da auditoria anterior à implementação
 
