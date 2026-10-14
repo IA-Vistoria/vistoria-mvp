@@ -2,6 +2,7 @@ package br.com.vistoriapredial.vistoria.web;
 
 import br.com.vistoriapredial.usuario.domain.Usuario;
 import br.com.vistoriapredial.usuario.persistence.UsuarioRepository;
+import br.com.vistoriapredial.vistoria.application.GrupoListagem;
 import br.com.vistoriapredial.vistoria.application.VistoriaService;
 import br.com.vistoriapredial.vistoria.application.EvidenceContent;
 import br.com.vistoriapredial.vistoria.application.RelatorioPdfDownload;
@@ -35,6 +36,9 @@ public class VistoriaController {
     private static final Sort ORDENACAO_VISTORIAS = Sort.by(
             Sort.Order.desc("dataCriacao"),
             Sort.Order.desc("id"));
+    private static final Sort ORDENACAO_AGENDADAS = Sort.by(
+            Sort.Order.asc("dataVistoria"),
+            Sort.Order.asc("id"));
 
     private final VistoriaService vistoriaService;
     private final UsuarioRepository usuarioRepository;
@@ -97,6 +101,7 @@ public class VistoriaController {
             Authentication auth,
             @RequestParam(required = false) VistoriaStatus status,
             @RequestParam(required = false) Boolean ativas,
+            @RequestParam(required = false) GrupoListagem grupo,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         if (page < 0 || size < 1) {
@@ -105,9 +110,19 @@ public class VistoriaController {
         if (status != null && Boolean.TRUE.equals(ativas)) {
             throw new IllegalArgumentException("Não é permitido combinar os filtros status e ativas.");
         }
+        if (grupo != null && (status != null || ativas != null)) {
+            throw new IllegalArgumentException("O filtro grupo não pode ser combinado com status ou ativas.");
+        }
         Usuario cliente = getUsuario(auth);
-        Pageable paginacao = PageRequest.of(page, Math.min(size, TAMANHO_MAXIMO_PAGINA), ORDENACAO_VISTORIAS);
+        int tamanho = Math.min(size, TAMANHO_MAXIMO_PAGINA);
         Page<Vistoria> minhas;
+        if (grupo != null) {
+            // Agendadas: a mais próxima primeiro; id desempata para a paginação ser estável.
+            Sort ordem = grupo == GrupoListagem.AGENDADA ? ORDENACAO_AGENDADAS : ORDENACAO_VISTORIAS;
+            minhas = vistoriaService.listarVistoriasClientePorGrupo(cliente, grupo, PageRequest.of(page, tamanho, ordem));
+            return ResponseEntity.ok(PaginaResponseDto.from(minhas, responseMapper::toResponse));
+        }
+        Pageable paginacao = PageRequest.of(page, tamanho, ORDENACAO_VISTORIAS);
         if (Boolean.TRUE.equals(ativas)) {
             minhas = vistoriaService.listarVistoriasClienteAtivas(cliente, paginacao);
         } else if (status != null) {

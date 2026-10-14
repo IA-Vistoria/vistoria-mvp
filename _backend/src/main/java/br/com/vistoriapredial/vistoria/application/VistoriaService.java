@@ -236,6 +236,21 @@ public class VistoriaService {
                 vistoriaRepository.findByClienteAndStatus(cliente, status, pageable));
     }
 
+    /** Grupo calculado no servidor com um único "agora" por consulta. */
+    @Transactional(readOnly = true)
+    public Page<Vistoria> listarVistoriasClientePorGrupo(Usuario cliente, GrupoListagem grupo, Pageable pageable) {
+        if (cliente.getPerfil() != PerfilEnum.ROLE_CLIENTE) {
+            throw new IllegalArgumentException("Somente clientes podem listar suas vistorias");
+        }
+        LocalDateTime agora = LocalDateTime.now(clock);
+        return comImagensCarregadas(switch (grupo) {
+            case AGENDADA -> vistoriaRepository.findAgendadasDoCliente(
+                    cliente, VistoriaStatus.EM_RASCUNHO, agora, pageable);
+            case ANDAMENTO -> vistoriaRepository.findEmAndamentoDoCliente(
+                    cliente, VistoriaStatus.RELATORIO_DISPONIVEL, VistoriaStatus.EM_RASCUNHO, agora, pageable);
+        });
+    }
+
     @Transactional(readOnly = true)
     public Page<Vistoria> listarVistoriasClienteAtivas(
             Usuario cliente,

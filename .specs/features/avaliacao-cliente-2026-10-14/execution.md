@@ -380,3 +380,30 @@ Mesma branch local `claude/avaliacao-cliente-t05`. Sem push/PR.
   lint 0. E2E (8181): jornada + recuperação de senha + responsivo + relatório + captura
   75 pass, 1 skip exclusivamente mobile; mais 2 novos (rascunho em gerando volta aos
   ambientes sem mudar status; reset sem token) 4/4 nos dois projetos.
+
+## T15 — Paginação e próximas vistorias corretas (Claude Code)
+
+- RED backend (`ListagemJornadaIntegrationTest`, 3): `grupo` era ignorado; agendadas
+  criadas antes de 52 outras ficavam fora da página 0 do legado; combinações e valor
+  inválido não davam 400. RED frontend (2): Home classificava só a página carregada
+  e recalculava totais no cliente.
+- GREEN backend: `GrupoListagem` (ANDAMENTO/AGENDADA), duas consultas JPQL com
+  `countQuery` (agendada = rascunho sem fotos com data futura; andamento = complemento),
+  um `agora` por consulta via `Clock`, ordem agendadas `dataVistoria`/`id` asc e
+  andamento `dataCriacao`/`id` desc; controller aceita `grupo` e recusa combinação com
+  `status`/`ativas` (400 ProblemDetail); legado intacto. Contrato documentado em
+  `design.md`. Sem índice novo (plano em Oracle não medido; ver design).
+- GREEN frontend: `listarMinhasVistorias({ grupo })`; Home carrega ANDAMENTO,
+  AGENDADA e concluídas separadamente, usa `totalElementos` de cada grupo e a primeira
+  agendada do servidor como "Próxima"; "Carregar mais" mantém o total do servidor.
+- Ruling: os mocks antigos da Home simulavam a resposta legada `ativas=true` com lista
+  mista; passaram a responder por grupo (helper `mockListagem`), sem mudar assertions.
+  `classificarVistorias` ficou sem uso na Home (mantido com seus testes; remoção pode
+  ser feita depois).
+- Regressão da T14 encontrada aqui: a fixture de `v1-authenticated-layout` abria a
+  captura com status REVISAO_PENDENTE (estado incompatível); o guarda redirecionava ao
+  checklist. Fixture corrigida para EM_RASCUNHO na captura, com comentário.
+- Verificação: backend Listagem 3/3, `VistoriaRepositoryTest` 7/7,
+  `VistoriaServiceTest` 46/46, `VistoriaControllerTest` 43/43; frontend 459/459,
+  tsc/lint 0. E2E (8181, stack reconstruída): jornada + layout autenticado + páginas +
+  smoke + mobile 120/120.

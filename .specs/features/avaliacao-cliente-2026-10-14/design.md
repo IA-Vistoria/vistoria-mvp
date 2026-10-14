@@ -100,3 +100,19 @@ Sem nova biblioteca de UI e sem migration prevista para T01–T17. Não reescrev
 V19/V20. Se um contrato exigir coluna nova, voltar à spec e reservar a próxima versão
 livre (atualmente após V20), respeitando SQL por fornecedor. Teste H2 não prova Oracle.
 Esta auditoria não autoriza deploy, push, PR ou migration de produção.
+
+## Contrato aditivo da listagem (T15)
+
+`GET /api/vistorias/minhas?grupo=ANDAMENTO|AGENDADA&page=&size=` (cliente autenticado):
+
+- `AGENDADA`: `EM_RASCUNHO`, sem fotos e com `dataVistoria` posterior ao instante da
+  consulta (um único `agora` por requisição, `Clock` UTC). Ordem `dataVistoria` asc, `id` asc.
+- `ANDAMENTO`: não formalizadas que não são agendadas (complemento exato). Ordem
+  `dataCriacao` desc, `id` desc.
+- `totalElementos`/`totalPaginas` contados no servidor (JPQL com `countQuery`).
+- Combinar `grupo` com `status` ou `ativas` → 400 `application/problem+json`; valor
+  inválido de `grupo` → 400 `application/problem+json`.
+- `ativas=true` e `status=` mantêm o comportamento anterior (compatibilidade).
+- Sem índice novo: consultas filtram por `cliente` e usam `exists` em `IMAGEM_VISTORIA`;
+  plano de execução em Oracle não foi medido. Índice, se necessário, exige spec e
+  migration próprias.

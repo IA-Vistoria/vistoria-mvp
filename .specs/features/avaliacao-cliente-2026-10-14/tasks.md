@@ -304,17 +304,17 @@ Modificar VistoriaController/Service/Repository, contrato aditivo de listagem,
 `vistoria-service.ts`, HomeScreen/ReportsScreen e testes. Criar integração
 `ListagemJornadaIntegrationTest.java`. Depende T01. AC: 21. Achado A16.
 
-- [ ] RED: >50 não formalizadas com agendadas em páginas posteriores; contagens por
+- [x] RED: >50 não formalizadas com agendadas em páginas posteriores; contagens por
   grupo e próxima data independem da primeira página. Outro cliente não aparece;
   filtro inválido gera ProblemDetail; paginação estável sem duplicar resultados.
-- [ ] GREEN: filtro de grupo ativa/agendada mantendo semântica legada de `ativas=true`;
+- [x] GREEN: filtro de grupo ativa/agendada mantendo semântica legada de `ativas=true`;
   data “agora” consistente por consulta, sort data/id e contagem server-side. Home
   carrega grupos separadamente; não reclassificar total global no cliente.
-- [ ] Manter endpoint antigo compatível, documentar novo filtro/erros e verificar plano
+- [x] Manter endpoint antigo compatível, documentar novo filtro/erros e verificar plano
   de consulta/N+1 antes de adotar índice; índice novo exige spec/migration própria.
-- [ ] Verificar `env -u JWT_SECRET ./mvnw test -Dtest='ListagemJornadaIntegrationTest,VistoriaRepositoryTest,VistoriaServiceTest'`
+- [x] Verificar `env -u JWT_SECRET ./mvnw test -Dtest='ListagemJornadaIntegrationTest,VistoriaRepositoryTest,VistoriaServiceTest'`
   e `npx vitest run src/features/home/HomeScreen.test.tsx src/features/home/classificacao.test.ts src/features/reports/ReportsScreen.test.tsx src/features/vistoria/vistoria-service.test.ts`.
-- [ ] Commit: `fix(listagem): paginar grupos com totais e ordem corretos`.
+- [x] Commit: `fix(listagem): paginar grupos com totais e ordem corretos`.
 
 ## Task 16 — T16: Conteúdo, privacidade e utilidades de jornada
 

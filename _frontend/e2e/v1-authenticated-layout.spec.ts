@@ -56,7 +56,8 @@ async function openGuidedState(page: Page, path: "captura/1" | "gerando" | "chec
   };
   await page.route("**/api/vistorias/21", (route) => route.fulfill({
     status: 200, contentType: "application/json", body: JSON.stringify({
-      id: 21, version: 2, clienteId: 1, status: path === "relatorio" ? "RELATORIO_DISPONIVEL" : path === "gerando" ? "AGUARDANDO_IA" : "REVISAO_PENDENTE",
+      id: 21, version: 2, clienteId: 1, // Captura só existe em rascunho; em revisão o guarda de jornada (T14) leva ao checklist.
+      status: path === "relatorio" ? "RELATORIO_DISPONIVEL" : path === "gerando" ? "AGUARDANDO_IA" : path === "captura/1" ? "EM_RASCUNHO" : "REVISAO_PENDENTE",
       endereco, tipoImovel: "APARTAMENTO",
       ambientes: [{ id: 1, tipo: "SALA", nome: "Sala", ordem: 0 }], dataCriacao: "2026-10-08T10:00:00", dataConclusao: null,
       imagens: [{ id: 201, ambienteId: 1, ambienteNome: "Sala", categoria: "VISAO_GERAL", protocoloItem: null,

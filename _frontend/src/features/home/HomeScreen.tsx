@@ -15,7 +15,7 @@ import { baixarIcs } from "@/features/vistoria/calendario";
 import { listarMinhasVistorias } from "@/features/vistoria/vistoria-service";
 import { resumoVerificacao } from "@/features/vistoria/apontamentos";
 import { resumirEvidencias } from "@/features/vistoria/resumo-evidencias";
-import { classificarVistorias, formatarCartaoProxima } from "./classificacao";
+import { formatarCartaoProxima } from "./classificacao";
 import type { VistoriaResponse } from "@/features/vistoria/types";
 
 function progressoDe(vistoria: VistoriaResponse): { linha: string; rota: string } {
@@ -134,35 +134,30 @@ export function HomeScreen() {
 
   useEffect(() => {
     let active = true;
+    // Cada grupo vem filtrado, ordenado e contado pelo servidor: totais e próxima
+    // agendada não dependem de quais itens couberam na primeira página.
     Promise.all([
-      listarMinhasVistorias({ ativas: true, page: 0, size: TAMANHO_PAGINA_ATIVAS }),
+      listarMinhasVistorias({ grupo: "ANDAMENTO", page: 0, size: TAMANHO_PAGINA_ATIVAS }),
+      listarMinhasVistorias({ grupo: "AGENDADA", page: 0, size: TAMANHO_PAGINA_ATIVAS }),
       listarMinhasVistorias({
         status: "RELATORIO_DISPONIVEL",
         page: 0,
         size: TAMANHO_PAGINA_CONCLUIDAS,
       }),
     ])
-      .then(([resAtivas, resConcluidas]) => {
+      .then(([resAtivas, resAgendadas, resConcluidas]) => {
         if (!active) return;
-        const naoFormalizadas = resAtivas.content.filter(
-          (v) => v.status !== "RELATORIO_DISPONIVEL",
-        );
         const concluidasValidas = resConcluidas.content.filter(
           (v) => v.status === "RELATORIO_DISPONIVEL",
         );
-
-        const { ativas: listaAtivas, agendadas: listaAgendadas, proxima: vistoriaProxima } =
-          classificarVistorias(naoFormalizadas);
+        const listaAtivas = resAtivas.content;
+        const listaAgendadas = resAgendadas.content;
 
         setAtivas(listaAtivas);
         setAgendadas(listaAgendadas);
-        setProxima(vistoriaProxima);
-        const totalAtivasCalculado = Math.max(
-          listaAtivas.length,
-          resAtivas.totalElementos - listaAgendadas.length,
-        );
-        setTotalAtivas(totalAtivasCalculado);
-        setTotalAgendadas(listaAgendadas.length);
+        setProxima(listaAgendadas[0] ?? null);
+        setTotalAtivas(resAtivas.totalElementos);
+        setTotalAgendadas(resAgendadas.totalElementos);
         setPaginaAtivas(0);
         setTemMaisAtivas(1 < resAtivas.totalPaginas);
 
@@ -194,28 +189,16 @@ export function HomeScreen() {
     setErroMaisAtivas("");
     try {
       const res = await listarMinhasVistorias({
-        ativas: true,
+        grupo: "ANDAMENTO",
         page: proximaPag,
         size: TAMANHO_PAGINA_ATIVAS,
       });
-      const novos = res.content.filter((v) => v.status !== "RELATORIO_DISPONIVEL");
-      const { ativas: novasAtivas, agendadas: novasAgendadas } = classificarVistorias(novos);
 
       setAtivas((atuais) => {
         const exibidas = new Set((atuais ?? []).map((v) => v.id));
-        const adicionadas = novasAtivas.filter((v) => !exibidas.has(v.id));
-        const final = [...(atuais ?? []), ...adicionadas];
-        setTotalAtivas(final.length);
-        return final;
+        return [...(atuais ?? []), ...res.content.filter((v) => !exibidas.has(v.id))];
       });
-
-      setAgendadas((atuais) => {
-        const exibidas = new Set((atuais ?? []).map((v) => v.id));
-        const adicionadas = novasAgendadas.filter((v) => !exibidas.has(v.id));
-        const final = [...(atuais ?? []), ...adicionadas];
-        setTotalAgendadas(final.length);
-        return final;
-      });
+      setTotalAtivas(res.totalElementos);
 
       setPaginaAtivas(proximaPag);
       setTemMaisAtivas(proximaPag + 1 < res.totalPaginas);

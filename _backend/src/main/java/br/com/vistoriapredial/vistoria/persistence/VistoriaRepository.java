@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -43,6 +44,43 @@ public interface VistoriaRepository extends JpaRepository<Vistoria, Long> {
     List<Vistoria> findByIdIn(List<Long> ids);
 
     @EntityGraph(attributePaths = "ambientes")
+    /** Rascunhos sem fotos com data de vistoria depois de {@code agora}. */
+    @Query(value = """
+            select v from Vistoria v
+            where v.cliente = :cliente and v.status = :rascunho and v.dataVistoria > :agora
+              and not exists (select i.id from ImagemVistoria i where i.vistoria = v)
+            """,
+            countQuery = """
+            select count(v) from Vistoria v
+            where v.cliente = :cliente and v.status = :rascunho and v.dataVistoria > :agora
+              and not exists (select i.id from ImagemVistoria i where i.vistoria = v)
+            """)
+    Page<Vistoria> findAgendadasDoCliente(
+            @Param("cliente") Usuario cliente,
+            @Param("rascunho") VistoriaStatus rascunho,
+            @Param("agora") LocalDateTime agora,
+            Pageable pageable);
+
+    /** Não formalizadas que não são agendadas (complemento exato de {@link #findAgendadasDoCliente}). */
+    @Query(value = """
+            select v from Vistoria v
+            where v.cliente = :cliente and v.status <> :formalizada
+              and (v.status <> :rascunho or v.dataVistoria is null or v.dataVistoria <= :agora
+                   or exists (select i.id from ImagemVistoria i where i.vistoria = v))
+            """,
+            countQuery = """
+            select count(v) from Vistoria v
+            where v.cliente = :cliente and v.status <> :formalizada
+              and (v.status <> :rascunho or v.dataVistoria is null or v.dataVistoria <= :agora
+                   or exists (select i.id from ImagemVistoria i where i.vistoria = v))
+            """)
+    Page<Vistoria> findEmAndamentoDoCliente(
+            @Param("cliente") Usuario cliente,
+            @Param("formalizada") VistoriaStatus formalizada,
+            @Param("rascunho") VistoriaStatus rascunho,
+            @Param("agora") LocalDateTime agora,
+            Pageable pageable);
+
     @Query("select v from Vistoria v where v.id in :ids")
     List<Vistoria> findWithAmbientesByIdIn(@Param("ids") List<Long> ids);
 
