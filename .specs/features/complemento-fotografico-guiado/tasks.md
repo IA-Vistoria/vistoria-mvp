@@ -166,7 +166,7 @@ BT/integration/oci/genai/OciGenAiIntegrationServiceTest.java,
 BT/integration/vlm/VlmIntegrationServiceTest.java;
 criar BT/vistoria/web/CapacidadesCapturaIntegrationTest.java.
 
-- [ ] RED: capturar payload em transportes stub e afirmar exatamente uma chamada,
+- [x] RED: capturar payload em transportes stub e afirmar exatamente uma chamada,
   dois blocos imagem ORIGINAL/DETALHE, origem/hash e prompt comparativo versionado.
   ~~~java
   verify(chatClient, times(1)).chat(any());
@@ -174,13 +174,13 @@ criar BT/vistoria/web/CapacidadesCapturaIntegrationTest.java.
   assertThat(prompt(payload)).contains("ORIGINAL", "DETALHE");
   ~~~
   Fixture reforçado/não sustentado/inconclusivo, inválido/timeout e VLM incapaz.
-- [ ] RED: env -u JWT_SECRET ./mvnw -Dtest=MockIaIntegrationServiceTest,GeminiIntegrationServiceTest,OciGenAiIntegrationServiceTest,VlmIntegrationServiceTest,CapacidadesCapturaIntegrationTest test.
-- [ ] GREEN: reutilizar leitura/orientação/limites/timeout; montar requisição única
+- [x] RED: env -u JWT_SECRET ./mvnw -Dtest=MockIaIntegrationServiceTest,GeminiIntegrationServiceTest,OciGenAiIntegrationServiceTest,VlmIntegrationServiceTest,CapacidadesCapturaIntegrationTest test.
+- [x] GREEN: reutilizar leitura/orientação/limites/timeout; montar requisição única
   com duas imagens e resposta C03. Prompt declara limites e não exige confirmar
   hipótese. Capacidade = flag && provider.suportaComparacao(); endpoint autenticado.
   Não trocar provider padrão, chaves ou modelos para fazer o teste passar.
-- [ ] GREEN: repetir comando; confirmar que transporte stub impede acesso real.
-- [ ] Stage próprio e commit: feat: comparar foto original e detalhe nos providers suportados.
+- [x] GREEN: repetir comando; confirmar que transporte stub impede acesso real.
+- [x] Stage próprio e commit: feat: comparar foto original e detalhe nos providers suportados.
 
 ### C05 — Worker único, fencing, recuperação e falha não bloqueante
 

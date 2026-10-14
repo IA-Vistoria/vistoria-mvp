@@ -50,6 +50,12 @@ public class VlmIntegrationService implements IaIntegrationService {
                 .build();
     }
 
+    /** O VLM legado analisa uma foto por vez; não simula comparação textual de pares. */
+    @Override
+    public boolean suportaComparacao() {
+        return false;
+    }
+
     /** Construtor de teste com RestClient injetável. */
     VlmIntegrationService(StorageService storageService, RestClient restClient, String apiKey) {
         this.storageService = storageService;

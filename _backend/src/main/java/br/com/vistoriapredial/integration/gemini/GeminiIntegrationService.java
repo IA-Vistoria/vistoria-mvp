@@ -5,7 +5,11 @@ import br.com.vistoriapredial.storage.ImagemOrientada;
 import br.com.vistoriapredial.vistoria.application.IaIntegrationService;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoriaDocumentFactory;
+import br.com.vistoriapredial.vistoria.application.analysis.ResultadoComparacaoInvalidoException;
+import br.com.vistoriapredial.vistoria.application.ia.ComparacaoVisualContract;
 import br.com.vistoriapredial.vistoria.application.ia.EvidenciaAnaliseIa;
+import br.com.vistoriapredial.vistoria.application.ia.ResultadoComparacaoIa;
+import br.com.vistoriapredial.vistoria.application.ia.SolicitacaoComparacaoIa;
 import br.com.vistoriapredial.vistoria.application.ia.SolicitacaoAnaliseIa;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -54,6 +58,42 @@ public class GeminiIntegrationService implements IaIntegrationService {
         for (var evidence : solicitacao.evidencias()) observations.add(observar(evidence));
         return factory.criar(solicitacao, new AnaliseVistoriaDocumentFactory.MetadadosExecucao(
                 provedor(), modelo(), versaoPrompt(), UUID.randomUUID().toString(), clock.instant()), observations);
+    }
+
+    @Override public boolean suportaComparacao() { return true; }
+
+    /**
+     * Compara original e detalhe numa única requisição, com as duas imagens rotuladas.
+     * Não equivale a analisar cada foto separadamente: o modelo vê o par ao mesmo tempo.
+     */
+    @Override
+    public ResultadoComparacaoIa comparar(SolicitacaoComparacaoIa solicitacao) {
+        try {
+            var payload = Map.of(
+                    "systemInstruction", Map.of("parts", List.of(Map.of("text", ComparacaoVisualContract.SYSTEM))),
+                    "contents", List.of(Map.of("role", "user", "parts", List.of(
+                            Map.of("text", ComparacaoVisualContract.contexto(mapper, solicitacao)),
+                            Map.of("text", "IMAGEM 1 — papel " + ComparacaoVisualContract.PAPEL_ORIGINAL),
+                            Map.of("inlineData", carregar(solicitacao.original())),
+                            Map.of("text", "IMAGEM 2 — papel " + ComparacaoVisualContract.PAPEL_DETALHE),
+                            Map.of("inlineData", carregar(solicitacao.detalhe()))))),
+                    "generationConfig", Map.of("responseMimeType", "application/json", "maxOutputTokens", 8192));
+            JsonNode envelope = mapper.readTree(enviar(payload));
+            JsonNode candidates = envelope.path("candidates");
+            if (!candidates.isArray() || candidates.size() != 1
+                    || !"STOP".equals(candidates.get(0).path("finishReason").asText())) throw failure("IA_INVALID_RESPONSE");
+            var text = new StringBuilder();
+            for (var part : candidates.get(0).path("content").path("parts")) {
+                if (!part.path("thought").asBoolean() && part.path("text").isTextual()) {
+                    text.append(part.path("text").asText());
+                }
+            }
+            return ComparacaoVisualContract.interpretar(mapper, solicitacao, text.toString(), modelo());
+        } catch (GeminiIntegrationException exception) {
+            throw exception;
+        } catch (ResultadoComparacaoInvalidoException | IOException exception) {
+            throw failure("IA_INVALID_RESPONSE");
+        }
     }
 
     @Override

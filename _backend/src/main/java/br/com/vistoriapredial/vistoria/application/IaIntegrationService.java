@@ -1,9 +1,14 @@
 package br.com.vistoriapredial.vistoria.application;
 
+import br.com.vistoriapredial.vistoria.application.ia.ComparacaoEvidenciasIa;
 import br.com.vistoriapredial.vistoria.application.ia.EvidenciaAnaliseIa;
 import br.com.vistoriapredial.vistoria.application.ia.SolicitacaoAnaliseIa;
 
-public interface IaIntegrationService {
+/**
+ * Todo provider implementa também a porta de comparação (com defaults
+ * indisponíveis), garantindo exatamente um bean dela com qualquer provider ativo.
+ */
+public interface IaIntegrationService extends ComparacaoEvidenciasIa {
 
     String analisar(SolicitacaoAnaliseIa solicitacao);
 

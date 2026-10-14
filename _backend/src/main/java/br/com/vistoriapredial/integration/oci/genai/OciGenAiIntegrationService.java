@@ -7,8 +7,12 @@ import br.com.vistoriapredial.storage.StoredFile;
 import br.com.vistoriapredial.vistoria.application.IaIntegrationService;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoriaDocumentFactory;
+import br.com.vistoriapredial.vistoria.application.analysis.ResultadoComparacaoInvalidoException;
+import br.com.vistoriapredial.vistoria.application.ia.ComparacaoVisualContract;
 import br.com.vistoriapredial.vistoria.application.ia.EvidenciaAnaliseIa;
+import br.com.vistoriapredial.vistoria.application.ia.ResultadoComparacaoIa;
 import br.com.vistoriapredial.vistoria.application.ia.SolicitacaoAnaliseIa;
+import br.com.vistoriapredial.vistoria.application.ia.SolicitacaoComparacaoIa;
 import br.com.vistoriapredial.vistoria.domain.CategoriaAchado;
 import br.com.vistoriapredial.vistoria.domain.CategoriaEvidencia;
 import br.com.vistoriapredial.vistoria.domain.ElementoInspecao;
@@ -202,6 +206,83 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
             throw new IllegalStateException(
                     "Não foi possível serializar a observação da imagem.", exception);
         }
+    }
+
+    @Override
+    public boolean suportaComparacao() {
+        return true;
+    }
+
+    /**
+     * Compara original e detalhe numa única chamada ao modelo, com as duas imagens
+     * rotuladas. Falhas seguem as mesmas categorias da análise por foto.
+     */
+    @Override
+    public ResultadoComparacaoIa comparar(SolicitacaoComparacaoIa solicitacao) {
+        Instant inicio = clock.instant();
+        LOGGER.info("Comparação OCI iniciada: vistoria={}, complemento={}, provedor={}, modelo={}",
+                solicitacao.vistoriaId(), solicitacao.complementoId(), PROVIDER, properties.getModelId());
+        try {
+            ImagemCarregada original = otimizarParaIa(carregar(solicitacao.original()));
+            ImagemCarregada detalhe = otimizarParaIa(carregar(solicitacao.detalhe()));
+            ChatRequest request = requestComparacao(solicitacao, original, detalhe);
+            ChatResponse response;
+            try {
+                response = chatClient.chat(request);
+            } catch (BmcException exception) {
+                throw traduzir(exception);
+            }
+            ResultadoComparacaoIa resultado;
+            try {
+                resultado = ComparacaoVisualContract.interpretar(
+                        objectMapper, solicitacao, removerBlocoMarkdown(textoResposta(response)), properties.getModelId());
+            } catch (ResultadoComparacaoInvalidoException exception) {
+                throw new OciGenAiIntegrationException(OciGenAiFailureCategory.IA_INVALID_RESPONSE,
+                        "A resposta da comparação não atende ao contrato esperado.", exception);
+            }
+            LOGGER.info("Comparação OCI concluída: vistoria={}, complemento={}, provedor={}, modelo={}, duracaoMs={}",
+                    solicitacao.vistoriaId(), solicitacao.complementoId(), PROVIDER, properties.getModelId(),
+                    Duration.between(inicio, clock.instant()).toMillis());
+            return resultado;
+        } catch (OciGenAiIntegrationException exception) {
+            LOGGER.warn("Comparação OCI falhou: vistoria={}, complemento={}, provedor={}, modelo={}, categoria={}, duracaoMs={}",
+                    solicitacao.vistoriaId(), solicitacao.complementoId(), PROVIDER, properties.getModelId(),
+                    exception.getCategoria(), Duration.between(inicio, clock.instant()).toMillis());
+            throw exception;
+        }
+    }
+
+    private ChatRequest requestComparacao(SolicitacaoComparacaoIa solicitacao, ImagemCarregada original, ImagemCarregada detalhe) {
+        String prompt = ComparacaoVisualContract.SYSTEM + "\n<contexto>\n"
+                + ComparacaoVisualContract.contexto(objectMapper, solicitacao) + "\n</contexto>";
+        UserMessage message = UserMessage.builder()
+                .content(List.of(
+                        TextContent.builder().text(prompt).build(),
+                        TextContent.builder().text("IMAGEM 1 — papel " + ComparacaoVisualContract.PAPEL_ORIGINAL).build(),
+                        imagemContent(original),
+                        TextContent.builder().text("IMAGEM 2 — papel " + ComparacaoVisualContract.PAPEL_DETALHE).build(),
+                        imagemContent(detalhe)))
+                .build();
+        GenericChatRequest chat = GenericChatRequest.builder()
+                .messages(List.of(message))
+                .temperature(0.1)
+                .isStream(false)
+                .maxTokens(MAX_OUTPUT_TOKENS)
+                .build();
+        ChatDetails details = ChatDetails.builder()
+                .compartmentId(properties.getCompartmentId())
+                .servingMode(OnDemandServingMode.builder().modelId(properties.getModelId()).build())
+                .chatRequest(chat)
+                .build();
+        return ChatRequest.builder()
+                .chatDetails(details)
+                .opcRequestId("vistoria-" + solicitacao.vistoriaId() + "-complemento-" + solicitacao.complementoId())
+                .build();
+    }
+
+    private ImageContent imagemContent(ImagemCarregada imagem) {
+        String dataUri = "data:" + imagem.mediaType() + ";base64," + Base64.getEncoder().encodeToString(imagem.bytes());
+        return ImageContent.builder().imageUrl(ImageUrl.builder().url(dataUri).build()).build();
     }
 
     @Override
