@@ -72,11 +72,28 @@ final class RelatorioPdfFixtures {
 
     private final ObjectMapper mapper = JsonMapper.builder().findAndAddModules().build();
     private final StorageService storage = mock(StorageService.class);
-    private final byte[] foto = fotoPng(1200, 900);
+    private final Map<String, byte[]> fotos = new java.util.concurrent.ConcurrentHashMap<>();
 
     RelatorioPdfFixtures() {
-        when(storage.load(anyString())).thenAnswer(invocation ->
-                new StoredFile(new ByteArrayResource(foto), MediaType.IMAGE_PNG, foto.length));
+        // Cada caminho tem uma foto própria: fotos idênticas seriam deduplicadas no PDF
+        // e esconderiam o custo real de bytes e tempo.
+        when(storage.load(anyString())).thenAnswer(invocation -> {
+            String caminho = invocation.getArgument(0);
+            byte[] foto = fotos.computeIfAbsent(caminho, c -> fotoPng(1200, 900, c.hashCode()));
+            return new StoredFile(new ByteArrayResource(foto), MediaType.IMAGE_PNG, foto.length);
+        });
+    }
+
+    /** A foto some do storage: o PDF não pode inventar a imagem. */
+    void indisponivel(long imagemId) {
+        when(storage.load("uploads/foto-" + imagemId + ".png")).thenThrow(new IllegalStateException("arquivo ausente"));
+    }
+
+    /** Foto panorâmica (4:1) para provar que o atlas não recorta o contexto. */
+    void panoramica(long imagemId) {
+        byte[] larga = fotoPng(2400, 600);
+        when(storage.load("uploads/foto-" + imagemId + ".png")).thenReturn(
+                new StoredFile(new ByteArrayResource(larga), MediaType.IMAGE_PNG, larga.length));
     }
 
     RelatorioPdfService servico() {
@@ -127,8 +144,8 @@ final class RelatorioPdfFixtures {
             AmbienteVistoria ambiente = ambientes.get(i);
             for (int f = 0; f < comodo.fotos(); f++, imagemId++) {
                 String caminho = "uploads/foto-" + imagemId + ".png";
-                ImagemVistoria imagem = new ImagemVistoria(vistoria, ambiente,
-                        f < 4 ? CategoriaEvidencia.VISAO_GERAL : CategoriaEvidencia.DETALHE,
+                CategoriaEvidencia categoria = f < 4 ? CategoriaEvidencia.VISAO_GERAL : CategoriaEvidencia.DETALHE;
+                ImagemVistoria imagem = new ImagemVistoria(vistoria, ambiente, categoria,
                         caminho, LocalDateTime.of(2026, 10, 14, 10, f % 60));
                 ReflectionTestUtils.setField(imagem, "id", imagemId);
                 vistoria.getImagens().add(imagem);
@@ -139,7 +156,8 @@ final class RelatorioPdfFixtures {
                 Map<String, Object> img = new LinkedHashMap<>();
                 img.put("imageId", imagemId);
                 img.put("storagePath", caminho);
-                img.put("environment", Map.of("id", ambiente.getId(), "name", comodo.nome(), "category", "VISAO_GERAL"));
+                // O parser exige a mesma categoria da foto persistida.
+                img.put("environment", Map.of("id", ambiente.getId(), "name", comodo.nome(), "category", categoria.name()));
                 img.put("imageQuality", comodo.qualidade());
                 img.put("summary", "Foto analisada.");
                 img.put("limitations", List.of("Avaliação somente visual."));
@@ -200,10 +218,20 @@ final class RelatorioPdfFixtures {
     }
 
     static byte[] fotoPng(int largura, int altura) {
+        return fotoPng(largura, altura, 0);
+    }
+
+    static byte[] fotoPng(int largura, int altura, int semente) {
         BufferedImage imagem = new BufferedImage(largura, altura, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = imagem.createGraphics();
         g.setPaint(new GradientPaint(0, 0, new Color(200, 215, 230), largura, altura, new Color(150, 170, 160)));
         g.fillRect(0, 0, largura, altura);
+        // Textura pseudoaleatória determinística, próxima do custo de compressão de uma foto real.
+        java.util.Random aleatorio = new java.util.Random(semente);
+        for (int i = 0; i < 4000; i++) {
+            g.setColor(new Color(aleatorio.nextInt(256), aleatorio.nextInt(256), aleatorio.nextInt(256)));
+            g.fillRect(aleatorio.nextInt(largura), aleatorio.nextInt(altura), 3 + aleatorio.nextInt(12), 3 + aleatorio.nextInt(12));
+        }
         g.dispose();
         try {
             ByteArrayOutputStream out = new ByteArrayOutputStream();

@@ -14,13 +14,13 @@ import br.com.vistoriapredial.vistoria.domain.VistoriaStatus;
 import br.com.vistoriapredial.vistoria.domain.ElementoInspecao;
 import br.com.vistoriapredial.vistoria.web.AmbienteVistoriaResponseDto;
 import br.com.vistoriapredial.vistoria.web.ApontamentoResponseDto;
+import br.com.vistoriapredial.vistoria.web.ImagemVistoriaResponseDto;
 import br.com.vistoriapredial.vistoria.web.LimpezaPendenteResponseDto;
 import br.com.vistoriapredial.vistoria.web.VistoriaResponseDto;
 import br.com.vistoriapredial.vistoria.web.VistoriaResponseMapper;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import org.springframework.stereotype.Service;
 
-import java.util.Comparator;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import javax.imageio.ImageIO;
@@ -211,6 +211,7 @@ public class RelatorioPdfService {
                                 && manifestacao.indiceAchado() < img.achados().size()))
                 .toList();
 
+        RastreabilidadeRelatorio rastro = RastreabilidadeRelatorio.de(vistoria);
         StringBuilder html = new StringBuilder();
         html.append(CABECALHO_HTML);
         html.append(estiloPagina(vistoria.id()));
@@ -239,21 +240,17 @@ public class RelatorioPdfService {
                     .append(formatar(vistoria.dataConclusao()));
         }
         html.append("<br/><strong>Status</strong> ").append(escape(rotuloStatus(vistoria.status())));
-        html.append(resumoVerificacao(apontamentos));
+        html.append(resumoVerificacao(rastro));
         html.append("</div>");
         // O aviso fica na seção inicial: no fim do documento ele chegava a
         // ocupar uma página sozinho (A07).
         html.append("<p class=\"aviso\">").append(AVISO_RELATORIO).append("</p>");
 
-        // Nova seção no topo: "O que pedir à construtora"
-        List<ApontamentoResponseDto> naoContestados = apontamentos.stream()
-                .filter(ap -> !"CONTESTO".equalsIgnoreCase(ap.decisao()) && !"REJEITADO".equalsIgnoreCase(ap.decisao()))
-                .sorted(Comparator.comparing(ApontamentoResponseDto::gravidade, Comparator.nullsLast(Comparator.reverseOrder())))
-                .toList();
-        html.append(blocoOQuePedirAConstrutora(naoContestados, vistoria.analiseIa()));
+        html.append(blocoOQuePedirAConstrutora(rastro));
+        html.append(blocoCobertura(rastro));
 
         for (AmbienteVistoriaResponseDto ambiente : vistoria.ambientes()) {
-            List<String> blocos = blocosDoAmbiente(vistoria, ambiente, imagensAnalise, apontamentos, fotos, manifestacoesValidas);
+            List<String> blocos = blocosDoAmbiente(vistoria, ambiente, imagensAnalise, apontamentos, fotos, manifestacoesValidas, rastro);
             // Título e primeiro bloco ficam juntos para o título nunca fechar uma página.
             html.append("<div class=\"ambiente-inicio\"><p class=\"ambiente-titulo\">")
                     .append(escape(ambiente.nome())).append("</p>");
@@ -264,6 +261,7 @@ public class RelatorioPdfService {
             blocos.stream().skip(1).forEach(html::append);
         }
 
+        html.append(blocoAtlas(rastro, fotos));
         html.append("</body></html>");
         return html.toString();
     }
@@ -274,7 +272,8 @@ public class RelatorioPdfService {
             List<AnaliseVistoria.ImagemAnalise> imagensAnalise,
             List<ApontamentoResponseDto> apontamentos,
             Map<Long, FotoPdf> fotos,
-            List<RevisaoAchado> manifestacoesValidas) {
+            List<RevisaoAchado> manifestacoesValidas,
+            RastreabilidadeRelatorio rastro) {
         List<String> blocos = new ArrayList<>();
         boolean fotografado = vistoria.imagens().stream()
                 .anyMatch(img -> ambiente.id().equals(img.ambienteId()));
@@ -334,7 +333,7 @@ public class RelatorioPdfService {
         });
 
         for (ApontamentoResponseDto ap : apontamentosAmbiente) {
-            blocos.add(cardApontamento(ambiente, ap, vistoria.analiseIa(), fotos, manifestacoesValidas));
+            blocos.add(cardApontamento(ambiente, ap, vistoria.analiseIa(), fotos, manifestacoesValidas, rastro));
         }
         return blocos;
     }
@@ -358,32 +357,152 @@ public class RelatorioPdfService {
                 + " font-family: Helvetica, Arial, sans-serif; font-size: 9px; color: #5A6072; } }</style>";
     }
 
-    private String blocoOQuePedirAConstrutora(List<ApontamentoResponseDto> naoContestados, AnaliseVistoria analise) {
-        if (naoContestados == null || naoContestados.isEmpty()) {
+    /**
+     * Lista o que pedir usando só títulos do catálogo e IDs do relatório. A
+     * recomendação livre do provider não vira pedido (AD-014); contestados e
+     * não avaliados ficam fora.
+     */
+    private String blocoOQuePedirAConstrutora(RastreabilidadeRelatorio rastro) {
+        List<ApontamentoResponseDto> pedidos = rastro.apontamentosOrdenados().stream()
+                .filter(ap -> {
+                    RastreabilidadeRelatorio.LeituraDecisao leitura = rastro.leitura(ap);
+                    return leitura != RastreabilidadeRelatorio.LeituraDecisao.CONTESTADO
+                            && leitura != RastreabilidadeRelatorio.LeituraDecisao.NAO_AVALIADO;
+                })
+                .toList();
+        if (pedidos.isEmpty()) {
             return "";
         }
-        StringBuilder sb = new StringBuilder();
-        sb.append("<div class=\"pedidos-construtora\">");
-        sb.append("<p class=\"pedidos-titulo\">O que pedir à construtora</p>");
-        sb.append("<div class=\"pedidos-lista\">");
-        int n = 1;
-        for (ApontamentoResponseDto ap : naoContestados) {
-            AnaliseVistoria.AchadoIa achadoRep = encontrarAchado(analise, ap.representante().imagemId(), ap.representante().indiceAchado());
-            String desc = achadoRep != null && achadoRep.descricao() != null ? achadoRep.descricao() : ap.titulo();
-            sb.append("<div class=\"pedido-item\">");
-            sb.append("<p class=\"pedido-linha\"><strong>").append(n).append(". ")
-                    .append(escape(ap.ambienteNome())).append(" · ")
-                    .append(escape(ap.titulo())).append("</strong> — ")
-                    .append(escape(desc)).append("</p>");
-            if (achadoRep != null && achadoRep.recomendacao() != null && !achadoRep.recomendacao().isBlank()) {
-                sb.append("<p class=\"pedido-recomendacao\"><strong>Pedido:</strong> ")
-                        .append(escape(achadoRep.recomendacao())).append("</p>");
-            }
-            sb.append("</div>");
-            n++;
+        StringBuilder sb = new StringBuilder("<div class=\"pedidos-construtora\">");
+        sb.append("<p class=\"pedidos-titulo\">O que pedir à construtora</p><div class=\"pedidos-lista\">");
+        for (ApontamentoResponseDto ap : pedidos) {
+            sb.append("<p class=\"pedido-linha\"><strong>").append(rastro.idApontamento(ap)).append(" · ")
+                    .append(escape(ap.ambienteNome())).append(" · ").append(escape(ap.titulo())).append("</strong>")
+                    .append(" (fotos ").append(String.join(", ", rastro.fotosDoApontamento(ap))).append(")</p>");
         }
         sb.append("</div></div>");
         return sb.toString();
+    }
+
+    /** Cobertura do imóvel e respostas: lacunas visíveis antes dos detalhes. */
+    private String blocoCobertura(RastreabilidadeRelatorio rastro) {
+        List<RastreabilidadeRelatorio.CoberturaAmbiente> cobertura = rastro.cobertura();
+        long suficientes = cobertura.stream()
+                .filter(c -> c.situacao() == RastreabilidadeRelatorio.SituacaoCobertura.SUFICIENTE).count();
+        StringBuilder sb = new StringBuilder("<div class=\"cobertura\"><p class=\"pedidos-titulo\">Cobertura do imóvel</p><ul>");
+        sb.append("<li>").append(suficientes).append(" de ").append(cobertura.size())
+                .append(cobertura.size() == 1 ? " ambiente" : " ambientes").append(" com evidência suficiente</li>");
+        for (RastreabilidadeRelatorio.CoberturaAmbiente c : cobertura) {
+            String lacuna = switch (c.situacao()) {
+                case SEM_FOTOS -> "sem fotos";
+                case SEM_ANALISE -> "fotos sem análise";
+                case INSUFICIENTE -> "fotos insuficientes para avaliar";
+                case QUALIDADE_DESCONHECIDA -> "qualidade das fotos não informada";
+                case SUFICIENTE -> null;
+            };
+            if (lacuna != null) {
+                sb.append("<li class=\"lacuna\">").append(escape(c.ambiente().nome())).append(": ").append(lacuna).append("</li>");
+            }
+            if (!c.dispensados().isEmpty()) {
+                sb.append("<li>Itens marcados como inexistentes em ").append(escape(c.ambiente().nome())).append(": ")
+                        .append(escape(String.join(", ", c.dispensados()))).append("</li>");
+            }
+        }
+        Map<RastreabilidadeRelatorio.LeituraDecisao, Long> leituras = rastro.contagemLeituras();
+        if (!rastro.apontamentosOrdenados().isEmpty()) {
+            sb.append("<li>Respostas do cliente: ")
+                    .append(plural(leituras.get(RastreabilidadeRelatorio.LeituraDecisao.CONFIRMADO), "confirmado", "confirmados"))
+                    .append(" · ")
+                    .append(plural(leituras.get(RastreabilidadeRelatorio.LeituraDecisao.CONTESTADO), "contestado", "contestados"))
+                    .append(" · ")
+                    .append(leituras.get(RastreabilidadeRelatorio.LeituraDecisao.CONTEXTO)).append(" com contexto")
+                    .append(" · ")
+                    .append(plural(leituras.get(RastreabilidadeRelatorio.LeituraDecisao.NAO_AVALIADO), "não avaliado", "não avaliados"));
+            long pendentes = leituras.get(RastreabilidadeRelatorio.LeituraDecisao.PENDENTE);
+            if (pendentes > 0) sb.append(" · ").append(plural(pendentes, "sem resposta", "sem resposta"));
+            sb.append("</li>");
+        }
+        sb.append("</ul></div>");
+        return sb.toString();
+    }
+
+    private static String plural(long n, String singular, String plural) {
+        return n + " " + (n == 1 ? singular : plural);
+    }
+
+    private static final int LARGURA_FOTO_ATLAS = 330;
+    private static final int ALTURA_FOTO_ATLAS = 250;
+
+    /**
+     * Atlas com todas as fotos inteiras (sem recorte), identificadas por F01…,
+     * cômodo, categoria, data e apontamentos que as citam. Foto ausente no
+     * storage fica registrada como indisponível, nunca substituída.
+     */
+    private String blocoAtlas(RastreabilidadeRelatorio rastro, Map<Long, FotoPdf> fotos) {
+        List<ImagemVistoriaResponseDto> ordenadas = rastro.fotosOrdenadas();
+        if (ordenadas.isEmpty()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder("<div class=\"atlas\">");
+        for (int i = 0; i < ordenadas.size(); i += 2) {
+            StringBuilder linha = new StringBuilder("<table class=\"atlas-linha\"><tr>");
+            for (int j = i; j < Math.min(i + 2, ordenadas.size()); j++) {
+                linha.append("<td>").append(itemAtlas(rastro, ordenadas.get(j), fotos.get(ordenadas.get(j).id()))).append("</td>");
+            }
+            if (i + 1 >= ordenadas.size()) linha.append("<td></td>");
+            linha.append("</tr></table>");
+            // O título do atlas acompanha a primeira linha de fotos.
+            sb.append(i == 0 ? "<div class=\"ambiente-inicio\"><p class=\"ambiente-titulo\">Atlas de fotos</p>" + linha + "</div>" : linha);
+        }
+        sb.append("</div>");
+        return sb.toString();
+    }
+
+    private String itemAtlas(RastreabilidadeRelatorio rastro, ImagemVistoriaResponseDto imagem, FotoPdf foto) {
+        String id = rastro.idFoto(imagem.id());
+        String comodo = escape(imagem.ambienteNome() == null ? "Sem cômodo" : imagem.ambienteNome());
+        if (foto == null) {
+            return "<p class=\"atlas-legenda\"><strong>" + id + " · " + comodo
+                    + " · foto indisponível no armazenamento</strong></p>";
+        }
+        StringBuilder sb = new StringBuilder();
+        if (foto.decodificavel()) {
+            BufferedImage reduzida = reduzir(foto.imagem(), LARGURA_FOTO_ATLAS, ALTURA_FOTO_ATLAS);
+            sb.append("<img class=\"atlas-foto\" src=\"data:image/jpeg;base64,")
+                    .append(Base64.getEncoder().encodeToString(codificarJpeg(reduzida)))
+                    .append("\" width=\"").append(reduzida.getWidth()).append("\" height=\"").append(reduzida.getHeight()).append("\" />");
+        } else {
+            sb.append("<img class=\"atlas-foto\" src=\"data:").append(foto.fallbackMediaType()).append(";base64,")
+                    .append(Base64.getEncoder().encodeToString(foto.fallbackBytes())).append("\" />");
+        }
+        String categoria = imagem.categoria() == null ? "" : switch (imagem.categoria()) {
+            case VISAO_GERAL -> " · Visão geral";
+            case DETALHE -> " · Detalhe";
+        };
+        sb.append("<p class=\"atlas-legenda\"><strong>").append(id).append(" · ").append(comodo).append("</strong>")
+                .append(categoria).append(" · ").append(formatar(imagem.dataUpload()));
+        String qualidade = rastro.qualidadeDaFoto(imagem.id());
+        if (qualidade != null) {
+            sb.append(" · <strong>").append(qualidade).append("</strong>");
+        }
+        List<String> citacoes = rastro.apontamentosDaFoto(imagem.id());
+        if (!citacoes.isEmpty()) {
+            sb.append(" · Apontamentos: ").append(String.join(", ", citacoes));
+        }
+        sb.append("</p>");
+        return sb.toString();
+    }
+
+    private BufferedImage reduzir(BufferedImage origem, int maxLargura, int maxAltura) {
+        double escala = Math.min(1.0, Math.min((double) maxLargura / origem.getWidth(), (double) maxAltura / origem.getHeight()));
+        int largura = Math.max(1, (int) Math.round(origem.getWidth() * escala));
+        int altura = Math.max(1, (int) Math.round(origem.getHeight() * escala));
+        BufferedImage reduzida = new BufferedImage(largura, altura, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = reduzida.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.drawImage(origem, 0, 0, largura, altura, null);
+        g.dispose();
+        return reduzida;
     }
 
     private String cardApontamento(
@@ -391,7 +510,8 @@ public class RelatorioPdfService {
             ApontamentoResponseDto apontamento,
             AnaliseVistoria analise,
             Map<Long, FotoPdf> fotos,
-            List<RevisaoAchado> manifestacoes) {
+            List<RevisaoAchado> manifestacoes,
+            RastreabilidadeRelatorio rastro) {
         StringBuilder card = new StringBuilder("<div class=\"achado\"><div class=\"achado-corpo\">");
 
         Long imagemId = apontamento.representante().imagemId();
@@ -402,12 +522,21 @@ public class RelatorioPdfService {
         FotoPdf foto = fotos.get(imagemId);
         if (foto != null) {
             card.append(blocoFoto(foto, achadoRep != null ? achadoRep.areaMarcada() : null));
+            if (foto.decodificavel()) {
+                // O recorte é complementar: a foto inteira está no atlas.
+                card.append("<p class=\"recorte-legenda\">Recorte da ").append(rastro.idFoto(imagemId))
+                        .append(" · foto inteira no atlas</p>");
+            }
+        } else {
+            card.append("<p class=\"recorte-legenda\">").append(rastro.idFoto(imagemId))
+                    .append(" indisponível no armazenamento</p>");
         }
         card.append("</div>");
 
         card.append("<div class=\"achado-texto-coluna\">");
         // Identifica o cômodo também quando o card cai numa página de continuação.
-        card.append("<p class=\"achado-comodo\">").append(escape(ambiente.nome())).append("</p>");
+        card.append("<p class=\"achado-comodo\">").append(rastro.idApontamento(apontamento)).append(" · ")
+                .append(escape(ambiente.nome())).append("</p>");
         card.append("<div class=\"achado-header\">");
         card.append("<span class=\"badge ").append(classeBadge(apontamento.gravidade())).append("\">")
                 .append(escape(labelGravidade(apontamento.gravidade())))
@@ -420,7 +549,9 @@ public class RelatorioPdfService {
         }
         card.append("</div>");
 
+        card.append("<p class=\"fotos-ref\">Fotos: ").append(String.join(", ", rastro.fotosDoApontamento(apontamento))).append("</p>");
         String descricao = achadoRep != null && achadoRep.descricao() != null ? achadoRep.descricao() : apontamento.titulo();
+        card.append("<p class=\"label\">Observação da análise automática</p>");
         card.append("<p class=\"valor\">").append(escape(descricao)).append("</p>");
 
         AnaliseVistoria.ConfiancaAchado confianca = achadoRep != null ? achadoRep.confiancaNormalizada() : apontamento.confianca();
@@ -432,7 +563,7 @@ public class RelatorioPdfService {
         }
 
         if (achadoRep != null && achadoRep.recomendacao() != null && !achadoRep.recomendacao().isBlank()) {
-            card.append("<p class=\"label\">Recomendação</p>");
+            card.append("<p class=\"label\">Recomendação da análise automática</p>");
             card.append("<p class=\"valor\">").append(escape(achadoRep.recomendacao())).append("</p>");
         }
 
@@ -441,7 +572,9 @@ public class RelatorioPdfService {
             card.append("<p class=\"valor\">").append(escape(achadoRep.localizacao())).append("</p>");
         }
 
-        if (apontamento.decisao() != null && !apontamento.decisao().isBlank()) {
+        if (rastro.leitura(apontamento) == RastreabilidadeRelatorio.LeituraDecisao.NAO_AVALIADO) {
+            card.append("<div class=\"manifestacao\"><strong>Não avaliado pelo cliente</strong></div>");
+        } else if (apontamento.decisao() != null && !apontamento.decisao().isBlank()) {
             card.append("<div class=\"manifestacao\"><strong>Manifestação do cliente (")
                     .append(escape(labelDecisaoStr(apontamento.decisao())))
                     .append(")</strong>");
@@ -781,27 +914,32 @@ public class RelatorioPdfService {
         };
     }
 
-    /** Mostra quanto da análise a pessoa conferiu, baseado nos apontamentos consolidados. */
-    private String resumoVerificacao(List<ApontamentoResponseDto> apontamentos) {
-        if (apontamentos == null || apontamentos.isEmpty()) return "";
+    /**
+     * Mostra quanto da análise a pessoa conferiu. As contagens usam a mesma
+     * leitura da seção de cobertura: não avaliação não aparece como contexto.
+     */
+    private String resumoVerificacao(RastreabilidadeRelatorio rastro) {
+        List<ApontamentoResponseDto> apontamentos = rastro.apontamentosOrdenados();
+        if (apontamentos.isEmpty()) return "";
         int total = apontamentos.size();
         long respondidos = apontamentos.stream().filter(ApontamentoResponseDto::respondido).count();
         StringBuilder resumo = new StringBuilder("<br/><strong>Verificação</strong> ")
                 .append(respondidos).append(" de ").append(total)
                 .append(total == 1 ? " apontamento respondido" : " apontamentos respondidos");
 
-        Map<String, Long> porDecisao = new LinkedHashMap<>();
-        for (ApontamentoResponseDto ap : apontamentos) {
-            if (ap.decisao() != null && !ap.decisao().isBlank()) {
-                porDecisao.merge(ap.decisao(), 1L, Long::sum);
-            }
+        Map<RastreabilidadeRelatorio.LeituraDecisao, Long> contagem = rastro.contagemLeituras();
+        List<String> partes = new ArrayList<>();
+        // Mesma ordem da seção de cobertura.
+        for (var rotulo : List.of(
+                Map.entry(RastreabilidadeRelatorio.LeituraDecisao.CONFIRMADO, "Confirmado"),
+                Map.entry(RastreabilidadeRelatorio.LeituraDecisao.CONTESTADO, "Contestado"),
+                Map.entry(RastreabilidadeRelatorio.LeituraDecisao.CONTEXTO, "Com contexto"),
+                Map.entry(RastreabilidadeRelatorio.LeituraDecisao.NAO_AVALIADO, "Não avaliado"))) {
+            long quantidade = contagem.get(rotulo.getKey());
+            if (quantidade > 0) partes.add(rotulo.getValue() + ": " + quantidade);
         }
-        if (!porDecisao.isEmpty()) {
-            resumo.append(" (");
-            resumo.append(String.join(" · ", porDecisao.entrySet().stream()
-                    .map(entrada -> escape(labelDecisaoStr(entrada.getKey())) + ": " + entrada.getValue())
-                    .toList()));
-            resumo.append(")");
+        if (!partes.isEmpty()) {
+            resumo.append(" (").append(String.join(" · ", partes)).append(")");
         }
         return resumo.toString();
     }
@@ -899,6 +1037,15 @@ public class RelatorioPdfService {
               .aviso { margin: 0 0 18px; padding: 8px 12px; border-left: 3px solid #9AA1B4; background: #F9FAFB; font-size: 9.5px; line-height: 1.5; color: #5A6072; }
               .ambiente-inicio { page-break-inside: avoid; }
               .achado-comodo { font-size: 9.5px; font-weight: bold; color: #5A6072; margin: 0 0 4px; }
+              .fotos-ref { font-size: 10px; color: #5A6072; margin: 2px 0 6px; }
+              .recorte-legenda { font-size: 9px; color: #5A6072; text-align: center; margin: 2px 0 0; }
+              .cobertura { border: 1px solid #E8EAF0; border-radius: 8px; padding: 10px 16px; margin-bottom: 20px; font-size: 11.5px; line-height: 1.5; page-break-inside: avoid; }
+              .cobertura ul { margin: 0; padding-left: 16px; }
+              .cobertura .lacuna { color: #B54708; font-weight: bold; }
+              .atlas-linha { width: 100%; border-collapse: separate; border-spacing: 0 8px; page-break-inside: avoid; }
+              .atlas-linha td { width: 50%; vertical-align: top; padding-right: 8px; }
+              .atlas-foto { display: block; border-radius: 4px; }
+              .atlas-legenda { font-size: 9.5px; color: #334155; margin: 4px 0 0; }
             </style>
             """;
 }

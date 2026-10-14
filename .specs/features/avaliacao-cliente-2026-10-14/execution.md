@@ -264,3 +264,40 @@ Mesma branch local `claude/avaliacao-cliente-t05`. Sem push/PR.
   "texto-longo" (3 páginas) renderizadas a 72 dpi e conferidas.
 - Verificação: `RelatorioPdfPaginacaoTest` 5/5, `RelatorioPdfServiceTest` 36/36,
   `RelatorioPdfFormalizadoIntegrationTest` 9/9.
+
+## T11 — PDF rastreável, fotos completas e limitações (Claude Code)
+
+- RED (`RelatorioPdfRastreabilidadeTest`, 8 testes): sem atlas, sem IDs F/A, sem
+  cobertura, "Pedido:" com recomendação livre do provider (inclusive texto
+  adversarial), não avaliação como "Contexto adicional", foto indisponível sem
+  registro, nenhuma imagem com proporção panorâmica (só recortes quadrados).
+- GREEN:
+  - `RastreabilidadeRelatorio` (novo, puro): F01… por cômodo/data/ID; A01… pela ordem
+    dos cômodos; fotos de todos os membros do apontamento consolidado; cobertura por
+    cômodo (sem fotos, sem análise, insuficiente, qualidade não informada, dispensados);
+    leitura das decisões com a mesma regra do frontend (texto exato da opção controlada).
+  - PDF: "O que pedir" só com ID, cômodo, título do catálogo e fotos, sem prosa do
+    provider e sem contestados/não avaliados; seção "Cobertura do imóvel"; card com
+    "Axx · cômodo", "Fotos: Fxx", "Recorte da Fxx · foto inteira no atlas", rótulos
+    "Observação/Recomendação da análise automática" e "Não avaliado pelo cliente";
+    resumo do topo com a mesma contagem da cobertura; atlas em duas colunas com cada
+    foto inteira (proporção preservada), legenda com cômodo, categoria, data,
+    qualidade e apontamentos; foto ausente no storage registrada como indisponível.
+  - Nenhum hash autoembutido, QR, assinatura ou alegação PDF/A/PDF-UA; nenhuma fonte
+    nova embutida.
+- Ruling: o teste antigo do PDF consolidado exigia "Pedido: Substituir folha da
+  porta." (recomendação do provider como pedido, vedado por AD-014); passou a exigir a
+  ausência de "Pedido:" e que o contestado fique fora da seção de pedidos.
+- Achados durante a execução: (1) PDF de 50 fotos com 23 KB porque fotos idênticas
+  eram deduplicadas, então a fixture passou a gerar uma foto única por caminho; (2) na
+  inspeção visual, a análise da fixture de 50 fotos era descartada pelo parser
+  (categoria da análise diferente da foto de detalhe), então a fixture foi corrigida e o
+  teste passou a exigir A10 e ausência de "sem análise"; (3) `Optional.map` devolvendo
+  null marcava fotos suficientes como "sem análise", corrigido com teste.
+- Medição (fixture, máquina local, não SLA): 50 fotos únicas 1200×900 e 10 apontamentos
+  geraram 1.880.649 bytes em ~1,5 s, 14 páginas. Limites folgados no teste
+  (< 20 MB, < 60 s) só para pegar regressão grosseira.
+- Inspeção visual (72 dpi, todas as páginas): auditoria (4), parcial (4), zero achados,
+  texto longo (3), rastreabilidade (4) e 50 fotos (14).
+- Verificação: Paginação 5/5, Rastreabilidade 9/9, `RelatorioPdfServiceTest` 36/36,
+  `RelatorioPdfFormalizadoIntegrationTest` 9/9.

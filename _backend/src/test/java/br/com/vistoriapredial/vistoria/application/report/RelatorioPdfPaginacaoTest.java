@@ -80,9 +80,9 @@ class RelatorioPdfPaginacaoTest {
                 .flatMap(pagina -> Arrays.stream(pagina.split("\\R")).map(String::strip))
                 .toList();
 
-        // Uma linha com o nome do cômodo por card, além do título em caixa alta.
-        assertThat(linhas.stream().filter("Sala"::equals).count()).isEqualTo(2);
-        assertThat(linhas.stream().filter("Cozinha"::equals).count()).isEqualTo(2);
+        // Uma linha "Axx · cômodo" por card, além do título em caixa alta.
+        assertThat(linhas.stream().filter(l -> l.matches("A\\d{2} · Sala")).count()).isEqualTo(2);
+        assertThat(linhas.stream().filter(l -> l.matches("A\\d{2} · Cozinha")).count()).isEqualTo(2);
     }
 
     @Test

@@ -235,20 +235,20 @@ Modificar serviço/testes PDF, classes de apresentação em `application/report/
 necessárias; usar DTOs/analise/revisão existentes. Depende T05/T09/T10.
 AC: 13,15,16. Achado A07.
 
-- [ ] RED: oito fotos constam no atlas; A01 referencia F01/F02 reais; mesmo achado
+- [x] RED: oito fotos constam no atlas; A01 referencia F01/F02 reais; mesmo achado
   consolidado não duplica como defeitos distintos; foto panorâmica/EXIF/área na borda
   não perde contexto; ausente, insuficiente, dispensado, contestado/contexto/não avaliado
   são visíveis. Imagem faltante não vira foto inventada nem aprovação.
-- [ ] GREEN: resumo de cobertura no backend com fixtures de paridade ao frontend,
+- [x] GREEN: resumo de cobertura no backend com fixtures de paridade ao frontend,
   IDs legíveis determinísticos por relatório, atlas integral e recorte adicional marcado.
   Distinguir inferência da IA e manifestação humana. Sem prosa de provider como instrução
   da seção “O que pedir”; nenhum hash final autoembutido, QR fictício ou assinatura implícita.
-- [ ] Testar limites existentes de fotos/texto: tamanho do PDF, memória e tempo com
+- [x] Testar limites existentes de fotos/texto: tamanho do PDF, memória e tempo com
   fixtures, sem afirmar SLA não medido. Fonte local licenciada/metadados apenas se
   verificados; não alegar PDF/UA/PDF-A sem conformidade real.
-- [ ] Verificar mesmos dois testes de T10 e renderização integral de fixtures de
+- [x] Verificar mesmos dois testes de T10 e renderização integral de fixtures de
   0 achados, parcial, textos longos, 50 fotos e grupos consolidados; registrar bytes/tempo.
-- [ ] Commit: `feat(pdf): relacionar achados fotos e cobertura do imovel`.
+- [x] Commit: `feat(pdf): relacionar achados fotos e cobertura do imovel`.
 
 ## Task 12 — T12: Datas informativas sem prazo jurídico inventado
 
