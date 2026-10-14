@@ -134,7 +134,7 @@ ResultadoComparacao enum, CorrespondenciaRegiao enum e validador.
 criar B/vistoria/application/analysis/ResultadoComparacaoValidator.java;
 BT/vistoria/application/analysis/ResultadoComparacaoValidatorTest.java.
 
-- [ ] RED: IDs/hash errados, índices fora/duplicados, região diferente com “reforça”,
+- [x] RED: IDs/hash errados, índices fora/duplicados, região diferente com “reforça”,
   JSON truncado, strings gigantes, área fora de 0..1 e detalhe insuficiente.
   ~~~java
   assertThat(validar(insuficienteComAltaConfianca).resultadoComparacao())
@@ -142,14 +142,14 @@ BT/vistoria/application/analysis/ResultadoComparacaoValidatorTest.java.
   assertThat(validar(outraRegiao).indicesAchadosRelacionados()).isEmpty();
   ~~~
   Resultado estrangeiro deve rejeitar, não normalizar para o alvo local.
-- [ ] RED: env -u JWT_SECRET ./mvnw -Dtest=ResultadoComparacaoValidatorTest test.
-- [ ] GREEN: implementar records/signaturas exatas de design; copiar listas e
+- [x] RED: env -u JWT_SECRET ./mvnw -Dtest=ResultadoComparacaoValidatorTest test.
+- [x] GREEN: implementar records/signaturas exatas de design; copiar listas e
   aplicar limites atuais de qualidade/achados mais coerência comparativa.
   suportaComparacao default false e comparar default indisponível; adaptar serviços
   em C04 para que sempre exista exatamente um bean dessa porta por provider/perfil.
   Porta não chama storage ou texto do provider como comando.
-- [ ] GREEN: comando RED e AnaliseVistoriaContractTest.
-- [ ] Stage próprio e commit: feat: definir contrato seguro de comparacao de evidencias.
+- [x] GREEN: comando RED e AnaliseVistoriaContractTest.
+- [x] Stage próprio e commit: feat: definir contrato seguro de comparacao de evidencias.
 
 ### C04 — Mock, Gemini e OCI com par na mesma requisição
 
