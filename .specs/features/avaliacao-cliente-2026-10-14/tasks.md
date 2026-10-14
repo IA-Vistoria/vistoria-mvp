@@ -218,16 +218,16 @@ e `_backend/src/test/java/br/com/vistoriapredial/vistoria/application/report/Rel
 Criar auxiliar/template apenas se reduzir responsabilidade sem refatoração ampla.
 Depende T01. AC: 14. Achado A07.
 
-- [ ] RED: fixture da auditoria com 2 cômodos/4 achados; nenhuma página tem só disclaimer;
+- [x] RED: fixture da auditoria com 2 cômodos/4 achados; nenhuma página tem só disclaimer;
   títulos não órfãos; cada página tem ID de vistoria e número; texto longo não corta
   nem empurra card maior que uma página com page-break-inside:avoid impossível.
-- [ ] GREEN: @page com margens/rodapé, hierarquia discreta, aviso na seção inicial/final
+- [x] GREEN: @page com margens/rodapé, hierarquia discreta, aviso na seção inicial/final
   que não cria página isolada; identidade independente do SHA final, identificação de
   continuação de cômodo. Seção de pedidos pode dividir, preservando rótulo/contexto.
-- [ ] Verificar `env -u JWT_SECRET ./mvnw test -Dtest='RelatorioPdfServiceTest,RelatorioPdfFormalizadoIntegrationTest'`.
+- [x] Verificar `env -u JWT_SECRET ./mvnw test -Dtest='RelatorioPdfServiceTest,RelatorioPdfFormalizadoIntegrationTest'`.
   Usar PDFBox para texto/posição e renderizar **todas** as páginas para inspeção visual.
   Não fixar magicamente “exatamente 2 páginas” após adicionar novos dados necessários.
-- [ ] Commit: `fix(pdf): eliminar paginas orfas e adicionar identificacao`.
+- [x] Commit: `fix(pdf): eliminar paginas orfas e adicionar identificacao`.
 
 ## Task 11 — T11: PDF rastreável, fotos completas e limitações
 

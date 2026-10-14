@@ -240,3 +240,27 @@ Mesma branch local `claude/avaliacao-cliente-t05`. Sem push/PR.
   9/9 (Java 21 SDKMAN, `env -u JWT_SECRET`); vistoria frontend 308/308; tsc/lint 0.
   E2E (8181): jornada+relatório+layout+verificação 138/138, incluindo fechamento parcial
   com cancelamento sem formalizar e ciência obrigatória.
+
+## T10 — PDF com paginação previsível e identidade (Claude Code)
+
+- Fixtures: `RelatorioPdfFixtures` (teste) monta vistoria formalizada com cômodos,
+  fotos PNG reais via storage simulado, achados, textos longos e decisões; renderiza
+  todas as páginas em `target/pdf-inspecao/` (fora do versionamento). Testes novos em
+  `RelatorioPdfPaginacaoTest` (classe própria no mesmo pacote, para não crescer o
+  `RelatorioPdfServiceTest` de 900 linhas).
+- RED: fixture da auditoria (2 cômodos, 8 fotos, 4 achados) reproduziu A07: página 3
+  só com o aviso; sem identificação nem numeração; card sem cômodo. O teste de texto
+  longo revelou o limite de 2.000 caracteres do parser (fixture ajustada para ~1.900).
+  O teste de título órfão passou já no código anterior e ficou como guarda.
+- GREEN: `@page` A4 com margens; topo "Relatório de vistoria · Vistoria nº {id}" (ID,
+  independente do SHA) e rodapé "Página X de N" em todas as páginas; aviso movido para
+  a seção inicial; título do cômodo agrupado com o primeiro bloco
+  (`page-break-inside: avoid`); nome do cômodo em cada card de apontamento. Corpo do
+  documento extraído em `blocosDoAmbiente` (mesma lógica, sem refatoração ampla).
+- Achado na inspeção visual: a primeira versão gerava página 3 em branco (a margem do
+  último card transbordava). O teste não pegou por um filtro de cabeçalho errado no
+  próprio teste; corrigido o filtro (RED confirmado) e zeradas as margens finais.
+- Inspeção visual: todas as páginas das fixtures "auditoria" (2 páginas) e
+  "texto-longo" (3 páginas) renderizadas a 72 dpi e conferidas.
+- Verificação: `RelatorioPdfPaginacaoTest` 5/5, `RelatorioPdfServiceTest` 36/36,
+  `RelatorioPdfFormalizadoIntegrationTest` 9/9.

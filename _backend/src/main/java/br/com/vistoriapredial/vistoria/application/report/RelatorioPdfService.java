@@ -39,6 +39,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -212,6 +213,8 @@ public class RelatorioPdfService {
 
         StringBuilder html = new StringBuilder();
         html.append(CABECALHO_HTML);
+        html.append(estiloPagina(vistoria.id()));
+        html.append("</head><body>");
         html.append("<p class=\"eyebrow\">Relatório de vistoria</p>");
         html.append("<h1>").append(escape(vistoria.endereco())).append("</h1>");
         html.append("<p class=\"meta\">")
@@ -238,6 +241,9 @@ public class RelatorioPdfService {
         html.append("<br/><strong>Status</strong> ").append(escape(rotuloStatus(vistoria.status())));
         html.append(resumoVerificacao(apontamentos));
         html.append("</div>");
+        // O aviso fica na seção inicial: no fim do documento ele chegava a
+        // ocupar uma página sozinho (A07).
+        html.append("<p class=\"aviso\">").append(AVISO_RELATORIO).append("</p>");
 
         // Nova seção no topo: "O que pedir à construtora"
         List<ApontamentoResponseDto> naoContestados = apontamentos.stream()
@@ -247,82 +253,109 @@ public class RelatorioPdfService {
         html.append(blocoOQuePedirAConstrutora(naoContestados, vistoria.analiseIa()));
 
         for (AmbienteVistoriaResponseDto ambiente : vistoria.ambientes()) {
-            html.append("<p class=\"ambiente-titulo\">").append(escape(ambiente.nome())).append("</p>");
-
-            boolean fotografado = vistoria.imagens().stream()
-                    .anyMatch(img -> ambiente.id().equals(img.ambienteId()));
-            List<AnaliseVistoria.ImagemAnalise> imagensDoAmbiente = imagensAnalise.stream()
-                    .filter(img -> img.ambiente() != null
-                            ? ambiente.id().equals(img.ambiente().id())
-                            : vistoria.imagens().stream().anyMatch(evidencia ->
-                                    img.imagemId().equals(evidencia.id())
-                                            && ambiente.id().equals(evidencia.ambienteId())))
-                    .toList();
-
-            List<ApontamentoResponseDto> apontamentosAmbiente = apontamentos.stream()
-                    .filter(a -> ambiente.id().equals(a.ambienteId()))
-                    .toList();
-
-            Optional<LimpezaPendenteResponseDto> limpezaAmbiente = vistoria.limpezaPendente() == null
-                    ? Optional.empty()
-                    : vistoria.limpezaPendente().stream()
-                            .filter(l -> ambiente.id().equals(l.ambienteId()))
-                            .findFirst();
-
-            if (!fotografado) {
-                html.append(cardSimples("Ainda não fotografado",
-                        "Este ambiente foi deixado de fora desta vistoria — confira pessoalmente no local."));
-                continue;
+            List<String> blocos = blocosDoAmbiente(vistoria, ambiente, imagensAnalise, apontamentos, fotos, manifestacoesValidas);
+            // Título e primeiro bloco ficam juntos para o título nunca fechar uma página.
+            html.append("<div class=\"ambiente-inicio\"><p class=\"ambiente-titulo\">")
+                    .append(escape(ambiente.nome())).append("</p>");
+            if (!blocos.isEmpty()) {
+                html.append(blocos.get(0));
             }
-            if (imagensDoAmbiente.isEmpty()) {
-                html.append(cardSimples("Fotos ainda sem análise",
-                        "As fotos deste ambiente não foram analisadas — confira pessoalmente no local."));
-                continue;
-            }
-            if (apontamentosAmbiente.isEmpty() && limpezaAmbiente.isEmpty() && todasInsuficientes(imagensDoAmbiente)) {
-                html.append(cardSimples("As fotos deste ambiente não permitiram análise",
-                        "A qualidade das fotos não permitiu concluir a análise visual deste ambiente."));
-                continue;
-            }
-            if (apontamentosAmbiente.isEmpty() && limpezaAmbiente.isEmpty()) {
-                boolean haInsuficiente = imagensDoAmbiente.stream().anyMatch(imagem -> imagem.qualidade() != null
-                        && (imagem.qualidade().nivel() == AnaliseVistoria.QualidadeEvidencia.INSUFICIENTE
-                            || Boolean.FALSE.equals(imagem.qualidade().utilizavel())));
-                if (haInsuficiente) {
-                    html.append(cardSimples("Parte das fotos não permitiu análise",
-                            "A ausência de apontamentos nas outras fotos não conclui a avaliação deste ambiente."));
-                    continue;
-                }
-                html.append(cardSimples("Sem apontamentos nesta área",
-                        "Nada chamou atenção nas fotos enviadas."));
-                continue;
-            }
-
-            limpezaAmbiente.ifPresent(limpeza -> {
-                String elementosStr = limpeza.elementos().stream()
-                        .map(ElementoInspecao::rotulo)
-                        .collect(Collectors.joining(", "));
-                html.append("<div class=\"limpeza-pendente\">")
-                        .append("<strong>Limpeza final pendente:</strong> ")
-                        .append(escape(elementosStr))
-                        .append("</div>");
-            });
-
-            for (ApontamentoResponseDto ap : apontamentosAmbiente) {
-                html.append(cardApontamento(ambiente, ap, vistoria.analiseIa(), fotos, manifestacoesValidas));
-            }
+            html.append("</div>");
+            blocos.stream().skip(1).forEach(html::append);
         }
 
-        html.append("""
-                <footer>
-                  Este relatório organiza evidências fotográficas analisadas por inteligência
-                  artificial e as manifestações registradas pelo cliente. Não é laudo técnico,
-                  diagnóstico estrutural, certificação profissional nem substitui avaliação
-                  profissional quando ela for necessária.
-                </footer>
-                """);
         html.append("</body></html>");
         return html.toString();
+    }
+
+    private List<String> blocosDoAmbiente(
+            VistoriaResponseDto vistoria,
+            AmbienteVistoriaResponseDto ambiente,
+            List<AnaliseVistoria.ImagemAnalise> imagensAnalise,
+            List<ApontamentoResponseDto> apontamentos,
+            Map<Long, FotoPdf> fotos,
+            List<RevisaoAchado> manifestacoesValidas) {
+        List<String> blocos = new ArrayList<>();
+        boolean fotografado = vistoria.imagens().stream()
+                .anyMatch(img -> ambiente.id().equals(img.ambienteId()));
+        List<AnaliseVistoria.ImagemAnalise> imagensDoAmbiente = imagensAnalise.stream()
+                .filter(img -> img.ambiente() != null
+                        ? ambiente.id().equals(img.ambiente().id())
+                        : vistoria.imagens().stream().anyMatch(evidencia ->
+                                img.imagemId().equals(evidencia.id())
+                                        && ambiente.id().equals(evidencia.ambienteId())))
+                .toList();
+
+        List<ApontamentoResponseDto> apontamentosAmbiente = apontamentos.stream()
+                .filter(a -> ambiente.id().equals(a.ambienteId()))
+                .toList();
+
+        Optional<LimpezaPendenteResponseDto> limpezaAmbiente = vistoria.limpezaPendente() == null
+                ? Optional.empty()
+                : vistoria.limpezaPendente().stream()
+                        .filter(l -> ambiente.id().equals(l.ambienteId()))
+                        .findFirst();
+
+        if (!fotografado) {
+            blocos.add(cardSimples("Ainda não fotografado",
+                    "Este ambiente foi deixado de fora desta vistoria — confira pessoalmente no local."));
+            return blocos;
+        }
+        if (imagensDoAmbiente.isEmpty()) {
+            blocos.add(cardSimples("Fotos ainda sem análise",
+                    "As fotos deste ambiente não foram analisadas — confira pessoalmente no local."));
+            return blocos;
+        }
+        if (apontamentosAmbiente.isEmpty() && limpezaAmbiente.isEmpty() && todasInsuficientes(imagensDoAmbiente)) {
+            blocos.add(cardSimples("As fotos deste ambiente não permitiram análise",
+                    "A qualidade das fotos não permitiu concluir a análise visual deste ambiente."));
+            return blocos;
+        }
+        if (apontamentosAmbiente.isEmpty() && limpezaAmbiente.isEmpty()) {
+            boolean haInsuficiente = imagensDoAmbiente.stream().anyMatch(imagem -> imagem.qualidade() != null
+                    && (imagem.qualidade().nivel() == AnaliseVistoria.QualidadeEvidencia.INSUFICIENTE
+                        || Boolean.FALSE.equals(imagem.qualidade().utilizavel())));
+            if (haInsuficiente) {
+                blocos.add(cardSimples("Parte das fotos não permitiu análise",
+                        "A ausência de apontamentos nas outras fotos não conclui a avaliação deste ambiente."));
+                return blocos;
+            }
+            blocos.add(cardSimples("Sem apontamentos nesta área",
+                    "Nada chamou atenção nas fotos enviadas."));
+            return blocos;
+        }
+
+        limpezaAmbiente.ifPresent(limpeza -> {
+            String elementosStr = limpeza.elementos().stream()
+                    .map(ElementoInspecao::rotulo)
+                    .collect(Collectors.joining(", "));
+            blocos.add("<div class=\"limpeza-pendente\"><strong>Limpeza final pendente:</strong> "
+                    + escape(elementosStr) + "</div>");
+        });
+
+        for (ApontamentoResponseDto ap : apontamentosAmbiente) {
+            blocos.add(cardApontamento(ambiente, ap, vistoria.analiseIa(), fotos, manifestacoesValidas));
+        }
+        return blocos;
+    }
+
+    private static final String AVISO_RELATORIO =
+            "Este relatório organiza evidências fotográficas analisadas por inteligência artificial e as "
+            + "manifestações registradas pelo cliente. Não é laudo técnico, diagnóstico estrutural, certificação "
+            + "profissional nem substitui avaliação profissional quando ela for necessária.";
+
+    /**
+     * Margens e caixas de margem da página: identificação da vistoria no topo e
+     * numeração no rodapé, em toda página. Usa o ID da vistoria, que existe antes
+     * do PDF e não depende do SHA final do arquivo.
+     */
+    private String estiloPagina(Long vistoriaId) {
+        String identificacao = "Relatório de vistoria · Vistoria nº " + (vistoriaId == null ? "—" : vistoriaId);
+        return "<style>@page { size: A4; margin: 20mm 14mm 18mm 14mm;"
+                + " @top-left { content: \"" + identificacao + "\"; font-family: Helvetica, Arial, sans-serif;"
+                + " font-size: 9px; color: #5A6072; }"
+                + " @bottom-right { content: \"Página \" counter(page) \" de \" counter(pages);"
+                + " font-family: Helvetica, Arial, sans-serif; font-size: 9px; color: #5A6072; } }</style>";
     }
 
     private String blocoOQuePedirAConstrutora(List<ApontamentoResponseDto> naoContestados, AnaliseVistoria analise) {
@@ -373,6 +406,8 @@ public class RelatorioPdfService {
         card.append("</div>");
 
         card.append("<div class=\"achado-texto-coluna\">");
+        // Identifica o cômodo também quando o card cai numa página de continuação.
+        card.append("<p class=\"achado-comodo\">").append(escape(ambiente.nome())).append("</p>");
         card.append("<div class=\"achado-header\">");
         card.append("<span class=\"badge ").append(classeBadge(apontamento.gravidade())).append("\">")
                 .append(escape(labelGravidade(apontamento.gravidade())))
@@ -829,7 +864,9 @@ public class RelatorioPdfService {
     private static final String CABECALHO_HTML = """
             <html><head><meta charset="UTF-8" />
             <style>
-              body { font-family: Helvetica, Arial, sans-serif; color: #121316; font-size: 12px; }
+              body { font-family: Helvetica, Arial, sans-serif; color: #121316; font-size: 12px; margin: 0; }
+              /* A margem abaixo do último bloco não pode abrir uma página vazia. */
+              body > :last-child, body > :last-child .achado { margin-bottom: 0; }
               h1 { font-size: 20px; margin-bottom: 2px; }
               .eyebrow { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: #0F766E; font-weight: bold; }
               .meta { color: #5A6072; font-size: 11px; margin-bottom: 14px; }
@@ -859,7 +896,9 @@ public class RelatorioPdfService {
               .pedido-linha { margin: 0 0 2px; }
               .pedido-recomendacao { margin: 0; color: #334155; }
               .limpeza-pendente { background: #FEF3C7; border: 1px solid #FDE68A; border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; font-size: 11.5px; color: #92400E; }
-              footer { margin-top: 30px; padding-top: 10px; border-top: 1px solid #E8EAF0; font-size: 9.5px; color: #9AA1B4; }
-            </style></head><body>
+              .aviso { margin: 0 0 18px; padding: 8px 12px; border-left: 3px solid #9AA1B4; background: #F9FAFB; font-size: 9.5px; line-height: 1.5; color: #5A6072; }
+              .ambiente-inicio { page-break-inside: avoid; }
+              .achado-comodo { font-size: 9.5px; font-weight: bold; color: #5A6072; margin: 0 0 4px; }
+            </style>
             """;
 }
