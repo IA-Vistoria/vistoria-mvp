@@ -412,7 +412,7 @@ BT/vistoria/application/report/RelatorioPdfFixtures.java,
 RelatorioPdfRastreabilidadeTest.java, RelatorioPdfPaginacaoTest.java;
 BT/vistoria/web/DownloadRelatorioIntegrationTest.java,
 RelatorioPdfFormalizadoIntegrationTest.java.
-- [ ] RED: fixtures reforçado/não sustentado/inconclusivo/falha dispensada e
+- [x] RED: fixtures reforçado/não sustentado/inconclusivo/falha dispensada e
   múltiplos pontos; identificar imagens específicas por dimensão/origem, não contagem
   global apenas. Formalizar uma vez e baixar após mudança de código não regenera.
   ~~~java
@@ -421,16 +421,25 @@ RelatorioPdfFormalizadoIntegrationTest.java.
   assertThat(textoPdf).contains("Comparação das fotos", "Resposta anterior", "Limitações");
   ~~~
   Área de original não deve aparecer como recorte do detalhe sem ROI própria.
-- [ ] RED: env -u JWT_SECRET ./mvnw -Dtest=RelatorioPdfRastreabilidadeTest,RelatorioPdfPaginacaoTest,DownloadRelatorioIntegrationTest,RelatorioPdfFormalizadoIntegrationTest test.
-- [ ] GREEN: bloco de evidências por ponto, protocolos/data/fotos integrais/ROIs
+- [x] RED: env -u JWT_SECRET ./mvnw -Dtest=RelatorioPdfRastreabilidadeTest,RelatorioPdfPaginacaoTest,DownloadRelatorioIntegrationTest,RelatorioPdfFormalizadoIntegrationTest test.
+- [x] GREEN: bloco de evidências por ponto, protocolos/data/fotos integrais/ROIs
   corretas, conclusão IA atribuída separada de declaração humana, limitações
   persistidas; origem/suspeita não apagada. Não afirmar inexistência ou aprovação
   quando comparação não sustenta/é insuficiente. Paginar com cabeçalho do ponto.
   Preservar fluxo de armazenamento/hash/idempotência de formalização.
-- [ ] GREEN: comando RED. Gerar PDFs somente de fixtures locais; renderizar todas as
+- [x] GREEN: comando RED. Gerar PDFs somente de fixtures locais; renderizar todas as
   páginas com pdftoppm e inspecionar cada PNG (skill pdf), registrar quais páginas
   foram vistas. Testes de texto não comprovam ausência de cortes/sobreposição.
-- [ ] Stage próprio e commit: feat: mostrar complemento fotografico e historico no pdf.
+- [x] Stage próprio e commit: feat: mostrar complemento fotografico e historico no pdf.
+
+> Nota de execução C11: testes novos em `RelatorioPdfComplementoTest` (8) e `web/ComplementoRelatorioIntegrationTest`;
+> fixtures `RelatorioPdfFixtures.comComplementos/fotoComDimensao`. Rótulos do bloco ("Evidências deste ponto",
+> "Comparação das fotos", "Limitações") usam classe própria sem `text-transform` para o texto ficar como no contrato.
+> **Inspeção visual** (PNG por PDFBox 72 dpi; `pdftoppm` não está instalado nesta máquina): vistas as páginas 1–3 de
+> `complemento-reforcado`, a página 2 de `complemento-nao-sustenta`, `complemento-inconclusivo` e
+> `complemento-dispensado` e as páginas 2–3 de `complemento-dois-pontos`: sem corte nem sobreposição, ROI só na foto a
+> que pertence, par original/detalhe integral. Dimensões exibidas conferidas com PDFBox (230×230 px → 172,5×172,5 pt;
+> 131×230 px → 98,3×172,5 pt). Observação preexistente: a etiqueta "Visto em 2 fotos" quebra linha em títulos longos.
 
 ### C12 — Jornada completa e validação de experiência local
 

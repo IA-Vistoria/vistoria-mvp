@@ -591,7 +591,156 @@ public class RelatorioPdfService {
 
         card.append("</div>"); // achado-texto-coluna
         card.append("</div></div>"); // achado-corpo, achado
+        card.append(blocoComparacoes(ambiente, apontamento, analise, fotos, rastro));
         return card.toString();
+    }
+
+    private static final int LARGURA_FOTO_PONTO = 300;
+    private static final int ALTURA_FOTO_PONTO = 230;
+    private static final String LIMITACAO_FIXA_COMPARACAO =
+            "Leitura automática por inteligência artificial: não é laudo técnico e não prova a existência "
+            + "nem a inexistência do problema.";
+    private static final com.fasterxml.jackson.databind.ObjectMapper MAPPER_HISTORICO =
+            com.fasterxml.jackson.databind.json.JsonMapper.builder().findAndAddModules().build();
+
+    /**
+     * Esclarecimentos por foto do ponto: original e detalhe integrais (cada uma com a área só quando
+     * pertence a ela), a leitura da comparação atribuída à análise automática, as limitações e a resposta
+     * que a pessoa deu antes. A suspeita original e a manifestação atual seguem no card acima.
+     */
+    private String blocoComparacoes(
+            AmbienteVistoriaResponseDto ambiente,
+            ApontamentoResponseDto apontamento,
+            AnaliseVistoria analise,
+            Map<Long, FotoPdf> fotos,
+            RastreabilidadeRelatorio rastro) {
+        if (analise == null || analise.complementos().isEmpty()) {
+            return "";
+        }
+        List<AnaliseVistoria.ComplementoAnalise> doPonto = analise.complementos().stream()
+                .filter(c -> apontamento.membros().stream().anyMatch(m ->
+                        Objects.equals(m.imagemId(), c.origem().imagemId()) && m.indiceAchado() == c.origem().indiceAchado()))
+                .toList();
+        StringBuilder blocos = new StringBuilder();
+        for (int i = 0; i < doPonto.size(); i++) {
+            blocos.append(blocoComparacao(ambiente, apontamento, analise, doPonto.get(i), i, doPonto.size(), fotos, rastro));
+        }
+        return blocos.toString();
+    }
+
+    private String blocoComparacao(
+            AmbienteVistoriaResponseDto ambiente,
+            ApontamentoResponseDto apontamento,
+            AnaliseVistoria analise,
+            AnaliseVistoria.ComplementoAnalise complemento,
+            int indice,
+            int total,
+            Map<Long, FotoPdf> fotos,
+            RastreabilidadeRelatorio rastro) {
+        Long origemId = complemento.origem().imagemId();
+        Long detalheId = complemento.imagemDetalheId();
+        AnaliseVistoria.AchadoIa achadoOrigem = encontrarAchado(analise, origemId, complemento.origem().indiceAchado());
+        AnaliseVistoria.AchadoIa achadoDetalhe = !complemento.dispensado() && !complemento.indicesAchadosRelacionados().isEmpty()
+                ? encontrarAchado(analise, detalheId, complemento.indicesAchadosRelacionados().getFirst())
+                : null;
+
+        StringBuilder b = new StringBuilder("<div class=\"comparacao\">");
+        b.append("<p class=\"achado-comodo\">").append(rastro.idApontamento(apontamento)).append(" · ")
+                .append(escape(ambiente.nome())).append("</p>");
+        b.append("<p class=\"rotulo-comparacao\">Evidências deste ponto</p>");
+        b.append("<table class=\"comparacao-fotos\"><tr><td>")
+                .append(fotoDoPonto(fotos.get(origemId), achadoOrigem != null ? achadoOrigem.areaMarcada() : null))
+                .append(legendaDoPonto(rastro, origemId, "Original"))
+                .append("</td><td>")
+                .append(fotoDoPonto(fotos.get(detalheId), achadoDetalhe != null ? achadoDetalhe.areaMarcada() : null))
+                .append(legendaDoPonto(rastro, detalheId, "Detalhe"))
+                .append("</td></tr></table>");
+
+        b.append("<p class=\"rotulo-comparacao\">Comparação das fotos")
+                .append(total > 1 ? " (" + (indice + 1) + " de " + total + ")" : "").append("</p>");
+        b.append("<p class=\"valor\"><strong>Leitura da análise automática:</strong> ")
+                .append(escape(textoComparacao(complemento))).append("</p>");
+
+        b.append("<p class=\"rotulo-comparacao\">Limitações</p><ul class=\"limitacoes\">");
+        for (String limitacao : complemento.limitacoes()) {
+            b.append("<li>").append(escape(limitacao)).append("</li>");
+        }
+        b.append("<li>").append(escape(LIMITACAO_FIXA_COMPARACAO)).append("</li></ul>");
+
+        respostaAnterior(complemento, apontamento).ifPresent(anterior -> b.append(anterior));
+        b.append("</div>");
+        return b.toString();
+    }
+
+    private String fotoDoPonto(FotoPdf foto, AnaliseVistoria.AreaMarcada area) {
+        if (foto == null) {
+            return "<p class=\"atlas-legenda\">foto indisponível no armazenamento</p>";
+        }
+        if (!foto.decodificavel()) {
+            return "<img class=\"atlas-foto\" src=\"data:" + foto.fallbackMediaType() + ";base64,"
+                    + Base64.getEncoder().encodeToString(foto.fallbackBytes()) + "\" />";
+        }
+        // Foto inteira, só reduzida; a marcação (quando existe) é desenhada na própria foto a que pertence.
+        BufferedImage reduzida = marcarArea(reduzir(foto.imagem(), LARGURA_FOTO_PONTO, ALTURA_FOTO_PONTO), area);
+        return "<img class=\"atlas-foto\" src=\"data:image/jpeg;base64,"
+                + Base64.getEncoder().encodeToString(codificarJpeg(reduzida))
+                + "\" width=\"" + reduzida.getWidth() + "\" height=\"" + reduzida.getHeight() + "\" />";
+    }
+
+    private String legendaDoPonto(RastreabilidadeRelatorio rastro, Long imagemId, String papel) {
+        StringBuilder legenda = new StringBuilder("<p class=\"atlas-legenda\"><strong>")
+                .append(rastro.idFoto(imagemId)).append(" · ").append(papel).append("</strong>");
+        rastro.fotosOrdenadas().stream().filter(foto -> Objects.equals(foto.id(), imagemId)).findFirst().ifPresent(foto -> {
+            if (foto.protocoloItem() != null && !foto.protocoloItem().isBlank()) {
+                legenda.append(" · protocolo ").append(escape(foto.protocoloItem()));
+            }
+            legenda.append(" · ").append(formatar(foto.dataUpload()));
+        });
+        return legenda.append("</p>").toString();
+    }
+
+    /** Conclusão atribuída à análise automática; nunca afirma a inexistência do problema nem aprova. */
+    private static String textoComparacao(AnaliseVistoria.ComplementoAnalise complemento) {
+        if (complemento.dispensado()) {
+            return "Este ponto seguiu sem este esclarecimento: a comparação não foi concluída e a pessoa optou por continuar.";
+        }
+        if (complemento.correspondencia() == br.com.vistoriapredial.vistoria.application.ia.CorrespondenciaRegiao.OUTRA_REGIAO) {
+            return "Ainda não foi possível esclarecer este ponto: o detalhe parece mostrar outra região do ambiente.";
+        }
+        if (complemento.correspondencia() == br.com.vistoriapredial.vistoria.application.ia.CorrespondenciaRegiao.INCERTA) {
+            return "Ainda não foi possível esclarecer este ponto: não foi possível confirmar que o detalhe mostra a mesma região.";
+        }
+        if (complemento.resultado() == null) {
+            return "Ainda não foi possível esclarecer este ponto.";
+        }
+        return switch (complemento.resultado()) {
+            case REFORCA_INDICIO -> "O detalhe reforça o indício nas fotos. É uma leitura automática, não uma confirmação.";
+            case NAO_SUSTENTA_INDICIO -> "O detalhe não sustenta o indício inicial; isso não descarta um problema.";
+            case INCONCLUSIVO -> "Ainda não foi possível esclarecer este ponto.";
+        };
+    }
+
+    /** Última resposta da pessoa antes do esclarecimento, vinda do snapshot imutável; rotulada como anterior. */
+    private Optional<String> respostaAnterior(
+            AnaliseVistoria.ComplementoAnalise complemento, ApontamentoResponseDto apontamento) {
+        String historico = complemento.manifestacoesAnteriores();
+        if (historico == null || historico.isBlank()) {
+            return Optional.empty();
+        }
+        try {
+            return new br.com.vistoriapredial.vistoria.application.review.RevisaoAchadoStore(MAPPER_HISTORICO)
+                    .read(historico).stream()
+                    .filter(m -> apontamento.membros().stream().anyMatch(mb -> m.matches(mb.imagemId(), mb.indiceAchado())))
+                    .max(java.util.Comparator.comparing(RevisaoAchado::revisadoEm,
+                            java.util.Comparator.nullsFirst(java.util.Comparator.naturalOrder())))
+                    .map(m -> "<div class=\"manifestacao manifestacao-anterior\"><strong>Resposta anterior ao esclarecimento ("
+                            + escape(labelDecisao(m.decisao())) + ")</strong>"
+                            + (m.contexto() != null && !m.contexto().isBlank() ? ": " + escape(m.contexto()) : "")
+                            + "</div>");
+        } catch (RuntimeException ignorado) {
+            // Histórico ilegível não derruba o relatório; a resposta atual continua no card.
+            return Optional.empty();
+        }
     }
 
     private static String rotuloStatus(VistoriaStatus status) {
@@ -1046,6 +1195,12 @@ public class RelatorioPdfService {
               .atlas-linha td { width: 50%; vertical-align: top; padding-right: 8px; }
               .atlas-foto { display: block; border-radius: 4px; }
               .atlas-legenda { font-size: 9.5px; color: #334155; margin: 4px 0 0; }
+              .comparacao { border: 1px solid #CBD5E1; border-radius: 8px; padding: 10px 12px; margin: -4px 0 14px; page-break-inside: avoid; }
+              .comparacao-fotos { width: 100%; border-collapse: separate; border-spacing: 0 4px; }
+              .comparacao-fotos td { width: 50%; vertical-align: top; padding-right: 8px; }
+              .rotulo-comparacao { font-size: 10.5px; font-weight: bold; color: #5A6072; margin: 8px 0 2px; }
+              .limitacoes { margin: 2px 0 0; padding-left: 16px; font-size: 10.5px; line-height: 1.45; color: #334155; }
+              .manifestacao-anterior { border-left-color: #94A3B8; color: #475569; }
             </style>
             """;
 }
