@@ -3624,3 +3624,8 @@ button.room-checklist-chip:focus-visible {
 .evidence-viewer__icon { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); cursor: pointer; }
 .evidence-viewer__icon:disabled { opacity: 0.4; cursor: default; }
 .evidence-viewer__zoom { min-width: 88px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+/* Revisão por apontamento (T08) */
+.checklist-item__rever { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; color: var(--teal, var(--primary)); font-size: 13px; font-weight: 700; text-decoration: underline; }
+.verification-finding__resposta { font-size: 13px; font-weight: 700; color: var(--ink); }
+.verification-screen__readonly { font-size: 13px; line-height: 1.5; color: var(--muted); }

@@ -10,7 +10,7 @@ import { getSession, primeiroNome } from "@/lib/auth";
 import { buscarEvidenciaUrl, buscarVistoria, revisarLote } from "./vistoria-service";
 import type { AchadoIa, Apontamento, AreaMarcada, VistoriaResponse } from "./types";
 import { DEFAULT_OPTIONS, opcoesParaAchado, type GuidedOption } from "./verification-options";
-import { listarApontamentos } from "./apontamentos";
+import { listarApontamentos, respostaRegistrada } from "./apontamentos";
 import { useAutoScroll } from "./use-auto-scroll";
 import { aberturaVerificacao } from "./conversa-textos";
 import { EvidenceViewer, type FotoEvidencia } from "./EvidenceViewer";
@@ -18,6 +18,8 @@ import { observacaoDaAnalise, perguntaVerificacao } from "./verification-questio
 
 interface VerificacaoScreenProps {
   vistoriaId: number;
+  /** Revisão de um apontamento específico (ID estável), aberta pelo checklist. */
+  apontamentoId?: string | null;
 }
 
 interface PendingApontamento {
@@ -40,7 +42,7 @@ type ChatMessage =
 
 const ROTULO_GRAVIDADE: Record<string, string> = { CRITICA: "crítica", ALTA: "alta", MEDIA: "média", BAIXA: "baixa" };
 
-export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
+export function VerificacaoScreen({ vistoriaId, apontamentoId = null }: VerificacaoScreenProps) {
   const router = useRouter();
   const { containerRef, onScroll, onContentChange, scrollToLatest, hasNewMessages } = useAutoScroll();
 
@@ -55,6 +57,9 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
   const [error, setError] = useState("");
   const [relatorioFinalizado, setRelatorioFinalizado] = useState(false);
   const [loadError, setLoadError] = useState("");
+  const [naoEncontrado, setNaoEncontrado] = useState(false);
+  // Rótulo da opção que abriu o contexto, para devolver o foco ao cancelar.
+  const focarOpcaoRef = useRef<string | null>(null);
   // "ready" só depois que os pixels carregam (onLoad); receber a URL não basta.
   const [photoStatus, setPhotoStatus] = useState<"loading" | "ready" | "error">("loading");
   const [fotoAtualId, setFotoAtualId] = useState<string | null>(null);
@@ -161,9 +166,11 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
         const todosApontamentos = listarApontamentos(result);
         setTotalApontamentos(todosApontamentos.length);
         const respondidos = todosApontamentos.filter((ap) => ap.respondido).length;
+        // Revisão por ID abre só aquele apontamento, mesmo já respondido;
+        // a nova resposta substitui a anterior pelo upsert existente.
         const flat: PendingApontamento[] = todosApontamentos
           .map((ap, ordemGlobal) => ({ ap, ordemGlobal }))
-          .filter(({ ap }) => !ap.respondido)
+          .filter(({ ap }) => (apontamentoId ? ap.id === apontamentoId : !ap.respondido))
           .map(({ ap, ordemGlobal }) => {
             const imgRep = result.analiseIa?.imagens?.find((i) => i.imagemId === ap.representante.imagemId);
             const achadoRep = imgRep?.achados?.find((a) => a.indice === ap.representante.indiceAchado) ?? null;
@@ -185,7 +192,14 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
 
         setVistoria(result);
         setPendentes(flat);
-        if (flat.length > 0) {
+        if (apontamentoId && flat.length === 0) {
+          setNaoEncontrado(true);
+          return;
+        }
+        if (apontamentoId) {
+          setMessages([{ k: "ai", text: "Vamos rever este apontamento." }]);
+          loadFinding(flat[0]);
+        } else if (flat.length > 0) {
           const nome = primeiroNome(getSession());
           const abertura = aberturaVerificacao(respondidos, todosApontamentos.length);
           setMessages([{ k: "ai", text: nome && respondidos === 0 ? `Oi, ${nome}! ${abertura}` : abertura }]);
@@ -200,11 +214,19 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vistoriaId, router]);
+  }, [vistoriaId, apontamentoId, router]);
 
   function rolarConversaAteOFim() {
     onContentChange();
   }
+
+  useEffect(() => {
+    const label = focarOpcaoRef.current;
+    if (awaitingContext || !label) return;
+    focarOpcaoRef.current = null;
+    Array.from(document.querySelectorAll<HTMLButtonElement>(".verification-screen__choices button"))
+      .find((botao) => botao.textContent === label)?.focus();
+  }, [awaitingContext]);
 
   // O pin é guardado em ref; somente o histórico aciona o efeito.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -231,10 +253,26 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
     );
   }
 
+  if (naoEncontrado) {
+    return (
+      <main className="screen">
+        <AsyncState role="alert" title="Apontamento não encontrado" description="Este apontamento não foi encontrado nesta vistoria." />
+        <div className="screen__footer">
+          <button className="button button--primary" onClick={() => router.push(`/imovel/${vistoriaId}/checklist`)}>
+            Voltar ao checklist
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  const somenteLeitura = vistoria.status === "RELATORIO_DISPONIVEL";
+
   const atual = pendentes[index];
   const concluido = pendentes.length === 0 || index >= pendentes.length;
   const opcoes = atual?.achado ? opcoesParaAchado(atual.achado) : DEFAULT_OPTIONS;
   const observacao = observacaoDaAnalise(atual?.achado ?? null);
+  const resposta = atual ? respostaRegistrada(vistoria, atual.apontamento) : null;
   // Cada foto do apontamento consolidado leva a marcação do próprio achado.
   const fotosDoApontamento: FotoEvidencia[] = atual
     ? atual.apontamento.membros
@@ -285,13 +323,23 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
     }
   }
 
+  // Cancelar só descarta o rascunho: nada foi enviado e a decisão salva continua.
+  function cancelarContexto() {
+    focarOpcaoRef.current = awaitingContext?.label ?? null;
+    setAwaitingContext(null);
+    setContexto("");
+  }
+
   // A manifestação é gravada com upsert em lote: voltar ao item anterior e responder de novo substitui a resposta de todos os membros.
   function desfazerUltimaResposta() {
     const anterior = index - 1;
     if (anterior < 0 || busy) return;
     setError("");
     setIndex(anterior);
-    setMessages((current) => [...current, { k: "ai", text: "Tudo bem, vamos rever o item anterior. Escolha a resposta de novo." }]);
+    setMessages((current) => [...current, {
+      k: "ai",
+      text: "Tudo bem, vamos rever o item anterior. A resposta salva continua valendo até você escolher outra.",
+    }]);
     loadFinding(pendentes[anterior]);
   }
 
@@ -391,6 +439,7 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
                   </span>
                 ) : null}
               </div>
+              {resposta ? <p className="verification-finding__resposta">Resposta registrada: {resposta}</p> : null}
               {observacao ? (
                 <figure className="verification-finding__observacao">
                   <figcaption>{observacao.rotulo}</figcaption>
@@ -432,15 +481,26 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
 
       <div className="screen__footer verification-screen__footer">
         {error ? <div className="form-alert" role="alert">{error}</div> : null}
-        {!concluido && !relatorioFinalizado && !busy && !awaitingContext ? (
+        {somenteLeitura && !concluido ? (
+          <p className="verification-screen__readonly" role="note">
+            O relatório já foi formalizado. As respostas não podem mais ser alteradas.
+          </p>
+        ) : null}
+        {!concluido && !relatorioFinalizado && !somenteLeitura && !busy && !awaitingContext ? (
           <div className="verification-screen__choices">
             {opcoes.map((option) => (
               <button key={option.label} type="button" className="chip" disabled={photoStatus !== "ready"}
-                onClick={() => (option.requiresContext ? setAwaitingContext(option) : enviarDecisao(option))}>
+                onClick={() => {
+                  if (option.requiresContext) {
+                    setAwaitingContext(option);
+                  } else {
+                    void enviarDecisao(option);
+                  }
+                }}>
                 {option.label}
               </button>
             ))}
-            {index > 0 ? <button type="button" className="chip" onClick={desfazerUltimaResposta}>Desfazer última resposta</button> : null}
+            {index > 0 ? <button type="button" className="chip" onClick={desfazerUltimaResposta}>Rever última resposta</button> : null}
           </div>
         ) : null}
         {awaitingContext ? (
@@ -450,9 +510,10 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
               maxLength={1000} rows={3} placeholder="O que você quer acrescentar?" />
             <button className="button button--primary" disabled={!contexto.trim() || busy || photoStatus !== "ready"}
               onClick={() => { void enviarDecisao(awaitingContext, contexto.trim()); }}>Enviar</button>
+            <button type="button" className="button button--secondary" onClick={cancelarContexto}>Cancelar</button>
           </div>
         ) : null}
-        {relatorioFinalizado ? (
+        {relatorioFinalizado || (somenteLeitura && !concluido) ? (
           <button className="button button--primary" onClick={() => router.push(`/imovel/${vistoriaId}/relatorio`)}>
             Ver relatório
           </button>

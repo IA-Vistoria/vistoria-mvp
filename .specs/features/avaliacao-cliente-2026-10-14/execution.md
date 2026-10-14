@@ -187,3 +187,23 @@ Mesma branch local `claude/avaliacao-cliente-t05`. Sem push/PR.
   visualizador); suíte 48 arquivos 410/410; lint exit 0; tsc exit 0. E2E na stack do
   worktree (8181): verificação + layout autenticado + jornada 110/110, incluindo
   bytes inválidos com retry, bloqueio durante carregamento e visualizador com zoom.
+
+## T08 — Cancelar contexto e rever respostas persistidas (Claude Code)
+
+- RED: 6 testes (cancelar ausente; rótulo "Desfazer"; revisão por ID, ID inexistente,
+  modo somente leitura e links no checklist). O caso "formalizado não oferece rever"
+  já passava e ficou como guarda.
+- GREEN: botão Cancelar no passo de contexto descarta só o rascunho e devolve o foco
+  à opção que o abriu; "Desfazer última resposta" virou "Rever última resposta" com
+  fala que deixa claro que a resposta salva continua valendo; `?apontamento=<id>`
+  (página lê `searchParams` como Promise, conforme docs do Next instalado) abre só
+  aquele apontamento, mostra "Resposta registrada" derivada das manifestações
+  persistidas (`respostaRegistrada`) e reaproveita o upsert de `revisarLote`;
+  ID inexistente mostra saída para o checklist; relatório formalizado fica somente
+  leitura com "Ver relatório". Checklist ganhou "Rever resposta"/"Responder" por ID
+  enquanto a vistoria está em revisão. Nenhum endpoint DELETE criado.
+- Ruling: o teste antigo de desfazer só teve o rótulo do botão atualizado; mesmas
+  assertions de upsert (`[[0, "CONCORDO"], [0, "CONTESTO"]]`).
+- Verificação: Verificação+Checklist 51/51; suíte completa abaixo; tsc/lint exit 0.
+  E2E (stack 8181): jornada+verificação+layout 114/114, incluindo rever pelo checklist,
+  recarga com resposta persistida, cancelar sem requisição de revisão e ID inexistente.

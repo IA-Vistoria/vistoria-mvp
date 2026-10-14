@@ -193,6 +193,87 @@ describe("VerificacaoScreen", () => {
     expect(document.activeElement).toBe(abrir);
   });
 
+  it("cancelar o contexto volta às opções sem enviar nada", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado());
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+    vi.mocked(revisarLote).mockResolvedValue(vistoria());
+    const user = userEvent.setup();
+    render(<VerificacaoScreen vistoriaId={10} />);
+    await fotoCarregada();
+    await user.click(screen.getByRole("button", { name: "Mais contexto" }));
+    await user.type(screen.getByLabelText("Sua observação"), "rascunho");
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByLabelText("Sua observação")).toBeNull();
+    expect(revisarLote).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Mais contexto" }));
+    await user.click(screen.getByRole("button", { name: "Confirmo" }));
+    await waitFor(() => expect(revisarLote).toHaveBeenCalledTimes(1));
+  });
+
+  it("rever a última resposta não afirma apagar o que segue salvo", async () => {
+    const result = vistoriaComAchado("TIPO_NOVO");
+    const imagem = result.analiseIa!.imagens[0];
+    imagem.achados.push({ ...imagem.achados[0], indice: 1 });
+    vi.mocked(buscarVistoria).mockResolvedValue(result);
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+    vi.mocked(revisarLote).mockResolvedValue(vistoria());
+    const user = userEvent.setup();
+    render(<VerificacaoScreen vistoriaId={10} />);
+    await fotoCarregada();
+    await user.click(screen.getByRole("button", { name: "Confirmo" }));
+    await user.click(await screen.findByRole("button", { name: "Rever última resposta" }));
+    expect(screen.queryByRole("button", { name: /Desfazer/ })).toBeNull();
+    expect(screen.getByText(/A resposta salva continua valendo até você escolher outra\./)).toBeDefined();
+  });
+
+  describe("revisão de um apontamento específico", () => {
+    function comDuasRespostas(): VistoriaResponse {
+      const result = vistoriaComAchado("TIPO_NOVO");
+      const imagem = result.analiseIa!.imagens[0];
+      imagem.achados.push({ ...imagem.achados[0], indice: 1, descricao: "Segundo achado." });
+      result.manifestacoes = [
+        { imagemId: 8, indiceAchado: 0, decisao: "CONCORDO", contexto: null, tipoCorrigido: null, revisadoEm: "2026-10-08T10:05:00" },
+        { imagemId: 8, indiceAchado: 1, decisao: "CONTESTO", contexto: "É sombra", tipoCorrigido: null, revisadoEm: "2026-10-08T10:06:00" },
+      ];
+      return result;
+    }
+
+    it("abre o item pelo ID, mostra a resposta persistida e substitui pelo upsert", async () => {
+      vi.mocked(buscarVistoria).mockResolvedValue(comDuasRespostas());
+      vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+      vi.mocked(revisarLote).mockResolvedValue(vistoria());
+      const user = userEvent.setup();
+      render(<VerificacaoScreen vistoriaId={10} apontamentoId="a-8-1" />);
+      expect(await screen.findByText("Segundo achado.")).toBeDefined();
+      expect(screen.getByText("Resposta registrada: Contestado — É sombra")).toBeDefined();
+      await fotoCarregada();
+      await user.click(screen.getByRole("button", { name: "Confirmo" }));
+      await waitFor(() => expect(revisarLote).toHaveBeenCalledWith(10, {
+        membros: [{ imagemId: 8, indiceAchado: 1 }], decisao: "CONCORDO", contexto: undefined,
+      }));
+      expect(push).toHaveBeenCalledWith("/imovel/10/checklist");
+    });
+
+    it("ID inexistente oferece saída para o checklist", async () => {
+      vi.mocked(buscarVistoria).mockResolvedValue(comDuasRespostas());
+      const user = userEvent.setup();
+      render(<VerificacaoScreen vistoriaId={10} apontamentoId="nao-existe" />);
+      expect(await screen.findByText("Este apontamento não foi encontrado nesta vistoria.")).toBeDefined();
+      await user.click(screen.getByRole("button", { name: "Voltar ao checklist" }));
+      expect(push).toHaveBeenCalledWith("/imovel/10/checklist");
+    });
+
+    it("relatório formalizado fica somente leitura", async () => {
+      vi.mocked(buscarVistoria).mockResolvedValue({ ...comDuasRespostas(), status: "RELATORIO_DISPONIVEL" });
+      vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+      render(<VerificacaoScreen vistoriaId={10} apontamentoId="a-8-1" />);
+      expect(await screen.findByText("O relatório já foi formalizado. As respostas não podem mais ser alteradas.")).toBeDefined();
+      expect(screen.getByText("Resposta registrada: Contestado — É sombra")).toBeDefined();
+      expect(screen.queryByRole("button", { name: "Confirmo" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Ver relatório" })).toBeDefined();
+    });
+  });
+
   it("anuncia só a fala mais recente, sem transformar o histórico em região viva", async () => {
     const result = vistoriaComAchado();
     const primeiro = listarApontamentos(result)[0];
@@ -485,7 +566,7 @@ describe("VerificacaoScreen", () => {
     expect(screen.queryByText(/Oi,/)).toBeNull();
   });
 
-  it("desfazer volta ao item anterior e a nova resposta substitui a anterior", async () => {
+  it("rever a última resposta volta ao item anterior e a nova resposta substitui a anterior", async () => {
     const result = vistoriaComAchado("TIPO_NOVO");
     const imagem = result.analiseIa!.imagens[0];
     imagem.achados.push({ ...imagem.achados[0], indice: 1, mensagemGuiada: "Confira o rodapé.", descricao: "Confira o rodapé." });
@@ -495,13 +576,13 @@ describe("VerificacaoScreen", () => {
     const user = userEvent.setup();
     render(<VerificacaoScreen vistoriaId={10} />);
     await fotoCarregada();
-    expect(screen.queryByRole("button", { name: "Desfazer última resposta" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Rever última resposta" })).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Confirmo" }));
     expect(await screen.findByText("Confira o rodapé.")).toBeDefined();
     expect(screen.getByText("2/2")).toBeDefined();
 
-    await user.click(await screen.findByRole("button", { name: "Desfazer última resposta" }));
+    await user.click(await screen.findByRole("button", { name: "Rever última resposta" }));
     expect(await screen.findByText("1/2")).toBeDefined();
     expect(screen.getByText(/vamos rever o item anterior/)).toBeDefined();
     await fotoCarregada();

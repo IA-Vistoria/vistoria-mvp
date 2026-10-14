@@ -180,15 +180,15 @@ Modificar `VerificacaoScreen.tsx`, `apontamentos.ts`, testes,
 `ChecklistScreen.tsx` e roteamento da página de verificação. Depende T07.
 AC: 10,11. Achado A09.
 
-- [ ] RED: cancelar textarea retorna opções sem enviar/perder decisão; recarga recupera
+- [x] RED: cancelar textarea retorna opções sem enviar/perder decisão; recarga recupera
   respostas; “Rever última resposta” não afirma excluir o que segue persistido;
   revisar por ID abre item correto; ID inexistente tem saída; formalizado fica read-only.
-- [ ] GREEN: cancelar explícito, rótulo fiel de rever, seleção por ID estável de
+- [x] GREEN: cancelar explícito, rótulo fiel de rever, seleção por ID estável de
   apontamento e upsert existente; histórico exibido deriva do estado persistido.
   Não implementar endpoint DELETE por inferência do rótulo antigo de desfazer.
-- [ ] Verificar `npx vitest run src/features/vistoria/VerificacaoScreen.test.tsx src/features/vistoria/ChecklistScreen.test.tsx`
+- [x] Verificar `npx vitest run src/features/vistoria/VerificacaoScreen.test.tsx src/features/vistoria/ChecklistScreen.test.tsx`
   e cenários de recarga/retomada no E2E T01.
-- [ ] Commit: `feat(revisao): permitir cancelar contexto e rever item especifico`.
+- [x] Commit: `feat(revisao): permitir cancelar contexto e rever item especifico`.
 
 ## Task 9 — T09: Fechamento consciente e leitura correta das decisões
 

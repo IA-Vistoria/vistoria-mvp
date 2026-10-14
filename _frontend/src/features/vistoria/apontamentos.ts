@@ -144,3 +144,26 @@ export function formatarElementosLimpeza(elementos: string[] | null | undefined)
     .join(", ");
 }
 
+
+const CONTEXTO_NAO_AVALIAR = "Não consigo avaliar agora no local.";
+
+/**
+ * Resposta persistida do apontamento (manifestação do representante), em texto
+ * para a pessoa. Deriva do estado salvo, não do histórico da conversa.
+ */
+export function respostaRegistrada(vistoria: VistoriaResponse, apontamento: Apontamento): string | null {
+  const { imagemId, indiceAchado } = apontamento.representante;
+  const manifestacao = (vistoria.manifestacoes ?? []).find(
+    (m) => m.imagemId === imagemId && m.indiceAchado === indiceAchado,
+  );
+  const decisao = manifestacao?.decisao ?? apontamento.decisao;
+  if (!decisao) return null;
+  const contexto = manifestacao?.contexto?.trim() || null;
+  if (decisao === "CONTEXTO_ADICIONAL" && contexto === CONTEXTO_NAO_AVALIAR) return "Não avaliado agora";
+  const rotulo =
+    decisao === "CONCORDO" || decisao === "CONFIRMADO" ? "Confirmado"
+      : decisao === "CONTESTO" || decisao === "REJEITADO" ? "Contestado"
+        : decisao === "CORRIGIDO" ? "Corrigido"
+          : "Contexto adicional";
+  return contexto ? `${rotulo} — ${contexto}` : rotulo;
+}

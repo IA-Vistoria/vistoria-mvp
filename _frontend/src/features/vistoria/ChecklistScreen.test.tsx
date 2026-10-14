@@ -114,6 +114,22 @@ describe("ChecklistScreen", () => {
     expect(concluirRelatorio).not.toHaveBeenCalled();
   });
 
+  it("oferece rever cada resposta registrada pelo ID do apontamento", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaParcial());
+    render(<ChecklistScreen vistoriaId={10} />);
+    const rever = await screen.findByRole("link", { name: "Rever resposta: Mancha de umidade · UMIDADE" });
+    expect(rever.getAttribute("href")).toBe("/imovel/10/verificacao?apontamento=a-8-0");
+    expect(screen.getByRole("link", { name: "Responder: Fissura · UMIDADE" }).getAttribute("href"))
+      .toBe("/imovel/10/verificacao?apontamento=a-8-1");
+  });
+
+  it("relatório formalizado não oferece rever respostas", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoriaParcial(), status: "RELATORIO_DISPONIVEL" });
+    render(<ChecklistScreen vistoriaId={10} />);
+    await screen.findByRole("heading", { name: "Checklist da vistoria" });
+    expect(screen.queryByRole("link", { name: /Rever resposta|Responder/ })).toBeNull();
+  });
+
   it("mostra Tudo conferido e formaliza pelo contrato atual", async () => {
     const result = vistoriaParcial();
     result.manifestacoes.push({

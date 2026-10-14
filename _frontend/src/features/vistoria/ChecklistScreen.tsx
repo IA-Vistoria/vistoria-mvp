@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Check } from "lucide-react";
@@ -324,6 +325,15 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
                         <span className={apontamento.respondido ? "badge badge--ok" : SEVERITY_BADGE_CLASS[variant]}>{status}</span>
                       </div>
                       <p style={{ marginTop: 6, fontSize: 12.8, lineHeight: 1.55, color: "var(--text-secondary)" }}>{descricao}</p>
+                      {vistoria.status === "REVISAO_PENDENTE" ? (
+                        <Link
+                          className="checklist-item__rever"
+                          href={`/imovel/${vistoriaId}/verificacao?apontamento=${encodeURIComponent(apontamento.id)}`}
+                          aria-label={`${apontamento.respondido ? "Rever resposta" : "Responder"}: ${apontamento.titulo}`}
+                        >
+                          {apontamento.respondido ? "Rever resposta" : "Responder"}
+                        </Link>
+                      ) : null}
                     </div>
                   );
                 })}

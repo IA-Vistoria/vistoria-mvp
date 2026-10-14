@@ -121,3 +121,37 @@ test("mudar o alvo preserva o resultado histórico da foto de detalhe", async ({
   await expect(resultado).toHaveText(antes!);
   await expect(resultado).not.toContainText("Próximo:");
 });
+
+test("rever resposta pelo checklist mostra a decisão persistida, sobrevive à recarga e cancela sem enviar", async ({ page, request }) => {
+  const jornada = await criarJornadaAudit(request);
+  await entrarNaJornada(page, jornada.session);
+  await page.goto(`/imovel/${jornada.parcial.id}/checklist`);
+  const rever = page.getByRole("link", { name: /^Rever resposta:/ }).first();
+  await expect(rever).toBeVisible();
+  await rever.click();
+  await expect(page).toHaveURL(/\/verificacao\?apontamento=/);
+  await expect(page.getByText(/^Resposta registrada: /)).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText(/^Resposta registrada: /)).toBeVisible();
+
+  let revisoes = 0;
+  page.on("request", (req) => { if (req.url().includes("/revisao") && req.method() !== "GET") revisoes += 1; });
+  const outra = page.getByRole("button", { name: /Mais contexto|Outra observação/ }).first();
+  await expect(outra).toBeEnabled({ timeout: 15_000 });
+  await outra.click();
+  await page.getByLabel("Sua observação").fill("rascunho que não deve ir");
+  await page.getByRole("button", { name: "Cancelar" }).click();
+  await expect(page.getByLabel("Sua observação")).toHaveCount(0);
+  await expect(outra).toBeFocused();
+  expect(revisoes).toBe(0);
+});
+
+test("ID de apontamento inexistente oferece volta ao checklist", async ({ page, request }) => {
+  const jornada = await criarJornadaAudit(request);
+  await entrarNaJornada(page, jornada.session);
+  await page.goto(`/imovel/${jornada.parcial.id}/verificacao?apontamento=nao-existe`);
+  await expect(page.getByText("Este apontamento não foi encontrado nesta vistoria.")).toBeVisible();
+  await page.getByRole("button", { name: "Voltar ao checklist" }).click();
+  await expect(page).toHaveURL(new RegExp(`/imovel/${jornada.parcial.id}/checklist$`));
+});
