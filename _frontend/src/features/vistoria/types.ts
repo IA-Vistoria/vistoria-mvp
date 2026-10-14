@@ -112,6 +112,45 @@ export interface AreaMarcada {
   altura: number;
 }
 
+/** Referência emitida pelo backend a um achado da análise individual de uma foto; o cliente só a transporta. */
+export interface ReferenciaAchado {
+  imagemId: number;
+  indiceAchado: number;
+  analiseHash: string;
+}
+
+export type ResultadoComparacao = "REFORCA_INDICIO" | "NAO_SUSTENTA_INDICIO" | "INCONCLUSIVO";
+
+export type CorrespondenciaRegiao = "MESMA_REGIAO" | "OUTRA_REGIAO" | "INCERTA";
+
+/** Segunda foto ligada a um ponto de origem e o resultado (assistido, nunca definitivo) da comparação. */
+export interface ComplementoFotografico {
+  id: string;
+  solicitacaoId: string;
+  imagemDetalheId: number;
+  ambienteId: number;
+  origem: ReferenciaAchado;
+  statusAnalise: StatusAnaliseImagem;
+  resultadoComparacao?: ResultadoComparacao | null;
+  correspondencia?: CorrespondenciaRegiao | null;
+  qualidade?: "SUFICIENTE" | "INSUFICIENTE" | null;
+  indicesAchadosRelacionados: number[];
+  limitacoes: string[];
+  versaoPrompt?: string | null;
+  modelo?: string | null;
+  dataCriacao: string;
+  dataConclusao?: string | null;
+  /** Preenchido quando a pessoa seguiu sem este esclarecimento após falha técnica. */
+  dispensadoEm?: string | null;
+  /** Só nas respostas de envio/replay: versão e estado atuais da vistoria. */
+  vistoriaVersion?: number | null;
+  vistoriaStatus?: VistoriaStatus | null;
+}
+
+export interface CapacidadesCaptura {
+  complementoFotografico: boolean;
+}
+
 export interface AchadoAnaliseImagem {
   indice: number;
   tipo: string;
@@ -124,6 +163,8 @@ export interface AchadoAnaliseImagem {
   categoriaCodigo?: string | null;
   perguntaVerificacao?: string | null;
   opcoesResposta?: OpcaoRespostaIa[] | null;
+  /** Ausente em backend antigo: sem ela não há como pedir foto complementar deste ponto. */
+  referenciaComplemento?: ReferenciaAchado | null;
 }
 
 export interface ImagemAnaliseResponse {
@@ -170,6 +211,20 @@ export interface AnaliseVistoria {
   ambientes: AmbienteResultado[];
   resultadoGeral: ResultadoAnalise | null;
   motivoResultadoGeral: string | null;
+  /** Snapshots das comparações (documento v3); ausente em análises anteriores. */
+  complementos?: ComplementoAnaliseSnapshot[];
+}
+
+export interface ComplementoAnaliseSnapshot {
+  complementoId: string;
+  origem: ReferenciaAchado;
+  imagemDetalheId: number;
+  dispensado: boolean;
+  correspondencia: CorrespondenciaRegiao | null;
+  resultado: ResultadoComparacao | null;
+  indicesAchadosRelacionados: number[];
+  limitacoes: string[];
+  manifestacoesAnteriores: string | null;
 }
 
 export interface RevisaoAchado {
@@ -179,6 +234,8 @@ export interface RevisaoAchado {
   contexto: string | null;
   tipoCorrigido: string | null;
   revisadoEm: string;
+  /** Comparação de foto complementar a que a resposta se refere (quando houver). */
+  complementoId?: string | null;
 }
 
 export interface MembroApontamento {
@@ -200,6 +257,10 @@ export interface Apontamento {
   fotos: number[];
   respondido: boolean;
   decisao: string | null;
+  /** Origem canônica do ponto para pedir foto complementar (não é o representante). */
+  referenciaComplemento?: ReferenciaAchado | null;
+  /** Última comparação concluída e não dispensada; a resposta precisa citá-la. */
+  complementoAtualId?: string | null;
 }
 
 export interface LimpezaPendente {

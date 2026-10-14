@@ -286,23 +286,23 @@ BT/vistoria/web/RevisaoVistoriaIntegrationTest.java, FormalizacaoRelatorioIntegr
 funções HTTP e capacidade opcionais compatíveis com backend antigo.
 
 **Arquivos:** F/types.ts, vistoria-service.ts, vistoria-service.test.ts.
-- [ ] RED: multipart único envia referência/version/UUID; replay usa mesmo UUID;
+- [x] RED: multipart único envia referência/version/UUID; replay usa mesmo UUID;
   GET não POST; resposta/lista/capacidade ausente não inventa sucesso.
   ~~~typescript
   expect(body.get("solicitacaoId")).toBe(idDaTentativa);
   expect(url).not.toContain("storagePath");
   expect(request.method).toBe("GET");
   ~~~
-- [ ] RED: npm test -- src/features/vistoria/vistoria-service.test.ts.
-- [ ] GREEN: adicionar enviarComplemento(vistoriaId, command, file),
+- [x] RED: npm test -- src/features/vistoria/vistoria-service.test.ts.
+- [x] GREEN: adicionar enviarComplemento(vistoriaId, command, file),
   listarComplementos(vistoriaId), buscarComplemento(vistoriaId,id),
   reanalisarComplemento(vistoriaId,id), dispensarComplemento(vistoriaId,id,version),
   buscarCapacidadesCaptura(vistoriaId). Command segue C02; nunca pluralidade de files.
   Campos complementos/referenciaComplemento/complementoId opcionais para legacy.
   UUID pertence à tentativa mantida até confirmação; erro de rede reconcilia GET
   por solicitacaoId listado antes de reenviar; reuso com outro arquivo é novo UUID.
-- [ ] GREEN: comando RED; npx next typegen; npx tsc --noEmit.
-- [ ] Stage próprio e commit: feat: adicionar cliente de complemento fotografico.
+- [x] GREEN: comando RED; npx next typegen; npx tsc --noEmit.
+- [x] Stage próprio e commit: feat: adicionar cliente de complemento fotografico.
 
 ### C08 — Intenção e feedback puros sem alterar cobertura
 
