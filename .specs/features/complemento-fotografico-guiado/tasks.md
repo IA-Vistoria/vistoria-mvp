@@ -249,7 +249,7 @@ BT/vistoria/application/analysis/ConsolidadorAchadosTest.java e PreLaudoParserTe
 BT/vistoria/application/review/RevisaoAchadoStoreTest.java e
 BT/vistoria/web/RevisaoVistoriaIntegrationTest.java, FormalizacaoRelatorioIntegrationTest.java.
 
-- [ ] RED: dois defeitos na parede não se fundem; representante muda sem trocar
+- [x] RED: dois defeitos na parede não se fundem; representante muda sem trocar
   referência; índices explicitamente relacionados juntam, os outros não;
   zero achados no detalhe mantém suspeita original e apresenta não sustentado.
   ~~~java
@@ -259,16 +259,26 @@ BT/vistoria/web/RevisaoVistoriaIntegrationTest.java, FormalizacaoRelatorioIntegr
   ~~~
   Resposta com complementoId antigo dá 409. JSON v1/v2 continua parseável.
   Formalizar com processamento ativo impede e não grava PDF.
-- [ ] RED: env -u JWT_SECRET ./mvnw -Dtest=AnaliseVistoriaContractTest,AnaliseVistoriaDocumentFactoryTest,VistoriaAnalysisProcessorTest,ConsolidadorAchadosTest,PreLaudoParserTest,RevisaoAchadoStoreTest,RevisaoVistoriaIntegrationTest,FormalizacaoRelatorioIntegrationTest test.
+- [x] RED: env -u JWT_SECRET ./mvnw -Dtest=AnaliseVistoriaContractTest,AnaliseVistoriaDocumentFactoryTest,VistoriaAnalysisProcessorTest,ConsolidadorAchadosTest,PreLaudoParserTest,RevisaoAchadoStoreTest,RevisaoVistoriaIntegrationTest,FormalizacaoRelatorioIntegrationTest test.
   As oito classes já existem na base inspecionada; não usar flag para ignorar “no tests”.
-- [ ] GREEN: lista aditiva complementos em v3/overload de factory, defaults vazios
+- [x] GREEN: lista aditiva complementos em v3/overload de factory, defaults vazios
   para legacy; snapshot imutável de comparações e respostas. Agrupamento só sobre
   origem+índices validados; preservar correlação gravidade/confiança do representante.
   RevisaoAchado.complementoId nullable; aceitar ciência somente da comparação atual.
   PDF/mapper usam esse mesmo documento; consulta draft lê filhos em lote,
   sem N+1 na Home; pré-laudo inválido continua erro visível, não “nenhum ponto”.
-- [ ] GREEN: comando RED e VistoriaResponseMapperTest.
-- [ ] Stage próprio e commit: feat: consolidar esclarecimentos preservando revisoes e legado.
+- [x] GREEN: comando RED e VistoriaResponseMapperTest.
+- [x] Stage próprio e commit: feat: consolidar esclarecimentos preservando revisoes e legado.
+
+> Nota de execução C06: testes novos em `ConsolidadorComplementoTest`, `RevisaoAchadoStoreTest`,
+> `PreLaudoParserTest`, `AnaliseVistoriaDocumentFactoryTest` e `web/ComplementoRevisaoIntegrationTest`.
+> O teste `deveRejeitarVersaoNaoSuportada` passou a usar `version: 4` (a v3 agora é suportada).
+> Decisões: documento v3 só quando há complementos (sem eles continua v2 byte a byte); fotos de detalhe
+> de complemento nunca se agrupam por heurística, só por vínculo explícito (REFORCA_INDICIO + MESMA_REGIAO +
+> índices relacionados); `Apontamento` ganhou `origemComplemento` (origem canônica estável) e
+> `complementoAtualId`; `respondido` exige ciência com o `complementoId` atual em todos os membros;
+> `VistoriaResponseDto` não embute a lista de complementos (o cliente usa `GET .../complementos`).
+> `GET .../imagens/{id}/analise` e `.../ambientes/{id}/analises` agora trazem `referenciaComplemento` por achado.
 
 ### C07 — Tipos e cliente HTTP com retomada
 

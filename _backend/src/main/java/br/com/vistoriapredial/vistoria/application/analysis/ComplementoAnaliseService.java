@@ -19,6 +19,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -134,6 +136,36 @@ public class ComplementoAnaliseService {
             LOGGER.warn("Comparação do complemento {} falhou: {}", complementoId, falha.toString());
             transactionTemplate.executeWithoutResult(status -> falhar(id, token, tentativa.imagemDetalheId()));
         }
+    }
+
+    /**
+     * Snapshot imutável das comparações para o documento v3: concluídas e dispensadas, em ordem de
+     * criação. Pendentes e falhas ainda não tratadas ficam de fora (o envio da vistoria já as bloqueia).
+     */
+    public List<AnaliseVistoria.ComplementoAnalise> snapshotsDaVistoria(Long vistoriaId) {
+        List<AnaliseVistoria.ComplementoAnalise> snapshots = new ArrayList<>();
+        for (ComplementoFotografico complemento : complementoRepository.findByVistoriaIdOrderByDataCriacaoAscIdAsc(vistoriaId)) {
+            ReferenciaAchado origem = new ReferenciaAchado(
+                    complemento.getImagemOrigem().getId(), complemento.getIndiceAchado(), complemento.getAnaliseHash());
+            Long detalheId = complemento.getImagemDetalhe().getId();
+            if (complemento.getStatus() == StatusAnaliseImagem.CONCLUIDA) {
+                try {
+                    ResultadoComparacaoIa resultado = mapper.readValue(complemento.getResultadoJson(), ResultadoComparacaoIa.class);
+                    snapshots.add(new AnaliseVistoria.ComplementoAnalise(
+                            complemento.getId(), origem, detalheId, false, resultado.correspondencia(),
+                            resultado.resultadoComparacao(), resultado.indicesAchadosRelacionados(), resultado.limitacoes(),
+                            resultado.modelo(), resultado.versaoPrompt(), complemento.getManifestacoesAnteriores()));
+                } catch (JsonProcessingException exception) {
+                    throw new IllegalStateException("Resultado do esclarecimento ilegível.", exception);
+                }
+            } else if (complemento.getStatus() == StatusAnaliseImagem.FALHOU && complemento.getDispensadoEm() != null) {
+                snapshots.add(new AnaliseVistoria.ComplementoAnalise(
+                        complemento.getId(), origem, detalheId, true, null, null, List.of(),
+                        List.of("Esclarecimento dispensado após falha técnica."), null, null,
+                        complemento.getManifestacoesAnteriores()));
+            }
+        }
+        return snapshots;
     }
 
     private Tentativa reivindicar(String id, String token) {

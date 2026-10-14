@@ -7,6 +7,8 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
+import java.util.UUID;
+
 public record RevisarAchadoRequestDto(
         @NotNull(message = "A evidência é obrigatória")
         @Positive(message = "A evidência deve ser válida")
@@ -17,10 +19,15 @@ public record RevisarAchadoRequestDto(
         @NotNull(message = "A decisão é obrigatória")
         DecisaoRevisao decisao,
         @Size(max = 1000, message = "O contexto deve ter no máximo 1000 caracteres")
-        String contexto
+        String contexto,
+        UUID complementoId
 ) {
+    public RevisarAchadoRequestDto(Long imagemId, Integer indiceAchado, DecisaoRevisao decisao, String contexto) {
+        this(imagemId, indiceAchado, decisao, contexto, null);
+    }
+
     public RevisarAchadoCommand toCommand() {
         return new RevisarAchadoCommand(
-                imagemId, indiceAchado, decisao, contexto, null);
+                imagemId, indiceAchado, decisao, contexto, null, complementoId);
     }
 }

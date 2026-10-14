@@ -43,6 +43,8 @@ public class VistoriaController {
     private final VistoriaService vistoriaService;
     private final UsuarioRepository usuarioRepository;
     private final VistoriaResponseMapper responseMapper;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private br.com.vistoriapredial.vistoria.application.analysis.ReferenciaAchadoFactory referenciasAchado;
 
     public VistoriaController(
             VistoriaService vistoriaService,
@@ -296,7 +298,7 @@ public class VistoriaController {
         Usuario usuario = getUsuario(auth);
         ImagemAnaliseService.ResultadoImagemAnalise resultado =
                 vistoriaService.buscarAnaliseImagem(vistoriaId, imagemId, usuario);
-        return ResponseEntity.ok(ImagemAnaliseResponseDto.from(resultado));
+        return ResponseEntity.ok(ImagemAnaliseResponseDto.from(resultado, imagemId, referenciasAchado));
     }
 
     public record AnaliseAmbienteResponseDto(Long imagemId, ImagemAnaliseResponseDto analise) {}
@@ -309,7 +311,7 @@ public class VistoriaController {
             Authentication auth) {
         List<AnaliseAmbienteResponseDto> lote = vistoriaService
                 .buscarAnalisesAmbiente(vistoriaId, ambienteId, getUsuario(auth)).stream()
-                .map(item -> new AnaliseAmbienteResponseDto(item.imagemId(), ImagemAnaliseResponseDto.from(item.analise())))
+                .map(item -> new AnaliseAmbienteResponseDto(item.imagemId(), ImagemAnaliseResponseDto.from(item.analise(), item.imagemId(), referenciasAchado)))
                 .toList();
         return ResponseEntity.ok(lote);
     }

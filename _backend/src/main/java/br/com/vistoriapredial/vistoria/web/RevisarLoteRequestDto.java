@@ -10,6 +10,7 @@ import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
 import java.util.List;
+import java.util.UUID;
 
 public record RevisarLoteRequestDto(
         @NotEmpty(message = "O lote deve conter membros")
@@ -19,8 +20,13 @@ public record RevisarLoteRequestDto(
         DecisaoRevisao decisao,
         @Size(max = 1000, message = "O contexto deve ter no máximo 1000 caracteres")
         String contexto,
-        String tipoCorrigido
+        String tipoCorrigido,
+        UUID complementoId
 ) {
+    public RevisarLoteRequestDto(List<@Valid MembroLoteDto> membros, DecisaoRevisao decisao, String contexto, String tipoCorrigido) {
+        this(membros, decisao, contexto, tipoCorrigido, null);
+    }
+
     public record MembroLoteDto(
             @NotNull(message = "A evidência é obrigatória")
             @Positive(message = "A evidência deve ser válida")
@@ -38,6 +44,6 @@ public record RevisarLoteRequestDto(
         List<RevisarLoteCommand.MembroCommand> membrosCommand = membros == null
                 ? List.of()
                 : membros.stream().map(MembroLoteDto::toCommand).toList();
-        return new RevisarLoteCommand(membrosCommand, decisao, contexto, tipoCorrigido);
+        return new RevisarLoteCommand(membrosCommand, decisao, contexto, tipoCorrigido, complementoId);
     }
 }

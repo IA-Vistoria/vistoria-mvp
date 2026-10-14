@@ -12,15 +12,51 @@ public record AnaliseVistoria(
         List<ImagemAnalise> imagens,
         List<AmbienteResultado> ambientes,
         ResultadoAnalise resultadoGeral,
-        String motivoResultadoGeral) {
+        String motivoResultadoGeral,
+        List<ComplementoAnalise> complementos) {
 
     public AnaliseVistoria {
         imagens = copia(imagens);
         ambientes = copia(ambientes);
+        complementos = copia(complementos);
+    }
+
+    public AnaliseVistoria(
+            int version,
+            ExecucaoAnalise execucao,
+            List<ImagemAnalise> imagens,
+            List<AmbienteResultado> ambientes,
+            ResultadoAnalise resultadoGeral,
+            String motivoResultadoGeral) {
+        this(version, execucao, imagens, ambientes, resultadoGeral, motivoResultadoGeral, List.of());
     }
 
     public AnaliseVistoria(int version, List<ImagemAnalise> imagens) {
         this(version, null, imagens, List.of(), null, null);
+    }
+
+    /**
+     * Snapshot imutável de uma comparação entre foto original e detalhe (documento v3).
+     * {@code resultado} e {@code correspondencia} ficam nulos quando o esclarecimento foi
+     * dispensado após falha técnica: nesse caso não há comparação a confirmar.
+     */
+    public record ComplementoAnalise(
+            java.util.UUID complementoId,
+            ReferenciaAchado origem,
+            Long imagemDetalheId,
+            boolean dispensado,
+            br.com.vistoriapredial.vistoria.application.ia.CorrespondenciaRegiao correspondencia,
+            br.com.vistoriapredial.vistoria.application.ia.ResultadoComparacao resultado,
+            List<Integer> indicesAchadosRelacionados,
+            List<String> limitacoes,
+            String modelo,
+            String versaoPrompt,
+            String manifestacoesAnteriores) {
+
+        public ComplementoAnalise {
+            indicesAchadosRelacionados = copia(indicesAchadosRelacionados);
+            limitacoes = copia(limitacoes);
+        }
     }
 
     public record ExecucaoAnalise(

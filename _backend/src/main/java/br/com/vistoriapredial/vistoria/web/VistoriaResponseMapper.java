@@ -3,11 +3,14 @@ package br.com.vistoriapredial.vistoria.web;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
 import br.com.vistoriapredial.vistoria.application.analysis.ConsolidadorAchados;
 import br.com.vistoriapredial.vistoria.application.analysis.PreLaudoParser;
+import br.com.vistoriapredial.vistoria.application.analysis.ReferenciaAchado;
+import br.com.vistoriapredial.vistoria.application.analysis.ReferenciaAchadoFactory;
 import br.com.vistoriapredial.vistoria.application.review.RevisaoAchado;
 import br.com.vistoriapredial.vistoria.application.review.RevisaoAchadoStore;
 import br.com.vistoriapredial.vistoria.domain.Vistoria;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -21,11 +24,19 @@ public class VistoriaResponseMapper {
     private final PreLaudoParser preLaudoParser;
     private final RevisaoAchadoStore reviewStore;
     private final ConsolidadorAchados consolidador;
+    private final ReferenciaAchadoFactory referencias;
 
     public VistoriaResponseMapper(PreLaudoParser preLaudoParser, RevisaoAchadoStore reviewStore) {
+        this(preLaudoParser, reviewStore, null);
+    }
+
+    @Autowired
+    public VistoriaResponseMapper(
+            PreLaudoParser preLaudoParser, RevisaoAchadoStore reviewStore, ReferenciaAchadoFactory referencias) {
         this.preLaudoParser = preLaudoParser;
         this.reviewStore = reviewStore;
         this.consolidador = new ConsolidadorAchados();
+        this.referencias = referencias;
     }
 
     public VistoriaResponseDto toResponse(Vistoria vistoria) {
@@ -45,7 +56,7 @@ public class VistoriaResponseMapper {
                     .toList();
             ConsolidadorAchados.Consolidacao consolidacao = consolidador.consolidar(analysis, ambientes, manifestacoes);
             apontamentos = consolidacao.apontamentos().stream()
-                    .map(ApontamentoResponseDto::from)
+                    .map(ap -> ApontamentoResponseDto.from(ap, referenciaDaOrigem(vistoria, ap)))
                     .toList();
             limpezaPendente = consolidacao.limpezaPendente().stream()
                     .map(LimpezaPendenteResponseDto::from)
@@ -74,6 +85,25 @@ public class VistoriaResponseMapper {
                 limpezaPendente,
                 vistoria.getDataVistoria()
         );
+    }
+
+    /** Hash da análise individual persistida da origem canônica; ausente se a foto não tem análise concluída. */
+    private ReferenciaAchado referenciaDaOrigem(Vistoria vistoria, ConsolidadorAchados.Apontamento apontamento) {
+        if (referencias == null || apontamento.origemComplemento() == null) {
+            return null;
+        }
+        ConsolidadorAchados.MembroApontamento origem = apontamento.origemComplemento();
+        return vistoria.getImagens().stream()
+                .filter(imagem -> imagem.getId() != null && imagem.getId() == origem.imagemId())
+                .findFirst()
+                .map(imagem -> {
+                    try {
+                        return referencias.criar(imagem, origem.indiceAchado());
+                    } catch (RuntimeException exception) {
+                        return null;
+                    }
+                })
+                .orElse(null);
     }
 
     private AnaliseVistoria parseAnalysis(Vistoria vistoria) {

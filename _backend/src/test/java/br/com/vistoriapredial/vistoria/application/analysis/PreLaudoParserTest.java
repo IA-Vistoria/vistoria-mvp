@@ -154,7 +154,7 @@ class PreLaudoParserTest {
 
     @Test
     void deveRejeitarVersaoNaoSuportada() {
-        assertThatThrownBy(() -> parser.parse(vistoriaV2(), "{\"version\":3,\"images\":[]}"))
+        assertThatThrownBy(() -> parser.parse(vistoriaV2(), "{\"version\":4,\"images\":[]}"))
                 .isInstanceOf(InvalidAiAnalysisException.class)
                 .hasMessage("A versão da análise da IA não é suportada.");
     }
@@ -370,5 +370,70 @@ class PreLaudoParserTest {
                   "overallReason": "Informado pelo modelo e validado localmente."
                 }
                 """;
+    }
+
+    private static final String COMPLEMENTO_V3 = """
+            "complements": [{
+              "complementId": "00000000-0000-0000-0000-0000000000c1",
+              "origin": {"imageId": 31, "findingIndex": 0, "analysisHash": "%s"},
+              "detailImageId": %d,
+              "dismissed": false,
+              "correspondence": "MESMA_REGIAO",
+              "result": "REFORCA_INDICIO",
+              "relatedFindings": [0],
+              "limitations": ["Foto próxima demais"],
+              "model": "modelo-cmp",
+              "promptVersion": "cmp-v1",
+              "previousResponses": "{\\"version\\":1}"
+            }],
+            """;
+
+    private Vistoria vistoriaComDetalhe() {
+        Vistoria vistoria = vistoriaV2();
+        ImagemVistoria detalhe = new ImagemVistoria(
+                vistoria, vistoria.getAmbientes().get(0), CategoriaEvidencia.DETALHE,
+                "uploads/detalhe.webp", LocalDateTime.of(2026, 9, 30, 19, 55));
+        detalhe.setId(32L);
+        vistoria.getImagens().add(detalhe);
+        return vistoria;
+    }
+
+    private String analiseV3(long detalheId) {
+        return analiseV2Valida().replace("\"version\": 2", "\"version\": 3")
+                .replace("\"overallResult\"", COMPLEMENTO_V3.formatted("a".repeat(64), detalheId) + "\"overallResult\"");
+    }
+
+    @Test
+    void deveLerComplementosDaAnaliseV3() {
+        AnaliseVistoria result = parser.parse(vistoriaComDetalhe(), analiseV3(32L));
+
+        assertThat(result.version()).isEqualTo(3);
+        assertThat(result.complementos()).hasSize(1);
+        var complemento = result.complementos().getFirst();
+        assertThat(complemento.complementoId()).isEqualTo(java.util.UUID.fromString("00000000-0000-0000-0000-0000000000c1"));
+        assertThat(complemento.origem()).isEqualTo(new ReferenciaAchado(31L, 0, "a".repeat(64)));
+        assertThat(complemento.imagemDetalheId()).isEqualTo(32L);
+        assertThat(complemento.dispensado()).isFalse();
+        assertThat(complemento.correspondencia())
+                .isEqualTo(br.com.vistoriapredial.vistoria.application.ia.CorrespondenciaRegiao.MESMA_REGIAO);
+        assertThat(complemento.resultado())
+                .isEqualTo(br.com.vistoriapredial.vistoria.application.ia.ResultadoComparacao.REFORCA_INDICIO);
+        assertThat(complemento.indicesAchadosRelacionados()).containsExactly(0);
+        assertThat(complemento.limitacoes()).containsExactly("Foto próxima demais");
+        assertThat(complemento.manifestacoesAnteriores()).isEqualTo("{\"version\":1}");
+    }
+
+    @Test
+    void v2ESemChaveComplementsTemListaVazia() {
+        assertThat(parser.parse(vistoriaV2(), analiseV2Valida()).complementos()).isEmpty();
+        assertThat(parser.parse(vistoriaV2(), analiseV2Valida().replace("\"version\": 2", "\"version\": 3"))
+                .complementos()).isEmpty();
+    }
+
+    @Test
+    void deveRejeitarComplementoQueReferenciaImagemDesconhecida() {
+        assertThatThrownBy(() -> parser.parse(vistoriaComDetalhe(), analiseV3(99L)))
+                .isInstanceOf(InvalidAiAnalysisException.class)
+                .hasMessage("A análise da IA referencia uma evidência desconhecida.");
     }
 }

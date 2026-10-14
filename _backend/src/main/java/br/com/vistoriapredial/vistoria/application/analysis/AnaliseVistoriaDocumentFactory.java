@@ -18,6 +18,7 @@ import java.util.Objects;
 public class AnaliseVistoriaDocumentFactory {
 
     private static final int VERSION = 2;
+    private static final int VERSION_COM_COMPLEMENTOS = 3;
     private static final int MAX_TEXT_LENGTH = 2_000;
 
     private final ObjectMapper objectMapper;
@@ -34,6 +35,18 @@ public class AnaliseVistoriaDocumentFactory {
             SolicitacaoAnaliseIa solicitacao,
             MetadadosExecucao execucao,
             List<ObservacaoImagem> observacoes) {
+        return criar(solicitacao, execucao, observacoes, List.of());
+    }
+
+    /**
+     * Com complementos o documento é v3: mesma estrutura do v2 mais o snapshot imutável das
+     * comparações e das respostas anteriores. Sem complementos permanece byte a byte v2.
+     */
+    public String criar(
+            SolicitacaoAnaliseIa solicitacao,
+            MetadadosExecucao execucao,
+            List<ObservacaoImagem> observacoes,
+            List<AnaliseVistoria.ComplementoAnalise> complementos) {
         if (solicitacao == null || execucao == null || observacoes == null) {
             throw new IllegalArgumentException("Solicitação, execução e observações são obrigatórias.");
         }
@@ -113,6 +126,10 @@ public class AnaliseVistoriaDocumentFactory {
         ResultadoAnaliseCalculator.ResultadoCalculado resultado =
                 resultadoCalculator.calcular(imagens);
         Map<String, Object> document = documentNode(execucao, imagens, resultado);
+        if (complementos != null && !complementos.isEmpty()) {
+            document.put("version", VERSION_COM_COMPLEMENTOS);
+            document.put("complements", complementos.stream().map(this::complementNode).toList());
+        }
         try {
             return objectMapper.writeValueAsString(document);
         } catch (JsonProcessingException exception) {
@@ -134,6 +151,26 @@ public class AnaliseVistoriaDocumentFactory {
         root.put("overallResult", resultado.resultadoGeral().name());
         root.put("overallReason", resultado.motivoResultadoGeral());
         return root;
+    }
+
+    private Map<String, Object> complementNode(AnaliseVistoria.ComplementoAnalise complemento) {
+        Map<String, Object> node = new LinkedHashMap<>();
+        node.put("complementId", complemento.complementoId().toString());
+        Map<String, Object> origem = new LinkedHashMap<>();
+        origem.put("imageId", complemento.origem().imagemId());
+        origem.put("findingIndex", complemento.origem().indiceAchado());
+        origem.put("analysisHash", complemento.origem().analiseHash());
+        node.put("origin", origem);
+        node.put("detailImageId", complemento.imagemDetalheId());
+        node.put("dismissed", complemento.dispensado());
+        node.put("correspondence", complemento.correspondencia() == null ? null : complemento.correspondencia().name());
+        node.put("result", complemento.resultado() == null ? null : complemento.resultado().name());
+        node.put("relatedFindings", complemento.indicesAchadosRelacionados());
+        node.put("limitations", complemento.limitacoes());
+        node.put("model", complemento.modelo());
+        node.put("promptVersion", complemento.versaoPrompt());
+        node.put("previousResponses", complemento.manifestacoesAnteriores());
+        return node;
     }
 
     private Map<String, Object> executionNode(MetadadosExecucao execucao) {
