@@ -187,6 +187,32 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         );
     }
 
+    @ExceptionHandler(br.com.vistoriapredial.vistoria.application.exception.ComplementoConflictException.class)
+    public ResponseEntity<ProblemDetail> handleComplementoConflict(
+            br.com.vistoriapredial.vistoria.application.exception.ComplementoConflictException exception,
+            HttpServletRequest request) {
+        return createResponse(
+                HttpStatus.CONFLICT,
+                ProblemTypes.COMPLEMENT_CONFLICT,
+                "Esclarecimento indisponível",
+                exception.getMessage(),
+                URI.create(request.getRequestURI())
+        );
+    }
+
+    @ExceptionHandler(br.com.vistoriapredial.vistoria.application.exception.ComplementoNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleComplementoNotFound(
+            br.com.vistoriapredial.vistoria.application.exception.ComplementoNotFoundException exception,
+            HttpServletRequest request) {
+        return createResponse(
+                HttpStatus.NOT_FOUND,
+                ProblemTypes.COMPLEMENT_NOT_FOUND,
+                "Esclarecimento não encontrado",
+                exception.getMessage(),
+                URI.create(request.getRequestURI())
+        );
+    }
+
     @ExceptionHandler(AnaliseNaoReprocessavelException.class)
     public ResponseEntity<ProblemDetail> handleAnaliseNaoReprocessavel(
             AnaliseNaoReprocessavelException exception,

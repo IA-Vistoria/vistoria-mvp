@@ -97,6 +97,8 @@ public class VistoriaService {
     private final VistoriaLegadoRepository vistoriaLegadoRepository;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private PlatformTransactionManager transactionManager;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private br.com.vistoriapredial.vistoria.persistence.ComplementoFotograficoRepository complementoRepository;
 
     public VistoriaService(
             VistoriaRepository vistoriaRepository,
@@ -325,7 +327,7 @@ public class VistoriaService {
         }
     }
 
-    private void validarCotasDeUpload(Vistoria vistoria, AmbienteVistoria ambiente) {
+    void validarCotasDeUpload(Vistoria vistoria, AmbienteVistoria ambiente) {
         if (vistoria.getImagens().size() >= MAX_FOTOS_POR_VISTORIA) {
             throw new br.com.vistoriapredial.vistoria.application.exception.QuotaFotosExcedidaException(
                     "Esta vistoria já atingiu o limite máximo de " + MAX_FOTOS_POR_VISTORIA + " fotos.");
@@ -350,6 +352,11 @@ public class VistoriaService {
                 .filter(item -> item.getId().equals(imagemId))
                 .findFirst()
                 .orElseThrow(EvidenceNotFoundException::new);
+        if (complementoRepository != null
+                && complementoRepository.existsByImagemOrigemIdOrImagemDetalheId(imagemId, imagemId)) {
+            throw new br.com.vistoriapredial.vistoria.application.exception.ComplementoConflictException(
+                    "Esta foto faz parte de um esclarecimento por foto e não pode ser removida isoladamente.");
+        }
         String storedPath = imagem.getUrl();
         vistoria.getImagens().remove(imagem);
         vistoria.setRevisaoUsuario(reviewStore.removerDaImagem(vistoria.getRevisaoUsuario(), imagemId));
@@ -393,6 +400,7 @@ public class VistoriaService {
         if (vistoriaLegadoRepository != null) {
             vistoriaLegadoRepository.excluirPorVistoriaId(vistoriaId);
         }
+        excluirComplementos(vistoriaId);
         vistoriaRepository.delete(vistoria);
 
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
@@ -419,7 +427,16 @@ public class VistoriaService {
         }
     }
 
-    private void compensarArquivoSeTransacaoNaoConcluir(String storedPath, Long vistoriaId) {
+    /** Os complementos referenciam as fotos por FK; saem antes da vistoria e de suas imagens. */
+    private void excluirComplementos(Long vistoriaId) {
+        if (complementoRepository == null) {
+            return;
+        }
+        complementoRepository.deleteAll(complementoRepository.findByVistoriaIdOrderByDataCriacaoAscIdAsc(vistoriaId));
+        complementoRepository.flush();
+    }
+
+    void compensarArquivoSeTransacaoNaoConcluir(String storedPath, Long vistoriaId) {
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
             return;
         }

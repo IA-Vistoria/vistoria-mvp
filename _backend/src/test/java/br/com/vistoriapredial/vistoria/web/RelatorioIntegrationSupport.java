@@ -169,6 +169,7 @@ abstract class RelatorioIntegrationSupport extends VistoriaIntegrationSupport {
             } catch(InterruptedException e) { Thread.currentThread().interrupt();throw new IllegalStateException(e); }
               catch(com.fasterxml.jackson.core.JsonProcessingException e) { throw new IllegalStateException(e); }
         }
+        @Override public boolean suportaComparacao(){return true;}
         @Override public String provedor(){return "fixture-local";}
         @Override public String modelo(){return "fixture-fase4";}
         @Override public String versaoPrompt(){return "v2";}

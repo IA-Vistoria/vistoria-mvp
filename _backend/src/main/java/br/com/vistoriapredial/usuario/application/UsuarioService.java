@@ -56,6 +56,8 @@ public class UsuarioService {
     private final UsuarioLegadoRepository usuarioLegadoRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final StorageService storageService;
+    @Autowired(required = false)
+    private br.com.vistoriapredial.vistoria.persistence.ComplementoFotograficoRepository complementoRepository;
 
     @Autowired
     public UsuarioService(
@@ -265,6 +267,14 @@ public class UsuarioService {
             passwordResetTokenRepository.deleteByUsuarioId(usuario.getId());
         }
 
+        if (complementoRepository != null) {
+            // FKs para as fotos: os esclarecimentos saem antes das vistorias e de suas imagens.
+            for (Vistoria vistoria : vistorias) {
+                complementoRepository.deleteAll(
+                        complementoRepository.findByVistoriaIdOrderByDataCriacaoAscIdAsc(vistoria.getId()));
+            }
+            complementoRepository.flush();
+        }
         if (vistoriaRepository != null) {
             vistoriaRepository.deleteAll(vistorias);
         }

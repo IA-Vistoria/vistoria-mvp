@@ -104,7 +104,7 @@ criar BT/vistoria/web/ComplementoFotograficoIntegrationTest.java;
 alterar BT/vistoria/web/RemocaoFotoIntegrationTest.java,
 ReaberturaVistoriaIntegrationTest.java e ExclusaoVistoriaIntegrationTest.java.
 
-- [ ] RED: upload válido dá 201; formalizado/aguardando 409 antes do storage; origem
+- [x] RED: upload válido dá 201; formalizado/aguardando 409 antes do storage; origem
   alheia não autorizada; outra região/índice/hash inválido rejeitado; cotas existentes.
   ~~~java
   assertThat(resposta.getStatus()).isEqualTo(409);
@@ -113,16 +113,22 @@ ReaberturaVistoriaIntegrationTest.java e ExclusaoVistoriaIntegrationTest.java.
   ~~~
   Testar replay mesmo UUID/fingerprint (uma foto/evento), mesmo UUID/outro arquivo
   (409), duas solicitações para mesma origem ativa e exclusão de conta/vistoria.
-- [ ] RED: env -u JWT_SECRET ./mvnw -Dtest=ComplementoFotograficoIntegrationTest,RemocaoFotoIntegrationTest,ReaberturaVistoriaIntegrationTest,ExclusaoVistoriaIntegrationTest test.
-- [ ] GREEN: validar dono/estado/version/origem; reusar validator/cotas; imagem
+- [x] RED: env -u JWT_SECRET ./mvnw -Dtest=ComplementoFotograficoIntegrationTest,RemocaoFotoIntegrationTest,ReaberturaVistoriaIntegrationTest,ExclusaoVistoriaIntegrationTest test.
+- [x] GREEN: validar dono/estado/version/origem; reusar validator/cotas; imagem
   DETALHE e complemento em um commit, reabrir revisão apenas nesse commit; snapshots
   antes de limpar pré-laudo; evento após commit; compensar storage em rollback.
   GET é leitura pura. Dispensa só FALHOU em rascunho, version válido, sem chamada ativa.
   Restrição idempotente no banco e serialização da vistoria, não apenas pré-check.
   Bloquear remoção isolada vinculada; exclusão explícita limpa filhos/arquivos no fluxo atual.
-- [ ] GREEN: repetir comando RED, incluir UploadVistoriaIntegrationTest,ConsultaVistoriaIntegrationTest
+- [x] GREEN: repetir comando RED, incluir UploadVistoriaIntegrationTest,ConsultaVistoriaIntegrationTest
   em segunda rodada para retrocompatibilidade.
-- [ ] Stage próprio e commit: feat: receber e consultar foto complementar com vinculo seguro.
+- [x] Stage próprio e commit: feat: receber e consultar foto complementar com vinculo seguro.
+
+> Nota de execução C02: `referenciaComplemento` em `ApontamentoResponseDto`/achado por foto passou
+> para a C06 (onde o mapper e a seleção da origem canônica são alterados); `reanalise` e `dispensa`
+> HTTP ficam na C05 junto do worker. C02 entrega envio, replay, listagem, consulta, bloqueio de
+> remoção isolada e limpeza de filhos em exclusão de vistoria/conta. Lock pessimista
+> (`VistoriaRepository.findByIdParaAtualizacao`) serializa a vistoria; validação em Oracle real fica para C13.
 
 ### C03 — Porta tipada e validação comparativa, sem certeza automática
 

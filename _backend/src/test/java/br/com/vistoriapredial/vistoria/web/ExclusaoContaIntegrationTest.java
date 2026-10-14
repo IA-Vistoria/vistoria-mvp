@@ -207,4 +207,27 @@ class ExclusaoContaIntegrationTest extends FotosIntegrationSupport {
 
         assertThat(users.findById(googleUser.getId())).isEmpty();
     }
+
+    @Test
+    void excluirContaRemoveComplementosAntesDasFotos() throws Exception {
+        var owner = userComSenha("senha123");
+        var v = create(owner);
+        long id = v.get("id").longValue();
+        long ambienteId = v.get("ambientes").get(0).get("id").longValue();
+        upload(owner, id, ambienteId, "VISAO_GERAL", "origem.jpg", "image/jpeg", picture("image/jpeg"));
+        upload(owner, id, ambienteId, "DETALHE", "detalhe.png", "image/png", picture("image/png"));
+        finishAsyncBeforeCleanup();
+        var fotos = mapper.readTree(httpGet(owner, "/api/vistorias/" + id).body()).get("imagens");
+        var complemento = seedComplemento(id, fotos.get(0).get("id").longValue(), fotos.get(1).get("id").longValue());
+
+        mvc.perform(delete("/api/usuarios/me")
+                        .header("Authorization", bearer(owner))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsBytes(Map.of("confirmacao", "EXCLUIR", "senhaAtual", "senha123"))))
+                .andExpect(status().isNoContent());
+
+        assertThat(complementoRepository.findById(complemento.toString())).isEmpty();
+        assertThat(inspections.findById(id)).isEmpty();
+        assertThat(users.findById(owner.getId())).isEmpty();
+    }
 }
