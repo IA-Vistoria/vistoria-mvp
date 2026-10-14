@@ -6,8 +6,26 @@ import { rotuloElemento } from "./room-checklist";
 export interface ContextoRoteiroFoto {
   /** Item que a foto de detalhe pretendia registrar. */
   alvo?: string | null;
-  /** Próximo item pendente do checklist após esta foto, se houver. */
+  /** @deprecated Ignorado: o próximo passo pertence somente à instrução viva. */
   proximo?: string | null;
+}
+
+const ROTULOS_CATEGORIA: Record<string, string> = {
+  FISSURA: "fissura aparente", FISSURA_APARENTE: "fissura aparente", TRINCA: "trinca aparente",
+  UMIDADE_INFILTRACAO: "umidade ou infiltração aparente", UMIDADE_OU_MOFO_APARENTE: "umidade ou mofo aparente",
+  MOFO: "mofo aparente", MOFO_APARENTE: "mofo aparente", EFLORESCENCIA: "manchas esbranquiçadas",
+  CORROSAO: "corrosão aparente", PINTURA: "acabamento da pintura", REVESTIMENTO: "revestimento",
+  REJUNTE: "rejunte", PISO: "acabamento do piso", FORRO_TETO: "forro ou teto", ESQUADRIA: "esquadria",
+  VIDRO: "vidro", PORTA: "porta", LOUCA_METAL: "louças ou metais", ELETRICA: "elemento elétrico visível",
+  HIDRAULICA: "elemento hidráulico visível", RALO_CAIMENTO: "ralo ou acabamento do piso", LIMPEZA_OBRA: "limpeza pendente",
+};
+
+function rotuloCategoria(categoria?: string | null, tipo?: string | null): string | null {
+  for (const valor of [categoria, tipo]) {
+    const codigo = valor?.normalize("NFD").replace(/\p{Diacritic}/gu, "").trim().toUpperCase().replace(/[\s-]+/g, "_");
+    if (codigo && Object.hasOwn(ROTULOS_CATEGORIA, codigo)) return ROTULOS_CATEGORIA[codigo];
+  }
+  return null;
 }
 
 /**
@@ -15,7 +33,7 @@ export interface ContextoRoteiroFoto {
  * certeza nem próximo passo. Evidência insuficiente tem precedência.
  * Usa dados estruturados (elementosVisiveis, achados com localização) para
  * compor feedbacks factuais e humanizados. Quando a foto tinha alvo do
- * checklist, a resposta marca o item e indica o próximo passo do roteiro.
+ * checklist, a resposta registra o item sem afirmar conclusão ou próximo passo.
  */
 export function respostaDaFoto(
   status: StatusAnaliseImagem,
@@ -33,9 +51,7 @@ export function respostaDaFoto(
   if (!analise || analise.qualidade !== "SUFICIENTE") return TEXTOS_FOTO.neutra;
 
   const marcacao = contexto.alvo
-    ? `Marquei ${rotuloElemento(contexto.alvo)} no checklist. ${contexto.proximo
-        ? `Próximo: ${rotuloElemento(contexto.proximo)}.`
-        : "O checklist está coberto; você pode concluir o ambiente."}`
+    ? `Marquei ${rotuloElemento(contexto.alvo)} no checklist. Foto registrada para este item.`
     : null;
 
   const confirmaveis = analise.achados.filter((a) => a.confianca === "MEDIA" || a.confianca === "ALTA");
@@ -43,9 +59,9 @@ export function respostaDaFoto(
 
   if (confirmaveis.length > 0) {
     const primeiro = confirmaveis[0];
-    const tipo = primeiro.tipo?.trim();
+    const tipo = rotuloCategoria(primeiro.categoriaCodigo, primeiro.tipo);
     const loc = primeiro.localizacao?.trim();
-    const detalhePonto = loc && tipo ? `no(a) ${loc} (${tipo})` : loc ? `no(a) ${loc}` : tipo ? `(${tipo})` : "";
+    const detalhePonto = `${tipo ? `(${tipo})` : ""}${loc ? ` na região indicada como “${loc}”` : ""}`.trim();
 
     const relato = confirmaveis.length === 1
       ? `Notei 1 ponto de atenção${detalhePonto ? ` ${detalhePonto}` : ""} nesta foto. Já deixei marcado para conferirmos na etapa de conferência!`

@@ -59,6 +59,23 @@ async function selecionarFoto() {
 }
 
 describe("CapturaScreen", () => {
+  it("selecionar outro alvo muda a orientação atual, não a resposta da foto", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue({
+      ...vistoria([imagem(100, "CONCLUIDA"), imagem(101, "CONCLUIDA"), imagem(102, "CONCLUIDA"), imagem(103, "CONCLUIDA"), imagem(200, "CONCLUIDA", "DETALHE", "PISO_RODAPE")]),
+      ambientes: [{ id: 5, tipo: "SALA", nome: "Sala", ordem: 0, elementosSugeridos: ["PISO_RODAPE", "JANELA_ESQUADRIA", "PORTA"] }],
+    });
+    vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    const resposta = await screen.findByTestId("resposta-200");
+    await screen.findByRole("button", { name: "Fotografar janela" });
+    const textoAntes = resposta.textContent;
+    fireEvent.click(screen.getByRole("button", { name: "Ver checklist" }));
+    fireEvent.click(screen.getByRole("button", { name: "Selecionar porta para fotografar; estado pendente" }));
+    expect(await screen.findByRole("button", { name: "Fotografar porta" })).toBeDefined();
+    expect(resposta.textContent).toBe(textoAntes);
+    expect(resposta.textContent).not.toContain("Próximo:");
+  });
+
   it("abre checklist sob demanda, seleciona alvo e devolve foco à captura", async () => {
     vi.mocked(buscarVistoria).mockResolvedValue({
       ...vistoria([imagem(100, "CONCLUIDA"), imagem(101, "CONCLUIDA"), imagem(102, "CONCLUIDA"), imagem(103, "CONCLUIDA")]),
@@ -275,7 +292,7 @@ describe("CapturaScreen", () => {
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
     await waitFor(() => expect(screen.getByTestId("resposta-100").textContent)
-      .toBe("Foto registrada! A área visível ficou bem enquadrada e sem sinais aparentes de problemas por aqui."));
+      .toBe("Foto registrada. Não identifiquei apontamentos visuais na área mostrada."));
     expect(screen.queryByTestId("resposta-101")).toBeNull();
     expect(screen.getByText("Analisando 1 foto, pode continuar.")).toBeDefined();
   });
@@ -311,7 +328,7 @@ describe("CapturaScreen", () => {
 
     await waitFor(() => expect(reanalisarImagem).toHaveBeenCalledWith(10, 100));
     await waitFor(() => expect(screen.getByTestId("resposta-100").textContent)
-      .toBe("Foto registrada! A área visível ficou bem enquadrada e sem sinais aparentes de problemas por aqui."));
+      .toBe("Foto registrada. Não identifiquei apontamentos visuais na área mostrada."));
     expect(buscarAnaliseImagem).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("button", { name: "Tentar analisar de novo" })).toBeNull();
   });
@@ -334,7 +351,7 @@ describe("CapturaScreen", () => {
     });
 
     await waitFor(() => expect(screen.getByTestId("resposta-100").textContent)
-      .toBe("Foto registrada! A área visível ficou bem enquadrada e sem sinais aparentes de problemas por aqui."));
+      .toBe("Foto registrada. Não identifiquei apontamentos visuais na área mostrada."));
     expect(buscarAnaliseImagem).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("button", { name: "Tentar analisar de novo" })).toBeNull();
   });

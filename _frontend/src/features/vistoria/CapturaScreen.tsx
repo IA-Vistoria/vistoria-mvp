@@ -654,7 +654,6 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
               <div data-testid={`resposta-${foto.id}`} className="chat-bubble chat-bubble--ai">
                 {respostaDaFoto(analise?.statusAnalise ?? foto.statusAnalise, analise, foto.id, {
                   alvo: foto.categoria === "DETALHE" ? foto.elementoAlvo : null,
-                  proximo: proximoAlvo(itensRoteiro, elementoSelecionado),
                 })}
               </div>
             )}

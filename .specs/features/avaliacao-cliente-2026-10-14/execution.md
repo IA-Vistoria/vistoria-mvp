@@ -31,6 +31,21 @@ Ledger detalhado: `.superpowers/sdd/tasks-avaliacao-cliente-2026-10-14/progress.
 
 ## Limites da execução
 
-T03–T17 ainda pendentes. Spec atual autoriza execução local, sem agentes/worktrees.
+T04–T17 ainda pendentes. Spec atual autoriza execução local, sem agentes/worktrees.
 TLC ausente: fallback documental registrado; não afirmar que skill ausente rodou.
 Ao fechar sessão, manter estado aqui/validation e registrar handoff no ai-memory.
+
+## T03 — Resultados estáveis e fala local
+
+- RED: seis testes de comportamento e E2E de seleção falharam; a mesma foto mudava
+  de “Próximo: janela” para “Próximo: porta”. Tipo livre/enum e “tudo em ordem” também
+  tiveram falhas discriminantes antes do código.
+- GREEN: resposta factual fica vinculada apenas ao resultado/alvo da foto; próximo
+  passo só na orientação atual. Não há snapshot duplicado de transcript.
+- Categorias têm rótulos locais; códigos desconhecidos de elemento e tipo não viram
+  comandos. Localização continua dado citado, não instrução. Sem achados não aprova imóvel.
+- Frontend 369/369, lint/typecheck exit 0; E2E captura+jornada 23 pass + 1 skip
+  exclusivamente mobile no projeto desktop. Build Docker/Next da stack mock passou.
+- Ruling: contexto `proximo` fica deprecated/ignorado para compatibilidade interna;
+  a tela não o envia. Teste de elemento usa comparação sem distinguir capitalização,
+  preservando a assertion de presença do rótulo e ausência de aprovação.

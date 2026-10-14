@@ -97,15 +97,15 @@ AC: 01,02. Achado A01.
 Modificar `CapturaScreen.tsx`, `photo-reply.ts`, `conversa-textos.ts` e seus testes.
 Depende T02. AC: 03,04,08. Achados A02/A03.
 
-- [ ] RED: foto de piso já concluída não muda mensagem ao selecionar porta ou concluir
+- [x] RED: foto de piso já concluída não muda mensagem ao selecionar porta ou concluir
   outra foto; tipo `FISSURA_APARENTE` não aparece como enum no texto; descrição maliciosa
   não define ação; suficiente sem achados não afirma imóvel aprovado/tudo em ordem.
-- [ ] GREEN: relato factual por resultado e alvo próprio; próximo alvo apenas na
+- [x] GREEN: relato factual por resultado e alvo próprio; próximo alvo apenas na
   instrução atual; rótulos locais para categoria; distinguir registro dirigido de
   confirmação humana. Sem armazenamento duplicado de transcript.
-- [ ] Verificar `npx vitest run src/features/vistoria/photo-reply.test.ts src/features/vistoria/conversa-textos.test.ts src/features/vistoria/CapturaScreen.test.tsx`
+- [x] Verificar `npx vitest run src/features/vistoria/photo-reply.test.ts src/features/vistoria/conversa-textos.test.ts src/features/vistoria/CapturaScreen.test.tsx`
   e cenário de mudança de seleção do T01 no navegador.
-- [ ] Commit: `fix(chat): estabilizar resultados e separar proximo passo`.
+- [x] Commit: `fix(chat): estabilizar resultados e separar proximo passo`.
 
 ## Task 4 — T04: Dinâmica analisar, repetir ou avançar
 

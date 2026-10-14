@@ -71,3 +71,30 @@ test("captura real começa com uma foto e preserva o ambiente após recarga", as
   await expect(page).toHaveURL(new RegExp(`${rota}$`));
   await expect(page.getByTestId("btn-captura-primario")).toBeVisible();
 });
+
+test("mudar o alvo preserva o resultado histórico da foto de detalhe", async ({ page, request }) => {
+  const { session, headers } = await criarClienteAudit(request);
+  let vistoria = await criarVistoriaAudit(request, headers);
+  const ambienteId = vistoria.ambientes[0].id;
+  for (let i = 0; i < 4; i++) vistoria = await enviarFotoAudit(request, headers, vistoria, ambienteId);
+  // Mock determinístico: a última geral insuficiente pede recaptura; o cenário
+  // de histórico começa com a visão geral suficiente, sem alterar a regra real.
+  if (vistoria.imagens.at(-1)!.id % 4 === 3) vistoria = await enviarFotoAudit(request, headers, vistoria, ambienteId);
+  vistoria = await enviarFotoAudit(request, headers, vistoria, ambienteId, "DETALHE", "PISO_RODAPE");
+  if (vistoria.imagens.at(-1)!.id % 4 === 3) vistoria = await enviarFotoAudit(request, headers, vistoria, ambienteId, "DETALHE", "PISO_RODAPE");
+  const foto = vistoria.imagens.at(-1)!;
+  await expect.poll(async () => {
+    const resposta = await request.get(`/api/vistorias/${vistoria.id}/imagens/${foto.id}/analise`, { headers });
+    return (await resposta.json()).qualidade;
+  }).toBe("SUFICIENTE");
+  await entrarNaJornada(page, session);
+  await page.goto(`/imovel/${vistoria.id}/captura/${ambienteId}`);
+  const resultado = page.getByTestId(`resposta-${foto.id}`);
+  await expect(resultado).toContainText("Marquei piso e rodapé no checklist.");
+  const antes = await resultado.textContent();
+  await page.getByRole("button", { name: "Ver checklist", exact: true }).click();
+  await page.getByRole("button", { name: /Selecionar porta para fotografar/ }).click();
+  await expect(page.getByRole("button", { name: "Fotografar porta", exact: true })).toBeVisible();
+  await expect(resultado).toHaveText(antes!);
+  await expect(resultado).not.toContainText("Próximo:");
+});
