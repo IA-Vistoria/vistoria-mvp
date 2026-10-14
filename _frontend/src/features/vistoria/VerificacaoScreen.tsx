@@ -474,6 +474,7 @@ export function VerificacaoScreen({ vistoriaId, apontamentoId = null }: Verifica
         <EvidenceViewer
           fotos={fotosDoApontamento}
           carregarUrl={carregarUrl}
+          onFalhaImagem={descartarFoto}
           returnFocusTo={visualizador}
           onClose={() => setVisualizador(null)}
         />

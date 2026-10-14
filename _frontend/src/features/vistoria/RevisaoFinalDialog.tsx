@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useDialogFocus } from "./use-dialog-focus";
 
 export interface LacunaRevisao {
   ambienteNome: string;
@@ -34,22 +35,10 @@ function plural(n: number, singular: string, pluralTexto: string) {
  */
 export function RevisaoFinalDialog({ resumo, finalizando, onConfirmar, onCancelar }: RevisaoFinalDialogProps) {
   const voltarRef = useRef<HTMLButtonElement>(null);
-  const cancelarRef = useRef(onCancelar);
-  useEffect(() => { cancelarRef.current = onCancelar; }, [onCancelar]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, voltarRef, onCancelar);
   const [ciente, setCiente] = useState(false);
   const parcial = resumo.lacunas.length > 0 || resumo.naoAvaliados > 0;
-
-  useEffect(() => {
-    voltarRef.current?.focus();
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        cancelarRef.current();
-      }
-    }
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, []);
 
   const respostas = [
     plural(resumo.confirmados, "confirmado", "confirmados"),
@@ -58,7 +47,7 @@ export function RevisaoFinalDialog({ resumo, finalizando, onConfirmar, onCancela
   ];
 
   return (
-    <div className="final-review" role="dialog" aria-modal="true" aria-labelledby="final-review-title">
+    <div ref={dialogRef} className="final-review" role="dialog" aria-modal="true" aria-labelledby="final-review-title">
       <section className="final-review__panel">
         <h2 id="final-review-title">Revisar antes de finalizar</h2>
         <ul className="final-review__list">

@@ -294,6 +294,11 @@ test("preparar envio mostra prévia editável e baixa o PDF sem alegar entrega",
   await expect(dialog).toContainText("O app não envia mensagens nem confirma o recebimento.");
   const campo = dialog.getByLabel("Mensagem para a construtora");
   await expect(campo).toHaveValue(/^Olá! Segue em anexo/);
+  await expect(campo).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(dialog.getByRole("button", { name: "Fechar", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(campo).toBeFocused();
   await campo.fill("Mensagem revisada por mim.");
   const download = page.waitForEvent("download");
   await dialog.getByRole("button", { name: "Baixar PDF" }).click();
@@ -302,5 +307,6 @@ test("preparar envio mostra prévia editável e baixa o PDF sem alegar entrega",
   await expect(dialog).not.toContainText(/foi enviad|recebid/);
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Preparar envio", exact: true })).toBeFocused();
   expect((await (await request.get(`/api/vistorias/${relatorio.id}`, { headers })).json()).status).toBe("RELATORIO_DISPONIVEL");
 });

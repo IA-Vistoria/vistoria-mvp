@@ -74,6 +74,15 @@ describe("RelatorioScreen", () => {
     vi.mocked(baixarRelatorioPdf).mockResolvedValue(new Blob(["pdf"]));
   });
 
+  it("entrada direta no relatório não ignora a revisão final de uma vistoria parcial", async () => {
+    const user = userEvent.setup();
+    vi.mocked(buscarVistoria).mockResolvedValue({ ...comNaoAvaliado(), status: "REVISAO_PENDENTE", dataConclusao: null });
+    render(<RelatorioScreen vistoriaId={10} />);
+    await user.click(await screen.findByRole("button", { name: "Revisar antes de finalizar" }));
+    expect(concluirRelatorio).not.toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledWith("/imovel/10/checklist");
+  });
+
   it("apresenta o relatório pronto no card editorial do v1", async () => {
     render(<RelatorioScreen vistoriaId={10} />);
     expect(await screen.findByRole("heading", { name: "Relatório pronto" })).toBeDefined();
@@ -124,15 +133,16 @@ describe("RelatorioScreen", () => {
     expect(screen.queryByRole("heading", { name: "Prazos para reclamar" })).toBeNull();
   });
 
-  it("não anuncia PDF pronto antes da formalização e só oferece download depois", async () => {
+  it("não anuncia PDF pronto nem libera download ao encaminhar para a revisão final", async () => {
     const user = userEvent.setup();
     vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria(), status: "REVISAO_PENDENTE", dataConclusao: null });
     render(<RelatorioScreen vistoriaId={10} />);
     expect(await screen.findByRole("heading", { name: "Relatório ainda não formalizado" })).toBeDefined();
     expect(screen.getAllByRole("button", { name: "Baixar PDF" }).every((button) => (button as HTMLButtonElement).disabled)).toBe(true);
-    await user.click(screen.getByRole("button", { name: "Formalizar relatório" }));
-    expect(concluirRelatorio).toHaveBeenCalledWith(10);
-    expect(await screen.findByRole("heading", { name: "Relatório pronto" })).toBeDefined();
+    await user.click(screen.getByRole("button", { name: "Revisar antes de finalizar" }));
+    expect(concluirRelatorio).not.toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledWith("/imovel/10/checklist");
+    expect(screen.queryByRole("heading", { name: "Relatório pronto" })).toBeNull();
   });
 
   it("separa apontamento da IA de contestação do cliente", async () => {
@@ -194,7 +204,7 @@ describe("RelatorioScreen", () => {
     });
     const user = userEvent.setup();
     render(<RelatorioScreen vistoriaId={10} />);
-    const formalizar = await screen.findByRole("button", { name: "Formalizar relatório" });
+    const formalizar = await screen.findByRole("button", { name: "Revisar antes de finalizar" });
     expect(formalizar).toHaveProperty("disabled", true);
     await user.click(screen.getByRole("button", { name: "Conferir 1 apontamento" }));
     expect(router.push).toHaveBeenCalledWith("/imovel/10/verificacao");

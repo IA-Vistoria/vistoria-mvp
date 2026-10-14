@@ -92,6 +92,28 @@ describe("VerificacaoScreen", () => {
     vi.mocked(buscarVistoria).mockResolvedValue(vistoria());
   });
 
+  it("retry da segunda foto integral invalida o blob falho e busca novos bytes", async () => {
+    const user = userEvent.setup();
+    const result = vistoriaComAchado();
+    const apontamento = listarApontamentos(result)[0];
+    result.apontamentos = [{ ...apontamento, membros: [{ imagemId: 8, indiceAchado: 0 }, { imagemId: 9, indiceAchado: 0 }], fotos: [8, 9] }];
+    result.analiseIa!.imagens.push({ ...result.analiseIa!.imagens[0], imagemId: 9 });
+    vi.mocked(buscarVistoria).mockResolvedValue(result);
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValueOnce("blob:foto-8")
+      .mockResolvedValueOnce("blob:danificada").mockResolvedValue("blob:recuperada");
+    render(<VerificacaoScreen vistoriaId={10} />);
+    await fotoCarregada();
+    await user.click(screen.getByRole("button", { name: "Ver as 2 fotos" }));
+    const dialog = screen.getByRole("dialog", { name: "Fotos do apontamento" });
+    await within(dialog).findByRole("img", { name: /Foto 1 de 2/ });
+    await user.click(within(dialog).getByRole("button", { name: "Próxima foto" }));
+    fireEvent.error(await within(dialog).findByRole("img", { name: /Foto 2 de 2/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Tentar novamente" }));
+    expect((await within(dialog).findByRole("img", { name: /Foto 2 de 2/ })).getAttribute("src")).toBe("blob:recuperada");
+    expect(buscarEvidenciaUrl).toHaveBeenCalledTimes(3);
+    expect(revisarLote).not.toHaveBeenCalled();
+  });
+
   it("retoma com a posição global após um apontamento já respondido", async () => {
     const result = vistoriaComAchado();
     const primeiro = listarApontamentos(result)[0];

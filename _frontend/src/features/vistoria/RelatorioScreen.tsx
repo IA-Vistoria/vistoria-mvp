@@ -7,7 +7,7 @@ import { ArrowLeft, FileText, Send } from "lucide-react";
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
 import { formatarDataHoraVistoria, formatarDataVistoria } from "@/lib/date-time";
-import { baixarRelatorioPdf, buscarVistoria, concluirRelatorio, excluirVistoria } from "./vistoria-service";
+import { baixarRelatorioPdf, buscarVistoria, excluirVistoria } from "./vistoria-service";
 import { listarApontamentos } from "./apontamentos";
 import { ErroLeitura } from "./ErroLeitura";
 import { destinoPorEstado } from "./jornada-vistoria";
@@ -44,7 +44,6 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
   const [loadError, setLoadError] = useState<unknown>(null);
   const [tentativa, setTentativa] = useState(0);
   const [toast, setToast] = useState("");
-  const [enviando, setEnviando] = useState(false);
   // Uma exportação por vez: o ref bloqueia cliques no mesmo tique, o estado atualiza a tela.
   const [operacao, setOperacao] = useState<OperacaoExportacao>("idle");
   const operacaoRef = useRef<OperacaoExportacao>("idle");
@@ -151,21 +150,6 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
     const resultado = await baixar();
     if (resultado?.tipo === "erro") {
       setToast(resultado.mensagem);
-      setTimeout(() => setToast(""), 2200);
-    }
-  }
-
-  async function formalizarRelatorio() {
-    if (enviando || !podeFormalizar) return;
-    setEnviando(true);
-    try {
-      const atualizado = await concluirRelatorio(vistoriaId);
-      setVistoria(atualizado);
-      setToast("Relatório formalizado e disponível para baixar.");
-    } catch (reason: unknown) {
-      setToast(reason instanceof ApiError ? reason.problem.detail : "Não foi possível formalizar o relatório agora.");
-    } finally {
-      setEnviando(false);
       setTimeout(() => setToast(""), 2200);
     }
   }
@@ -320,8 +304,9 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
             </button>
           </>
         ) : (
-          <button className="button button--primary" disabled={enviando || !podeFormalizar} onClick={formalizarRelatorio}>
-            {enviando ? "Formalizando..." : "Formalizar relatório"}
+          <button className="button button--primary" disabled={!podeFormalizar}
+            onClick={() => router.push(`/imovel/${vistoriaId}/checklist`)}>
+            Revisar antes de finalizar
           </button>
         )}
         {!pronto && faltamRevisar > 0 ? (

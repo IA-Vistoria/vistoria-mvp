@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -19,6 +19,24 @@ function renderSheet(overrides: Partial<Parameters<typeof PrepararEnvioSheet>[0]
 }
 
 describe("PrepararEnvioSheet", () => {
+  it("mantém Tab dentro do diálogo e restaura o foco ao fechar", async () => {
+    const user = userEvent.setup();
+    const view = render(<><button>Origem</button></>);
+    const origem = screen.getByRole("button", { name: "Origem" });
+    origem.focus();
+    view.rerender(<><button>Origem</button><PrepararEnvioSheet mensagemInicial="Mensagem" operacao="idle"
+      podeCompartilhar={false} onBaixar={vi.fn()} onCompartilhar={vi.fn()} onClose={vi.fn()} /></>);
+    const dialog = screen.getByRole("dialog");
+    const campo = within(dialog).getByRole("textbox");
+    expect(document.activeElement).toBe(campo);
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Fechar" }));
+    await user.tab();
+    expect(document.activeElement).toBe(campo);
+    view.rerender(<><button>Origem</button></>);
+    expect(document.activeElement).toBe(origem);
+  });
+
   afterEach(() => {
     Reflect.deleteProperty(navigator, "clipboard");
   });

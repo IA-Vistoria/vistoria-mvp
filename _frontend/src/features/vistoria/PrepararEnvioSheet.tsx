@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { copiarTexto, type OperacaoExportacao } from "./report-export";
+import { useDialogFocus } from "./use-dialog-focus";
 
 export interface ResultadoAcao {
   tipo: "ok" | "cancelado" | "erro";
@@ -35,21 +36,9 @@ export function PrepararEnvioSheet({
   const [texto, setTexto] = useState(mensagemInicial);
   const [status, setStatus] = useState("");
   const campoRef = useRef<HTMLTextAreaElement>(null);
-  const fecharRef = useRef(onClose);
-  useEffect(() => { fecharRef.current = onClose; }, [onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, campoRef, onClose);
   const ocupado = operacao !== "idle";
-
-  useEffect(() => {
-    campoRef.current?.focus();
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        fecharRef.current();
-      }
-    }
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, []);
 
   async function copiar() {
     setStatus(RESULTADO_COPIA[await copiarTexto(texto)]);
@@ -66,7 +55,7 @@ export function PrepararEnvioSheet({
   }
 
   return (
-    <div className="export-sheet" role="dialog" aria-modal="true" aria-labelledby="export-sheet-title">
+    <div ref={dialogRef} className="export-sheet" role="dialog" aria-modal="true" aria-labelledby="export-sheet-title">
       <section className="export-sheet__panel">
         <h2 id="export-sheet-title">Preparar envio</h2>
         <p className="export-sheet__aviso">

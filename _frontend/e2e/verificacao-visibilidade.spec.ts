@@ -35,15 +35,22 @@ const vistoria = {
   manifestacoes: [],
 };
 
-async function abrirVerificacao(page: Page, opcoes: { primeiraCorrompidaUmaVez?: boolean } = {}) {
+async function abrirVerificacao(page: Page, opcoes: { primeiraCorrompidaUmaVez?: boolean; segundaIntegralCorrompidaUmaVez?: boolean } = {}) {
   const foto = await readFile(resolve(process.cwd(), "../docs/spec/vini/design/prototype/assets/evidencia-sala-visao-geral.png"));
   await page.route("**/api/vistorias/21", (route) => route.fulfill({
-    status: 200, contentType: "application/json", body: JSON.stringify(vistoria),
+    status: 200, contentType: "application/json", body: JSON.stringify(opcoes.segundaIntegralCorrompidaUmaVez ? {
+      ...vistoria, apontamentos: [{
+        id: "consolidado", ambienteId: 1, ambienteNome: "Sala", elemento: "PAREDES", defeito: "UMIDADE", titulo: "Parede · umidade",
+        gravidade: "MEDIA", confianca: "ALTA", representante: { imagemId: 201, indiceAchado: 0 },
+        membros: [{ imagemId: 201, indiceAchado: 0 }, { imagemId: 202, indiceAchado: 0 }], fotos: [201, 202], respondido: false, decisao: null,
+      }],
+    } : vistoria),
   }));
   await page.route(/\/api\/vistorias\/21\/revisao/, (route) => route.fulfill({
     status: 200, contentType: "application/json", body: JSON.stringify(vistoria),
   }));
   let corrompidas = opcoes.primeiraCorrompidaUmaVez ? 1 : 0;
+  let segundaCorrompida = opcoes.segundaIntegralCorrompidaUmaVez ? 1 : 0;
   await page.route("**/api/vistorias/21/imagens/201/conteudo", (route) => {
     if (corrompidas > 0) {
       corrompidas -= 1;
@@ -53,6 +60,11 @@ async function abrirVerificacao(page: Page, opcoes: { primeiraCorrompidaUmaVez?:
   });
   for (const atrasada of [202, 203]) {
     await page.route(`**/api/vistorias/21/imagens/${atrasada}/conteudo`, async (route) => {
+      if (atrasada === 202 && segundaCorrompida > 0) {
+        segundaCorrompida -= 1;
+        await route.fulfill({ status: 200, contentType: "image/png", body: Buffer.from("foto integral inválida") });
+        return;
+      }
       await new Promise((resolveDelay) => setTimeout(resolveDelay, 1000));
       await route.fulfill({ status: 200, contentType: "image/png", body: foto });
     });
@@ -114,4 +126,23 @@ test("foto integral abre em diálogo com zoom e fecha devolvendo o foco", async 
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect(abrir).toBeFocused();
+});
+
+test("retry de foto integral de membro consolidado busca novos bytes e recupera", async ({ page }) => {
+  let buscasSegunda = 0;
+  let revisoes = 0;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/imagens/202/conteudo")) buscasSegunda += 1;
+    if (request.url().includes("/revisao") && request.method() === "PUT") revisoes += 1;
+  });
+  await abrirVerificacao(page, { segundaIntegralCorrompidaUmaVez: true });
+  await page.getByRole("button", { name: "Ver as 2 fotos" }).click();
+  const dialog = page.getByRole("dialog", { name: "Fotos do apontamento" });
+  await dialog.getByRole("button", { name: "Próxima foto" }).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await dialog.getByRole("button", { name: "Tentar novamente" }).click();
+  const foto = dialog.getByRole("img", { name: "Foto 2 de 2 do apontamento · Sala" });
+  await expect.poll(() => foto.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  expect(buscasSegunda).toBe(2);
+  expect(revisoes).toBe(0);
 });

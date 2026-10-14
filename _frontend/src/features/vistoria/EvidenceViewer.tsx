@@ -17,6 +17,7 @@ interface EvidenceViewerProps {
   carregarUrl: (imagemId: number) => Promise<string>;
   returnFocusTo: HTMLElement;
   onClose: () => void;
+  onFalhaImagem?: (imagemId: number) => void;
 }
 
 const ZOOM_MIN = 1;
@@ -26,7 +27,7 @@ const ZOOM_PASSO = 0.5;
 // Resultado ligado à chave (foto + tentativa): resultado de outra chave = carregando.
 type ResultadoFoto = { chave: string; url: string | null };
 
-export function EvidenceViewer({ fotos, carregarUrl, returnFocusTo, onClose }: EvidenceViewerProps) {
+export function EvidenceViewer({ fotos, carregarUrl, returnFocusTo, onClose, onFalhaImagem }: EvidenceViewerProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const fecharRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef(onClose);
@@ -115,7 +116,10 @@ export function EvidenceViewer({ fotos, carregarUrl, returnFocusTo, onClose }: E
               <img
                 src={estado.url}
                 alt={`${posicao} do apontamento · ${foto.legenda}`}
-                onError={() => setResultado({ chave, url: null })}
+                onError={() => {
+                  onFalhaImagem?.(foto.imagemId);
+                  setResultado({ chave, url: null });
+                }}
               />
               {area ? (
                 <span

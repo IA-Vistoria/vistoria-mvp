@@ -176,7 +176,10 @@ test("fechamento parcial mostra lacunas, cancela sem formalizar e exige ciência
     }
   }
   await entrarNaJornada(page, session);
-  await page.goto(`/imovel/${parcial.id}/checklist`);
+  await page.goto(`/imovel/${parcial.id}/relatorio`);
+  await page.getByRole("button", { name: "Revisar antes de finalizar" }).click();
+  await expect(page).toHaveURL(new RegExp(`/imovel/${parcial.id}/checklist$`));
+  expect((await (await request.get(`/api/vistorias/${parcial.id}`, { headers })).json()).status).toBe("REVISAO_PENDENTE");
   await expect(page.getByText("Respostas registradas")).toBeVisible();
   await expect(page.getByText("Tudo conferido")).toHaveCount(0);
 
@@ -185,8 +188,14 @@ test("fechamento parcial mostra lacunas, cancela sem formalizar e exige ciência
   await expect(dialog).toContainText("Cozinha sem fotos sem fotos");
   await expect(dialog).toContainText("não avaliado");
   await expect(dialog).toContainText("Depois de finalizar, o relatório não pode ser alterado.");
+  await expect(dialog.getByRole("button", { name: "Voltar ao checklist" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByRole("checkbox")).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(dialog.getByRole("button", { name: "Voltar ao checklist" })).toBeFocused();
   await dialog.getByRole("button", { name: "Voltar ao checklist" }).click();
   await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Finalizar vistoria", exact: true })).toBeFocused();
   expect((await (await request.get(`/api/vistorias/${parcial.id}`, { headers })).json()).status).toBe("REVISAO_PENDENTE");
 
   await page.getByRole("button", { name: "Finalizar vistoria" }).click();
