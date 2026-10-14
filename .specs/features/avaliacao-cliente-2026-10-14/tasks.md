@@ -338,21 +338,29 @@ Depende T12/T14. AC: 20,22. Achados A14/A17.
 Arquivos: validation.md desta feature e STATE.md com handoff aditivo; testes E2E
 discriminantes criados nas tarefas. Depende T01–T16. AC: 23.
 
+Estado: execução local encerrada com evidência; **aceite AC23 parcial**, não gate
+integral verde. Ver `validation.md` para resultados atuais e limites.
+
 - [ ] Reexecutar cada RED/GREEN discriminante; não marcar pela leitura do diff.
-- [ ] Rodar `env -u JWT_SECRET bash scripts/check-quality.sh`, ler resultados; guardar
+  GREEN integral reexecutado; RED históricos preservados em execution, não reproduzidos
+  por reversão de commits. Novos ajustes AC09/11/12 e A18 tiveram RED/GREEN nesta sessão.
+- [x] Rodar `env -u JWT_SECRET bash scripts/check-quality.sh`, ler resultados; guardar
   limitações explícitas e fallback separadamente se Turbopack host continuar bloqueado.
-- [ ] Rodar matriz E2E mock: 18 rotas, 360×640/390×844/desktop, usuário novo/retorno,
+  Exit 1 no host; builds Docker/Turbopack e host/Webpack aprovados separadamente.
+- [x] Rodar matriz E2E mock: 18 rotas, 360×640/390×844/desktop, usuário novo/retorno,
   suficiente/insuficiente/falha/latência, reload, storage indisponível, várias fotos,
   revisão/contexto/não avaliação/contestar, parcialidade, export/cancel/retry e outro dono.
-- [ ] Inspecionar todas as páginas de cada PDF fixture. Medir tamanho e duração;
+- [x] Inspecionar todas as páginas de cada PDF fixture. Medir tamanho e duração;
   registrar ausência de testes Oracle/IA real e de certificação documental.
-- [ ] Verificar manualmente teclado, foco e aparelho físico/teclado virtual. Quando
+- [x] Verificar manualmente teclado, foco e aparelho físico/teclado virtual. Quando
   indisponível, registrar pendência; não declarar homologação física.
-- [ ] Diagnosticar separadamente A18 (shutdown Surefire) com prova de thread/tarefa;
+  Teclado/foco comprovados por browser automatizado; aparelho, teclado virtual e
+  leitor de tela físicos indisponíveis, homologação manual permanece pendente.
+- [x] Diagnosticar separadamente A18 (shutdown Surefire) com prova de thread/tarefa;
   não mascarar com aumentar timeout/ignorar erro. Correção exige RED/GREEN próprio.
-- [ ] Atualizar grafo AST; rever diffs/arquivos, validation e handoff. Preservar alheios;
+- [x] Atualizar grafo AST; rever diffs/arquivos, validation e handoff. Preservar alheios;
   não commitar screenshots/fixtures com credenciais ou tokens.
-- [ ] Commit: `docs(validacao): registrar evidencia da experiencia ponta a ponta`.
+- [x] Commit: `docs(validacao): registrar evidencia da experiencia ponta a ponta`.
 
 ## Incrementos após os gates — specs separadas
 

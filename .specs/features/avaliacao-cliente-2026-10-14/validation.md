@@ -1,4 +1,121 @@
-# Evidência da avaliação — não da implementação proposta
+# Validação da experiência — implementação e auditoria
+
+## Fechamento local — 14/10/2026
+
+T01–T15 implementadas; conteúdo de T16 implementado, aprovação operacional/jurídica
+pendente. T17 executada localmente com as ressalvas abaixo: **AC23 não está totalmente
+aprovado**, pois o gate canônico deste host terminou com exit 1 no Turbopack.
+Não confundir testes verdes e builds alternativos com gate integral aprovado.
+
+Continuação do Claude integrada por fast-forward até `b236e0f`. Ajustes finais:
+`d2c903d` (encerramento Surefire/A18) e `8881be0` (foco, revisão final e retry de imagem).
+A reconciliação Git `ad5c12c` não alterou nenhum arquivo: a árvore de `origin/main`
+(`498fc7a`, squash do PR29) é idêntica à base `2b38d52`. Não houve rebase, force-push
+ou descarte de trabalho. O usuário autorizou push e novo PR nesta sessão; merge do
+PR e deploy **não** estão autorizados.
+
+### Comandos finais e resultados
+
+| Verificação | Evidência atual |
+| --- | --- |
+| `env -u JWT_SECRET JAVA_HOME=/Users/teste/.sdkman/candidates/java/21.0.12+1.1-tem bash scripts/check-quality.sh` | **Exit 1**: Turbopack/PostCSS no host não consegue criar processo/abrir porta (`Operation not permitted`). Script e proteções inalterados |
+| Backend `./mvnw verify`, dentro do gate | BUILD SUCCESS; 902 contabilizados, zero falhas/erros, 1 skip; nenhum encerramento forçado do Surefire |
+| Lint, `next typegen`, TypeScript, dentro do gate | Passaram |
+| Vitest, dentro do gate, API absoluta e relativa | 52 arquivos, **467/467 em cada configuração** |
+| `NEXT_PUBLIC_API_URL=/api npx next build --webpack` em `_frontend` | Exit 0; compilação, TypeScript e rotas aprovadas; alternativa, não substituição do gate |
+| Stack Docker recompilada com fonte final | Next 16.3.8/Turbopack compilou; stack mock iniciou e respondeu `/api/config` |
+| `E2E_BASE_URL=http://127.0.0.1:8180 E2E_GOOGLE_BASE_URL=http://127.0.0.1:8182 E2E_FAILURE_BASE_URL=http://127.0.0.1:8183 npm run test:e2e` em `_frontend` | Exit 0; **221 pass, 1 skip intencional mobile-only no desktop**; sem excluir specs Google/falha nem ignorar snapshots |
+| `/usr/bin/python3 -m unittest discover -s _infra/tests -p 'test_*.py'` | Exit 0, **78 OK**; execução separada porque o gate interrompeu antes da infra |
+
+O skip Java é o teste PostgreSQL já fora do alvo do projeto. H2/Oracle mode não
+comprova Oracle. A CI do novo PR ainda precisa validar o SHA publicado; resultado
+remoto não é presumido a partir desta evidência local.
+
+Logs temporários: `/private/tmp/vistoria-final-{quality,e2e,infra,webpack}.log`.
+Não são garantia de retenção; os resultados duráveis estão neste documento.
+
+### Revisão final e regressões discriminadas
+
+Revisão manual nesta sessão, sem subagentes/worktrees novos. Revisor atual é diferente
+do executor Claude nas T05–T16, mas os próprios ajustes finais não tiveram revisor
+independente; não alegar review de agente separado.
+
+- AC09: imagem integral corrompida permanecia no cache, impedindo recuperação.
+  RED exigiu novos bytes/URL; GREEN descarta e revoga o blob ruim. E2E em ambos os
+  projetos confirma segundo GET da mesma foto, carregamento real e nenhuma gravação
+  de revisão ao navegar evidências.
+- AC11: Tab escapava dos diálogos de revisão final e exportação. Três testes novos
+  falharam antes da correção; hook compartilhado limita Tab/Shift+Tab, trata Escape e
+  devolve foco ao gatilho. Testes de componente e teclado no navegador aprovados.
+- AC12: acesso direto ao relatório formalizava sem revisão consciente de parcialidade.
+  RED comprovou chamada prematura à API; GREEN leva ao checklist e reutiliza a única
+  confirmação final. PDF permanece indisponível antes da formalização. E2E começa
+  pela rota direta, cancela, retorna e confirma documento parcial explicitamente.
+- A18: baseline reproduziu bloqueio de shutdown após 901 testes. Teste novo foi RED
+  ao exigir encerramento em 3s; bind de teste em `127.0.0.1` foi GREEN. Servidor real
+  continua sendo usado; produção, dependências e timeout do Surefire não mudaram.
+  Evidência e limites da causa em `../encerramento-surefire-a18/validation.md`.
+
+Os RED/GREEN históricos T01–T16 estão em `execution.md`; não foram revertidos os
+commits para reproduzir cada RED antigo nesta sessão. Todos os GREEN entraram nas
+suítes finais. Ajustes desta sessão tiveram RED/GREEN novos; a caixa de reexecução
+literal de todos os RED históricos permanece aberta em T17.
+
+Primeira rodada E2E expôs rótulo antigo de formalização; teste foi alinhado ao caminho
+de revisão, mantendo a asserção de PDF desabilitado. Repetições de recuperação de
+senha na mesma stack atingiram o limite real de cinco solicitações por hora.
+Somente o backend mock próprio foi reiniciado para a rodada final isolada; regra e
+testes de limite não foram enfraquecidos. Resultado final acima inclui recuperação.
+
+### PDF: inspeção integral das fixtures regeneradas
+
+Todos os **31 lados/páginas** foram renderizados e inspecionados visualmente, incluindo
+atlas integral, recortes adicionais, texto longo, identificação e numeração. Não foi
+observado corte, título órfão ou página composta apenas de aviso nestas fixtures.
+
+| Fixture em `_backend/target/pdf-inspecao/` | Páginas | Bytes |
+| --- | --- | --- |
+| auditoria | 4 | 371923 |
+| parcial | 4 | 309062 |
+| rastreabilidade | 4 | 371923 |
+| texto-longo | 3 | 125082 |
+| zero-achados | 2 | 131908 |
+| cinquenta-fotos | 14 | 1880651 |
+
+Fixture de 50 fotos: geração medida pelo teste em **1495ms**, não SLA. Fotos sintéticas,
+não dados de clientes. PDFBox/integrações aprovadas incluem paginação (5),
+rastreabilidade (9), serviço (36), formalização (9) e download (10).
+Renderizações locais de QA em `.superpowers/sdd/tasks-avaliacao-cliente-2026-10-14/`;
+sem certificação PDF/UA, PDF-A, jurídica, assinatura digital ou auditoria profissional.
+
+### Rastreabilidade e limites de aceite
+
+AC01–21 têm evidência automatizada nas tarefas e suítes finais, com as regressões
+AC09/11/12 reforçadas acima. A matriz cobre as 18 rotas e os cenários existentes de
+captura/reload/multifoto/storage/falha/revisão/parcialidade/exportação/autorização em
+desktop/mobile e testes específicos 360×640/390×844. Isso não certifica toda ação em
+todo dispositivo. AC22 atende copy honesta/rascunho, **não aprovação humana**.
+AC23 permanece parcial pelo gate do host e homologações pendentes.
+
+Não usados Oracle real, OCI/Gemini/VLM reais, Google/SMTP reais, câmera física,
+teclado virtual físico, leitor de tela real ou destinatário de compartilhamento.
+Login Google e falha de provider foram mocks explícitos. Política segue rascunho;
+revisão operacional/jurídica obrigatória antes de publicação definitiva.
+
+### Grafo e preservação
+
+`graphify update .`: exit 0, AST local sem API/LLM; snapshot de código `8881be0`,
+**6638 nós, 17659 arestas, 337 comunidades**, zero fontes em `.claude/worktrees`.
+Documentos/imagens não tiveram extração semântica nova. 27 SQL, 34 Terraform e 1 HCL
+sem parser; 28 arquivos de código sem símbolos e 40 não classificados. Grafo guia
+navegação; `.specs/` e código vigente continuam sendo a fonte de verdade.
+
+Stacks Google/falha criadas nesta sessão foram paradas, sem excluir containers ou
+volumes. Stack mock principal 8180 ficou disponível; stack preexistente Claude 8181
+não foi alterada. Wallet, handoffs antigos e os demais graphify-out preservados,
+fora dos commits. Sem credenciais reais, exclusão de dados, produção ou deploy.
+
+## Evidência histórica da auditoria anterior à implementação
 
 Este documento preserva a evidência histórica da auditoria. A implementação
 autorizada depois está acompanhada em [execution.md](execution.md); T01–T04 têm

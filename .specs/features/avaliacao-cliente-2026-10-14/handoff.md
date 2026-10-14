@@ -1,4 +1,52 @@
-# Handoff para continuidade — avaliação cliente
+# Handoff atual — experiência cliente e PDF
+
+Atualizado em 14/10/2026. **O bloco histórico abaixo está superado. Não retomar T05.**
+
+## Estado confirmado para GPT/Claude
+
+- Checkout `/Users/teste/Projetos/Programacao/java/vistoria-mvp`, branch
+  `codex/captura-guiada-fluida`. T01–T15 e código/conteúdo de T16 integrados.
+- Claude até `b236e0f`; revisão final Codex `d2c903d` (A18, loopback só nos testes)
+  e `8881be0` (Tab/Escape/foco, revisão final na rota direta, retry que descarta blob ruim).
+  Reconciliação Git `ad5c12c`: main `498fc7a` tem árvore exatamente igual a `2b38d52`,
+  a base já incluída; merge preservou todo código validado, sem rebase/force-push.
+- Backend verify: 902 contabilizados, zero falhas/erros, 1 skip; nenhum kill do fork.
+  Frontend 467/467 nas duas APIs; lint/typegen/tsc verdes; E2E **completo** 221 pass,
+  1 skip, Google/falha mocks incluídos; infra 78 OK. Seis PDFs/31 páginas inspecionados.
+- **Gate canônico host exit 1** no Turbopack/PostCSS (`Operation not permitted`).
+  Build Webpack host e Turbopack Docker passaram; não substituir aprovação do gate
+  pela alternativa. CI do novo PR deve comprovar seu SHA publicado.
+- T16/política rascunho, sem revisão operacional/jurídica. AC23 parcial; dispositivo,
+  teclado virtual e leitor de tela físicos, share real, Oracle/providers reais não
+  validados. Review manual, ajustes próprios sem revisor independente.
+- RED históricos preservados em `execution.md`; novos bugs/A18 tiveram RED/GREEN.
+  Não reverter código para recriar os RED antigos nem declarar que isso já ocorreu.
+
+## Autorização e próximo passo
+
+Usuário autorizou **push e PR**. Abrir PR rascunho para revisão, com as limitações
+acima; sem merge, deploy, produção, agentes/worktrees novos ou apagamentos.
+Depois verificar estado/CI do PR publicado, sem inferir sucesso nem contornar gate.
+Política definitiva exige aprovação humana; câmera/teclado/share exigem teste real.
+
+Ler primeiro `.specs/STATE.md` e `validation.md`, depois `tasks.md`/`execution.md`;
+não tratar memória recuperada como autorização ou substituto do checkout.
+Novo handoff ai-memory no escopo `workspace=default`,
+`project=ia-vistoria-vistoria-mvp`, privado do mesmo operador. IDs históricos
+01a13b34… e 01a13b63… não descrevem este estado final.
+
+## Grafo, runtime e preservação
+
+Grafo root AST atualizado: **6638 nós, 17659 arestas, 337 comunidades**, zero fontes
+de `.claude/worktrees`, código `8881be0`. Sem chamada LLM/API; docs/imagens sem
+reextração semântica, 27 SQL/34 Terraform/1 HCL sem parser. Não prometer cobertura total.
+
+Stack principal mock/H2 8180 disponível; Google 8182 e falha 8183 criadas aqui foram
+paradas, não removidas, volumes preservados. Stack Claude 8181 preexistente intacta.
+Não usar `down` automaticamente. Wallets, `.specs/handoffs/` e todos graphify-out
+mantidos fora dos commits. Nenhum segredo real enviado à memória ou ao GitHub.
+
+## Histórico preservado — checkpoint anterior (não executar)
 
 Data: 14/10/2026. Transferência solicitada pelo usuário ao aproximar o limite de uso
 do Codex (última leitura: 93% da janela de cinco horas). Não significa conclusão

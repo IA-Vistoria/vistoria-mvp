@@ -4,6 +4,11 @@ Status: execução autorizada em 14/10/2026 por “prossiga e quando o token est
 acabando faca esse checkout”. Base `2b38d52`; checkout significa passagem de contexto
 (handoff), não troca de branch. Critérios continuam pendentes até evidência em validation.
 
+Atualização de 14/10: implementação local e evidências finais registradas em
+`validation.md`; T16 tem revisão operacional/jurídica pendente e AC23 não está
+integralmente aprovado pelo gate deste host. Usuário autorizou push/PR após perguntar
+pelo andamento; essa autorização não inclui merge do PR nem deploy.
+
 A autorização inclui a implementação local deste plano, testes e commits locais,
 sem push, PR, deploy, produção, novos worktrees ou subagentes. `tlc-spec-driven` não
 foi localizada; fallback registrado: spec → design → tasks → ledger/validation,

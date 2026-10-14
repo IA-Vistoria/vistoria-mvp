@@ -452,3 +452,48 @@ Mesma branch local `claude/avaliacao-cliente-t05`. Sem push/PR.
   Não corrigido: exige RED/GREEN próprio; não se aumentou timeout.
 - Pendente em T17: atualizar graphify, `validation.md` final, handoff aditivo em
   `.specs/STATE.md`, validação manual de teclado/leitor de tela/aparelho físico.
+
+## T17 — Fechamento local no Codex e preparação do PR (14/10/2026)
+
+- Continuação Claude integrada por fast-forward `d168c7d` → `b236e0f` no checkout
+  principal; branches/worktrees existentes preservados. Nenhum executor paralelo.
+- A18 reproduzido, diagnosticado e corrigido sob spec própria
+  `encerramento-surefire-a18/`; teste de lifecycle real RED/GREEN, bind loopback só
+  no perfil de testes; commit `d2c903d`. Nenhum aumento de timeout ou mascaramento.
+- Review final encontrou três regressões dentro do escopo: retry de foto integral
+  reaproveitava blob corrompido (AC09), diálogos deixavam Tab escapar (AC11) e rota
+  direta de relatório pulava confirmação final parcial (AC12). RED/GREEN antes do
+  código e E2E discriminantes; commit `8881be0`.
+- Decisão AC12: centralizar formalização no checklist, não duplicar confirmação no
+  relatório. Um passo de navegação adicional garante o mesmo resumo e aceite explícito.
+  Decisão AC11: hook pequeno compartilhado, sem biblioteca ou alteração visual.
+  Decisão AC09: erro nativo descarta cache/URL antes do retry, sem decidir o achado.
+- Suítes finais: backend verify 902/0 falhas/0 erros/1 skip, sem kill do Surefire;
+  frontend 467/467 em cada configuração de API; lint/typegen/tsc aprovados;
+  E2E completo 221 pass/1 skip intencional, incluindo Google e falha mocks;
+  infra 78 OK. Webpack host e Turbopack Docker compilados.
+- Gate canônico **exit 1** no Turbopack do host (`Operation not permitted` ao abrir
+  porta/processo no PostCSS). Resultado Claude anterior exit 0 permanece histórico,
+  não aprovação deste HEAD neste ambiente. Script/proteções inalterados; infra foi
+  executada separadamente, não dentro do gate interrompido.
+- Primeiras rodadas E2E: rótulo de formalização atualizado preservando exigência de
+  PDF indisponível; recuperação repetida atingiu limite real de 5/h da stack mock.
+  Backend mock próprio reiniciado para isolamento; rodada final completa passou.
+  Nenhum limite, timeout ou asserção funcional foi relaxado.
+- Seis PDFs regenerados, todas as 31 páginas inspecionadas. Fixture 50 fotos:
+  1880651 bytes/14 páginas/1495ms. Resultados e limites em `validation.md`.
+- RED históricos T01–T16 preservados no ledger; não se reverteu trabalho integrado
+  para reproduzi-los. Todos os GREEN reexecutados; novos bugs tiveram RED/GREEN.
+  Review manual, não review de subagente; ajustes próprios sem revisor independente.
+- Grafo AST atualizado para 6638/17659/337, sem duplicação de worktrees ou API paga;
+  análise semântica de documentos não foi reexecutada. Memória/handoff final no escopo
+  `default/ia-vistoria-vistoria-mvp`, sem distribuir a outros operadores.
+- Stacks temporárias Google/falha paradas, volumes preservados; principal 8180
+  disponível, preexistente Claude 8181 intacta. Nenhum dado real/credencial incluído.
+- Usuário autorizou push/novo PR. `origin/main` tem exatamente a árvore da base
+  `2b38d52` (hash `c4984026029ff746aa70b015624a59904f292df7`) após squash do PR29.
+  Merge de reconciliação `ad5c12c` preservou a árvore validada de `8881be0`, comprovado
+  por diff vazio. Não houve descarte de mudanças da main, rebase ou force-push.
+- T16 segue rascunho sem revisão operacional/jurídica. T17/AC23 não aprovado
+  integralmente: gate host e testes físicos pendentes. PR deve declarar isso e ser
+  rascunho. Não realizar merge do PR/deploy por inferência desta autorização.

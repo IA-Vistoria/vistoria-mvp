@@ -1,6 +1,31 @@
 # STATE
 
-## Handoff atual — avaliação cliente e melhorias, T01–T04
+## Estado atual — experiência cliente, PDF e preparação do PR
+
+- **Data / feature**: 2026-10-14, `.specs/features/avaliacao-cliente-2026-10-14/`.
+- **Implementação**: T01–T15 e código/conteúdo de T16 integrados no checkout principal
+  `codex/captura-guiada-fluida`, até Claude `b236e0f`; ajustes finais `d2c903d`
+  (A18) e `8881be0` (foco, parcialidade da rota direta e retry de foto integral).
+- **Gates**: backend verify 902 contabilizados/0 falhas/1 skip; frontend 467/467
+  nas duas configurações; lint/typegen/tsc aprovados; E2E completo 221 pass/1 skip;
+  infra 78 OK. PDFs: 6 fixtures, todas as 31 páginas inspecionadas.
+- **Limite obrigatório**: gate canônico deste host exit 1 no Turbopack/PostCSS
+  (`Operation not permitted`); Webpack host e Turbopack Docker passaram, separados.
+  AC23 parcial; não declarar CI, Oracle, providers reais ou homologação física verdes.
+  T16/política segue rascunho, revisão operacional/jurídica pendente.
+- **Git**: main remota `498fc7a` é árvore idêntica à base `2b38d52`; reconciliação
+  `ad5c12c` tornou main ancestral sem alterar a árvore validada. Sem rebase/force-push.
+- **Autorização atual**: usuário disse “pode fazer o push e o pr”. Publicar a branch
+  e abrir PR rascunho para revisão/CI está autorizado. Não inclui merge nem deploy,
+  novos agentes/worktrees, banco de produção ou operações destrutivas.
+- **Retomada**: `handoff.md`, `validation.md` e `execution.md` atuais. Não recomeçar
+  T05 com base nos handoffs históricos. Grafo AST: 6638 nós/17659 arestas/337
+  comunidades no código `8881be0`; fontes semânticas e parsers ausentes têm limites.
+- **Preservação**: wallets/handoffs antigos/graphify-out fora dos commits; stack
+  mock 8180 disponível, stacks temporárias Google/falha paradas sem apagar volumes,
+  Claude 8181 preexistente intacta. Memória no projeto `default/ia-vistoria-vistoria-mvp`.
+
+## Handoff histórico — avaliação cliente e melhorias, T01–T04
 
 - **Data / feature**: 2026-10-14, `.specs/features/avaliacao-cliente-2026-10-14/`.
 - **Autorização atual**: usuário pediu prosseguir com implementação e preparar
