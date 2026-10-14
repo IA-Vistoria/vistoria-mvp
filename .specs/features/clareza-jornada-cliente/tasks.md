@@ -68,20 +68,20 @@ camera-permission.ts; CapturaScreen.tsx, CapturaScreen.test.tsx;
 ComplementoCaptureSheet.tsx/test apenas se C09 já existir;
 _frontend/e2e/captura.spec.ts.
 
-- [ ] RED: clicar Revisitar sem aviso lido abre chat; galeria funciona; fotografar
+- [x] RED: clicar Revisitar sem aviso lido abre chat; galeria funciona; fotografar
   explica/abre ação intencional; cancelar/recusar conserva contexto/foco.
   ~~~typescript
   fireEvent.click(screen.getByRole("button", { name: /revisitar/i }));
   expect(router.push).toHaveBeenCalledWith("/imovel/96/captura/1");
   expect(screen.queryByRole("button", { name: "Permitir câmera" })).not.toBeInTheDocument();
   ~~~
-- [ ] RED: npm test -- src/features/vistoria/AmbientesScreen.test.tsx src/features/vistoria/CameraPermissionSheet.test.tsx src/features/vistoria/CapturaScreen.test.tsx.
-- [ ] GREEN: openRoom sempre navega; aviso não bloqueia leitura/galeria; estado
+- [x] RED: npm test -- src/features/vistoria/AmbientesScreen.test.tsx src/features/vistoria/CameraPermissionSheet.test.tsx src/features/vistoria/CapturaScreen.test.tsx.
+- [x] GREEN: openRoom sempre navega; aviso não bloqueia leitura/galeria; estado
   local indica orientação lida, não permissão efetiva. Cancelar libera busy.
   Não getUserMedia ao montar tela nem concessão automática; conservar fallback input.
-- [ ] GREEN: comando RED; E2E_BASE_URL=http://127.0.0.1:8180 npm run test:e2e -- e2e/captura.spec.ts
+- [x] GREEN: comando RED; E2E_BASE_URL=http://127.0.0.1:8180 npm run test:e2e -- e2e/captura.spec.ts
   com stack mock existente verificada. Navegador simulado não comprova câmera física.
-- [ ] Stage próprio e commit: fix: solicitar camera somente ao fotografar.
+- [x] Stage próprio e commit: fix: solicitar camera somente ao fotografar.
 
 ### U03 — Zero pedidos, datas e hierarquia de exportação
 

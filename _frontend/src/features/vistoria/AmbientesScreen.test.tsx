@@ -12,7 +12,6 @@ const { router } = vi.hoisted(() => ({ router: { push: vi.fn(), replace: vi.fn()
 
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("./vistoria-service", () => ({ buscarVistoria: vi.fn(), buscarAnalisesAmbiente: vi.fn(), submeterVistoria: vi.fn(), excluirVistoria: vi.fn(), alterarDadosVistoria: vi.fn() }));
-vi.mock("./camera-permission", () => ({ hasCameraPermission: () => true, grantCameraPermission: vi.fn() }));
 vi.mock("./calendario", () => ({ baixarIcs: vi.fn() }));
 
 function vistoria(): VistoriaResponse {
@@ -55,6 +54,19 @@ describe("AmbientesScreen", () => {
       }],
     };
   }
+
+  it("entrar no ambiente nunca pede câmera: consultar e usar galeria independem do aviso", async () => {
+    window.sessionStorage.clear();
+    const user = userEvent.setup();
+    vi.mocked(buscarVistoria).mockResolvedValue(comFotoConcluida());
+    render(<AmbientesScreen vistoriaId={10} />);
+    await user.click(await screen.findByRole("button", { name: "Revisitar Sala" }));
+    expect(router.push).toHaveBeenCalledWith("/imovel/10/captura/5");
+    await user.click(screen.getByRole("button", { name: "Fotografar Quarto 2" }));
+    expect(router.push).toHaveBeenCalledWith("/imovel/10/captura/6");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByText(/Posso usar a câmera/)).toBeNull();
+  });
 
   it("ambiente com única foto insuficiente não aparece como pronto", async () => {
     vi.mocked(buscarVistoria).mockResolvedValue(comFotoConcluida());

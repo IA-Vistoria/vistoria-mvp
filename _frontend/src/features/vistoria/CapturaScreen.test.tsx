@@ -719,6 +719,8 @@ describe("CapturaScreen", () => {
 
   describe("Substituição de foto insuficiente (C2)", () => {
     it("oferece botão Substituir para foto insuficiente e abre a câmera mantendo a mesma categoria após remover", async () => {
+      // A pessoa já escolheu fotografar; a orientação da câmera já foi lida nesta sessão.
+      window.sessionStorage.setItem("vistoria:camOk", "1");
       const original = Object.getOwnPropertyDescriptor(URL, "createObjectURL");
       Object.defineProperty(URL, "createObjectURL", { configurable: true, writable: true, value: vi.fn(() => "blob:local-substituta") });
       try {
@@ -1142,6 +1144,63 @@ describe("CapturaScreen", () => {
       expect(instrucao.getAttribute("aria-live")).toBe("polite");
       expect(screen.getByText("Analisando 1 foto, pode continuar.").getAttribute("role")).toBe("status");
     });
+  });
+});
+
+describe("CapturaScreen — câmera só ao fotografar (U02)", () => {
+  let clicados: HTMLInputElement[];
+  beforeEach(() => {
+    window.sessionStorage.clear();
+    clicados = [];
+    vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(function (this: HTMLInputElement) {
+      clicados.push(this);
+    });
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria());
+    vi.mocked(buscarAnalisesAmbiente).mockResolvedValue([]);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("abrir a captura não mostra aviso de câmera nem aciona o input", async () => {
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    await screen.findByTestId("btn-captura-primario");
+    expect(screen.queryByRole("dialog", { name: "Antes de abrir a câmera" })).toBeNull();
+    expect(clicados).toHaveLength(0);
+  });
+
+  it("galeria abre sem aviso", async () => {
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Escolher da galeria" }));
+    expect(clicados.map((i) => i.dataset.testid)).toEqual(["gallery-input"]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("fotografar explica a orientação e só então abre a câmera, sem prometer permissão do sistema", async () => {
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    fireEvent.click(await screen.findByTestId("btn-captura-primario"));
+    const aviso = screen.getByRole("dialog", { name: "Antes de abrir a câmera" });
+    expect(clicados).toHaveLength(0);
+    expect(aviso.textContent).toMatch(/navegador ou o sistema pode pedir/i);
+    fireEvent.click(within(aviso).getByRole("button", { name: "Continuar para a câmera" }));
+    expect(clicados.map((i) => i.dataset.testid)).toEqual(["camera-input"]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // A orientação já foi lida: o próximo toque abre direto.
+    fireEvent.click(screen.getByTestId("btn-captura-primario"));
+    expect(clicados).toHaveLength(2);
+  });
+
+  it("recusar o aviso conserva a tela, devolve o foco e deixa a galeria disponível", async () => {
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    const primario = await screen.findByTestId("btn-captura-primario");
+    primario.focus();
+    fireEvent.click(primario);
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Agora não" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(clicados).toHaveLength(0);
+    expect(document.activeElement).toBe(primario);
+    fireEvent.click(screen.getByRole("button", { name: "Escolher da galeria" }));
+    expect(clicados.map((i) => i.dataset.testid)).toEqual(["gallery-input"]);
   });
 });
 

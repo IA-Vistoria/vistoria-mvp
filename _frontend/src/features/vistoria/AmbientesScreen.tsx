@@ -7,12 +7,10 @@ import { AlertTriangle, ArrowLeft, Calendar, Check, Circle, LoaderCircle, MoreVe
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
-import { CameraPermissionSheet } from "./CameraPermissionSheet";
 import { ErroLeitura } from "./ErroLeitura";
 import { destinoPorEstado } from "./jornada-vistoria";
 import { EditarEnderecoSheet } from "./EditarEnderecoSheet";
 import { baixarIcs } from "./calendario";
-import { grantCameraPermission, hasCameraPermission } from "./camera-permission";
 import { resumirEvidencias, type SituacaoEvidencia } from "./resumo-evidencias";
 import type { AnalisesPorImagem } from "./roteiro-captura";
 import { alterarDadosVistoria, buscarAnalisesAmbiente, buscarVistoria, excluirVistoria, submeterVistoria } from "./vistoria-service";
@@ -43,7 +41,6 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
   const [tentativa, setTentativa] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [pendingRoom, setPendingRoom] = useState<AmbienteVistoria | null>(null);
   const [menuAberto, setMenuAberto] = useState(false);
   const [editandoEndereco, setEditandoEndereco] = useState(false);
   const [mountedAt] = useState(() => Date.now());
@@ -151,11 +148,9 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
   );
 
   function openRoom(ambiente: AmbienteVistoria) {
-    if (hasCameraPermission()) {
-      router.push(`/imovel/${vistoriaId}/captura/${ambiente.id}`);
-    } else {
-      setPendingRoom(ambiente);
-    }
+    // Consultar o chat e usar a galeria não dependem da câmera: a orientação
+    // aparece só quando a pessoa pede para fotografar (CapturaScreen).
+    router.push(`/imovel/${vistoriaId}/captura/${ambiente.id}`);
   }
 
   async function gerarChecklist(permitirParcial: boolean) {
@@ -400,16 +395,6 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
             {busy ? "Enviando…" : "Gerar checklist com o que já tenho"}
           </button>
         </div>
-      ) : null}
-
-      {pendingRoom ? (
-        <CameraPermissionSheet
-          onAllow={() => {
-            grantCameraPermission();
-            router.push(`/imovel/${vistoriaId}/captura/${pendingRoom.id}`);
-          }}
-          onDismiss={() => setPendingRoom(null)}
-        />
       ) : null}
 
       {editandoEndereco ? (

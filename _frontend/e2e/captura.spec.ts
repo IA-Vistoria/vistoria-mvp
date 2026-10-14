@@ -162,9 +162,10 @@ test("interface cadastra imóvel e envia foto pelo controle de arquivo", async (
   const vistoria = await antes.json();
   expect(vistoria.endereco).toBe("Rua da Interface, 45");
   expect(vistoria.ambientes.length).toBeGreaterThanOrEqual(3);
+  // U02: entrar no ambiente nunca pede câmera; a orientação só aparece ao fotografar.
   await page.getByRole("button", { name: `Fotografar ${vistoria.ambientes[0].nome}` }).click();
-  await page.getByRole("button", { name: "Permitir câmera" }).click();
   await expect(page).toHaveURL(new RegExp(`/imovel/${id}/captura/`));
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByTestId("gallery-input").setInputFiles(resolve(process.cwd(), "../docs/spec/vini/design/prototype/assets/evidencia-sala-visao-geral.png"));
   await expect(page.getByText("1 foto enviada")).toBeVisible();
   const depois = await request.get(`/api/vistorias/${id}`, { headers });

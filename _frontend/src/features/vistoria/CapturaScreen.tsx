@@ -18,6 +18,8 @@ import { textoChecklist } from "./room-checklist";
 import { RoomChecklistBar } from "./RoomChecklistBar";
 import { RoomChecklistSheet } from "./RoomChecklistSheet";
 import { destinoPorEstado } from "./jornada-vistoria";
+import { cameraNoticeRead, markCameraNoticeRead } from "./camera-permission";
+import { CameraPermissionSheet } from "./CameraPermissionSheet";
 import { buscarAnalisesAmbiente, buscarEvidenciaUrl, buscarVistoria, dispensarElementos, enviarImagem, reanalisarImagem, removerImagem } from "./vistoria-service";
 import type { AmbienteVistoria, CategoriaEvidencia, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
 
@@ -67,6 +69,9 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const router = useRouter();
   const nome = primeiroNome(getSession());
   const cameraInputRef = useRef<HTMLInputElement>(null);
+  // Orientação da câmera: aparece só ao fotografar; recusar não bloqueia galeria nem leitura.
+  const [avisoCamera, setAvisoCamera] = useState(false);
+  const acionadorCameraRef = useRef<HTMLElement | null>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const { containerRef, onScroll, onContentChange, scrollToLatest, hasNewMessages } = useAutoScroll();
   const mountedRef = useRef(false);
@@ -297,10 +302,31 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
       });
       setVistoria((atual) => atual && { ...atual, imagens: atual.imagens.filter((img) => img.id !== foto.id) });
       categoriaProximaFotoRef.current = foto.categoria;
-      cameraInputRef.current?.click();
+      abrirCamera();
     } catch (reason: unknown) {
       if (mountedRef.current) setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível remover a foto.");
     }
+  }
+
+  function abrirCamera(acionador?: HTMLElement | null) {
+    if (cameraNoticeRead()) {
+      cameraInputRef.current?.click();
+      return;
+    }
+    acionadorCameraRef.current = acionador ?? (document.activeElement as HTMLElement | null);
+    setAvisoCamera(true);
+  }
+
+  function dispensarAvisoCamera() {
+    setAvisoCamera(false);
+    categoriaProximaFotoRef.current = null;
+    requestAnimationFrame(() => acionadorCameraRef.current?.focus());
+  }
+
+  function continuarParaCamera() {
+    markCameraNoticeRead();
+    setAvisoCamera(false);
+    cameraInputRef.current?.click();
   }
 
   async function pedirNovaAnalise(imagemId: number) {
@@ -754,7 +780,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
             ) : (
               <button
                 className={`button ${aguardandoFoto ? "button--secondary" : "button--primary"}`}
-                onClick={() => { categoriaProximaFotoRef.current = null; cameraInputRef.current?.click(); }}
+                onClick={(event) => { categoriaProximaFotoRef.current = null; abrirCamera(event.currentTarget); }}
                 data-testid="btn-captura-primario"
               >
                 <Camera size={20} aria-hidden="true" />
@@ -767,7 +793,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
             {checklistCompleto ? (
               <button
                 className="button button--secondary"
-                onClick={() => { categoriaProximaFotoRef.current = null; cameraInputRef.current?.click(); }}
+                onClick={(event) => { categoriaProximaFotoRef.current = null; abrirCamera(event.currentTarget); }}
               >
                 Tirar mais fotos de detalhe
               </button>
@@ -780,6 +806,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         )}
       </div>
 
+      {avisoCamera ? <CameraPermissionSheet onAllow={continuarParaCamera} onDismiss={dispensarAvisoCamera} /> : null}
       <input ref={cameraInputRef} data-testid="camera-input" type="file" accept="image/*" capture="environment"
         style={{ display: "none" }} onChange={(event) => { void onFilesSelected(event.target.files); }} />
       <input ref={galleryInputRef} data-testid="gallery-input" type="file" accept="image/*" multiple
