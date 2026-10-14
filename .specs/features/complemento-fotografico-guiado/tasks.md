@@ -312,21 +312,21 @@ templates comparativos e seleção de ponto com origem definida.
 **Arquivos:** criar F/complemento-captura.ts e complemento-captura.test.ts;
 alterar F/photo-reply.ts, photo-reply.test.ts, conversa-textos.ts;
 preservar F/roteiro-captura.ts; ampliar roteiro-captura.test.ts só se necessário.
-- [ ] RED: dois achados selecionáveis, coberto com suspeita, detalhe insuficiente,
+- [x] RED: dois achados selecionáveis, coberto com suspeita, detalhe insuficiente,
   falha, não sustentado e continuar roteiro sem mudar próximo alvo.
   ~~~typescript
   expect(respostaDoComplemento(inconclusivo)).not.toMatch(/confirmado|resolvido/i);
   expect(proximoAlvo(roteiroDepoisDeCancelar)).toBe(alvoAntes);
   expect(estadoEsclarecimento([insuficiente])).toBe("inconclusivo");
   ~~~
-- [ ] RED: npm test -- src/features/vistoria/complemento-captura.test.ts src/features/vistoria/photo-reply.test.ts src/features/vistoria/roteiro-captura.test.ts.
-- [ ] GREEN: IntencaoCaptura/EstadoEsclarecimento do design, usa dados estruturados;
+- [x] RED: npm test -- src/features/vistoria/complemento-captura.test.ts src/features/vistoria/photo-reply.test.ts src/features/vistoria/roteiro-captura.test.ts.
+- [x] GREEN: IntencaoCaptura/EstadoEsclarecimento do design, usa dados estruturados;
   templates “O detalhe reforça o indício nas fotos”, “O detalhe não sustenta o
   indício inicial; isso não descarta um problema” e “Ainda não foi possível esclarecer”.
   Resultado antigo não muda para indicar novo próximo passo. Só instrução viva guia
   etapa; prioridade contextual não cancela manualmente cobertura.
-- [ ] GREEN: comando RED.
-- [ ] Stage próprio e commit: feat: separar esclarecimento de pontos do roteiro de cobertura.
+- [x] GREEN: comando RED.
+- [x] Stage próprio e commit: feat: separar esclarecimento de pontos do roteiro de cobertura.
 
 ### C09 — Chat e captura única por ponto
 

@@ -9,6 +9,18 @@ export const TEXTOS_FOTO = {
   detalheAchado: "Há um ponto indicado para conferir. Fotografe-o em detalhe, com boa iluminação.",
 } as const;
 
+/** Textos do esclarecimento por foto: assistidos, sem afirmar certeza nem resolução. */
+export const TEXTOS_COMPLEMENTO = {
+  emAnalise: "Estou comparando as duas fotos do ponto…",
+  reforcado: "O detalhe reforça o indício nas fotos. A conferência continua sendo sua.",
+  naoSustentado: "O detalhe não sustenta o indício inicial; isso não descarta um problema. A conferência continua sendo sua.",
+  inconclusivo: "Ainda não foi possível esclarecer este ponto.",
+  insuficiente: "Ainda não foi possível esclarecer este ponto: o detalhe ficou difícil de avaliar. Tente outra foto mais perto do ponto e com boa luz.",
+  outraRegiao: "Ainda não foi possível esclarecer este ponto: o detalhe parece mostrar outra região. Tente fotografar exatamente o ponto indicado.",
+  falha: "Não consegui comparar as fotos agora. Você pode tentar de novo ou seguir sem este esclarecimento.",
+  dispensado: "Este ponto segue sem este esclarecimento; a foto continua registrada no relatório.",
+} as const;
+
 export const NOMES_ELEMENTOS_FALA: Record<string, string> = {
   PAREDES: "as paredes",
   TETO_FORRO: "o forro do teto",
