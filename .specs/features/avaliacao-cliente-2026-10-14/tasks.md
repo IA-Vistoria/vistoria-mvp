@@ -73,7 +73,7 @@ AC: 23. Achados: A01–A18.
   reutilizar testes PDF existentes em T01, sem alterar mock provider para criar falha.
 - [x] Verificar `npm run test:e2e -- e2e/jornada-cliente.spec.ts` e
   `env -u JWT_SECRET ./mvnw test -Dtest=RelatorioPdfServiceTest` nos respectivos diretórios.
-- [ ] Commit: `test(e2e): criar matriz deterministica da jornada do cliente`.
+- [x] Commit: `test(e2e): criar matriz deterministica da jornada do cliente` (`c8bb10e`).
 
 ## Task 2 — T02: Captura mobile com checklist sob demanda
 
@@ -83,14 +83,14 @@ testes correspondentes, `_frontend/src/app/globals.css`,
 existente não for reutilizável sem misturar responsabilidades. Depende T01.
 AC: 01,02. Achado A01.
 
-- [ ] RED: seis itens em 360×640 e 390×844; medir bounding boxes de header/chat/footer,
+- [x] RED: seis itens em 360×640 e 390×844; medir bounding boxes de header/chat/footer,
   conversa ≥40% da viewport sem teclado; footer dentro da viewport e sem interseção.
   Testar abrir lista completa, selecionar, dispensar/reverter e fechar retornando foco.
-- [ ] GREEN: barra compacta com contagem e alvo; lista completa em diálogo rolável;
+- [x] GREEN: barra compacta com contagem e alvo; lista completa em diálogo rolável;
   dica apenas na fase relevante; uma ação principal no rodapé. Preservar cores/fontes.
-- [ ] Verificar `npx vitest run src/features/vistoria/RoomChecklistBar.test.tsx src/features/vistoria/CapturaScreen.test.tsx`
+- [x] Verificar `npx vitest run src/features/vistoria/RoomChecklistBar.test.tsx src/features/vistoria/CapturaScreen.test.tsx`
   e `npm run test:e2e -- e2e/captura.spec.ts`; screenshots nos dois tamanhos e desktop.
-- [ ] Commit: `fix(captura): priorizar conversa e compactar checklist mobile`.
+- [x] Commit: `fix(captura): priorizar conversa e compactar checklist mobile`.
 
 ## Task 3 — T03: Resultados por foto estáveis e linguagem controlada
 

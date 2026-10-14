@@ -59,6 +59,39 @@ async function selecionarFoto() {
 }
 
 describe("CapturaScreen", () => {
+  it("abre checklist sob demanda, seleciona alvo e devolve foco à captura", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue({
+      ...vistoria([imagem(100, "CONCLUIDA"), imagem(101, "CONCLUIDA"), imagem(102, "CONCLUIDA"), imagem(103, "CONCLUIDA")]),
+      ambientes: [{ id: 5, tipo: "SALA", nome: "Sala", ordem: 0, elementosSugeridos: ["PAREDES", "PORTA"] }],
+    });
+    vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
+    const view = render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    const abrir = await screen.findByRole("button", { name: "Ver checklist" });
+    expect(screen.queryByRole("list", { name: "Itens do checklist do ambiente" })).toBeNull();
+    fireEvent.click(abrir);
+    const dialog = screen.getByRole("dialog", { name: "Checklist da Sala" });
+    expect(within(dialog).getByRole("button", { name: "Voltar à captura" })).toBe(document.activeElement);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Selecionar porta para fotografar; estado pendente" }));
+    expect(await screen.findByRole("button", { name: "Fotografar porta" })).toBeDefined();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(abrir);
+    fireEvent.click(abrir);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(abrir);
+    view.unmount();
+  });
+
+  it("fecha o checklist ao trocar de ambiente sem reutilizar o acionador antigo", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria(), ambientes: [{ id: 5, tipo: "SALA", nome: "Sala", ordem: 0, elementosSugeridos: ["PORTA"] }] });
+    const view = render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Ver checklist" }));
+    vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria(), ambientes: [{ id: 6, tipo: "COZINHA", nome: "Cozinha", ordem: 0, elementosSugeridos: ["PORTA"] }] });
+    view.rerender(<CapturaScreen vistoriaId={10} ambienteId={6} />);
+    await waitFor(() => expect(screen.getByText("Cozinha", { exact: true })).toBeDefined());
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   beforeEach(() => {
     push.mockReset();
     vi.mocked(buscarVistoria).mockReset().mockResolvedValue(vistoria());
@@ -779,6 +812,7 @@ describe("CapturaScreen", () => {
       render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
       expect(await screen.findByTestId("room-checklist-bar")).toBeDefined();
+      fireEvent.click(screen.getByRole("button", { name: "Ver checklist" }));
       await waitFor(() => {
         expect(screen.getByTestId("chip-PAREDES").getAttribute("data-coberto")).toBe("true");
       });
@@ -816,11 +850,14 @@ describe("CapturaScreen", () => {
       render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
       await screen.findByTestId("room-checklist-bar");
+      fireEvent.click(screen.getByRole("button", { name: "Ver checklist" }));
       await waitFor(() => {
         expect(screen.getByTestId("chip-PAREDES").getAttribute("data-coberto")).toBe("true");
       });
 
+      fireEvent.click(screen.getByRole("button", { name: "Voltar à captura" }));
       fireEvent.click(await screen.findByRole("button", { name: "Pular para os detalhes" }));
+      fireEvent.click(screen.getByRole("button", { name: "Ver checklist" }));
 
       // TETO_FORRO é o primeiro pendente -> alvo ativo
       const chipTeto = screen.getByTestId("chip-TETO_FORRO");
@@ -832,9 +869,11 @@ describe("CapturaScreen", () => {
       expect(chipJanela.getAttribute("data-ativo")).toBe("false");
       fireEvent.click(chipJanela);
 
-      expect(chipJanela.getAttribute("data-ativo")).toBe("true");
-      expect(chipTeto.getAttribute("data-ativo")).toBe("false");
       expect(screen.getByRole("button", { name: /Fotografar janela/ })).toBeDefined();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Ver checklist" }));
+      expect(screen.getByTestId("chip-JANELA_ESQUADRIA").getAttribute("data-ativo")).toBe("true");
+      expect(screen.getByTestId("chip-TETO_FORRO").getAttribute("data-ativo")).toBe("false");
     });
   });
 
@@ -964,6 +1003,7 @@ describe("CapturaScreen", () => {
       vi.mocked(dispensarElementos).mockResolvedValue(dispensada);
       render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
+      fireEvent.click(await screen.findByRole("button", { name: "Ver checklist" }));
       fireEvent.click(await screen.findByRole("button", { name: "Marcar porta como não tem aqui" }));
 
       await waitFor(() => expect(dispensarElementos).toHaveBeenCalledWith(10, 5, ["PORTA"]));

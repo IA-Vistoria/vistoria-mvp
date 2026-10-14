@@ -507,6 +507,26 @@ a {
   gap: 6px;
 }
 
+.room-checklist-bar__summary { min-width: 0; }
+.room-checklist-bar--compact { position: static; flex: 0 0 auto; gap: 4px; padding: 8px 16px; }
+.room-checklist-bar--compact .room-checklist-bar__summary { display: flex; gap: 12px; align-items: center; }
+.room-checklist-bar--compact .room-checklist-bar__header { flex: 1; min-width: 0; }
+.room-checklist-bar--compact .room-checklist-bar__title-group { flex-direction: column; align-items: flex-start; gap: 2px; }
+.room-checklist-bar__open { min-height: 44px; flex: 0 0 auto; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; color: var(--deep); background: var(--surface); font-size: 12px; font-weight: 700; }
+.room-checklist-bar__open:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.room-checklist-bar__target { margin: 0; font-size: 12px; color: var(--muted); }
+
+.room-checklist-sheet { position: fixed; inset: 0; z-index: 70; display: flex; align-items: flex-end; justify-content: center; }
+.room-checklist-sheet__backdrop { position: absolute; inset: 0; background: rgba(20, 33, 31, .45); }
+.room-checklist-sheet__panel { position: relative; display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 560px; max-height: 85dvh; padding: 20px 16px calc(16px + env(safe-area-inset-bottom, 0px)); border-radius: 24px 24px 0 0; background: var(--surface); box-shadow: var(--shadow-sheet); }
+.room-checklist-sheet__panel h2 { margin: 0; font-size: 20px; }
+.room-checklist-sheet__body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.room-checklist-sheet .room-checklist-bar { position: static; padding: 0; border: 0; box-shadow: none; }
+.room-checklist-sheet .room-checklist-bar__title-group { flex-wrap: wrap; gap: 4px; }
+.room-checklist-sheet .room-checklist-bar__item { width: 100%; }
+.room-checklist-sheet .room-checklist-chip { flex: 1; }
+.room-checklist-sheet__panel > .button { flex: 0 0 auto; }
+
 .room-checklist-bar__title-group {
   display: flex;
   align-items: center;
@@ -795,8 +815,8 @@ button.room-checklist-chip:focus-visible {
 }
 
 .capture-screen__header {
-  min-height: 72px;
-  padding-block: 10px;
+  min-height: 64px;
+  padding-block: 6px;
 }
 
 .capture-screen__title {
@@ -870,14 +890,14 @@ button.room-checklist-chip:focus-visible {
 }
 
 .capture-screen__footer {
-  padding: 18px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
   border-top: 0;
   border-radius: 28px 28px 0 0;
   box-shadow: 0 -10px 30px rgba(20, 33, 31, .06);
 }
 
 .capture-screen__footer .button--primary {
-  min-height: 62px;
+  min-height: 52px;
   border-radius: 999px;
   background: linear-gradient(140deg, var(--teal2), var(--deep));
   font-size: 17px;

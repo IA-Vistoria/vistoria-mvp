@@ -8,6 +8,9 @@ export interface RoomChecklistBarProps {
   elementoAtivo?: string | null;
   onElementoClick?: (elementoCodigo: string) => void;
   onDispensarElemento?: (elementoCodigo: string) => void;
+  compact?: boolean;
+  mostrarDica?: boolean;
+  onOpenChecklist?: (acionador: HTMLButtonElement) => void;
   className?: string;
 }
 
@@ -32,6 +35,9 @@ export function RoomChecklistBar({
   elementoAtivo,
   onElementoClick,
   onDispensarElemento,
+  compact = false,
+  mostrarDica = true,
+  onOpenChecklist,
   className,
 }: RoomChecklistBarProps) {
   if (itens.length === 0) return null;
@@ -46,10 +52,11 @@ export function RoomChecklistBar({
 
   return (
     <aside
-      className={`room-checklist-bar ${className ?? ""}`.trim()}
+      className={`room-checklist-bar ${compact ? "room-checklist-bar--compact" : ""} ${className ?? ""}`.trim()}
       aria-label={`Checklist de cobertura de ${ambienteNome ?? "ambiente"}`}
       data-testid="room-checklist-bar"
     >
+      <div className="room-checklist-bar__summary">
       <div className="room-checklist-bar__header">
         <div className="room-checklist-bar__title-group">
           <span className="room-checklist-bar__title">Cobertura do ambiente</span>
@@ -68,8 +75,16 @@ export function RoomChecklistBar({
           <div className="room-checklist-bar__progress-fill" style={{ width: `${percentual}%` }} />
         </div>
       </div>
+      {compact ? (
+        <button type="button" className="room-checklist-bar__open" aria-haspopup="dialog"
+          onClick={(event) => onOpenChecklist?.(event.currentTarget)}>
+          Ver checklist
+        </button>
+      ) : null}
+      </div>
+      {compact && itemAtivo ? <p className="room-checklist-bar__target">Próximo: {itemAtivo.rotulo}</p> : null}
 
-      <div className="room-checklist-bar__chips" role="list" aria-label="Itens do checklist do ambiente">
+      {!compact ? <div className="room-checklist-bar__chips" role="list" aria-label="Itens do checklist do ambiente">
         {itens.map((item) => {
           const ativo = item.estado === "pendente" && item.codigo === alvoNormalizado;
           const selecionavel = Boolean(onElementoClick) && (item.estado === "pendente" || item.estado === "dispensado");
@@ -131,9 +146,9 @@ export function RoomChecklistBar({
             </div>
           );
         })}
-      </div>
+      </div> : null}
 
-      {itemComDica ? (
+      {!compact && mostrarDica && itemComDica ? (
         <p className="room-checklist-bar__hint" data-testid="checklist-dica">
           <strong>Dica para fotografar {itemComDica.rotulo}:</strong> {dicaEnquadramento(itemComDica.codigo)}
         </p>

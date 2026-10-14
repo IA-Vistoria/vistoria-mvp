@@ -1,5 +1,9 @@
 # Evidência da avaliação — não da implementação proposta
 
+Este documento preserva a evidência histórica da auditoria. A implementação
+autorizada depois está acompanhada em [execution.md](execution.md); T01/T02 têm
+gates dirigidos, não aprovação do gate final T17.
+
 Data: 14/10/2026. HEAD auditado: `2b38d52a9fde930e505c990b5729d270dbf780f6`.
 Não houve edição de código de produto, migration, deploy, push ou commit nesta entrega.
 Spec/design/tasks são propostas, com caixas de execução abertas.

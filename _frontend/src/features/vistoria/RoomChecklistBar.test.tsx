@@ -8,6 +8,24 @@ function item(codigo: string, rotulo: string, estado: ItemRoteiro["estado"]): It
 }
 
 describe("RoomChecklistBar", () => {
+  it("modo compacto conserva progresso e alvo sem ocupar a conversa com a lista", () => {
+    const abrir = vi.fn();
+    render(<RoomChecklistBar compact itens={[item("PAREDES", "paredes", "coberto"), item("PORTA", "porta", "pendente")]}
+      elementoAtivo="PORTA" ambienteNome="Sala" onOpenChecklist={abrir} />);
+    expect(screen.getByTestId("checklist-progresso-contador").textContent).toContain("1 de 2");
+    expect(screen.queryByRole("list")).toBeNull();
+    expect(screen.queryByTestId("checklist-dica")).toBeNull();
+    expect(screen.getByText("Próximo: porta")).toBeDefined();
+    const acionador = screen.getByRole("button", { name: "Ver checklist" });
+    fireEvent.click(acionador);
+    expect(abrir).toHaveBeenCalledWith(acionador);
+  });
+
+  it("não dá dica de detalhe durante a visão geral", () => {
+    render(<RoomChecklistBar itens={[item("PORTA", "porta", "pendente")]} mostrarDica={false} />);
+    expect(screen.queryByTestId("checklist-dica")).toBeNull();
+  });
+
   it("não renderiza nada se não houver itens no roteiro", () => {
     const { container } = render(<RoomChecklistBar itens={[]} />);
 

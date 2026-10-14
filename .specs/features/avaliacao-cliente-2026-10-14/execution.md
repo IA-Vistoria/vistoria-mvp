@@ -14,8 +14,23 @@ Ledger detalhado: `.superpowers/sdd/tasks-avaliacao-cliente-2026-10-14/progress.
   falhas artificiais. Corrigida premissa qualidade.nivel e CTA por fase no teste.
 - Nenhum teste Oracle/provider real/câmera física e nenhum produto alterado por T01.
 
+## T02 — Conversa prioritária e checklist sob demanda
+
+- RED: três assertions de componente e os dois viewports falharam; em 390×844,
+  conversa = 173,9 px para mínimo esperado 337,6 px. Scope de diálogo também teve RED.
+- GREEN: resumo compacto, painel rolável, seleção/dispensa, foco/Escape/restauração
+  e fechamento na troca de ambiente. Botão da câmera e footer sem sobreposição.
+- Frontend completo: 363/363, lint/typecheck exit 0. E2E captura+jornada: 21/21
+  executados passaram; 1 caso exclusivamente mobile é ignorado no projeto desktop.
+- Screenshots 360×640, 390×844 e desktop inspecionados em `evidencias-implementacao/`.
+- Ruling: fixture antiga de recaptura alinhava IDs do mock na própria vistoria e
+  às vezes já tinha quatro gerais; agora usa vistoria de controle para começar com
+  uma geral insuficiente. Assertions de recaptura/pulo preservadas.
+- Testes antigos de chips agora abrem o painel antes de inspecionar/selecionar;
+  mesmas assertions de cobertura/seleção/dispensa, sem enfraquecimento.
+
 ## Limites da execução
 
-T02–T17 ainda pendentes. Spec atual autoriza execução local, sem agentes/worktrees.
+T03–T17 ainda pendentes. Spec atual autoriza execução local, sem agentes/worktrees.
 TLC ausente: fallback documental registrado; não afirmar que skill ausente rodou.
 Ao fechar sessão, manter estado aqui/validation e registrar handoff no ai-memory.

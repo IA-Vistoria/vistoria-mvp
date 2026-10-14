@@ -16,6 +16,7 @@ import { useAutoScroll } from "./use-auto-scroll";
 import { calcularRoteiro, etapaAtual, instrucaoGuia, proximoAlvo, roteiroCompleto, rotuloBotaoCaptura } from "./roteiro-captura";
 import { textoChecklist } from "./room-checklist";
 import { RoomChecklistBar } from "./RoomChecklistBar";
+import { RoomChecklistSheet } from "./RoomChecklistSheet";
 import { buscarAnalisesAmbiente, buscarEvidenciaUrl, buscarVistoria, dispensarElementos, enviarImagem, reanalisarImagem, removerImagem } from "./vistoria-service";
 import type { AmbienteVistoria, CategoriaEvidencia, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
 
@@ -90,6 +91,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const [confirmacao, setConfirmacao] = useState<{ acao: "remover" | "substituir"; foto: ImagemVistoria; acionador: HTMLElement } | null>(null);
   const [menuAcoesAberto, setMenuAcoesAberto] = useState<number | null>(null);
   const [elementoSelecionado, setElementoSelecionado] = useState<string | null>(null);
+  const [checklistAcionador, setChecklistAcionador] = useState<HTMLButtonElement | null>(null);
   const [pulouParaDetalhes, setPulouParaDetalhes] = useState(() => puloDetalhesPersistido(vistoriaId, ambienteId));
 
   useEffect(() => {
@@ -109,6 +111,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     setEscopoAnterior(escopo);
     setPulouParaDetalhes(puloDetalhesPersistido(vistoriaId, ambienteId));
     setElementoSelecionado(null);
+    setChecklistAcionador(null);
   }
 
   useEffect(() => {
@@ -551,11 +554,11 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
       </header>
 
       <RoomChecklistBar
+        compact
         itens={itensRoteiro}
         ambienteNome={ambiente.nome}
         elementoAtivo={etapa === "DETALHE" ? elementoAlvo : null}
-        onElementoClick={(codigo) => { void selecionarElemento(codigo); }}
-        onDispensarElemento={(codigo) => { void dispensarElemento(codigo); }}
+        onOpenChecklist={setChecklistAcionador}
       />
 
       <div className="chat-region">
@@ -738,6 +741,16 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         style={{ display: "none" }} onChange={(event) => { void onFilesSelected(event.target.files); }} />
       <input ref={galleryInputRef} data-testid="gallery-input" type="file" accept="image/*" multiple
         style={{ display: "none" }} onChange={(event) => { void onFilesSelected(event.target.files); }} />
+      {checklistAcionador ? (
+        <RoomChecklistSheet itens={itensRoteiro} ambienteNome={ambiente.nome}
+          elementoAtivo={etapa === "DETALHE" ? elementoAlvo : null} mostrarDica={etapa === "DETALHE"}
+          returnFocusTo={checklistAcionador} onClose={() => setChecklistAcionador(null)}
+          onElementoClick={(codigo) => {
+            void selecionarElemento(codigo);
+            setChecklistAcionador(null);
+          }}
+          onDispensarElemento={(codigo) => { void dispensarElemento(codigo); }} />
+      ) : null}
       {confirmacao ? (
         <ConfirmarAcaoSheet
           title={confirmacao.acao === "remover" ? "Remover foto?" : "Substituir foto?"}
