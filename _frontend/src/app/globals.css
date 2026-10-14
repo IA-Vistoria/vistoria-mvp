@@ -394,6 +394,9 @@ a {
 
 /* ---------- Chat (captura e verificação guiada) ---------- */
 .chat {
+  /* Contém descendentes absolutos (ex.: .sr-only de status): sem isso eles
+     escapam do overflow e esticam o documento inteiro no mobile. */
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
