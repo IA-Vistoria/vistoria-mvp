@@ -320,3 +320,33 @@ Mesma branch local `claude/avaliacao-cliente-t05`. Sem push/PR.
   427 para 425 por isso.
 - PDF e E2E não citam prazo (conferido por busca).
 - Verificação: prazos+Relatório+Home+Ajuda 44/44; suíte 48 arquivos 425/425; tsc/lint 0.
+
+## T13 — Exportação com resultado honesto e preview (Claude Code)
+
+- RED: `report-export` e `PrepararEnvioSheet` inexistentes; na tela, "Enviar à
+  construtora" disparava share/download direto, o fallback dizia "mensagem copiada"
+  mesmo sem API de cópia, e havia três flags de ocupado independentes. O caso de
+  clique duplo em "Baixar PDF" já era protegido e ficou como guarda.
+- GREEN:
+  - `report-export.ts`: `montarMensagemEnvio` (sem destinatário, sem conselho sobre o
+    termo de recebimento, explica contestados e não avaliados fora do pedido),
+    `copiarTexto` com resultado copiado/indisponível/negado, `baixarArquivo` com
+    revogação adiada da object URL; `contarPedidosDeCorrecao` e a leitura das
+    decisões movidas para cá.
+  - `PrepararEnvioSheet` (`.test.tsx`, por usar JSX): mensagem editável, ações
+    Compartilhar PDF e mensagem / Baixar PDF / Copiar mensagem / Fechar, resultado de
+    cada ação em `role="status"`, aviso "O app não envia mensagens nem confirma o
+    recebimento.", Escape fecha.
+  - Tela: estado único `idle/download/share` com ref para bloquear cliques no mesmo
+    tique; botão principal "Preparar envio"; botão "Compartilhar" avulso removido
+    (o compartilhamento passou para o preparo, com o texto editado); share concluído
+    vira "Compartilhamento concluído no app escolhido. Confira nele se a mensagem foi
+    enviada."; AbortError vira "Compartilhamento cancelado.".
+- Ruling: os testes antigos do botão "Compartilhar" avulso e do "Enviar à
+  construtora" (incluindo o texto com "antes da assinatura do termo de recebimento" e
+  o "PDF baixado e mensagem copiada") codificavam o fluxo que o plano manda trocar e
+  foram substituídos pelos testes do preparo.
+- Verificação: report-export 5/5, sheet 8/8, Relatório 21/21; suíte completa abaixo;
+  tsc/lint 0. E2E (stack 8181 reconstruída, já com o PDF de T10/T11): relatório +
+  jornada + layout 132/132, incluindo prévia editável e download real do PDF.
+  Share nativo em aparelho físico não validado; nenhuma mensagem enviada a pessoa real.

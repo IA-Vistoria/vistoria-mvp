@@ -270,16 +270,16 @@ Modificar `RelatorioScreen.tsx` e teste; criar `report-export.ts`/`.test.ts` e
 `PrepararEnvioSheet.tsx`/`.test.ts` se necessários. E2E `relatorio.spec.ts`.
 Depende T09/T11/T12. AC: 18. Achado A15.
 
-- [ ] RED: clipboard ausente/negado não gera “copiada”; share cancelado não diz enviado;
+- [x] RED: clipboard ausente/negado não gera “copiada”; share cancelado não diz enviado;
   double click ou header download durante outra operação não duplica requests;
   preview modifica mensagem, distingue não avaliado/contestado e não inventa destinatário.
-- [ ] GREEN: estado único idle/download/share/preparando; preview com download e
+- [x] GREEN: estado único idle/download/share/preparando; preview com download e
   copiar manual/nativo; “Preparar envio”. Blob/object URL revogado com ciclo seguro,
   falhas de download/cópia separadas. Cancelar preserva app e PDF.
-- [ ] Verificar `npx vitest run src/features/vistoria/report-export.test.ts src/features/vistoria/RelatorioScreen.test.tsx src/features/vistoria/PrepararEnvioSheet.test.tsx`
+- [x] Verificar `npx vitest run src/features/vistoria/report-export.test.ts src/features/vistoria/RelatorioScreen.test.tsx src/features/vistoria/PrepararEnvioSheet.test.tsx`
   e `npm run test:e2e -- e2e/relatorio.spec.ts`. Share físico exige validação manual;
   nenhuma mensagem enviada a pessoa real durante os testes.
-- [ ] Commit: `fix(exportacao): preparar envio sem alegar entrega`.
+- [x] Commit: `fix(exportacao): preparar envio sem alegar entrega`.
 
 ## Task 14 — T14: Retomada, erros e rotas por estado
 

@@ -3647,3 +3647,13 @@ button.room-checklist-chip:focus-visible {
 .prazos-gerais__fontes { margin: 0 0 6px; font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
 .prazos-gerais__fontes a { color: var(--teal, var(--primary)); text-decoration: underline; overflow-wrap: anywhere; }
 .prazos-gerais__aviso { margin: 0; font-size: 11px; font-style: italic; color: var(--text-secondary); }
+
+/* Preparar envio (T13) */
+.export-sheet { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgb(0 0 0 / 0.45); }
+.export-sheet__panel { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 560px; max-height: 92dvh; overflow: auto; padding: 20px 16px calc(16px + env(safe-area-inset-bottom, 0px)); border-radius: 24px 24px 0 0; background: var(--surface); box-shadow: var(--shadow-sheet); }
+.export-sheet__panel h2 { font-size: 18px; }
+.export-sheet__aviso { font-size: 13px; line-height: 1.5; color: var(--muted); }
+.export-sheet__panel label { font-size: 13px; font-weight: 700; }
+.export-sheet__panel textarea { width: 100%; min-height: 132px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; font: inherit; font-size: 14px; line-height: 1.5; resize: vertical; }
+.export-sheet__status { min-height: 1.5em; font-size: 13px; font-weight: 600; color: var(--ink); }
+.export-sheet__actions { display: flex; flex-direction: column; gap: 8px; }

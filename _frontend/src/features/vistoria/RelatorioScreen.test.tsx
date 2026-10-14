@@ -1,8 +1,9 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { RelatorioScreen, contarPedidosDeCorrecao, montarTextoMensagem } from "./RelatorioScreen";
+import { RelatorioScreen } from "./RelatorioScreen";
+import { contarPedidosDeCorrecao } from "./report-export";
 import { baixarRelatorioPdf, buscarVistoria, concluirRelatorio, excluirVistoria } from "./vistoria-service";
 import type { VistoriaResponse } from "./types";
 
@@ -237,59 +238,6 @@ describe("RelatorioScreen", () => {
       }
     });
 
-    it("exibe botão Compartilhar quando suportado e invoca navigator.share com o arquivo PDF", async () => {
-      const user = userEvent.setup();
-      const canShare = vi.fn(({ files }: { files?: File[] }) => Boolean(files?.length));
-      const share = vi.fn().mockResolvedValue(undefined);
-      Object.defineProperty(navigator, "canShare", { configurable: true, writable: true, value: canShare });
-      Object.defineProperty(navigator, "share", { configurable: true, writable: true, value: share });
-
-      try {
-        render(<RelatorioScreen vistoriaId={10} />);
-        const compartilharBtn = await screen.findByRole("button", { name: /Compartilhar/i });
-        expect(compartilharBtn).toBeDefined();
-
-        await user.click(compartilharBtn);
-
-        expect(share).toHaveBeenCalledWith({
-          files: [expect.any(File)],
-          title: "Relatório da vistoria",
-        });
-      } finally {
-        Reflect.deleteProperty(navigator, "canShare");
-        Reflect.deleteProperty(navigator, "share");
-      }
-    });
-
-    it("ignora cancelamento pelo usuário (AbortError) sem exibir toast de erro", async () => {
-      const user = userEvent.setup();
-      const canShare = vi.fn(() => true);
-      const abortError = new Error("AbortError");
-      abortError.name = "AbortError";
-      const share = vi.fn().mockRejectedValue(abortError);
-      Object.defineProperty(navigator, "canShare", { configurable: true, writable: true, value: canShare });
-      Object.defineProperty(navigator, "share", { configurable: true, writable: true, value: share });
-
-      try {
-        render(<RelatorioScreen vistoriaId={10} />);
-        const compartilharBtn = await screen.findByRole("button", { name: /Compartilhar/i });
-
-        await user.click(compartilharBtn);
-
-        expect(screen.queryByText(/Não foi possível compartilhar/)).toBeNull();
-      } finally {
-        Reflect.deleteProperty(navigator, "canShare");
-        Reflect.deleteProperty(navigator, "share");
-      }
-    });
-
-    it("não exibe botão Compartilhar quando navigator.canShare não suporta arquivos", async () => {
-      render(<RelatorioScreen vistoriaId={10} />);
-      await screen.findByRole("heading", { name: "Relatório pronto" });
-
-      expect(screen.queryByRole("button", { name: /Compartilhar/i })).toBeNull();
-    });
-
     it("conta apontamentos consolidados e ignora sujeira nas estatísticas e na lista", async () => {
       const base = vistoria();
       const result: VistoriaResponse = {
@@ -385,106 +333,70 @@ describe("RelatorioScreen", () => {
     });
   });
 
-  describe("enviar à construtora (G4)", () => {
-    it("monta o texto sugerido com código de verificação quando presente", () => {
-      const v = {
-        ...vistoria(),
-        endereco: "Rua das Flores, 100",
-        dataConclusao: "2026-10-08T11:00:00",
-        relatorioCodigoVerificacao: "SHA-999",
-      };
-      const texto = montarTextoMensagem(v, 3);
-      expect(texto).toBe(
-        "Olá! Segue o relatório da vistoria de entrega do imóvel Rua das Flores, 100, feita em 08/10/2026. Peço a correção dos 3 pontos listados antes da assinatura do termo de recebimento. Código de verificação: SHA-999."
-      );
+  describe("preparar envio (T13)", () => {
+    function comShare(share: ReturnType<typeof vi.fn>) {
+      Object.defineProperty(navigator, "canShare", { configurable: true, writable: true, value: vi.fn(() => true) });
+      Object.defineProperty(navigator, "share", { configurable: true, writable: true, value: share });
+    }
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, "canShare");
+      Reflect.deleteProperty(navigator, "share");
     });
 
-    it("monta o texto sugerido sem código de verificação quando ausente", () => {
-      const v = {
-        ...vistoria(),
-        endereco: "Rua das Flores, 100",
-        dataConclusao: "2026-10-08T11:00:00",
-        relatorioCodigoVerificacao: null,
-      };
-      const texto = montarTextoMensagem(v, 2);
-      expect(texto).toBe(
-        "Olá! Segue o relatório da vistoria de entrega do imóvel Rua das Flores, 100, feita em 08/10/2026. Peço a correção dos 2 pontos listados antes da assinatura do termo de recebimento."
-      );
-    });
-
-    it("dispara navigator.share com o arquivo PDF e mensagem quando canShare suporta", async () => {
+    it("Preparar envio abre a prévia sem baixar nada antes de uma ação", async () => {
       const user = userEvent.setup();
-      const canShare = vi.fn(({ files }: { files?: File[] }) => Boolean(files?.length));
+      render(<RelatorioScreen vistoriaId={10} />);
+      expect(screen.queryByRole("button", { name: "Enviar à construtora" })).toBeNull();
+      await user.click(await screen.findByRole("button", { name: "Preparar envio" }));
+      expect(screen.getByRole("dialog", { name: "Preparar envio" })).toBeDefined();
+      expect((screen.getByLabelText("Mensagem para a construtora") as HTMLTextAreaElement).value).toMatch(/^Olá! Segue em anexo/);
+      expect(baixarRelatorioPdf).not.toHaveBeenCalled();
+    });
+
+    it("compartilha o PDF com o texto editado e não afirma que foi enviado", async () => {
       const share = vi.fn().mockResolvedValue(undefined);
-      Object.defineProperty(navigator, "canShare", { configurable: true, writable: true, value: canShare });
-      Object.defineProperty(navigator, "share", { configurable: true, writable: true, value: share });
-
-      try {
-        render(<RelatorioScreen vistoriaId={10} />);
-        const enviarBtn = await screen.findByRole("button", { name: "Enviar à construtora" });
-        await user.click(enviarBtn);
-
-        expect(share).toHaveBeenCalledWith({
-          files: [expect.any(File)],
-          title: "Relatório da vistoria",
-          text: expect.stringContaining("Olá! Segue o relatório"),
-        });
-      } finally {
-        Reflect.deleteProperty(navigator, "canShare");
-        Reflect.deleteProperty(navigator, "share");
-      }
+      comShare(share);
+      const user = userEvent.setup();
+      render(<RelatorioScreen vistoriaId={10} />);
+      await user.click(await screen.findByRole("button", { name: "Preparar envio" }));
+      const campo = screen.getByLabelText("Mensagem para a construtora");
+      await user.clear(campo);
+      await user.type(campo, "Minha mensagem");
+      await user.click(screen.getByRole("button", { name: "Compartilhar PDF e mensagem" }));
+      expect(share).toHaveBeenCalledWith({ files: [expect.any(File)], title: "Relatório da vistoria", text: "Minha mensagem" });
+      expect(await screen.findByText("Compartilhamento concluído no app escolhido. Confira nele se a mensagem foi enviada.")).toBeDefined();
     });
 
-    it("faz fallback para download e copia texto no clipboard quando sem suporte a share", async () => {
+    it("cancelar o compartilhamento informa cancelamento sem erro", async () => {
+      const abort = new Error("AbortError");
+      abort.name = "AbortError";
+      comShare(vi.fn().mockRejectedValue(abort));
       const user = userEvent.setup();
-      const writeText = vi.fn().mockResolvedValue(undefined);
-      Object.defineProperty(navigator, "clipboard", {
-        configurable: true,
-        writable: true,
-        value: { writeText },
-      });
-      const originalCreate = Object.getOwnPropertyDescriptor(URL, "createObjectURL");
-      const originalRevoke = Object.getOwnPropertyDescriptor(URL, "revokeObjectURL");
-      const createObjectURL = vi.fn(() => "blob:relatorio-pdf");
-      const revokeObjectURL = vi.fn();
-      Object.defineProperty(URL, "createObjectURL", { configurable: true, writable: true, value: createObjectURL });
-      Object.defineProperty(URL, "revokeObjectURL", { configurable: true, writable: true, value: revokeObjectURL });
-
-      try {
-        render(<RelatorioScreen vistoriaId={10} />);
-        const enviarBtn = await screen.findByRole("button", { name: "Enviar à construtora" });
-        await user.click(enviarBtn);
-
-        expect(writeText).toHaveBeenCalledWith(expect.stringContaining("Olá! Segue o relatório"));
-        expect(await screen.findByText(/PDF baixado e mensagem copiada/)).toBeDefined();
-        // Não revoga a URL no mesmo tique do clique
-        expect(revokeObjectURL).not.toHaveBeenCalled();
-      } finally {
-        Reflect.deleteProperty(navigator, "clipboard");
-        if (originalCreate) Object.defineProperty(URL, "createObjectURL", originalCreate);
-        if (originalRevoke) Object.defineProperty(URL, "revokeObjectURL", originalRevoke);
-      }
+      render(<RelatorioScreen vistoriaId={10} />);
+      await user.click(await screen.findByRole("button", { name: "Preparar envio" }));
+      await user.click(screen.getByRole("button", { name: "Compartilhar PDF e mensagem" }));
+      expect(await screen.findByText("Compartilhamento cancelado.")).toBeDefined();
+      expect(screen.queryByText(/Não foi possível/)).toBeNull();
     });
 
-    it("ignora cancelamento (AbortError) ao enviar à construtora", async () => {
+    it("download do cabeçalho durante compartilhamento não duplica a requisição", async () => {
+      comShare(vi.fn(() => new Promise(() => {})));
       const user = userEvent.setup();
-      const canShare = vi.fn(() => true);
-      const abortError = new Error("AbortError");
-      abortError.name = "AbortError";
-      const share = vi.fn().mockRejectedValue(abortError);
-      Object.defineProperty(navigator, "canShare", { configurable: true, writable: true, value: canShare });
-      Object.defineProperty(navigator, "share", { configurable: true, writable: true, value: share });
+      render(<RelatorioScreen vistoriaId={10} />);
+      await user.click(await screen.findByRole("button", { name: "Preparar envio" }));
+      await user.click(screen.getByRole("button", { name: "Compartilhar PDF e mensagem" }));
+      await waitFor(() => expect(baixarRelatorioPdf).toHaveBeenCalledTimes(1));
+      fireEvent.click(screen.getAllByRole("button", { name: "Baixar PDF" })[0]);
+      expect(baixarRelatorioPdf).toHaveBeenCalledTimes(1);
+    });
 
-      try {
-        render(<RelatorioScreen vistoriaId={10} />);
-        const enviarBtn = await screen.findByRole("button", { name: "Enviar à construtora" });
-        await user.click(enviarBtn);
-
-        expect(screen.queryByText(/Não foi possível enviar/)).toBeNull();
-      } finally {
-        Reflect.deleteProperty(navigator, "canShare");
-        Reflect.deleteProperty(navigator, "share");
-      }
+    it("clique duplo em Baixar PDF faz uma única requisição", async () => {
+      vi.mocked(baixarRelatorioPdf).mockImplementation(() => new Promise(() => {}));
+      render(<RelatorioScreen vistoriaId={10} />);
+      const [baixar] = await screen.findAllByRole("button", { name: "Baixar PDF" });
+      fireEvent.click(baixar);
+      fireEvent.click(baixar);
+      expect(baixarRelatorioPdf).toHaveBeenCalledTimes(1);
     });
   });
 });
