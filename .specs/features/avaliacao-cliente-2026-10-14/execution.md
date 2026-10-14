@@ -31,7 +31,7 @@ Ledger detalhado: `.superpowers/sdd/tasks-avaliacao-cliente-2026-10-14/progress.
 
 ## Limites da execução
 
-T04–T17 ainda pendentes. Spec atual autoriza execução local, sem agentes/worktrees.
+T05–T17 ainda pendentes. Spec atual autoriza execução local, sem agentes/worktrees.
 TLC ausente: fallback documental registrado; não afirmar que skill ausente rodou.
 Ao fechar sessão, manter estado aqui/validation e registrar handoff no ai-memory.
 
@@ -49,3 +49,26 @@ Ao fechar sessão, manter estado aqui/validation e registrar handoff no ai-memor
 - Ruling: contexto `proximo` fica deprecated/ignorado para compatibilidade interna;
   a tela não o envia. Teste de elemento usa comparação sem distinguir capitalização,
   preservando a assertion de presença do rótulo e ausência de aprovação.
+
+## T04 — Analisar, repetir ou avançar
+
+- RED: cinco testes novos falharam antes do código: esperar a última foto, não pedir
+  um item pendente inexistente e retomar detalhes sem preferência local disponível.
+- GREEN: enquanto a última foto está pendente/processando, a orientação recomenda
+  aguardar; continuar fotografando permanece liberado como ação secundária.
+  Fotos de detalhe persistidas determinam a etapa, sem depender do storage de pulo.
+  Recaptura insuficiente mantém precedência e meta/pulo existentes foram preservados.
+- Regressões preexistentes de alvo insuficiente/em análise, multifoto sem alvo,
+  cobertura sobre dispensa e remoção da única evidência passaram novamente. Não foi
+  fabricado RED para comportamento que já estava correto.
+- Seis expectativas antigas foram alinhadas ao novo rótulo/fase; assertions de
+  timeout, retry, captura liberada, confirmação por ID e aria-live foram preservadas.
+- Suite frontend: 45 arquivos, 374/374; lint/typecheck exit 0. E2E captura+jornada:
+  25 pass e 1 skip exclusivamente mobile no desktop. Caso novo prova detalhes com
+  menos de quatro gerais e sem preferência local, inclusive após recarga.
+- Build Docker/Next da stack mock passou. Gate integrado T17 ainda não reexecutado;
+  não há validação de provider real, câmera física ou Oracle.
+- Uma primeira chamada dirigida apontou erroneamente `src/services/vistoria-service.test.ts`
+  (inexistente), executando somente dois arquivos/72 testes. O gate completo posterior
+  inclui o arquivo correto `src/features/vistoria/vistoria-service.test.ts`; não contar
+  aquela chamada como três arquivos aprovados.

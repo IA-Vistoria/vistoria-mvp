@@ -38,7 +38,11 @@ function chavePuloDetalhes(vistoriaId: number, ambienteId: number): string {
 
 function puloDetalhesPersistido(vistoriaId: number, ambienteId: number): boolean {
   if (typeof window === "undefined") return false;
-  return window.localStorage.getItem(chavePuloDetalhes(vistoriaId, ambienteId)) === "1";
+  try {
+    return window.localStorage.getItem(chavePuloDetalhes(vistoriaId, ambienteId)) === "1";
+  } catch {
+    return false;
+  }
 }
 
 function artigo(nome: string): string {
@@ -523,7 +527,11 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const elementoAlvo = proximoAlvo(itensRoteiro, elementoSelecionado);
   const checklistCompleto = etapa === "DETALHE" && itensRoteiro.length > 0 && roteiroCompleto(itensRoteiro);
   const podePularParaDetalhes = etapa === "VISAO_GERAL" && !refazerVisaoGeral && concluidas.length > 0;
+  const ultimaFoto = fotos.reduce<ImagemVistoria | undefined>((ultima, foto) => !ultima || foto.id > ultima.id ? foto : ultima, undefined);
+  const statusUltimaFoto = ultimaFoto ? analises[ultimaFoto.id]?.statusAnalise ?? ultimaFoto.statusAnalise : undefined;
+  const aguardandoFoto = statusUltimaFoto === "PENDENTE" || statusUltimaFoto === "PROCESSANDO";
   const instrucao = instrucaoGuia({
+    aguardandoFoto,
     etapa,
     fotosVisaoGeral: fotosVisaoGeral.length,
     alvo: elementoAlvo,
@@ -533,6 +541,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     detalheGenerico: `Agora fotografe os detalhes ${doAmbiente(ambiente.nome)}: ${textoChecklist(ambiente.tipo)}.`,
   });
   const textoBotaoCaptura = rotuloBotaoCaptura({
+    aguardandoFoto,
     etapa,
     fotosVisaoGeral: fotosVisaoGeral.length,
     alvo: elementoAlvo,
@@ -709,7 +718,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
               </button>
             ) : (
               <button
-                className="button button--primary"
+                className={`button ${aguardandoFoto ? "button--secondary" : "button--primary"}`}
                 onClick={() => { categoriaProximaFotoRef.current = null; cameraInputRef.current?.click(); }}
                 data-testid="btn-captura-primario"
               >

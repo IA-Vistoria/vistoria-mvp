@@ -112,17 +112,17 @@ Depende T02. AC: 03,04,08. Achados A02/A03.
 Modificar `roteiro-captura.ts`, `CapturaScreen.tsx` e testes;
 `_frontend/e2e/captura.spec.ts`. Depende T03. AC: 04–06. Achado A03.
 
-- [ ] RED: alvo insuficiente volta pendente; alvo em análise não é coberto;
+- [x] RED: alvo insuficiente volta pendente; alvo em análise não é coberto;
   todos os pendentes enviados mas um em análise não permite dizer “completo”.
   Recarga com detalhes e storage indisponível não força volta indevida à visão geral.
-- [ ] RED adicional: multifoto da galeria não envia alvo; remoção da única evidência
+- [x] Regressões adicionais preexistentes reexecutadas: multifoto da galeria não envia alvo; remoção da única evidência
   retorna item pendente; cobertura vence dispensa; remoção não perde fase válida.
-- [ ] GREEN: estados discriminados e próximo passo coerente. Recomendar aguardar
+- [x] GREEN: estados discriminados e próximo passo coerente. Recomendar aguardar
   resultado da última captura, oferecer continuar como secundário sem bloquear upload.
   Preservar meta 4 e pulo após primeira geral suficiente.
-- [ ] Verificar `npx vitest run src/features/vistoria/roteiro-captura.test.ts src/features/vistoria/CapturaScreen.test.tsx src/features/vistoria/vistoria-service.test.ts`
+- [x] Verificar `npx vitest run src/features/vistoria/roteiro-captura.test.ts src/features/vistoria/CapturaScreen.test.tsx src/features/vistoria/vistoria-service.test.ts`
   e `npm run test:e2e -- e2e/captura.spec.ts`.
-- [ ] Commit: `fix(roteiro): distinguir analise pendente de cobertura concluida`.
+- [x] Commit: `fix(roteiro): distinguir analise pendente de cobertura concluida`.
 
 ## Task 5 — T05: Resumo canônico de evidências no frontend
 

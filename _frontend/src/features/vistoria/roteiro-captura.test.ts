@@ -50,6 +50,24 @@ function analise(
 }
 
 describe("roteiro de captura", () => {
+  it("retoma detalhes existentes mesmo sem a preferência local de pular", () => {
+    expect(etapaAtual({ fotosVisaoGeral: 1, fotosDetalhe: 1, refazerVisaoGeral: false, pulouParaDetalhes: false })).toBe("DETALHE");
+  });
+
+  it("aguarda itens em análise em vez de pedir um pendente inexistente", () => {
+    const itens = calcularRoteiro(["PORTA"], [], [foto(10, "DETALHE", "PROCESSANDO", "PORTA")], analise(10, null, [], "PROCESSANDO"));
+    const texto = instrucaoGuia({ etapa: "DETALHE", fotosVisaoGeral: 4, alvo: null, itens, refazerVisaoGeral: false, temAchadoGuia: false });
+    expect(texto).toMatch(/analisando|análise/i);
+    expect(texto).not.toMatch(/Checklist coberto|Escolha um item pendente/);
+    expect(roteiroCompleto(itens)).toBe(false);
+  });
+
+  it("prioriza acompanhar a última foto sem impedir captura opcional", () => {
+    const contexto = { etapa: "DETALHE" as const, fotosVisaoGeral: 4, alvo: "PORTA", itens: [], refazerVisaoGeral: false, temAchadoGuia: false, aguardandoFoto: true };
+    expect(instrucaoGuia(contexto)).toMatch(/aguarde.*resultado/i);
+    expect(rotuloBotaoCaptura(contexto)).toBe("Continuar fotografando");
+  });
+
   it("calcula os quatro estados sem deixar uma dispensa esconder uma cobertura", () => {
     const fotos = [
       foto(10, "DETALHE", "CONCLUIDA", "JANELA_ESQUADRIA"),

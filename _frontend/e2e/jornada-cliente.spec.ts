@@ -72,6 +72,29 @@ test("captura real começa com uma foto e preserva o ambiente após recarga", as
   await expect(page.getByTestId("btn-captura-primario")).toBeVisible();
 });
 
+test("retoma a etapa de detalhes a partir das fotos persistidas sem preferência local", async ({ page, request }) => {
+  const { session, headers } = await criarClienteAudit(request);
+  let vistoria = await criarVistoriaAudit(request, headers);
+  const ambienteId = vistoria.ambientes[0].id;
+  vistoria = await enviarFotoAudit(request, headers, vistoria, ambienteId);
+  // Evita apenas o cenário insuficiente do mock; mantém menos de quatro gerais.
+  if (vistoria.imagens.at(-1)!.id % 4 === 3) vistoria = await enviarFotoAudit(request, headers, vistoria, ambienteId);
+  vistoria = await enviarFotoAudit(request, headers, vistoria, ambienteId, "DETALHE", "PISO_RODAPE");
+  const foto = vistoria.imagens.at(-1)!;
+  await expect.poll(async () => {
+    const resposta = await request.get(`/api/vistorias/${vistoria.id}/imagens/${foto.id}/analise`, { headers });
+    return (await resposta.json()).statusAnalise;
+  }).toBe("CONCLUIDA");
+  await entrarNaJornada(page, session);
+  await page.goto(`/imovel/${vistoria.id}/captura/${ambienteId}`);
+  await expect(page.getByTestId(`foto-${foto.id}`)).toBeVisible();
+  await expect(page.getByTestId("btn-captura-primario")).toHaveText(/^Fotografar /);
+  await expect(page.getByRole("button", { name: "Pular para os detalhes", exact: true })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId("btn-captura-primario")).toHaveText(/^Fotografar /);
+  await expect(page.getByRole("button", { name: /Tirar visão geral/ })).toHaveCount(0);
+});
+
 test("mudar o alvo preserva o resultado histórico da foto de detalhe", async ({ page, request }) => {
   const { session, headers } = await criarClienteAudit(request);
   let vistoria = await criarVistoriaAudit(request, headers);
