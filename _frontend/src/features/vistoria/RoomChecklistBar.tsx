@@ -1,39 +1,48 @@
-import React from "react";
-import { Check, Circle, Target } from "lucide-react";
-import { rotuloElemento } from "./room-checklist";
+import { Check, Circle, CircleOff, LoaderCircle, Target } from "lucide-react";
+import { dicaEnquadramento } from "./roteiro-captura";
+import type { EstadoElemento, ItemRoteiro } from "./roteiro-captura";
 
 export interface RoomChecklistBarProps {
-  elementosSugeridos?: string[];
-  elementosVisiveis?: (string | null | undefined)[];
+  itens: readonly ItemRoteiro[];
   ambienteNome?: string;
   elementoAtivo?: string | null;
   onElementoClick?: (elementoCodigo: string) => void;
+  onDispensarElemento?: (elementoCodigo: string) => void;
   className?: string;
 }
 
+const ROTULO_ESTADO: Record<EstadoElemento, string> = {
+  coberto: "Coberto",
+  dispensado: "Dispensado",
+  em_analise: "Em análise",
+  pendente: "Pendente",
+};
+
+function iconeDoEstado(estado: EstadoElemento, ativo: boolean) {
+  if (estado === "coberto") return <Check size={16} aria-hidden="true" />;
+  if (estado === "dispensado") return <CircleOff size={16} aria-hidden="true" />;
+  if (estado === "em_analise") return <LoaderCircle size={16} aria-hidden="true" />;
+  if (ativo) return <Target size={16} aria-hidden="true" />;
+  return <Circle size={16} aria-hidden="true" />;
+}
+
 export function RoomChecklistBar({
-  elementosSugeridos,
-  elementosVisiveis = [],
+  itens,
   ambienteNome,
   elementoAtivo,
   onElementoClick,
+  onDispensarElemento,
   className,
 }: RoomChecklistBarProps) {
-  if (!elementosSugeridos || elementosSugeridos.length === 0) {
-    return null;
-  }
+  if (itens.length === 0) return null;
 
-  const vistos = new Set(
-    elementosVisiveis
-      .filter((v): v is string => Boolean(v && v.trim()))
-      .map((v) => v.trim().toUpperCase())
-  );
-
-  const total = elementosSugeridos.length;
-  const cobertosCount = elementosSugeridos.filter((elem) =>
-    vistos.has(elem.trim().toUpperCase())
-  ).length;
-  const percentual = total > 0 ? Math.round((cobertosCount / total) * 100) : 0;
+  const alvoNormalizado = elementoAtivo?.trim().toUpperCase();
+  const itemAtivo = itens.find((item) => item.codigo === alvoNormalizado && item.estado === "pendente");
+  const itemComDica = itemAtivo ?? itens.find((item) => item.estado === "pendente");
+  const cobertos = itens.filter((item) => item.estado === "coberto").length;
+  const dispensados = itens.filter((item) => item.estado === "dispensado").length;
+  const percentual = Math.round((cobertos / itens.length) * 100);
+  const contador = `${cobertos} de ${itens.length} cobertos${dispensados ? ` · ${dispensados} dispensado${dispensados === 1 ? "" : "s"}` : ""}`;
 
   return (
     <aside
@@ -44,11 +53,8 @@ export function RoomChecklistBar({
       <div className="room-checklist-bar__header">
         <div className="room-checklist-bar__title-group">
           <span className="room-checklist-bar__title">Cobertura do ambiente</span>
-          <span
-            className="room-checklist-bar__count"
-            data-testid="checklist-progresso-contador"
-          >
-            {cobertosCount} de {total} cobertos
+          <span className="room-checklist-bar__count" data-testid="checklist-progresso-contador">
+            {contador}
           </span>
         </div>
         <div
@@ -59,83 +65,79 @@ export function RoomChecklistBar({
           aria-valuemax={100}
           aria-label={`Progresso de cobertura: ${percentual}%`}
         >
-          <div
-            className="room-checklist-bar__progress-fill"
-            style={{ width: `${percentual}%` }}
-          />
+          <div className="room-checklist-bar__progress-fill" style={{ width: `${percentual}%` }} />
         </div>
       </div>
 
-      <div
-        className="room-checklist-bar__chips"
-        role="list"
-        aria-label="Itens do checklist do ambiente"
-      >
-        {elementosSugeridos.map((codigo) => {
-          const normalizado = codigo.trim().toUpperCase();
-          const coberto = vistos.has(normalizado);
-          const ativo = !coberto && elementoAtivo?.trim().toUpperCase() === normalizado;
-          const rotulo = rotuloElemento(codigo);
+      <div className="room-checklist-bar__chips" role="list" aria-label="Itens do checklist do ambiente">
+        {itens.map((item) => {
+          const ativo = item.estado === "pendente" && item.codigo === alvoNormalizado;
+          const selecionavel = Boolean(onElementoClick) && (item.estado === "pendente" || item.estado === "dispensado");
+          const classNameChip = [
+            "room-checklist-chip",
+            `room-checklist-chip--${item.estado.replace("_", "-")}`,
+            ativo ? "room-checklist-chip--ativo" : "",
+          ].filter(Boolean).join(" ");
+          const textoAcao = item.estado === "dispensado"
+            ? `Fotografar ${item.rotulo} mesmo dispensado`
+            : `Selecionar ${item.rotulo} para fotografar`;
 
-          const Component = onElementoClick ? "button" : "div";
+          const conteudo = (
+            <>
+              <span className="room-checklist-chip__icon">{iconeDoEstado(item.estado, ativo)}</span>
+              <span className="room-checklist-chip__label">{item.rotulo}</span>
+              <span className="room-checklist-chip__state">{ROTULO_ESTADO[item.estado]}</span>
+              {ativo ? <span className="room-checklist-chip__tag">Próximo</span> : null}
+            </>
+          );
 
           return (
-            <Component
-              key={codigo}
-              {...(onElementoClick
-                ? {
-                    type: "button",
-                    onClick: () => onElementoClick(codigo),
-                    title: coberto
-                      ? `${rotulo} já registrado`
-                      : ativo
-                      ? `Próximo alvo: fotografar ${rotulo}`
-                      : `Selecionar ${rotulo} para fotografar`,
-                  }
-                : {})}
-              role="listitem"
-              className={`room-checklist-chip ${
-                coberto
-                  ? "room-checklist-chip--coberto"
-                  : ativo
-                  ? "room-checklist-chip--pendente room-checklist-chip--ativo"
-                  : "room-checklist-chip--pendente"
-              }`}
-              data-testid={`chip-${codigo}`}
-              data-coberto={coberto ? "true" : "false"}
-              data-ativo={ativo ? "true" : "false"}
-              aria-current={ativo ? "true" : undefined}
-            >
-              {coberto ? (
-                <Check
-                  size={14}
-                  className="room-checklist-chip__icon"
-                  data-testid={`check-icon-${codigo}`}
-                  aria-hidden="true"
-                />
-              ) : ativo ? (
-                <Target
-                  size={14}
-                  className="room-checklist-chip__icon room-checklist-chip__icon--target"
-                  data-testid={`target-icon-${codigo}`}
-                  aria-hidden="true"
-                />
+            <div className="room-checklist-bar__item" role="listitem" key={item.codigo}>
+              {selecionavel ? (
+                <button
+                  type="button"
+                  className={classNameChip}
+                  data-testid={`chip-${item.codigo}`}
+                  data-estado={item.estado}
+                  data-coberto={item.estado === "coberto" ? "true" : "false"}
+                  data-ativo={ativo ? "true" : "false"}
+                  aria-current={ativo ? "true" : undefined}
+                  aria-label={`${textoAcao}; estado ${ROTULO_ESTADO[item.estado].toLowerCase()}`}
+                  onClick={() => onElementoClick?.(item.codigo)}
+                >
+                  {conteudo}
+                </button>
               ) : (
-                <Circle
-                  size={14}
-                  className="room-checklist-chip__icon"
-                  data-testid={`circle-icon-${codigo}`}
-                  aria-hidden="true"
-                />
+                <div
+                  className={classNameChip}
+                  data-testid={`chip-${item.codigo}`}
+                  data-estado={item.estado}
+                  data-coberto={item.estado === "coberto" ? "true" : "false"}
+                  data-ativo={ativo ? "true" : "false"}
+                >
+                  {conteudo}
+                </div>
               )}
-              <span className="room-checklist-chip__label">
-                {rotulo}
-                {ativo ? <span className="room-checklist-chip__tag">Próximo</span> : null}
-              </span>
-            </Component>
+              {item.estado === "pendente" && onDispensarElemento ? (
+                <button
+                  type="button"
+                  className="room-checklist-chip__dismiss"
+                  aria-label={`Marcar ${item.rotulo} como não tem aqui`}
+                  onClick={() => onDispensarElemento(item.codigo)}
+                >
+                  Não tem aqui
+                </button>
+              ) : null}
+            </div>
           );
         })}
       </div>
+
+      {itemComDica ? (
+        <p className="room-checklist-bar__hint" data-testid="checklist-dica">
+          <strong>Dica para fotografar {itemComDica.rotulo}:</strong> {dicaEnquadramento(itemComDica.codigo)}
+        </p>
+      ) : null}
     </aside>
   );
 }

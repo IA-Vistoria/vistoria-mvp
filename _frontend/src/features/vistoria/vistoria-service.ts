@@ -50,12 +50,34 @@ export function enviarImagem(
   ambienteId: number,
   categoria: CategoriaEvidencia,
   file: File | Blob,
+  elementoAlvo?: string | null,
 ): Promise<VistoriaResponse> {
   const body = new FormData();
   body.append("file", file, file instanceof File ? file.name : `${categoria}.jpg`);
+  const params = new URLSearchParams({
+    ambienteId: String(ambienteId),
+    categoria,
+  });
+  if (elementoAlvo?.trim()) {
+    params.set("elementoAlvo", elementoAlvo.trim().toUpperCase());
+  }
   return apiFetch<VistoriaResponse>(
-    `/vistorias/${vistoriaId}/imagens?ambienteId=${ambienteId}&categoria=${categoria}`,
+    `/vistorias/${vistoriaId}/imagens?${params.toString()}`,
     { method: "POST", body },
+  );
+}
+
+export function dispensarElementos(
+  vistoriaId: number,
+  ambienteId: number,
+  elementos: string[],
+): Promise<VistoriaResponse> {
+  return apiFetch<VistoriaResponse>(
+    `/vistorias/${vistoriaId}/ambientes/${ambienteId}/elementos-dispensados`,
+    {
+      method: "PUT",
+      body: JSON.stringify({ elementos }),
+    },
   );
 }
 

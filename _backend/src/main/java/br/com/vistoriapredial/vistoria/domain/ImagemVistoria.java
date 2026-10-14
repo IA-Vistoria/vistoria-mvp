@@ -31,6 +31,10 @@ public class ImagemVistoria {
     @Column(length = 20)
     private CategoriaEvidencia categoria;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "elemento_alvo", length = 30)
+    private ElementoInspecao elementoAlvo;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime dataUpload;
 
@@ -115,6 +119,14 @@ public class ImagemVistoria {
 
     public CategoriaEvidencia getCategoria() {
         return categoria;
+    }
+
+    public ElementoInspecao getElementoAlvo() {
+        return elementoAlvo;
+    }
+
+    public void setElementoAlvo(ElementoInspecao elementoAlvo) {
+        this.elementoAlvo = elementoAlvo;
     }
 
     public LocalDateTime getDataUpload() {

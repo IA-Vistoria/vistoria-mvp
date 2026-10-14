@@ -249,7 +249,11 @@ for (const viewport of widths) {
 
     test("captura retoma foto analisada e orientação contextual sem chat livre", async ({ page }) => {
       await openGuidedState(page, "captura/1");
-      await expect(page.getByText("Registre uma foto de detalhe da área apontada, com boa luz e sem cortar a região.")).toBeVisible();
+      await expect(page.getByText("Registre a visão geral do ambiente (2 de 4), mostrando o espaço inteiro.", { exact: true })).toBeVisible();
+      const pularDetalhes = page.getByRole("button", { name: "Pular para os detalhes" });
+      await expect(pularDetalhes).toBeVisible({ timeout: 15_000 });
+      await pularDetalhes.click();
+      await expect(page.getByText("Há um ponto indicado para conferir. Fotografe-o em detalhe, com boa iluminação.", { exact: true })).toBeVisible();
       await expect(page.getByRole("img", { name: "Foto 1 da sala" })).toBeVisible();
       await expect(page.getByText("Análise concluída")).toBeVisible();
       await expect(page.getByRole("textbox")).toHaveCount(0);

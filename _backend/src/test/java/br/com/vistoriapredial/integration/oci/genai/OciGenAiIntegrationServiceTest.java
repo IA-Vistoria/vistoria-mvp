@@ -776,6 +776,8 @@ class OciGenAiIntegrationServiceTest {
                 List.of("Porta · lasca · gravidade ALTA · Descrição com \"aspas\", quebra\nde linha e barra \\ invertida"),
                 new EvidenciaAnaliseIa.FotosNoAmbiente(1, 2),
                 List.of("PAREDES"),
+                List.of("PORTA"),
+                "JANELA_ESQUADRIA",
                 List.of("PORTA"));
 
         service.analisarImagem(77L, evidenciaComEspeciais);
@@ -791,6 +793,8 @@ class OciGenAiIntegrationServiceTest {
         assertThat(contextoNode.path("fotosNoAmbiente").path("detalhe").intValue()).isEqualTo(2);
         assertThat(contextoNode.path("elementosComFotoAmpla").get(0).textValue()).isEqualTo("PAREDES");
         assertThat(contextoNode.path("faltaFotografar").get(0).textValue()).isEqualTo("PORTA");
+        assertThat(contextoNode.path("elementoAlvo").textValue()).isEqualTo("JANELA_ESQUADRIA");
+        assertThat(contextoNode.path("elementosDispensados").get(0).textValue()).isEqualTo("PORTA");
         assertThat(contextoNode.path("observacoesAnteriores").get(0).textValue())
                 .contains("aspas", "\n", "\\");
     }

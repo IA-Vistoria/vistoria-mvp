@@ -11,11 +11,12 @@ public record AmbienteVistoriaResponseDto(
         TipoAmbiente tipo,
         String nome,
         int ordem,
-        List<String> elementosSugeridos
+        List<String> elementosSugeridos,
+        List<String> elementosDispensados
 ) {
     /** Construtor sobrecarregado para retrocompatibilidade sem elementos sugeridos explícitos. */
     public AmbienteVistoriaResponseDto(Long id, TipoAmbiente tipo, String nome, int ordem) {
-        this(id, tipo, nome, ordem, ElementoInspecao.elementosPara(tipo).stream().map(Enum::name).toList());
+        this(id, tipo, nome, ordem, ElementoInspecao.elementosPara(tipo).stream().map(Enum::name).toList(), List.of());
     }
 
     public static AmbienteVistoriaResponseDto from(AmbienteVistoria ambiente) {
@@ -23,11 +24,16 @@ public record AmbienteVistoriaResponseDto(
                 .stream()
                 .map(Enum::name)
                 .toList();
+        List<String> dispensados = ambiente.getElementosDispensados().stream()
+                .map(Enum::name)
+                .sorted()
+                .toList();
         return new AmbienteVistoriaResponseDto(
                 ambiente.getId(),
                 ambiente.getTipo(),
                 ambiente.getNome(),
                 ambiente.getOrdem(),
-                elementos);
+                elementos,
+                dispensados);
     }
 }

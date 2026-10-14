@@ -59,6 +59,25 @@ class UploadVistoriaIntegrationTest extends FotosIntegrationSupport {
                 assertThat(images.findById(imageId).orElseThrow().getStatusAnalise()).isEqualTo(StatusAnaliseImagem.CONCLUIDA));
         assertThat(mapper.readTree(images.findById(imageId).orElseThrow().getAnaliseJson()).get("storagePath").asText()).isEqualTo(stored.getUrl());
     }
+
+    @Test
+    void uploadDeDetalhePersisteElementoAlvoEEntregaAoContextoDaAnalise() throws Exception {
+        var owner = user();
+        var vistoria = create(owner);
+        long id = vistoria.get("id").longValue();
+        long ambienteId = vistoria.get("ambientes").get(0).get("id").longValue();
+        var captor = org.mockito.ArgumentCaptor.forClass(br.com.vistoriapredial.vistoria.application.ia.EvidenciaAnaliseIa.class);
+
+        var response = upload(owner, id, ambienteId, "DETALHE", "JANELA_ESQUADRIA",
+                "janela.jpg", "image/jpeg", picture("image/jpeg"));
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        var imagem = mapper.readTree(response.body()).get("imagens").get(0);
+        assertThat(imagem.get("elementoAlvo").asText()).isEqualTo("JANELA_ESQUADRIA");
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                verify(ia).analisarImagem(eq(id), captor.capture()));
+        assertThat(captor.getValue()).hasFieldOrPropertyWithValue("elementoAlvo", "JANELA_ESQUADRIA");
+    }
     @ParameterizedTest @ValueSource(strings = {"pngPixels", "pngWidth", "jpegPixels", "webpPixels", "metadataMissing"})
     void limiteDeDimensoesRetorna400SemStorageOuPersistencia(String scenario) throws Exception {
         var owner = user(); var v = create(owner);
@@ -86,10 +105,10 @@ class UploadVistoriaIntegrationTest extends FotosIntegrationSupport {
         var stored = images.findById(imageId).orElseThrow();
         assertThat(Files.readAllBytes(uploads.resolve(Path.of(stored.getUrl()).getFileName()))).isEqualTo(bytes);
     }
-    @ParameterizedTest @ValueSource(strings = {"vazio", "mimeFalso", "signature", "unsupported", "limiteMais1", "ambienteAlheio", "ambienteAusente", "ambienteInexistente", "categoriaAusente", "categoriaInvalida"})
+    @ParameterizedTest @ValueSource(strings = {"vazio", "mimeFalso", "signature", "unsupported", "limiteMais1", "ambienteAlheio", "ambienteAusente", "ambienteInexistente", "categoriaAusente", "categoriaInvalida", "elementoAlvoInvalido"})
     void entradaInvalidaNaoGravaArquivoOuRegistro(String scenario) throws Exception {
         var owner = user(); var v = create(owner); long id = v.get("id").longValue();
-        Long room = v.get("ambientes").get(0).get("id").longValue(); String category = "VISAO_GERAL"; String mime = "image/jpeg"; byte[] bytes = picture(mime);
+        Long room = v.get("ambientes").get(0).get("id").longValue(); String category = "VISAO_GERAL"; String elementoAlvo = null; String mime = "image/jpeg"; byte[] bytes = picture(mime);
         switch (scenario) {
             case "vazio" -> bytes = new byte[0];
             case "mimeFalso" -> mime = "image/png";
@@ -101,9 +120,10 @@ class UploadVistoriaIntegrationTest extends FotosIntegrationSupport {
             case "ambienteInexistente" -> room = Long.MAX_VALUE;
             case "categoriaAusente" -> category = null;
             case "categoriaInvalida" -> category = "INVALIDA";
+            case "elementoAlvoInvalido" -> elementoAlvo = "TANQUE";
         }
         var files = storedFiles(); long count = images.count();
-        var response = upload(owner, id, room, category, "fixture.jpg", mime, bytes);
+        var response = upload(owner, id, room, category, elementoAlvo, "fixture.jpg", mime, bytes);
         assertThat(response.statusCode()).isEqualTo(422);
         assertThat(mapper.readTree(response.body()).get("status").intValue()).isEqualTo(422);
         assertThat(images.count()).isEqualTo(count);

@@ -159,14 +159,27 @@ public class VistoriaController {
             @PathVariable Long id,
             @RequestParam(value = "ambienteId", required = false) Long ambienteId,
             @RequestParam(value = "categoria", required = false) String categoria,
+            @RequestParam(value = "elementoAlvo", required = false) String elementoAlvo,
             @RequestParam("file") MultipartFile file,
         Authentication auth) {
         Usuario cliente = getUsuario(auth);
         Vistoria vistoria = vistoriaService.uploadImagem(
                 id,
                 cliente,
-                new RegistrarEvidenciaCommand(ambienteId, categoria),
+                new RegistrarEvidenciaCommand(ambienteId, categoria, elementoAlvo),
                 file);
+        return ResponseEntity.ok(responseMapper.toResponse(vistoria));
+    }
+
+    @PutMapping("/{vistoriaId}/ambientes/{ambienteId}/elementos-dispensados")
+    @PreAuthorize("hasRole('CLIENTE')")
+    public ResponseEntity<VistoriaResponseDto> dispensarElementos(
+            @PathVariable Long vistoriaId,
+            @PathVariable Long ambienteId,
+            @RequestBody @Valid ElementosDispensadosRequestDto request,
+            Authentication auth) {
+        Vistoria vistoria = vistoriaService.dispensarElementos(
+                vistoriaId, ambienteId, getUsuario(auth), request.elementos());
         return ResponseEntity.ok(responseMapper.toResponse(vistoria));
     }
 

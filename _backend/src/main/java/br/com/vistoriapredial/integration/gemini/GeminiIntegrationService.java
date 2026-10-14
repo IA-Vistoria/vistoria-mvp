@@ -73,6 +73,8 @@ public class GeminiIntegrationService implements IaIntegrationService {
             contexto.put("elementosSugeridos", evidencia.elementosSugeridos());
             contexto.put("jaFotografados", evidencia.jaFotografados());
             contexto.put("observacoesAnteriores", evidencia.observacoesAnteriores());
+            contexto.put("elementoAlvo", evidencia.elementoAlvo());
+            contexto.put("elementosDispensados", evidencia.elementosDispensados());
             var payload = Map.of(
                     "systemInstruction", Map.of("parts", List.of(Map.of("text", GeminiVisualContract.SYSTEM))),
                     "contents", List.of(Map.of("role", "user", "parts", List.of(

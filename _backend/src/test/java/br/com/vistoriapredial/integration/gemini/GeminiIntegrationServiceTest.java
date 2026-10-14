@@ -6,6 +6,7 @@ import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoriaDocum
 import br.com.vistoriapredial.vistoria.application.analysis.ResultadoAnaliseCalculator;
 import br.com.vistoriapredial.vistoria.application.ia.EvidenciaAnaliseIa;
 import br.com.vistoriapredial.vistoria.domain.CategoriaEvidencia;
+import br.com.vistoriapredial.vistoria.domain.TipoAmbiente;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -69,6 +70,25 @@ class GeminiIntegrationServiceTest {
         assertThat(resultado.path("achados").size()).isZero();
         assertThat(resultado.path("modelo").asText()).isEqualTo("gemini-3.8-flash");
         assertThat(service.provedor()).isEqualTo("gemini");
+        server.verify();
+    }
+
+    @Test
+    void enviaElementoAlvoNoContextoControladoPeloAplicativo() throws Exception {
+        EvidenciaAnaliseIa evidenciaComAlvo = new EvidenciaAnaliseIa(
+                1L, 2L, "Sala", CategoriaEvidencia.DETALHE, "sala.jpg", "image/jpeg",
+                TipoAmbiente.SALA, null, null, null, null,
+                new EvidenciaAnaliseIa.FotosNoAmbiente(0, 1), java.util.List.of(), java.util.List.of(),
+                "JANELA_ESQUADRIA", java.util.List.of("PORTA"));
+        server.expect(anything())
+                .andExpect(jsonPath("$.contents[0].parts[0].text")
+                        .value(allOf(
+                                containsString("\"elementoAlvo\":\"JANELA_ESQUADRIA\""),
+                                containsString("\"elementosDispensados\":[\"PORTA\"]"))))
+                .andRespond(withSuccess(resposta("STOP", valido()), MediaType.APPLICATION_JSON));
+
+        service.analisarImagem(3L, evidenciaComAlvo);
+
         server.verify();
     }
 

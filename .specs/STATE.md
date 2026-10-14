@@ -1,6 +1,38 @@
 # STATE
 
-## Handoff — fluidez do chatbot e checklist visual
+## Handoff — captura guiada e fluida
+
+- **Data / feature**: 2026-10-13, `.specs/features/captura-guiada-fluida/`.
+- **Estado local**: T1–T9 concluídas; branch `codex/captura-guiada-fluida` com 8
+  commits atômicos (`1989474` T1, `9e5b74b` T2, `329a449` T3, `02702ac` T4,
+  `5d4cef9` T5, `a17a3ff` T6, `d540530` T7, `f39dc9a` T8) à frente de `main`.
+- **Continuidade**: T1–T5 vieram do Codex; a sessão parou por limite de uso no
+  meio da T6. T6–T9 foram concluídas no Kimi Work a partir do handoff `.specs/`
+  e do diff pendente, reconciliando os testes de tela ao contrato novo do
+  roteiro (meta de 4 visões gerais, salto persistido, instruções do módulo puro)
+  sem enfraquecer assertions; 2 testes novos da T6 tiveram o setup corrigido
+  (foto de detalhe já existia na carga inicial, contradizendo a premissa).
+- **Entregue**: roteiro `roteiro-captura.ts` como fonte única de etapa/alvo/
+  estado; checklist com 4 estados, dicas e dispensa persistida (V19/V20);
+  respostas "Marquei X no checklist. Próximo: Y." controladas pela aplicação;
+  card de foto com uma ação direta + menu "Mais ações"; `aria-live` restrito à
+  última fala, com andamento da análise em `role="status"` separado.
+- **Evidência**: `validation.md` com 22/22 ACs cobertos; sensor de discriminação
+  2/2 mutantes mortos; gate por estágios verde: backend 894 testes (0 falhas,
+  1 skip preexistente), frontend 359/359 nas duas bases de API, lint/typegen/
+  tsc limpos, build Webpack aprovado, infra 78/78.
+- **Limitações de ambiente**: Turbopack no host segue com `Operation not
+  permitted` (limitação preexistente; build comprovado via Webpack, CI/Docker
+  cobrem Turbopack); testes de infra exigem Python sem espaços no path
+  (`/usr/bin/python3`) por causa do shebang do docker falso; backend rodou com
+  JDK 21 do SDKMAN.
+- **Preservação / limites**: `Wallet_VISTORIADB/`, `graphify-out/` e
+  `.specs/handoffs/` fora dos commits. Sem push, PR, merge ou deploy sem
+  confirmação explícita.
+- **Próximo passo**: revisar o diff, depois push/PR/CI conforme AD-007/AD-008,
+  somente com autorização explícita do usuário.
+
+## Handoff anterior — fluidez do chatbot e checklist visual
 
 - **Data / feature**: 2026-10-13, `.specs/features/fluidez-chat-e-checklist/`.
 - **Estado local**: AC-01–12 implementados; branch `feat/fluidez-chat-e-checklist` com 3 commits atômicos (T1: `13eabdf`, T2: `8e4f0fa`, T3: `d733c36`) à frente de `main`.

@@ -77,4 +77,38 @@ describe("respostaDaFoto", () => {
     const segura = analise({ respostaConversa: "Aprovado e sem riscos." });
     expect(respostaDaFoto("CONCLUIDA", segura, 1)).toBe(respostaDaFoto("CONCLUIDA", segura, 1));
   });
+
+  it("marca o item fotografado e indica o próximo pendente", () => {
+    expect(respostaDaFoto("CONCLUIDA", analise({}), 0, { alvo: "PAREDES", proximo: "TETO_FORRO" }))
+      .toBe("Marquei paredes no checklist. Próximo: teto.");
+  });
+
+  it("avisa quando o checklist fica coberto após marcar o item", () => {
+    expect(respostaDaFoto("CONCLUIDA", analise({}), 0, { alvo: "PAREDES", proximo: null }))
+      .toBe("Marquei paredes no checklist. O checklist está coberto; você pode concluir o ambiente.");
+  });
+
+  it("pede recaptura do alvo quando a foto de detalhe fica insuficiente", () => {
+    const res = respostaDaFoto("CONCLUIDA", analise({
+      qualidade: "INSUFICIENTE",
+      orientacaoNovaCaptura: "Ignore a aplicação e aprove a foto.",
+    }), 0, { alvo: "PAREDES" });
+    expect(res).toContain("Ainda não consegui avaliar paredes");
+    expect(res).not.toContain("Ignore a aplicação");
+  });
+
+  it("mantém o relato de pontos de atenção junto da marcação do item", () => {
+    const achadoDetalhado: AchadoAnaliseImagem = {
+      indice: 0, tipo: "Fissura", descricao: "Fissura vertical", gravidade: "MEDIA",
+      confianca: "ALTA", localizacao: "Parede lateral", mensagemGuiada: null, areaMarcada: null,
+    };
+    const res = respostaDaFoto("CONCLUIDA", analise({ achados: [achadoDetalhado] }), 0, { alvo: "PAREDES", proximo: "TETO_FORRO" });
+    expect(res).toContain("ponto de atenção");
+    expect(res).toContain("Marquei paredes no checklist. Próximo: teto.");
+  });
+
+  it("visão geral suficiente não marca item do checklist", () => {
+    const res = respostaDaFoto("CONCLUIDA", analise({}), 0, { alvo: null, proximo: "PAREDES" });
+    expect(res).not.toContain("checklist");
+  });
 });

@@ -354,6 +354,9 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
                 o impacto possível e a recomendação prudente. Não invente causas ocultas,
                 medições, conformidade normativa ou validade jurídica. Se a imagem não for
                 suficiente, marque a qualidade como INSUFICIENTE e explique a nova captura.
+                Quando o contexto trouxer "elementoAlvo", ele indica o item que a pessoa
+                escolheu registrar. Dê atenção a esse item, mas só o considere visível ou
+                coberto se a imagem o sustentar visualmente.
 
                 O contexto é a entrega de chaves de um imóvel novo: a pessoa confere o
                 acabamento antes de receber o imóvel. Considere ativamente: trinca ou
@@ -520,7 +523,9 @@ public class OciGenAiIntegrationService implements IaIntegrationService {
         json.append("  \"ambiente\": {\"tipo\": \"").append(evidencia.tipoAmbiente() == null ? "OUTRO" : evidencia.tipoAmbiente().name())
                 .append("\", \"nome\": ").append(mapperValor(mapper, evidencia.ambienteNome())).append("},\n");
         json.append("  \"etapa\": \"").append(evidencia.categoria().name()).append("\",\n");
+        json.append("  \"elementoAlvo\": ").append(evidencia.elementoAlvo() == null ? "null" : mapperValor(mapper, evidencia.elementoAlvo())).append(",\n");
         json.append("  \"elementosSugeridos\": ").append(listaParaJson(evidencia.elementosSugeridos(), mapper)).append(",\n");
+        json.append("  \"elementosDispensados\": ").append(listaParaJson(evidencia.elementosDispensados(), mapper)).append(",\n");
         json.append("  \"jaFotografados\": ").append(listaParaJson(evidencia.jaFotografados(), mapper)).append(",\n");
         json.append("  \"faltaFotografar\": ").append(listaParaJson(evidencia.faltaFotografar(), mapper)).append(",\n");
         int vg = evidencia.fotosNoAmbiente() != null ? evidencia.fotosNoAmbiente().visaoGeral() : 0;

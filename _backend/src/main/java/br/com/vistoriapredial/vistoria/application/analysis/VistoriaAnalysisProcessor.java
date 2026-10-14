@@ -195,6 +195,9 @@ public class VistoriaAnalysisProcessor {
         TipoImovel tipoImovel = vistoria != null ? vistoria.getTipoImovel() : null;
         List<String> elementosSugeridos = ElementoInspecao.elementosPara(ambiente.getTipo())
                 .stream().map(Enum::name).toList();
+        List<String> elementosDispensados = ambiente.getElementosDispensados().stream()
+                .map(Enum::name)
+                .toList();
         return new EvidenciaAnaliseIa(
                 imagem.getId(),
                 ambiente.getId(),
@@ -206,7 +209,12 @@ public class VistoriaAnalysisProcessor {
                 tipoImovel,
                 elementosSugeridos,
                 List.of(),
-                List.of());
+                List.of(),
+                new EvidenciaAnaliseIa.FotosNoAmbiente(0, 0),
+                List.of(),
+                List.of(),
+                imagem.getElementoAlvo() == null ? null : imagem.getElementoAlvo().name(),
+                elementosDispensados);
     }
 
     private String contentType(String storagePath) {

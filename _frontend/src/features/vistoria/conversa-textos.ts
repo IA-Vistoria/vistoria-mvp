@@ -5,8 +5,8 @@ export const TEXTOS_FOTO = {
   neutra: "Analisei esta foto.",
   insuficiente: "Essa foto ficou um pouco difícil de avaliar com precisão. Consegue acender a luz ou aproximar um pouco mais e tentar novamente?",
   incerta: "Há sinais incertos nesta foto. Envie uma foto mais próxima e bem iluminada para confirmar.",
-  novaVisaoGeral: "Tire outra foto da visão geral com boa luz e enquadre a área inteira.",
-  detalheAchado: "Registre uma foto de detalhe da área apontada, com boa luz e sem cortar a região.",
+  novaVisaoGeral: "A visão geral não ficou suficiente. Refaça mostrando o ambiente inteiro, com boa iluminação.",
+  detalheAchado: "Há um ponto indicado para conferir. Fotografe-o em detalhe, com boa iluminação.",
 } as const;
 
 export const NOMES_ELEMENTOS_FALA: Record<string, string> = {
