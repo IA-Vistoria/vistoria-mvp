@@ -182,6 +182,11 @@ test("formalização muda estado persistido e PDF tem assinatura e conteúdo", a
   await expect(page).toHaveURL(new RegExp(`/imovel/${vistoria.id}/relatorio$`));
   await expect(page.getByRole("button", { name: "Preparar envio" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Baixar PDF/ }).first()).toBeVisible();
+  // U03: excluir fica em "Mais opções"; datas com significados distintos.
+  await expect(page.getByRole("button", { name: "Excluir vistoria" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Mais opções" }).click();
+  await expect(page.getByRole("button", { name: "Excluir vistoria" })).toBeVisible();
+  await expect(page.getByText(/Relatório formalizado em \d{2}\/\d{2}\/\d{4}/)).toBeVisible();
   expect((await buscar(request, vistoria.id, headers)).status).toBe("RELATORIO_DISPONIVEL");
   const pdf = await request.get(`/api/vistorias/${vistoria.id}/relatorio/pdf`, { headers });
   expect(pdf.status()).toBe(200);

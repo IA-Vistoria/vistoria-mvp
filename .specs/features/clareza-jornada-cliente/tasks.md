@@ -93,20 +93,20 @@ RelatorioScreen.tsx, RelatorioScreen.test.tsx;
 PrepararEnvioSheet.tsx/test se necessário para prévia;
 _frontend/src/app/globals.css, globals.test.ts;
 _frontend/e2e/relatorio.spec.ts.
-- [ ] RED: zero/um/vários pedidos, contestado/não avaliado, data08/10 e formalização
+- [x] RED: zero/um/vários pedidos, contestado/não avaliado, data08/10 e formalização
   10/10, sem dataVistoria, clipboard/share ausente e cancelar; menu excluir com foco.
   ~~~typescript
   expect(montarMensagemEnvio(semPedidos)).not.toMatch(/correção dos 0/);
   expect(montarMensagemEnvio(semDataVistoria)).toContain("relatório formalizado");
   expect(screen.getByText("Data da vistoria não informada")).toBeVisible();
   ~~~
-- [ ] RED: npm test -- src/features/vistoria/report-export.test.ts src/features/vistoria/RelatorioScreen.test.tsx src/app/globals.test.ts.
-- [ ] GREEN: regras exatas de design, mantém código de verificação e exclusões;
+- [x] RED: npm test -- src/features/vistoria/report-export.test.ts src/features/vistoria/RelatorioScreen.test.tsx src/app/globals.test.ts.
+- [x] GREEN: regras exatas de design, mantém código de verificação e exclusões;
   footer Baixar/Preparar envio, Mais opções com Excluir preservando confirmação.
   Não afirmar “enviado” só por share/copy/download nem trocar campo de data no backend.
-- [ ] GREEN: comando RED e PrepararEnvioSheet.test.tsx se alterado;
+- [x] GREEN: comando RED e PrepararEnvioSheet.test.tsx se alterado;
   E2E_BASE_URL=http://127.0.0.1:8180 npm run test:e2e -- e2e/relatorio.spec.ts.
-- [ ] Stage próprio e commit: fix: alinhar mensagem e acoes de exportacao ao resultado.
+- [x] Stage próprio e commit: fix: alinhar mensagem e acoes de exportacao ao resultado.
 
 ### U04 — Copy contextual, limites e fechamento parcial
 

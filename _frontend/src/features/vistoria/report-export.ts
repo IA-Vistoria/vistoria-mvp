@@ -33,15 +33,21 @@ function contar(vistoria: VistoriaResponse, leitura: LeituraDecisao): number {
  * ficou fora do pedido.
  */
 export function montarMensagemEnvio(vistoria: VistoriaResponse): string {
-  const dataRef = vistoria.dataVistoria || vistoria.dataConclusao || vistoria.dataCriacao;
-  const data = dataRef ? `, feita em ${formatarDataVistoria(dataRef)}` : "";
+  const datas = datasRelatorio(vistoria);
+  const data = datas.vistoria
+    ? `, vistoria realizada em ${datas.vistoria}`
+    : datas.formalizacao ? `, relatório formalizado em ${datas.formalizacao}` : "";
   const pedidos = contarPedidosDeCorrecao(vistoria);
   const contestados = contar(vistoria, "CONTESTADO");
   const naoAvaliados = contar(vistoria, "NAO_AVALIADO");
   let texto = `Olá! Segue em anexo o relatório da vistoria do imóvel ${vistoria.endereco}${data}.`;
-  texto += pedidos === 1
-    ? " Peço a verificação e a correção do ponto listado em \"O que pedir à construtora\" no relatório."
-    : ` Peço a verificação e a correção dos ${pedidos} pontos listados em "O que pedir à construtora" no relatório.`;
+  if (pedidos === 0) {
+    texto += " Encaminho o relatório para registro e conhecimento.";
+  } else if (pedidos === 1) {
+    texto += " Peço a verificação e a correção do ponto listado em \"O que pedir à construtora\" no relatório.";
+  } else {
+    texto += ` Peço a verificação e a correção dos ${pedidos} pontos listados em "O que pedir à construtora" no relatório.`;
+  }
   if (contestados > 0) {
     texto += contestados === 1
       ? " 1 apontamento contestado por mim ficou fora do pedido."
@@ -56,6 +62,23 @@ export function montarMensagemEnvio(vistoria: VistoriaResponse): string {
     texto += ` Código de verificação: ${vistoria.relatorioCodigoVerificacao}.`;
   }
   return texto;
+}
+
+/**
+ * Datas com significados distintos: `dataVistoria` é o agendamento/realização
+ * da visita; `dataConclusao` de um relatório formalizado é a formalização.
+ * Criação e conclusão nunca viram a data da vistoria.
+ */
+export function datasRelatorio(vistoria: Pick<VistoriaResponse, "status" | "dataVistoria" | "dataConclusao">): {
+  vistoria: string | null;
+  formalizacao: string | null;
+} {
+  return {
+    vistoria: vistoria.dataVistoria ? formatarDataVistoria(vistoria.dataVistoria) : null,
+    formalizacao: vistoria.status === "RELATORIO_DISPONIVEL" && vistoria.dataConclusao
+      ? formatarDataVistoria(vistoria.dataConclusao)
+      : null,
+  };
 }
 
 /** Copia e informa o resultado real; ausência ou recusa da API não vira "copiado". */

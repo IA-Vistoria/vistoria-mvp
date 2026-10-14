@@ -6,14 +6,14 @@ import { ArrowLeft, FileText, Send } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
-import { formatarDataHoraVistoria, formatarDataVistoria } from "@/lib/date-time";
+import { formatarDataHoraVistoria } from "@/lib/date-time";
 import { baixarRelatorioPdf, buscarVistoria, excluirVistoria } from "./vistoria-service";
 import { listarApontamentos } from "./apontamentos";
 import { ErroLeitura } from "./ErroLeitura";
 import { destinoPorEstado } from "./jornada-vistoria";
 import { PrazosGerais } from "./PrazosGerais";
 import { PrepararEnvioSheet, type ResultadoAcao } from "./PrepararEnvioSheet";
-import { baixarArquivo, leituraDoApontamento, montarMensagemEnvio, type OperacaoExportacao } from "./report-export";
+import { baixarArquivo, datasRelatorio, leituraDoApontamento, montarMensagemEnvio, type OperacaoExportacao } from "./report-export";
 import type { VistoriaResponse } from "./types";
 import type { LeituraDecisao } from "./verification-options";
 
@@ -48,6 +48,8 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
   const [operacao, setOperacao] = useState<OperacaoExportacao>("idle");
   const operacaoRef = useRef<OperacaoExportacao>("idle");
   const [preparandoEnvio, setPreparandoEnvio] = useState(false);
+  const [maisOpcoes, setMaisOpcoes] = useState(false);
+  const maisOpcoesRef = useRef<HTMLButtonElement>(null);
   const [suportaCompartilhar] = useState(() => {
     if (typeof navigator !== "undefined" && typeof navigator.share === "function" && typeof navigator.canShare === "function") {
       try {
@@ -102,6 +104,7 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
   }
 
   const pronto = vistoria.status === "RELATORIO_DISPONIVEL";
+  const datas = datasRelatorio(vistoria);
   const apontamentos = listarApontamentos(vistoria);
   const faltamRevisar = apontamentos.filter((a) => !a.respondido).length;
   const podeFormalizar = vistoria.status === "REVISAO_PENDENTE" && faltamRevisar === 0;
@@ -191,8 +194,9 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
             <span>
               {vistoria.dataVistoria
                 ? `Vistoria em ${formatarDataHoraVistoria(vistoria.dataVistoria)}`
-                : formatarDataVistoria(vistoria.dataCriacao)}
+                : "Data da vistoria não informada"}
             </span>
+            {datas.formalizacao ? <span>Relatório formalizado em {datas.formalizacao}</span> : null}
           </div>
         </section>
 
@@ -289,18 +293,18 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
               type="button"
               className="button button--primary"
               disabled={operacao !== "idle"}
-              onClick={() => setPreparandoEnvio(true)}
+              onClick={() => { void baixarPdf(); }}
             >
-              <Send size={18} strokeWidth={2.3} aria-hidden="true" />
-              Preparar envio
+              {operacao === "download" ? "Gerando..." : "Baixar PDF"}
             </button>
             <button
               type="button"
               className="button button--secondary"
               disabled={operacao !== "idle"}
-              onClick={() => { void baixarPdf(); }}
+              onClick={() => setPreparandoEnvio(true)}
             >
-              {operacao === "download" ? "Gerando..." : "Baixar PDF"}
+              <Send size={18} strokeWidth={2.3} aria-hidden="true" />
+              Preparar envio
             </button>
           </>
         ) : (
@@ -317,14 +321,37 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
         <button className="button button--secondary" onClick={() => router.push("/")}>
           Voltar ao início
         </button>
-        <button
-          type="button"
-          className="button button--secondary"
-          style={{ color: "var(--danger, #dc2626)" }}
-          onClick={handleExcluir}
+        <div
+          className="report-more"
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && maisOpcoes) {
+              setMaisOpcoes(false);
+              maisOpcoesRef.current?.focus();
+            }
+          }}
         >
-          Excluir vistoria
-        </button>
+          <button
+            ref={maisOpcoesRef}
+            type="button"
+            className="button button--ghost"
+            aria-expanded={maisOpcoes}
+            aria-controls="report-more-panel"
+            onClick={() => setMaisOpcoes((aberto) => !aberto)}
+          >
+            Mais opções
+          </button>
+          {maisOpcoes ? (
+            <div id="report-more-panel" className="report-more__panel">
+              <button
+                type="button"
+                className="button button--secondary report-more__danger"
+                onClick={() => { setMaisOpcoes(false); void handleExcluir(); }}
+              >
+                Excluir vistoria
+              </button>
+            </div>
+          ) : null}
+        </div>
       </div>
 
       {preparandoEnvio ? (

@@ -3661,3 +3661,8 @@ button.room-checklist-chip:focus-visible {
 /* Erros de leitura com saídas consistentes (T14) */
 .erro-leitura__acoes { display: flex; flex-direction: column; gap: 8px; width: 100%; }
 .erro-leitura__acoes .button { text-align: center; text-decoration: none; }
+
+/* Mais opções do relatório: excluir fora do rodapé principal (U03) */
+.report-more { display: flex; flex-direction: column; gap: 8px; }
+.report-more__panel { display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.report-more__danger { color: var(--danger, #dc2626); }
