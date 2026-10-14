@@ -586,8 +586,12 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
           if (consultas[foto.id]) acoesFoto.push("reconsultar");
           if (status === "FALHOU" && consultas[foto.id] !== "erro" && !limitesReanalise[foto.id]) acoesFoto.push("reanalisar");
           if (analise?.qualidade === "INSUFICIENTE") acoesFoto.push("substituir");
-          acoesFoto.push("remover");
-          const [acaoDireta, ...acoesMenu] = acoesFoto;
+          // Remover é destrutivo: só vira ação direta quando é o próximo passo
+          // recomendado (limite de reanálises atingido); senão fica recolhido.
+          const removerDireto = Boolean(limitesReanalise[foto.id]) && acoesFoto.length === 0;
+          const acaoDireta: AcaoFoto | null = removerDireto ? "remover" : acoesFoto[0] ?? null;
+          const acoesMenu: AcaoFoto[] = [...acoesFoto.slice(1), ...(removerDireto ? [] : ["remover" as const])];
+          const painelAcoesId = `acoes-foto-${foto.id}`;
           return (
             <Fragment key={foto.id}>
             <div data-testid={`foto-${foto.id}`} className="capture-photo-entry">
@@ -605,29 +609,36 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
               <span className="sr-only" role="status">{textoStatus(foto, analises[foto.id], consultas[foto.id])}</span>
             </div>
             <div className="capture-photo-entry__actions">
-              <button
-                type="button"
-                className={classeAcaoFoto(acaoDireta, foto)}
-                disabled={busy}
-                onClick={(event) => executarAcaoFoto(acaoDireta, foto, event.currentTarget)}
-              >
-                {rotuloAcaoFoto(acaoDireta)}
-              </button>
+              {acaoDireta ? (
+                <button
+                  type="button"
+                  className={classeAcaoFoto(acaoDireta, foto)}
+                  disabled={busy}
+                  onClick={(event) => executarAcaoFoto(acaoDireta, foto, event.currentTarget)}
+                >
+                  {rotuloAcaoFoto(acaoDireta)}
+                </button>
+              ) : null}
               {acoesMenu.length ? (
                 <div className="capture-photo-entry__menu">
                   <button
                     type="button"
                     className="button button--ghost"
                     disabled={busy}
-                    aria-haspopup="menu"
                     aria-expanded={menuAcoesAberto === foto.id}
+                    aria-controls={menuAcoesAberto === foto.id ? painelAcoesId : undefined}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape" && menuAcoesAberto === foto.id) setMenuAcoesAberto(null);
+                    }}
                     onClick={() => setMenuAcoesAberto(menuAcoesAberto === foto.id ? null : foto.id)}
                   >
                     Mais ações
                   </button>
                   {menuAcoesAberto === foto.id ? (
                     <div
-                      role="menu"
+                      id={painelAcoesId}
+                      role="group"
+                      className="capture-photo-entry__menu-panel"
                       aria-label={`Ações da foto ${index + 1}`}
                       onKeyDown={(event) => {
                         if (event.key === "Escape") {
@@ -640,7 +651,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
                         <button
                           key={acao}
                           type="button"
-                          role="menuitem"
+                          className="capture-photo-entry__menu-item"
                           disabled={busy}
                           onClick={(event) => {
                             const gatilho = event.currentTarget

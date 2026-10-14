@@ -58,6 +58,11 @@ async function selecionarFoto() {
   fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [file] } });
 }
 
+function abrirRemocao(card: HTMLElement) {
+  fireEvent.click(within(card).getByRole("button", { name: "Mais ações" }));
+  fireEvent.click(within(card).getByRole("button", { name: "Remover foto" }));
+}
+
 describe("CapturaScreen", () => {
   it("espera a análise da foto alvo e só então permite concluir o checklist", async () => {
     let concluir!: (lote: { imagemId: number; analise: ImagemAnaliseResponse }[]) => void;
@@ -415,7 +420,9 @@ describe("CapturaScreen", () => {
     vi.mocked(removerImagem).mockResolvedValue(undefined);
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
-    fireEvent.click(await within(await screen.findByTestId("foto-100")).findByRole("button", { name: "Remover foto" }));
+    const card100 = await screen.findByTestId("foto-100");
+    await within(card100).findByText("Análise concluída");
+    abrirRemocao(card100);
     fireEvent.click(within(screen.getByRole("dialog", { name: "Remover foto?" })).getByRole("button", { name: "Remover foto" }));
 
     await waitFor(() => expect(screen.queryByTestId("foto-100")).toBeNull());
@@ -427,7 +434,9 @@ describe("CapturaScreen", () => {
     vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "CONCLUIDA")]));
     vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
-    fireEvent.click(await within(await screen.findByTestId("foto-100")).findByRole("button", { name: "Remover foto" }));
+    const card100 = await screen.findByTestId("foto-100");
+    await within(card100).findByText("Análise concluída");
+    abrirRemocao(card100);
     const dialog = screen.getByRole("dialog", { name: "Remover foto?" });
     expect(removerImagem).not.toHaveBeenCalled();
     expect(within(dialog).getByRole("button", { name: "Voltar" })).toBe(document.activeElement);
@@ -438,7 +447,9 @@ describe("CapturaScreen", () => {
     vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
-    fireEvent.click(await within(await screen.findByTestId("foto-100")).findByRole("button", { name: "Remover foto" }));
+    const card100 = await screen.findByTestId("foto-100");
+    await within(card100).findByText("Análise concluída");
+    abrirRemocao(card100);
     fireEvent.click(within(screen.getByRole("dialog", { name: "Remover foto?" })).getByRole("button", { name: "Voltar" }));
 
     expect(removerImagem).not.toHaveBeenCalled();
@@ -1023,7 +1034,7 @@ describe("CapturaScreen", () => {
 
       expect(await screen.findByRole("button", { name: "Concluir Sala e avançar" })).toBeDefined();
       expect(screen.getByTestId("resposta-200").textContent).toContain("Marquei paredes no checklist.");
-      fireEvent.click(within(screen.getByTestId("foto-200")).getByRole("button", { name: "Remover foto" }));
+      abrirRemocao(screen.getByTestId("foto-200"));
       fireEvent.click(within(screen.getByRole("dialog", { name: "Remover foto?" })).getByRole("button", { name: "Remover foto" }));
 
       expect(await screen.findByRole("button", { name: "Fotografar paredes" })).toBeDefined();
@@ -1068,21 +1079,22 @@ describe("CapturaScreen", () => {
       expect(within(card).queryByRole("button", { name: "Remover foto" })).toBeNull();
 
       fireEvent.click(within(card).getByRole("button", { name: "Mais ações" }));
-      fireEvent.click(within(card).getByRole("menuitem", { name: "Remover foto" }));
+      fireEvent.click(within(card).getByRole("button", { name: "Remover foto" }));
 
       expect(await screen.findByRole("dialog", { name: "Remover foto?" })).toBeDefined();
       expect(removerImagem).not.toHaveBeenCalled();
     });
 
-    it("foto concluída sem pendências tem Remover como única ação, sem menu", async () => {
+    it("foto concluída sem pendências não prioriza Remover: a ação fica recolhida em Mais ações", async () => {
       vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "CONCLUIDA")]));
       vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
       render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
       const card = await screen.findByTestId("foto-100");
       await within(card).findByText("Análise concluída");
+      expect(within(card).queryByRole("button", { name: "Remover foto" })).toBeNull();
+      fireEvent.click(within(card).getByRole("button", { name: "Mais ações" }));
       expect(within(card).getByRole("button", { name: "Remover foto" })).toBeDefined();
-      expect(within(card).queryByRole("button", { name: "Mais ações" })).toBeNull();
     });
 
     it("foto com falha expõe Tentar analisar de novo e guarda Remover no menu", async () => {
@@ -1095,7 +1107,7 @@ describe("CapturaScreen", () => {
       expect(within(card).queryByRole("button", { name: "Remover foto" })).toBeNull();
 
       fireEvent.click(within(card).getByRole("button", { name: "Mais ações" }));
-      expect(within(card).getByRole("menuitem", { name: "Remover foto" })).toBeDefined();
+      expect(within(card).getByRole("button", { name: "Remover foto" })).toBeDefined();
     });
 
     it("menu Mais ações fecha com Escape devolvendo o foco ao botão", async () => {
@@ -1105,13 +1117,16 @@ describe("CapturaScreen", () => {
 
       const card = await screen.findByTestId("foto-100");
       const gatilho = await within(card).findByRole("button", { name: "Mais ações" });
+      expect(gatilho.getAttribute("aria-haspopup")).toBeNull();
       fireEvent.click(gatilho);
-      const menu = within(card).getByRole("menu");
+      const painel = within(card).getByRole("group", { name: "Ações da foto 1" });
       expect(gatilho.getAttribute("aria-expanded")).toBe("true");
-
-      fireEvent.keyDown(menu, { key: "Escape" });
-
+      expect(gatilho.getAttribute("aria-controls")).toBe(painel.id);
       expect(within(card).queryByRole("menu")).toBeNull();
+
+      fireEvent.keyDown(within(painel).getByRole("button", { name: "Remover foto" }), { key: "Escape" });
+
+      expect(within(card).queryByRole("group", { name: "Ações da foto 1" })).toBeNull();
       expect(gatilho.getAttribute("aria-expanded")).toBe("false");
       expect(document.activeElement).toBe(gatilho);
     });

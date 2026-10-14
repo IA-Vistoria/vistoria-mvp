@@ -147,15 +147,15 @@ Modificar `globals.css`, `CapturaScreen.tsx`, `RoomChecklistSheet.tsx`,
 e `_frontend/e2e/v1-responsive.spec.ts`. Depende T02/T03.
 AC: 02,11,20. Achado A12.
 
-- [ ] RED: botões de foto ≥44px; e-mail/endereço longos e tutorial cabem em 360px;
+- [x] RED: botões de foto ≥44px; e-mail/endereço longos e tutorial cabem em 360px;
   menu/painel com Tab, Escape e foco restaurado; região viva não contém histórico inteiro.
-- [ ] GREEN: ações destrutivas dentro de “Mais ações”, sem priorizar remover foto boa;
+- [x] GREEN: ações destrutivas dentro de “Mais ações”, sem priorizar remover foto boa;
   escolher padrão disclosure comum ou implementar corretamente semântica de menu.
   Anunciar último resultado e transição, não todas as mensagens. Desktop com largura
   de leitura limitada; reduced-motion sem animações automáticas.
-- [ ] Verificar testes de Captura/RoomChecklist/Profile/Ajuda e
+- [x] Verificar testes de Captura/RoomChecklist/Profile/Ajuda e
   `npm run test:e2e -- e2e/v1-responsive.spec.ts`; navegação manual por teclado.
-- [ ] Commit: `fix(a11y): corrigir foco toque e reflow da jornada`.
+- [x] Commit: `fix(a11y): corrigir foco toque e reflow da jornada` (Claude, branch `claude/avaliacao-cliente-t05`).
 
 ## Task 7 — T07: Verificação segura e evidências visualizáveis
 

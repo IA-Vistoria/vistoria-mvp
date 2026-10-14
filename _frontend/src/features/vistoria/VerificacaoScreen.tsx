@@ -177,6 +177,11 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(rolarConversaAteOFim, [messages]);
 
+  // Só a fala mais recente da IA é região viva. A chave fixa mantém o mesmo nó
+  // no DOM quando surge uma fala nova, então o leitor anuncia a troca de texto
+  // sem reler o histórico.
+  const indiceUltimaFalaIa = messages.map((message) => message.k).lastIndexOf("ai");
+
   if (loadError) {
     return (
       <main className="screen">
@@ -271,7 +276,7 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
         </div>
       ) : (
         <div className="chat-region">
-        <div ref={containerRef} onScroll={onScroll} className="chat verification-chat" aria-live="polite">
+        <div ref={containerRef} onScroll={onScroll} className="chat verification-chat">
           {messages.map((message, idx) => {
             if (message.k === "typing") {
               return (
@@ -296,8 +301,13 @@ export function VerificacaoScreen({ vistoriaId }: VerificacaoScreenProps) {
             if (message.k === "divider") {
               return <div key={idx} className="verification-chat__divider">{message.text}</div>;
             }
+            const falaViva = idx === indiceUltimaFalaIa;
             return (
-              <div key={idx} className={`chat-bubble chat-bubble--${message.k === "ai" ? "ai" : "me"}`}>
+              <div
+                key={falaViva ? "fala-viva" : idx}
+                className={`chat-bubble chat-bubble--${message.k === "ai" ? "ai" : "me"}`}
+                aria-live={falaViva ? "polite" : undefined}
+              >
                 {message.text}
               </div>
             );

@@ -210,9 +210,9 @@ export function AjudaScreen() {
         {/* Rever introdução */}
         <section
           className="card"
-          style={{ padding: 16, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}
+          style={{ padding: 16, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}
         >
-          <div>
+          <div style={{ flex: "1 1 180px", minWidth: 0 }}>
             <strong style={{ fontSize: 14 }}>Quer rever o tutorial inicial?</strong>
             <p style={{ fontSize: 13, color: "var(--text-secondary)", margin: "2px 0 0" }}>
               Veja as telas de boas-vindas e introdução ao aplicativo.

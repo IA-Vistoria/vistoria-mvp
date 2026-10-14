@@ -111,6 +111,25 @@ describe("VerificacaoScreen", () => {
     expect(push).toHaveBeenCalledWith("/imovel/10/checklist");
   });
 
+  it("anuncia só a fala mais recente, sem transformar o histórico em região viva", async () => {
+    const result = vistoriaComAchado();
+    const primeiro = listarApontamentos(result)[0];
+    result.apontamentos = [
+      { ...primeiro, id: "respondido", respondido: true },
+      { ...primeiro, id: "pendente", respondido: false },
+    ];
+    vi.mocked(buscarVistoria).mockResolvedValue(result);
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+    const { container } = render(<VerificacaoScreen vistoriaId={10} />);
+    await screen.findByText("Você já conferiu 1 de 2. Vamos continuar de onde parou.");
+    expect(container.querySelector(".verification-chat")!.getAttribute("aria-live")).toBeNull();
+    const vivas = [...container.querySelectorAll("[aria-live]")];
+    expect(vivas).toHaveLength(1);
+    const falas = [...container.querySelectorAll(".verification-chat .chat-bubble--ai")];
+    expect(falas.length).toBeGreaterThan(1);
+    expect(vivas[0]).toBe(falas[falas.length - 1]);
+  });
+
   it("mantém as escolhas fora da área rolável do chat", async () => {
     vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado());
     vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");

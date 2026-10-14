@@ -118,3 +118,43 @@ fast-forward local, a decidir pelo usuário. Sem push/PR.
 - Verificação: 4 arquivos dirigidos 45/45; suíte 46 arquivos 394/394; lint exit 0;
   `next typegen` + `tsc --noEmit` exit 0. E2E não executado nesta tarefa (a verificação
   de T05 no plano é Vitest; nenhum spec E2E usa os rótulos alterados, conferido por grep).
+
+## T06 — Acessibilidade e orçamento visual (Claude Code)
+
+Mesma branch local `claude/avaliacao-cliente-t05`. Sem push/PR.
+
+- RED unitário (9 falhas, todas pelo motivo esperado): foto boa tinha "Remover" como
+  ação direta; o painel usava `role="menu"` sem navegação por setas e
+  `aria-haspopup`; o contêiner inteiro da Verificação era `aria-live`.
+- RED E2E contra a stack antiga do Codex (`vistoria-e2e-12b90d200cfc`, porta 8180,
+  religada com `docker start`): perfil com e-mail longo espremia o nome em 115 px;
+  botão do tutorial terminava em 360 px com o cartão em 299 px; foto boa não tinha
+  "Mais ações". O primeiro teste da Ajuda passava no código antigo porque só media
+  `documentElement`; foi reforçado para medir cartão, coluna de texto e rolagem
+  interna, e então falhou como na evidência `31-ajuda-rodape.jpg`.
+- GREEN:
+  - Captura: Remover sempre recolhido em "Mais ações", exceto quando é o próximo
+    passo recomendado (limite de reanálises). Padrão disclosure: `aria-expanded` +
+    `aria-controls`, painel `role="group"` rotulado, botões comuns, Escape no
+    gatilho ou no painel fecha e devolve o foco. Ações da foto com 44 px.
+  - Verificação: só a última fala da IA é `aria-live`, com chave fixa para manter o
+    mesmo nó no DOM; o histórico deixou de ser região viva. Uma primeira versão com
+    cópia escondida ("Assistente: …") duplicava texto e quebrou 8 E2E por localizador
+    de substring; foi substituída antes do commit.
+  - Perfil: cartão quebra linha e o e-mail quebra palavra. Ajuda: seção do tutorial
+    quebra linha.
+  - Largura de leitura no desktop e reduced-motion já atendidos (bolhas limitadas a
+    520 px; regra global de `prefers-reduced-motion`; sem rolagem suave via JS).
+    Ficaram como testes de regressão, sem mudança de código.
+- Ruling: o teste antigo "foto concluída tem Remover como única ação" codificava o
+  comportamento que o plano manda mudar e foi reescrito. Quatro testes de remoção de
+  foto boa passaram a abrir "Mais ações" antes, com as mesmas assertions.
+- Verificação: unitários 46 arquivos 395/395; lint exit 0; `next typegen` + `tsc`
+  exit 0. E2E na stack do worktree (`vistoria-e2e-53253ff2448c`, porta 8181,
+  subnet 172.31.2.0/24): responsive+captura+jornada+verificação+layout autenticado
+  131 pass, 1 skip exclusivamente mobile. Suíte E2E completa: 193 pass, 1 skip,
+  8 falhas de ambiente: `auth-google` exige stack com mock Google em 8182 e
+  `relatorio-falha` exige stack com provider configurado para falhar
+  (`E2E_FAILURE_BASE_URL`). Não executadas com as stacks dedicadas.
+- Teclado verificado de forma automatizada (Enter, Tab, Escape no E2E). Leitor de
+  tela real e aparelho físico não foram usados.
