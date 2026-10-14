@@ -144,3 +144,17 @@ export function lerParametrosComplemento(
   if (!RETORNOS.includes(retorno as RetornoComplemento)) return null;
   return { complementoId, retorno: retorno as RetornoComplemento };
 }
+
+/** Dica contextual do enquadramento; vem do tipo do ponto e do elemento, nunca de texto do provider. */
+export function dicaParaPonto(ponto: PontoComplementavel): string {
+  const onde = ponto.localizacao ? ` em “${ponto.localizacao}”` : "";
+  return `Aproxime a câmera do ponto${onde}, centralize a marca e use boa luz, sem reflexos.`;
+}
+
+/** Um novo detalhe só faz sentido sem esclarecimento, após resultado inconclusivo ou após seguir sem ele. */
+export function podeNovoDetalhe(complementos: readonly ComplementoFotografico[]): boolean {
+  const estado = estadoEsclarecimento(complementos);
+  if (estado === "sem_complemento" || estado === "inconclusivo") return true;
+  const atual = maisRecente(complementos);
+  return estado === "falhou" && Boolean(atual?.dispensadoEm);
+}

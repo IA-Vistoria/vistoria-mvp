@@ -2,8 +2,12 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CapturaScreen, POLL_INTERVAL_MS, POLL_TIMEOUT_MS } from "./CapturaScreen";
-import { buscarAnaliseImagem, buscarAnalisesAmbiente, buscarEvidenciaUrl, buscarVistoria, dispensarElementos, enviarImagem, reanalisarImagem, removerImagem } from "./vistoria-service";
-import type { AchadoAnaliseImagem, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
+import {
+  buscarAnaliseImagem, buscarAnalisesAmbiente, buscarCapacidadesCaptura, buscarComplemento, buscarComplementoPorSolicitacao,
+  buscarEvidenciaUrl, buscarVistoria, dispensarComplemento, dispensarElementos, enviarComplemento, enviarImagem,
+  listarComplementos, reanalisarComplemento, reanalisarImagem, removerImagem,
+} from "./vistoria-service";
+import type { AchadoAnaliseImagem, ComplementoFotografico, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
 import { ApiError } from "@/lib/api";
 import { TEXTOS_FOTO } from "./conversa-textos";
 
@@ -19,6 +23,13 @@ vi.mock("./vistoria-service", () => ({
   buscarEvidenciaUrl: vi.fn(),
   reanalisarImagem: vi.fn(),
   removerImagem: vi.fn(),
+  buscarCapacidadesCaptura: vi.fn(async () => ({ complementoFotografico: false })),
+  listarComplementos: vi.fn(async () => []),
+  buscarComplemento: vi.fn(),
+  enviarComplemento: vi.fn(),
+  buscarComplementoPorSolicitacao: vi.fn(async () => null),
+  reanalisarComplemento: vi.fn(),
+  dispensarComplemento: vi.fn(),
 }));
 
 function vistoria(imagens: ImagemVistoria[] = []): VistoriaResponse {
@@ -1232,5 +1243,255 @@ describe("CapturaScreen — jornada por estado (T14)", () => {
     expect(enviarImagem).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(buscarVistoria).toHaveBeenCalledTimes(2));
     expect(await screen.findByTestId("foto-100")).toBeDefined();
+  });
+});
+
+
+const HASH = "a".repeat(64);
+const SOLICITACAO = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function achadoComReferencia(indice: number, localizacao: string, tipo = "FISSURA_APARENTE"): AchadoAnaliseImagem {
+  return {
+    indice, tipo, descricao: `Descrição ${indice}`, gravidade: "ALTA", confianca: "ALTA", localizacao,
+    mensagemGuiada: null, areaMarcada: { x: 0.2, y: 0.3, largura: 0.2, altura: 0.1 },
+    referenciaComplemento: { imagemId: 100, indiceAchado: indice, analiseHash: `${indice}`.repeat(64) },
+  };
+}
+
+function complementoDto(sobrescrever: Partial<ComplementoFotografico> = {}): ComplementoFotografico {
+  return {
+    id: "22222222-2222-4222-8222-222222222222", solicitacaoId: "33333333-3333-4333-8333-333333333333",
+    imagemDetalheId: 200, ambienteId: 5, origem: { imagemId: 100, indiceAchado: 0, analiseHash: HASH },
+    statusAnalise: "CONCLUIDA", resultadoComparacao: "REFORCA_INDICIO", correspondencia: "MESMA_REGIAO",
+    qualidade: "SUFICIENTE", indicesAchadosRelacionados: [0], limitacoes: [], dataCriacao: "2026-10-14T10:00:00Z",
+    ...sobrescrever,
+  };
+}
+
+describe("CapturaScreen — foto complementar de um ponto", () => {
+  const dois = [achadoComReferencia(0, "Parede da janela"), achadoComReferencia(1, "Canto do teto", "UMIDADE_OU_MOFO_APARENTE")];
+
+  function prepararCenario(opcoes: { capacidade?: boolean; achados?: AchadoAnaliseImagem[]; complementos?: ComplementoFotografico[]; imagens?: ImagemVistoria[] } = {}) {
+    const { capacidade = true, achados = dois, complementos = [], imagens = [imagem(100, "CONCLUIDA")] } = opcoes;
+    vi.mocked(buscarVistoria).mockResolvedValue({
+      ...vistoria(imagens), ambientes: [{ id: 5, tipo: "SALA", nome: "Sala", ordem: 0, elementosSugeridos: ["PAREDES"] }],
+    });
+    vi.mocked(buscarAnaliseImagem).mockImplementation(async (_vistoria, imagemId) =>
+      imagemId === 100 ? analise("CONCLUIDA", achados, { elementosVisiveis: ["PAREDES"] }) : analise("CONCLUIDA"));
+    vi.mocked(buscarCapacidadesCaptura).mockReset().mockResolvedValue({ complementoFotografico: capacidade });
+    vi.mocked(listarComplementos).mockReset().mockResolvedValue(complementos);
+  }
+
+  beforeEach(() => {
+    vi.mocked(enviarComplemento).mockReset();
+    vi.mocked(buscarComplemento).mockReset();
+    vi.mocked(buscarComplementoPorSolicitacao).mockReset().mockResolvedValue(null);
+    vi.mocked(reanalisarComplemento).mockReset();
+    vi.mocked(dispensarComplemento).mockReset();
+    vi.mocked(enviarImagem).mockReset();
+    vi.mocked(buscarAnalisesAmbiente).mockImplementation(async (vistoriaId, ambienteId) => {
+      const atual = await buscarVistoria(vistoriaId);
+      return Promise.all(atual.imagens.filter((foto) => foto.ambienteId === ambienteId)
+        .map(async (foto) => ({ imagemId: foto.id, analise: await buscarAnaliseImagem(vistoriaId, foto.id) })));
+    });
+    vi.mocked(buscarEvidenciaUrl).mockReset().mockResolvedValue("blob:foto");
+  });
+
+  afterEach(() => {
+    vi.mocked(buscarCapacidadesCaptura).mockReset().mockResolvedValue({ complementoFotografico: false });
+    vi.mocked(listarComplementos).mockReset().mockResolvedValue([]);
+  });
+
+  function escolherNaGaleriaDoPonto(...arquivos: File[]) {
+    fireEvent.change(screen.getByTestId("complemento-gallery-input"), { target: { files: arquivos } });
+  }
+
+  it("sem capacidade do servidor não oferece detalhe nem transforma em upload comum", async () => {
+    prepararCenario({ capacidade: false });
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    await screen.findByTestId("resposta-100");
+
+    expect(screen.queryByRole("button", { name: /Detalhar/ })).toBeNull();
+    expect(screen.queryByText(/Continuar sem detalhe/)).toBeNull();
+  });
+
+  it("lista cada ponto com título e localização; coberto com suspeita continua selecionável", async () => {
+    prepararCenario();
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    const card = await screen.findByRole("region", { name: "Detalhar um ponto" });
+
+    expect(within(card).getByText(/Fissura aparente/)).toBeDefined();
+    expect(within(card).getByText(/Parede da janela/)).toBeDefined();
+    expect(within(card).getByText(/Umidade ou mofo aparente/)).toBeDefined();
+    expect(within(card).getByText(/Canto do teto/)).toBeDefined();
+    expect(within(card).getAllByRole("button", { name: /Detalhar/ })).toHaveLength(2);
+  });
+
+  it("escolher o segundo de dois pontos envia só essa referência, com um único arquivo", async () => {
+    prepararCenario();
+    vi.mocked(enviarComplemento).mockResolvedValue(complementoDto({
+      origem: { imagemId: 100, indiceAchado: 1, analiseHash: "1".repeat(64) }, statusAnalise: "PENDENTE", resultadoComparacao: null,
+    }));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    const card = await screen.findByRole("region", { name: "Detalhar um ponto" });
+
+    fireEvent.click(within(card).getByRole("button", { name: /Detalhar umidade ou mofo aparente/i }));
+    const sheet = await screen.findByRole("dialog", { name: /Detalhe do ponto/ });
+    expect(within(sheet).getAllByText(/Canto do teto/).length).toBeGreaterThan(0);
+    const arquivo = new File(["detalhe"], "detalhe.jpg", { type: "image/jpeg" });
+    escolherNaGaleriaDoPonto(arquivo);
+
+    await waitFor(() => expect(enviarComplemento).toHaveBeenCalledTimes(1));
+    const [vistoriaId, comando, enviado] = vi.mocked(enviarComplemento).mock.calls[0];
+    expect(vistoriaId).toBe(10);
+    expect(comando).toMatchObject({ ambienteId: 5, version: 1, origem: { imagemId: 100, indiceAchado: 1, analiseHash: "1".repeat(64) } });
+    expect(comando.solicitacaoId).toMatch(SOLICITACAO);
+    expect(enviado).toBeInstanceOf(Blob);
+    expect(enviarImagem).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /Detalhe do ponto/ })).toBeNull());
+  });
+
+  it("cancelar conserva fotos e etapa e não chama a API", async () => {
+    prepararCenario();
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    const rotuloAntes = (await screen.findByTestId("btn-captura-primario")).textContent;
+    const card = await screen.findByRole("region", { name: "Detalhar um ponto" });
+
+    fireEvent.click(within(card).getAllByRole("button", { name: /Detalhar/ })[0]);
+    fireEvent.click(within(await screen.findByRole("dialog", { name: /Detalhe do ponto/ })).getByRole("button", { name: "Cancelar" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(enviarComplemento).not.toHaveBeenCalled();
+    expect(screen.getByTestId("btn-captura-primario").textContent).toBe(rotuloAntes);
+    expect(screen.getByTestId("foto-100")).toBeDefined();
+  });
+
+  it("galeria com duas fotos é rejeitada sem chamar a API", async () => {
+    prepararCenario();
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    const card = await screen.findByRole("region", { name: "Detalhar um ponto" });
+    fireEvent.click(within(card).getAllByRole("button", { name: /Detalhar/ })[0]);
+    await screen.findByRole("dialog", { name: /Detalhe do ponto/ });
+
+    escolherNaGaleriaDoPonto(new File(["a"], "a.jpg", { type: "image/jpeg" }), new File(["b"], "b.jpg", { type: "image/jpeg" }));
+
+    expect(await screen.findByText("Uma foto por ponto")).toBeDefined();
+    expect(enviarComplemento).not.toHaveBeenCalled();
+    expect(enviarImagem).not.toHaveBeenCalled();
+  });
+
+  it("erro de rede reconcilia pelo UUID antes de aceitar; reenviar o mesmo arquivo reaproveita o UUID", async () => {
+    prepararCenario();
+    vi.mocked(enviarComplemento).mockRejectedValue(new TypeError("Failed to fetch"));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    const card = await screen.findByRole("region", { name: "Detalhar um ponto" });
+    fireEvent.click(within(card).getAllByRole("button", { name: /Detalhar/ })[0]);
+    await screen.findByRole("dialog", { name: /Detalhe do ponto/ });
+    const arquivo = new File(["detalhe"], "detalhe.jpg", { type: "image/jpeg", lastModified: 1 });
+
+    escolherNaGaleriaDoPonto(arquivo);
+    expect(await screen.findByText(/Não deu para confirmar se a foto chegou/)).toBeDefined();
+    escolherNaGaleriaDoPonto(arquivo);
+    await waitFor(() => expect(enviarComplemento).toHaveBeenCalledTimes(2));
+
+    const [primeiro, segundo] = vi.mocked(enviarComplemento).mock.calls.map(([, comando]) => comando.solicitacaoId);
+    expect(primeiro).toBe(segundo);
+    expect(buscarComplementoPorSolicitacao).toHaveBeenCalledWith(10, primeiro);
+    // outro arquivo é uma nova tentativa, com novo UUID
+    escolherNaGaleriaDoPonto(new File(["outro"], "outro.jpg", { type: "image/jpeg", lastModified: 2 }));
+    await waitFor(() => expect(enviarComplemento).toHaveBeenCalledTimes(3));
+    expect(vi.mocked(enviarComplemento).mock.calls[2][1].solicitacaoId).not.toBe(primeiro);
+  });
+
+  it("se a tentativa já existe no servidor, aceita sem reenviar", async () => {
+    prepararCenario();
+    vi.mocked(enviarComplemento).mockRejectedValue(new TypeError("Failed to fetch"));
+    vi.mocked(buscarComplementoPorSolicitacao).mockResolvedValue(complementoDto({ statusAnalise: "PENDENTE", resultadoComparacao: null }));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    const card = await screen.findByRole("region", { name: "Detalhar um ponto" });
+    fireEvent.click(within(card).getAllByRole("button", { name: /Detalhar/ })[0]);
+    await screen.findByRole("dialog", { name: /Detalhe do ponto/ });
+
+    escolherNaGaleriaDoPonto(new File(["detalhe"], "detalhe.jpg", { type: "image/jpeg" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /Detalhe do ponto/ })).toBeNull());
+    expect(enviarComplemento).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/Não deu para confirmar/)).toBeNull();
+  });
+
+  it("conflito 409 recarrega o servidor e mostra o motivo sem perder a foto escolhida no chat", async () => {
+    prepararCenario();
+    vi.mocked(enviarComplemento).mockRejectedValue(new ApiError({
+      type: "urn:vistoria:problem:complemento-conflict", title: "Esclarecimento indisponível", status: 409,
+      detail: "Este ponto já tem um esclarecimento em andamento.",
+    }));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    const card = await screen.findByRole("region", { name: "Detalhar um ponto" });
+    fireEvent.click(within(card).getAllByRole("button", { name: /Detalhar/ })[0]);
+    await screen.findByRole("dialog", { name: /Detalhe do ponto/ });
+    const consultasAntes = vi.mocked(buscarVistoria).mock.calls.length;
+
+    escolherNaGaleriaDoPonto(new File(["detalhe"], "detalhe.jpg", { type: "image/jpeg" }));
+
+    expect(await screen.findByText("Este ponto já tem um esclarecimento em andamento.")).toBeDefined();
+    await waitFor(() => expect(vi.mocked(buscarVistoria).mock.calls.length).toBeGreaterThan(consultasAntes));
+    expect(listarComplementos).toHaveBeenCalledTimes(2);
+  });
+
+  it("a foto de detalhe mostra a resposta da comparação dela e o resultado antigo não altera o novo", async () => {
+    const antigo = complementoDto({
+      id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", imagemDetalheId: 200, resultadoComparacao: "INCONCLUSIVO", dataCriacao: "2026-10-14T09:00:00Z",
+    });
+    const novo = complementoDto({ id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", imagemDetalheId: 201, dataCriacao: "2026-10-14T11:00:00Z" });
+    prepararCenario({
+      complementos: [antigo, novo],
+      imagens: [imagem(100, "CONCLUIDA"), imagem(200, "CONCLUIDA", "DETALHE"), imagem(201, "CONCLUIDA", "DETALHE")],
+    });
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+
+    expect((await screen.findByTestId("resposta-200")).textContent).toContain("Ainda não foi possível esclarecer");
+    expect(screen.getByTestId("resposta-201").textContent).toContain("O detalhe reforça o indício nas fotos");
+    expect(screen.getByTestId("resposta-200").textContent).not.toMatch(/confirmado|resolvido/i);
+    // o detalhe de complemento não vira "Foto de detalhe" comum nem muda a etapa/roteiro
+    expect(screen.getAllByText(/Detalhe do ponto/).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("falha da comparação permite comparar de novo", async () => {
+    const falho = complementoDto({ statusAnalise: "FALHOU", resultadoComparacao: null });
+    prepararCenario({ complementos: [falho], imagens: [imagem(100, "CONCLUIDA"), imagem(200, "FALHOU", "DETALHE")] });
+    vi.mocked(reanalisarComplemento).mockResolvedValue(complementoDto({ statusAnalise: "PENDENTE", resultadoComparacao: null }));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    expect((await screen.findByTestId("resposta-200")).textContent).toContain("Não consegui comparar");
+
+    fireEvent.click(screen.getByRole("button", { name: "Comparar de novo" }));
+
+    await waitFor(() => expect(reanalisarComplemento).toHaveBeenCalledWith(10, falho.id));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Comparar de novo" })).toBeNull());
+  });
+
+  it("falha da comparação permite seguir sem o esclarecimento e deixa isso claro", async () => {
+    const falho = complementoDto({ statusAnalise: "FALHOU", resultadoComparacao: null });
+    prepararCenario({ complementos: [falho], imagens: [imagem(100, "CONCLUIDA"), imagem(200, "FALHOU", "DETALHE")] });
+    vi.mocked(dispensarComplemento).mockResolvedValue({ ...falho, dispensadoEm: "2026-10-14T12:00:00Z" });
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    await screen.findByTestId("resposta-200");
+
+    fireEvent.click(screen.getByRole("button", { name: "Continuar sem este esclarecimento" }));
+
+    await waitFor(() => expect(dispensarComplemento).toHaveBeenCalledWith(10, falho.id, 1));
+    await waitFor(() => expect(screen.getByTestId("resposta-200").textContent).toContain("sem este esclarecimento"));
+    expect(screen.queryByRole("button", { name: "Comparar de novo" })).toBeNull();
+  });
+
+  it("retoma pelo complementoId da URL consultando o complemento certo e oferece o retorno", async () => {
+    const retomado = complementoDto({ id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", imagemDetalheId: 200 });
+    prepararCenario({ imagens: [imagem(100, "CONCLUIDA"), imagem(200, "CONCLUIDA", "DETALHE")] });
+    vi.mocked(buscarComplemento).mockResolvedValue(retomado);
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} complementoInicial={{ complementoId: retomado.id, retorno: "VERIFICACAO" }} />);
+
+    await waitFor(() => expect(buscarComplemento).toHaveBeenCalledWith(10, retomado.id));
+    expect((await screen.findByTestId("resposta-200")).textContent).toContain("O detalhe reforça o indício nas fotos");
+    fireEvent.click(screen.getByRole("button", { name: "Voltar à conferência" }));
+    expect(push).toHaveBeenCalledWith("/imovel/10/verificacao");
   });
 });

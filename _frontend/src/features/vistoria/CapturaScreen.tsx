@@ -20,12 +20,45 @@ import { RoomChecklistSheet } from "./RoomChecklistSheet";
 import { destinoPorEstado } from "./jornada-vistoria";
 import { cameraNoticeRead, markCameraNoticeRead } from "./camera-permission";
 import { CameraPermissionSheet } from "./CameraPermissionSheet";
-import { buscarAnalisesAmbiente, buscarEvidenciaUrl, buscarVistoria, dispensarElementos, enviarImagem, reanalisarImagem, removerImagem } from "./vistoria-service";
-import type { AmbienteVistoria, CategoriaEvidencia, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
+import {
+  buscarAnalisesAmbiente, buscarCapacidadesCaptura, buscarComplemento, buscarComplementoPorSolicitacao, buscarEvidenciaUrl,
+  buscarVistoria, dispensarComplemento, dispensarElementos, enviarComplemento, enviarImagem, listarComplementos,
+  reanalisarComplemento, reanalisarImagem, removerImagem,
+} from "./vistoria-service";
+import {
+  complementosDoPonto, esclarecimentoEmAndamento, iniciarComplemento, podeNovoDetalhe,
+  pontosComplementaveis, respostaDoComplemento, type PontoComplementavel, type RetornoComplemento,
+} from "./complemento-captura";
+import { ComplementoCaptureSheet } from "./ComplementoCaptureSheet";
+import type { AmbienteVistoria, CategoriaEvidencia, ComplementoFotografico, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
 
 interface CapturaScreenProps {
   vistoriaId: number;
   ambienteId: number;
+  /** Retomada por URL: consulta este complemento e oferece o retorno à tela de origem. */
+  complementoInicial?: { complementoId: string; retorno: RetornoComplemento } | null;
+}
+
+const ROTULO_RETORNO: Record<RetornoComplemento, string> = {
+  CAPTURA: "Voltar à captura",
+  CHECKLIST: "Voltar ao checklist",
+  VERIFICACAO: "Voltar à conferência",
+};
+
+function destinoRetorno(vistoriaId: number, retorno: RetornoComplemento): string | null {
+  if (retorno === "VERIFICACAO") return `/imovel/${vistoriaId}/verificacao`;
+  if (retorno === "CHECKLIST") return `/imovel/${vistoriaId}/checklist`;
+  return null;
+}
+
+function novoUuid(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  return "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
+}
+
+function atualizarLista(lista: ComplementoFotografico[], item: ComplementoFotografico): ComplementoFotografico[] {
+  const existe = lista.some((atual) => atual.id === item.id);
+  return existe ? lista.map((atual) => (atual.id === item.id ? item : atual)) : [...lista, item];
 }
 
 type Consulta = "erro" | "demora";
@@ -65,7 +98,7 @@ function textoStatus(imagem: ImagemVistoria, analise?: ImagemAnaliseResponse, co
   return status === "PROCESSANDO" ? "Processando análise" : "Análise pendente";
 }
 
-export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
+export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = null }: CapturaScreenProps) {
   const router = useRouter();
   const nome = primeiroNome(getSession());
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -84,6 +117,11 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   // Retry invalida respostas anteriores antes de o efeito reiniciar o polling.
   const revisoesAnaliseRef = useRef(new Map<number, number>());
   const categoriaProximaFotoRef = useRef<CategoriaEvidencia | null>(null);
+  // Esclarecimento por foto: inputs próprios (um arquivo só) e tentativa com UUID mantido até a confirmação.
+  const complementoCameraRef = useRef<HTMLInputElement>(null);
+  const complementoGalleryRef = useRef<HTMLInputElement>(null);
+  const alvoCameraRef = useRef<"roteiro" | "complemento">("roteiro");
+  const tentativaComplementoRef = useRef<{ chave: string; solicitacaoId: string } | null>(null);
 
   const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
   const [ambiente, setAmbiente] = useState<AmbienteVistoria | null>(null);
@@ -103,6 +141,13 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const [elementoSelecionado, setElementoSelecionado] = useState<string | null>(null);
   const [checklistAcionador, setChecklistAcionador] = useState<HTMLButtonElement | null>(null);
   const [pulouParaDetalhes, setPulouParaDetalhes] = useState(() => puloDetalhesPersistido(vistoriaId, ambienteId));
+  const [capacidadeComplemento, setCapacidadeComplemento] = useState(false);
+  const [complementos, setComplementos] = useState<ComplementoFotografico[]>([]);
+  const [pontoAtivo, setPontoAtivo] = useState<PontoComplementavel | null>(null);
+  const [erroComplemento, setErroComplemento] = useState("");
+  const [enviandoComplemento, setEnviandoComplemento] = useState(false);
+  const [cartoesDispensados, setCartoesDispensados] = useState<Set<number>>(() => new Set());
+  const [acaoComplemento, setAcaoComplemento] = useState<string | null>(null);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -122,6 +167,9 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     setPulouParaDetalhes(puloDetalhesPersistido(vistoriaId, ambienteId));
     setElementoSelecionado(null);
     setChecklistAcionador(null);
+    setPontoAtivo(null);
+    setComplementos([]);
+    setErroComplemento("");
   }
 
   useEffect(() => {
@@ -156,8 +204,11 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
 
   const fotos = vistoria?.imagens.filter((img) => img.ambienteId === ambienteId) ?? [];
   const ids = fotos.map((img) => img.id).join(",");
-  const fotosVisaoGeral = fotos.filter((img) => img.categoria === "VISAO_GERAL");
-  const fotosDetalhe = fotos.filter((img) => img.categoria === "DETALHE");
+  // O detalhe de um ponto suspende o roteiro, não o altera: fica fora de etapa, cobertura e contagens.
+  const complementoPorFoto = new Map(complementos.map((c) => [c.imagemDetalheId, c]));
+  const fotosRoteiro = fotos.filter((img) => !complementoPorFoto.has(img.id));
+  const fotosVisaoGeral = fotosRoteiro.filter((img) => img.categoria === "VISAO_GERAL");
+  const fotosDetalhe = fotosRoteiro.filter((img) => img.categoria === "DETALHE");
   const emAnalise = fotos.filter((foto) => {
     const status = analises[foto.id]?.statusAnalise ?? foto.statusAnalise;
     return consultas[foto.id] !== "erro" && (status === "PENDENTE" || status === "PROCESSANDO");
@@ -228,6 +279,52 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     };
   }, [vistoriaId, ambienteId, ids, ready, retry]);
 
+  // Capacidade e complementos já registrados; qualquer falha deixa o recurso fechado (nunca vira upload comum).
+  useEffect(() => {
+    let ativo = true;
+    Promise.resolve(buscarCapacidadesCaptura(vistoriaId))
+      .then((capacidades) => { if (ativo) setCapacidadeComplemento(capacidades?.complementoFotografico === true); })
+      .catch(() => { if (ativo) setCapacidadeComplemento(false); });
+    Promise.resolve(listarComplementos(vistoriaId))
+      .then((lista) => { if (ativo && Array.isArray(lista)) setComplementos(lista); })
+      .catch(() => { /* a lista é opcional: sem ela a captura segue como antes */ });
+    return () => { ativo = false; };
+  }, [vistoriaId, ambienteId, reloadKey]);
+
+  const retomadaId = complementoInicial?.complementoId;
+  useEffect(() => {
+    if (!retomadaId) return;
+    let ativo = true;
+    Promise.resolve(buscarComplemento(vistoriaId, retomadaId))
+      .then((retomado) => { if (ativo && retomado) setComplementos((atual) => atualizarLista(atual, retomado)); })
+      .catch(() => { /* sem o complemento, a captura abre normalmente */ });
+    return () => { ativo = false; };
+  }, [vistoriaId, retomadaId]);
+
+  const comparandoDetalhes = esclarecimentoEmAndamento(complementos);
+  useEffect(() => {
+    if (!comparandoDetalhes) return;
+    let ativo = true;
+    let intervalo = POLL_INTERVAL_MS;
+    let timer: ReturnType<typeof setTimeout>;
+    const consultar = async () => {
+      try {
+        const lista = await listarComplementos(vistoriaId);
+        if (!ativo) return;
+        if (Array.isArray(lista) && lista.length) {
+          setComplementos((atual) => lista.reduce(atualizarLista, atual));
+        }
+      } catch {
+        // próxima rodada tenta de novo
+      }
+      if (!ativo) return;
+      timer = setTimeout(consultar, intervalo);
+      intervalo = Math.min(intervalo * 2, 10000);
+    };
+    timer = setTimeout(consultar, intervalo);
+    return () => { ativo = false; clearTimeout(timer); };
+  }, [comparandoDetalhes, vistoriaId]);
+
   useEffect(() => {
     const criadas = miniaturasRef.current;
     const pendentes = pendentesRef.current;
@@ -266,7 +363,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     onContentChange();
     // O pin é guardado em ref; somente conteúdo novo aciona este efeito.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [analises, consultas, vistoria]);
+  }, [analises, consultas, vistoria, complementos]);
 
   async function removerFoto(imagemId: number) {
     try {
@@ -308,9 +405,14 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     }
   }
 
-  function abrirCamera(acionador?: HTMLElement | null) {
+  function inputDaCamera(): HTMLInputElement | null {
+    return alvoCameraRef.current === "complemento" ? complementoCameraRef.current : cameraInputRef.current;
+  }
+
+  function abrirCamera(acionador?: HTMLElement | null, alvo: "roteiro" | "complemento" = "roteiro") {
+    alvoCameraRef.current = alvo;
     if (cameraNoticeRead()) {
-      cameraInputRef.current?.click();
+      inputDaCamera()?.click();
       return;
     }
     acionadorCameraRef.current = acionador ?? (document.activeElement as HTMLElement | null);
@@ -326,7 +428,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   function continuarParaCamera() {
     markCameraNoticeRead();
     setAvisoCamera(false);
-    cameraInputRef.current?.click();
+    inputDaCamera()?.click();
   }
 
   async function pedirNovaAnalise(imagemId: number) {
@@ -436,6 +538,131 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
       }
     } finally {
       if (mountedRef.current && scopeRef.current === scope) setBusy(false);
+    }
+  }
+
+  function abrirPonto(ponto: PontoComplementavel) {
+    setErroComplemento("");
+    setPontoAtivo(ponto);
+  }
+
+  function cancelarPonto() {
+    if (enviandoComplemento) return;
+    setPontoAtivo(null);
+    setErroComplemento("");
+    alvoCameraRef.current = "roteiro";
+  }
+
+  async function recarregarEstado(scope: string) {
+    try {
+      const [atualizada, lista] = await Promise.all([buscarVistoria(vistoriaId), listarComplementos(vistoriaId)]);
+      if (!mountedRef.current || scopeRef.current !== scope) return;
+      aplicarVistoriaAtualizada(atualizada);
+      if (Array.isArray(lista)) setComplementos((atual) => lista.reduce(atualizarLista, atual));
+    } catch {
+      // a próxima consulta periódica reconcilia
+    }
+  }
+
+  function concluirEnvioComplemento(criado: ComplementoFotografico, scope: string) {
+    tentativaComplementoRef.current = null;
+    setComplementos((atual) => atualizarLista(atual, criado));
+    setPontoAtivo(null);
+    alvoCameraRef.current = "roteiro";
+    void recarregarEstado(scope);
+  }
+
+  async function onComplementoFiles(files: FileList | null) {
+    if (!files?.length) return;
+    if (files.length > 1) {
+      setErroComplemento("Uma foto por ponto");
+      return;
+    }
+    if (!pontoAtivo || !vistoria || enviandoComplemento) return;
+    // Contexto capturado antes de qualquer await: trocar de tela ou ponto não muda esta tentativa.
+    const scope = scopeRef.current;
+    const intencao = iniciarComplemento(pontoAtivo.origem, "CAPTURA");
+    if (intencao.tipo !== "COMPLEMENTO") return;
+    const origem = intencao.origem;
+    const versao = vistoria.version;
+    const file = files[0];
+    const chave = `${origem.imagemId}:${origem.indiceAchado}:${file.name}:${file.size}:${file.lastModified}`;
+    if (tentativaComplementoRef.current?.chave !== chave) {
+      tentativaComplementoRef.current = { chave, solicitacaoId: novoUuid() };
+    }
+    const solicitacaoId = tentativaComplementoRef.current.solicitacaoId;
+    setEnviandoComplemento(true);
+    setErroComplemento("");
+    try {
+      const preparada = await prepararFoto(file);
+      const criado = await enviarComplemento(vistoriaId, { ambienteId, origem, version: versao, solicitacaoId }, preparada);
+      if (!mountedRef.current || scopeRef.current !== scope) return;
+      concluirEnvioComplemento(criado, scope);
+    } catch (reason: unknown) {
+      if (!mountedRef.current || scopeRef.current !== scope) return;
+      const incerto = (reason instanceof ApiError && reason.problem.type === "urn:vistoria:problem:timeout")
+        || reason instanceof TypeError;
+      if (incerto) {
+        // A foto pode ter chegado: confere pelo UUID antes de aceitar ou deixar reenviar.
+        try {
+          const existente = await buscarComplementoPorSolicitacao(vistoriaId, solicitacaoId);
+          if (!mountedRef.current || scopeRef.current !== scope) return;
+          if (existente) {
+            concluirEnvioComplemento(existente, scope);
+            return;
+          }
+        } catch {
+          // sem confirmação, a mensagem abaixo orienta a conferir antes de reenviar
+        }
+        setErroComplemento("Não deu para confirmar se a foto chegou. Você pode tentar enviar de novo: a mesma foto não será duplicada.");
+        return;
+      }
+      if (reason instanceof ApiError) {
+        setErroComplemento(reason.problem.detail);
+        if (reason.problem.status === 409) void recarregarEstado(scope);
+        return;
+      }
+      setErroComplemento(reason instanceof FormatoNaoSuportadoError ? reason.message : "Não foi possível enviar o detalhe. Tente novamente.");
+    } finally {
+      if (mountedRef.current) setEnviandoComplemento(false);
+      if (complementoCameraRef.current) complementoCameraRef.current.value = "";
+      if (complementoGalleryRef.current) complementoGalleryRef.current.value = "";
+    }
+  }
+
+  async function compararDeNovo(complemento: ComplementoFotografico) {
+    if (acaoComplemento) return;
+    const scope = scopeRef.current;
+    setAcaoComplemento(complemento.id);
+    setError("");
+    try {
+      const pendente = await reanalisarComplemento(vistoriaId, complemento.id);
+      if (mountedRef.current && scopeRef.current === scope) setComplementos((atual) => atualizarLista(atual, pendente));
+    } catch (reason: unknown) {
+      if (mountedRef.current && scopeRef.current === scope) {
+        setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível comparar de novo.");
+      }
+    } finally {
+      if (mountedRef.current) setAcaoComplemento(null);
+    }
+  }
+
+  async function seguirSemEsclarecimento(complemento: ComplementoFotografico) {
+    if (acaoComplemento || !vistoria) return;
+    const scope = scopeRef.current;
+    const versao = vistoria.version;
+    setAcaoComplemento(complemento.id);
+    setError("");
+    try {
+      const dispensado = await dispensarComplemento(vistoriaId, complemento.id, versao);
+      if (mountedRef.current && scopeRef.current === scope) setComplementos((atual) => atualizarLista(atual, dispensado));
+    } catch (reason: unknown) {
+      if (mountedRef.current && scopeRef.current === scope) {
+        setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível seguir sem este esclarecimento.");
+        if (reason instanceof ApiError && reason.problem.status === 409) void recarregarEstado(scope);
+      }
+    } finally {
+      if (mountedRef.current) setAcaoComplemento(null);
     }
   }
 
@@ -571,7 +798,7 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
   const itensRoteiro = calcularRoteiro(
     ambiente.elementosSugeridos,
     ambiente.elementosDispensados,
-    fotos,
+    fotosRoteiro,
     analises,
   );
   const elementoAlvo = proximoAlvo(itensRoteiro, elementoSelecionado);
@@ -590,6 +817,9 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     temAchadoGuia: Boolean(achadoGuia),
     detalheGenerico: `Agora fotografe os detalhes ${doAmbiente(ambiente.nome)}: ${textoChecklist(ambiente.tipo)}.`,
   });
+  const tituloDoPonto = (complemento: ComplementoFotografico): string =>
+    pontosComplementaveis(complemento.origem.imagemId, analises[complemento.origem.imagemId])
+      .find((ponto) => ponto.origem.indiceAchado === complemento.origem.indiceAchado)?.titulo ?? "ponto indicado";
   const textoBotaoCaptura = rotuloBotaoCaptura({
     aguardandoFoto,
     etapa,
@@ -619,6 +849,16 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         elementoAtivo={etapa === "DETALHE" ? elementoAlvo : null}
         onOpenChecklist={setChecklistAcionador}
       />
+
+      {complementoInicial && destinoRetorno(vistoriaId, complementoInicial.retorno) ? (
+        <button
+          type="button"
+          className="button button--secondary complemento-retorno"
+          onClick={() => router.push(destinoRetorno(vistoriaId, complementoInicial.retorno)!)}
+        >
+          {ROTULO_RETORNO[complementoInicial.retorno]}
+        </button>
+      ) : null}
 
       <div className="chat-region">
       <div ref={containerRef} onScroll={onScroll} className="chat">
@@ -655,7 +895,9 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
                 {alerta ? <CircleAlert size={16} /> : status === "CONCLUIDA" ? <Check size={16} /> : <LoaderCircle size={16} />}
               </span>
               </div>
-              <span>Foto {index + 1} · {foto.categoria === "VISAO_GERAL" ? "Visão geral" : "Detalhe"}</span>
+              {complementoPorFoto.get(foto.id)
+                ? <span id={`complemento-entry-${complementoPorFoto.get(foto.id)!.id}`}>Detalhe do ponto · {tituloDoPonto(complementoPorFoto.get(foto.id)!)}</span>
+                : <span>Foto {index + 1} · {foto.categoria === "VISAO_GERAL" ? "Visão geral" : "Detalhe"}</span>}
               <span className="sr-only" role="status">{textoStatus(foto, analises[foto.id], consultas[foto.id])}</span>
             </div>
             <div className="capture-photo-entry__actions">
@@ -720,13 +962,74 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
               ) : null}
             </div>
             </div>
-            {consultas[foto.id] === "erro" || !["CONCLUIDA", "FALHOU"].includes(analise?.statusAnalise ?? foto.statusAnalise) ? null : (
-              <div data-testid={`resposta-${foto.id}`} className="chat-bubble chat-bubble--ai">
-                {respostaDaFoto(analise?.statusAnalise ?? foto.statusAnalise, analise, foto.id, {
-                  alvo: foto.categoria === "DETALHE" ? foto.elementoAlvo : null,
-                })}
-              </div>
-            )}
+            {(() => {
+              const complemento = complementoPorFoto.get(foto.id);
+              if (complemento) {
+                const terminal = complemento.statusAnalise === "CONCLUIDA" || complemento.statusAnalise === "FALHOU";
+                if (!terminal) return null;
+                const falhouSemDispensa = complemento.statusAnalise === "FALHOU" && !complemento.dispensadoEm;
+                return (
+                  <>
+                    <div data-testid={`resposta-${foto.id}`} className="chat-bubble chat-bubble--ai">
+                      {respostaDoComplemento(complemento)}
+                    </div>
+                    {falhouSemDispensa ? (
+                      <div className="complemento-entry__actions">
+                        <button type="button" className="button button--secondary" disabled={acaoComplemento !== null}
+                          onClick={() => void compararDeNovo(complemento)}>
+                          Comparar de novo
+                        </button>
+                        <button type="button" className="button button--ghost" disabled={acaoComplemento !== null}
+                          onClick={() => void seguirSemEsclarecimento(complemento)}>
+                          Continuar sem este esclarecimento
+                        </button>
+                      </div>
+                    ) : null}
+                  </>
+                );
+              }
+              if (consultas[foto.id] === "erro" || !["CONCLUIDA", "FALHOU"].includes(analise?.statusAnalise ?? foto.statusAnalise)) return null;
+              const pontosCard = capacidadeComplemento && !cartoesDispensados.has(foto.id)
+                ? pontosComplementaveis(foto.id, analise).filter((ponto) => podeNovoDetalhe(complementosDoPonto(complementos, ponto.origem)))
+                : [];
+              return (
+                <>
+                  <div data-testid={`resposta-${foto.id}`} className="chat-bubble chat-bubble--ai">
+                    {respostaDaFoto(analise?.statusAnalise ?? foto.statusAnalise, analise, foto.id, {
+                      alvo: foto.categoria === "DETALHE" ? foto.elementoAlvo : null,
+                    })}
+                  </div>
+                  {pontosCard.length ? (
+                    <section className="complemento-card" aria-label="Detalhar um ponto">
+                      <h3>Quer reforçar algum ponto com uma foto de perto?</h3>
+                      <ul>
+                        {pontosCard.map((ponto) => (
+                          <li key={`${ponto.origem.imagemId}-${ponto.origem.indiceAchado}`}>
+                            <span><strong>{ponto.titulo}</strong>{ponto.localizacao ? ` · ${ponto.localizacao}` : ""}</span>
+                            <button
+                              type="button"
+                              className="button button--secondary"
+                              aria-label={`Detalhar ${ponto.titulo.toLowerCase()}${ponto.localizacao ? `, ${ponto.localizacao}` : ""}`}
+                              disabled={enviandoComplemento}
+                              onClick={() => abrirPonto(ponto)}
+                            >
+                              Detalhar
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                      <button
+                        type="button"
+                        className="button button--ghost"
+                        onClick={() => setCartoesDispensados((atual) => new Set(atual).add(foto.id))}
+                      >
+                        Continuar sem detalhe
+                      </button>
+                    </section>
+                  ) : null}
+                </>
+              );
+            })()}
             </Fragment>
           );
         })}
@@ -806,11 +1109,26 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         )}
       </div>
 
+      {pontoAtivo ? (
+        <ComplementoCaptureSheet
+          ponto={pontoAtivo}
+          miniaturaOriginal={miniaturas[pontoAtivo.origem.imagemId]}
+          enviando={enviandoComplemento}
+          erro={erroComplemento}
+          onCamera={(acionador) => abrirCamera(acionador, "complemento")}
+          onGaleria={() => complementoGalleryRef.current?.click()}
+          onCancelar={cancelarPonto}
+        />
+      ) : null}
       {avisoCamera ? <CameraPermissionSheet onAllow={continuarParaCamera} onDismiss={dispensarAvisoCamera} /> : null}
       <input ref={cameraInputRef} data-testid="camera-input" type="file" accept="image/*" capture="environment"
         style={{ display: "none" }} onChange={(event) => { void onFilesSelected(event.target.files); }} />
       <input ref={galleryInputRef} data-testid="gallery-input" type="file" accept="image/*" multiple
         style={{ display: "none" }} onChange={(event) => { void onFilesSelected(event.target.files); }} />
+      <input ref={complementoCameraRef} data-testid="complemento-camera-input" type="file" accept="image/*" capture="environment"
+        style={{ display: "none" }} onChange={(event) => { void onComplementoFiles(event.target.files); }} />
+      <input ref={complementoGalleryRef} data-testid="complemento-gallery-input" type="file" accept="image/*"
+        style={{ display: "none" }} onChange={(event) => { void onComplementoFiles(event.target.files); }} />
       {checklistAcionador ? (
         <RoomChecklistSheet itens={itensRoteiro} ambienteNome={ambiente.nome}
           elementoAtivo={etapa === "DETALHE" ? elementoAlvo : null} mostrarDica={etapa === "DETALHE"}

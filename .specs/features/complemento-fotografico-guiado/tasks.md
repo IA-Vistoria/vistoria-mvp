@@ -338,7 +338,7 @@ criar F/ComplementoCaptureSheet.tsx e ComplementoCaptureSheet.test.tsx;
 F/RoomChecklistBar.tsx, RoomChecklistBar.test.tsx, RoomChecklistSheet.tsx;
 _frontend/src/app/globals.css, globals.test.ts;
 _frontend/src/app/imovel/[id]/captura/[ambienteId]/page.tsx.
-- [ ] RED: escolher segundo de dois pontos envia só essa referência; cancelar
+- [x] RED: escolher segundo de dois pontos envia só essa referência; cancelar
   conserva fotos/etapa; “coberto” permite abrir ponto; galeria dupla rejeita sem API;
   reload com complementoId consulta origem certa; resultado antigo não altera novo.
   ~~~typescript
@@ -347,8 +347,8 @@ _frontend/src/app/imovel/[id]/captura/[ambienteId]/page.tsx.
   expect(enviarImagem).not.toHaveBeenCalled();
   expect(screen.getByText("Uma foto por ponto")).toBeVisible();
   ~~~
-- [ ] RED: npm test -- src/features/vistoria/CapturaScreen.test.tsx src/features/vistoria/ComplementoCaptureSheet.test.tsx src/features/vistoria/RoomChecklistBar.test.tsx src/app/globals.test.ts.
-- [ ] GREEN: card lista títulos/localizações; seleção com uma ação direta por
+- [x] RED: npm test -- src/features/vistoria/CapturaScreen.test.tsx src/features/vistoria/ComplementoCaptureSheet.test.tsx src/features/vistoria/RoomChecklistBar.test.tsx src/app/globals.test.ts.
+- [x] GREEN: card lista títulos/localizações; seleção com uma ação direta por
   ponto e continuação opcional. Original/área visíveis no sheet; não pedir acesso
   à câmera para ler/galeria. Um arquivo apenas, contexto capturado antes do await.
   Busy só na tentativa, 409 reconcilia servidor, erro mostra tentativa/retorno.
@@ -356,8 +356,14 @@ _frontend/src/app/imovel/[id]/captura/[ambienteId]/page.tsx.
   async e encaminha prop, sem inventar layout existente.
   Capacidade false/ausente oculta CTA, não transforma em upload comum silencioso.
   Focus-trap/retorno,44px,leitor de tela,blob cleanup e autoscroll existentes.
-- [ ] GREEN: comando RED; npm run lint; npx next typegen; npx tsc --noEmit.
-- [ ] Stage próprio e commit: feat: oferecer detalhe vinculado no chat de captura.
+- [x] GREEN: comando RED; npm run lint; npx next typegen; npx tsc --noEmit.
+- [x] Stage próprio e commit: feat: oferecer detalhe vinculado no chat de captura.
+
+> Nota de execução C09: o detalhe de complemento fica fora de etapa, cobertura e contagens do roteiro
+> (`fotosRoteiro` na `CapturaScreen`); `RoomChecklistBar`/`RoomChecklistSheet` não precisaram mudar nesta
+> tarefa (a separação "Itens registrados"/"Pontos a esclarecer" é do checklist, C10). A tela também expõe
+> "Comparar de novo" e "Continuar sem este esclarecimento" (endpoints da C05). Retomada por URL:
+> `?complemento=<uuid>&retorno=CAPTURA|CHECKLIST|VERIFICACAO`, lida só se o formato for válido.
 
 ### C10 — Checklist e Verificação com retorno e nova resposta
 

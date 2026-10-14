@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   cancelarComplemento,
   complementosDoPonto,
+  dicaParaPonto,
   esclarecimentoEmAndamento,
   estadoEsclarecimento,
   iniciarComplemento,
   lerParametrosComplemento,
   montarParametrosComplemento,
+  podeNovoDetalhe,
   pontosComplementaveis,
   respostaDoComplemento,
 } from "./complemento-captura";
@@ -211,5 +213,23 @@ describe("parâmetros de retomada", () => {
     expect(lerParametrosComplemento(new URLSearchParams(`complemento=${ID}`))).toBeNull();
     expect(lerParametrosComplemento(new URLSearchParams(""))).toBeNull();
     expect(lerParametrosComplemento(new URLSearchParams(`complemento=${encodeURIComponent("../x")}&retorno=CAPTURA`))).toBeNull();
+  });
+});
+
+describe("novo detalhe e dica", () => {
+  it("só oferece novo detalhe sem esclarecimento, após inconclusivo ou após seguir sem ele", () => {
+    expect(podeNovoDetalhe([])).toBe(true);
+    expect(podeNovoDetalhe([complemento({ resultadoComparacao: "INCONCLUSIVO" })])).toBe(true);
+    expect(podeNovoDetalhe([complemento({ statusAnalise: "FALHOU", resultadoComparacao: null, dispensadoEm: "2026-10-14T12:00:00Z" })])).toBe(true);
+    expect(podeNovoDetalhe([complemento()])).toBe(false);
+    expect(podeNovoDetalhe([complemento({ resultadoComparacao: "NAO_SUSTENTA_INDICIO" })])).toBe(false);
+    expect(podeNovoDetalhe([complemento({ statusAnalise: "PROCESSANDO", resultadoComparacao: null })])).toBe(false);
+    expect(podeNovoDetalhe([complemento({ statusAnalise: "FALHOU", resultadoComparacao: null })])).toBe(false);
+  });
+
+  it("a dica cita a localização só quando existe", () => {
+    const base = { origem: { imagemId: 1, indiceAchado: 0, analiseHash: HASH }, titulo: "Fissura", area: null };
+    expect(dicaParaPonto({ ...base, localizacao: "parede norte" })).toContain("“parede norte”");
+    expect(dicaParaPonto({ ...base, localizacao: null })).not.toContain("“");
   });
 });
