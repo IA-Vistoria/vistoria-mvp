@@ -9,6 +9,7 @@ import { ApiError } from "@/lib/api";
 import { SEVERITY_BADGE_CLASS, severityVariant } from "./severity";
 import { buscarVistoria, concluirRelatorio, reabrirParaNovasFotos } from "./vistoria-service";
 import { formatarElementosLimpeza, listarApontamentos, resumoVerificacao } from "./apontamentos";
+import { resumirEvidencias, type SituacaoEvidencia } from "./resumo-evidencias";
 import type { Apontamento, LimpezaPendente, VistoriaResponse } from "./types";
 
 interface ChecklistScreenProps {
@@ -22,7 +23,35 @@ interface GroupedAmbiente {
   limpeza: LimpezaPendente | null;
   motivoResultado: string | null;
   fotografado: boolean;
+  situacao: SituacaoEvidencia;
 }
+
+// Ambiente fotografado sem apontamentos só recebe selo positivo quando há
+// evidência suficiente; nos demais casos a ausência de achado é uma lacuna.
+const SEM_APONTAMENTOS_POR_SITUACAO: Partial<
+  Record<SituacaoEvidencia, { titulo: string; selo: string; texto: string }>
+> = {
+  INSUFICIENTE: {
+    titulo: "Fotos insuficientes para avaliar",
+    selo: "Lacuna",
+    texto: "As fotos deste ambiente não permitiram avaliação. Confira pessoalmente no local.",
+  },
+  FALHA: {
+    titulo: "Análise das fotos não concluída",
+    selo: "Lacuna",
+    texto: "Não foi possível analisar as fotos deste ambiente. Confira pessoalmente no local.",
+  },
+  EM_ANALISE: {
+    titulo: "Fotos ainda em análise",
+    selo: "Em análise",
+    texto: "O resultado deste ambiente ainda não está disponível.",
+  },
+  QUALIDADE_DESCONHECIDA: {
+    titulo: "Qualidade das fotos não informada",
+    selo: "Sem confirmação",
+    texto: "Nenhum apontamento foi registrado, mas a análise não informou se as fotos permitiam avaliar este ambiente.",
+  },
+};
 
 export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
   const router = useRouter();
@@ -82,6 +111,7 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
   }
 
   const todosApontamentos = listarApontamentos(vistoria);
+  const resumoEvidencias = resumirEvidencias(vistoria);
   const limpezaPorAmbiente = new Map<number | null, LimpezaPendente>();
   (vistoria.limpezaPendente ?? []).forEach((lp) => {
     limpezaPorAmbiente.set(lp.ambienteId, lp);
@@ -91,7 +121,8 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
     const apontamentosAmbiente = todosApontamentos.filter((a) => a.ambienteId === ambiente.id);
     const limpezaAmbiente = limpezaPorAmbiente.get(ambiente.id) ?? null;
     const resultado = analise?.ambientes?.find((item) => item.id === ambiente.id);
-    const fotografado = vistoria.imagens.some((img) => img.ambienteId === ambiente.id);
+    const evidencias = resumoEvidencias.ambientes.find((item) => item.ambienteId === ambiente.id);
+    const fotografado = (evidencias?.enviadas ?? 0) > 0;
     return {
       ambienteId: ambiente.id,
       nome: ambiente.nome,
@@ -99,6 +130,7 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
       limpeza: limpezaAmbiente,
       motivoResultado: resultado?.motivoResultado ?? null,
       fotografado,
+      situacao: evidencias?.situacao ?? "SEM_FOTOS",
     };
   });
 
@@ -109,6 +141,12 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
     0,
   );
   const pendentes = groups.filter((group) => !group.fotografado);
+  // Lacuna = ambiente sem foto ou sem apontamentos e sem evidência suficiente
+  // (o mesmo critério do cartão de alerta exibido no grupo).
+  const lacunas = groups.filter(
+    (group) => !group.fotografado
+      || (group.apontamentos.length === 0 && !group.limpeza && group.situacao !== "SUFICIENTE"),
+  ).length;
 
   async function fotografarPendentes() {
     if (reopening) return;
@@ -176,7 +214,12 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
 
         <div className="checklist-summary">
           <span>{conferidos} de {totalApontamentos} conferidos</span>
-          {atencoes > 0 ? <span className="badge badge--warn">{atencoes} atenções</span> : <span className="badge badge--ok">Tudo certo</span>}
+          {atencoes > 0 ? <span className="badge badge--warn">{atencoes} atenções</span> : null}
+          {lacunas > 0 ? (
+            <span className="badge badge--warn">{lacunas} {lacunas === 1 ? "ambiente com lacuna" : "ambientes com lacunas"}</span>
+          ) : atencoes === 0 ? (
+            <span className="badge badge--ok">Sem atenções</span>
+          ) : null}
         </div>
 
         {pendentes.length > 0 ? (
@@ -228,6 +271,16 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
                 </div>
                 <p style={{ marginTop: 6, fontSize: 12.8, lineHeight: 1.55, color: "var(--text-secondary)" }}>
                   Esta vistoria foi enviada antes de fotografar este ambiente — confira pessoalmente no local.
+                </p>
+              </div>
+            ) : group.apontamentos.length === 0 && !group.limpeza && SEM_APONTAMENTOS_POR_SITUACAO[group.situacao] ? (
+              <div className="card">
+                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
+                  <span style={{ fontSize: 14, fontWeight: 700 }}>{SEM_APONTAMENTOS_POR_SITUACAO[group.situacao]!.titulo}</span>
+                  <span className="badge badge--warn">{SEM_APONTAMENTOS_POR_SITUACAO[group.situacao]!.selo}</span>
+                </div>
+                <p style={{ marginTop: 6, fontSize: 12.8, lineHeight: 1.55, color: "var(--text-secondary)" }}>
+                  {SEM_APONTAMENTOS_POR_SITUACAO[group.situacao]!.texto}
                 </p>
               </div>
             ) : group.apontamentos.length === 0 && !group.limpeza ? (

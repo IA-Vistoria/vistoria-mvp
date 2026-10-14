@@ -37,6 +37,58 @@ function vistoriaParcial(): VistoriaResponse {
   return result;
 }
 
+function imagemAnalisada(imagemId: number, nivel: "SUFICIENTE" | "INSUFICIENTE" | null) {
+  return {
+    imagemId, storagePath: null, identificadorAnalise: null, ambiente: null, resumoGeral: null,
+    limitacoes: [], orientacaoNovaCaptura: null,
+    qualidade: nivel ? { utilizavel: nivel === "SUFICIENTE", nivel, problemas: [] } : null,
+    achados: [],
+  };
+}
+
+function vistoriaComQuarto(nivel: "SUFICIENTE" | "INSUFICIENTE" | null): VistoriaResponse {
+  const result = vistoria();
+  result.ambientes.push({ id: 6, tipo: "QUARTO", nome: "Quarto", ordem: 1 });
+  result.imagens.push({
+    id: 9, ambienteId: 6, ambienteNome: "Quarto", categoria: "VISAO_GERAL", protocoloItem: null,
+    dataUpload: "2026-10-08T10:02:00", conteudoUrl: "/imagem/9", statusAnalise: "CONCLUIDA",
+  });
+  result.analiseIa!.imagens.push(imagemAnalisada(9, nivel));
+  return result;
+}
+
+describe("ChecklistScreen — evidências por ambiente", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("ambiente com fotos insuficientes não aparece como sem apontamentos", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComQuarto("INSUFICIENTE"));
+    render(<ChecklistScreen vistoriaId={10} />);
+    expect(await screen.findByText("Fotos insuficientes para avaliar")).toBeDefined();
+    expect(screen.queryByText("Sem apontamentos nesta área")).toBeNull();
+    expect(screen.queryByText("Tudo certo")).toBeNull();
+  });
+
+  it("ambiente sem qualidade informada não recebe selo positivo", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComQuarto(null));
+    render(<ChecklistScreen vistoriaId={10} />);
+    expect(await screen.findByText("Qualidade das fotos não informada")).toBeDefined();
+    expect(screen.queryByText("Sem apontamentos nesta área")).toBeNull();
+  });
+
+  it("resumo aponta lacunas de ambientes sem foto em vez de Tudo certo", async () => {
+    const result = vistoria();
+    result.analiseIa!.imagens[0].achados = [];
+    result.analiseIa!.imagens[0].qualidade = { utilizavel: true, nivel: "SUFICIENTE", problemas: [] };
+    result.ambientes.push({ id: 6, tipo: "COZINHA", nome: "Cozinha", ordem: 1 });
+    vi.mocked(buscarVistoria).mockResolvedValue(result);
+    render(<ChecklistScreen vistoriaId={10} />);
+    expect(await screen.findByText("1 ambiente com lacuna")).toBeDefined();
+    expect(screen.queryByText("Tudo certo")).toBeNull();
+  });
+});
+
 describe("ChecklistScreen", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -122,6 +174,7 @@ describe("ChecklistScreen", () => {
       conteudoUrl: "/imagem/9",
       statusAnalise: "CONCLUIDA",
     });
+    result.analiseIa!.imagens.push(imagemAnalisada(9, "SUFICIENTE"));
     result.apontamentos = [
       {
         id: "a-8-0",

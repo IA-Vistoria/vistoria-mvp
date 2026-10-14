@@ -131,14 +131,14 @@ modificar `AmbientesScreen.tsx`, `ChecklistScreen.tsx`,
 `src/features/home/HomeScreen.tsx` e testes. Depende T04.
 AC: 07,12. Achados A03/A04.
 
-- [ ] RED: uma foto insuficiente não produz cômodo “pronto”; nenhuma foto não produz
+- [x] RED: uma foto insuficiente não produz cômodo “pronto”; nenhuma foto não produz
   “sem apontamentos” positivo; 4 gerais não significam revisão dos achados completa;
   campos incremental/consolidado ausentes produzem desconhecido, não aprovação.
-- [ ] GREEN: resumo puro com quantidade enviada, suficiente, em análise, falha,
+- [x] GREEN: resumo puro com quantidade enviada, suficiente, em análise, falha,
   insuficiência e cobertura dirigida. Consumidores apresentam progresso com denominador
   e significado explícitos. Não contar fotografia qualquer como vistoria concluída.
-- [ ] Verificar `npx vitest run src/features/vistoria/resumo-evidencias.test.ts src/features/vistoria/AmbientesScreen.test.tsx src/features/vistoria/ChecklistScreen.test.tsx src/features/home/HomeScreen.test.tsx`.
-- [ ] Commit: `fix(progresso): apresentar cobertura e revisao sem falsa certeza`.
+- [x] Verificar `npx vitest run src/features/vistoria/resumo-evidencias.test.ts src/features/vistoria/AmbientesScreen.test.tsx src/features/vistoria/ChecklistScreen.test.tsx src/features/home/HomeScreen.test.tsx`.
+- [x] Commit: `fix(progresso): apresentar cobertura e revisao sem falsa certeza` (Claude, branch `claude/avaliacao-cliente-t05`).
 
 ## Task 6 — T06: Acessibilidade e orçamento visual
 

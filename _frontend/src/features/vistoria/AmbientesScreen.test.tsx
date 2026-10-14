@@ -4,13 +4,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AmbientesScreen } from "./AmbientesScreen";
 import { baixarIcs } from "./calendario";
-import { alterarDadosVistoria, buscarVistoria, excluirVistoria } from "./vistoria-service";
+import { alterarDadosVistoria, buscarAnalisesAmbiente, buscarVistoria, excluirVistoria } from "./vistoria-service";
 import type { VistoriaResponse } from "./types";
 
 const { router } = vi.hoisted(() => ({ router: { push: vi.fn(), replace: vi.fn() } }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
-vi.mock("./vistoria-service", () => ({ buscarVistoria: vi.fn(), submeterVistoria: vi.fn(), excluirVistoria: vi.fn(), alterarDadosVistoria: vi.fn() }));
+vi.mock("./vistoria-service", () => ({ buscarVistoria: vi.fn(), buscarAnalisesAmbiente: vi.fn(), submeterVistoria: vi.fn(), excluirVistoria: vi.fn(), alterarDadosVistoria: vi.fn() }));
 vi.mock("./camera-permission", () => ({ hasCameraPermission: () => true, grantCameraPermission: vi.fn() }));
 vi.mock("./calendario", () => ({ baixarIcs: vi.fn() }));
 
@@ -41,6 +41,79 @@ describe("AmbientesScreen", () => {
     vi.mocked(excluirVistoria).mockReset();
     vi.mocked(alterarDadosVistoria).mockReset();
     vi.mocked(buscarVistoria).mockResolvedValue(vistoria());
+    vi.mocked(buscarAnalisesAmbiente).mockReset();
+    vi.mocked(buscarAnalisesAmbiente).mockResolvedValue([]);
+  });
+
+  function comFotoConcluida(): VistoriaResponse {
+    return {
+      ...vistoria(),
+      imagens: [{
+        id: 11, ambienteId: 5, ambienteNome: "Sala", categoria: "VISAO_GERAL", protocoloItem: null,
+        dataUpload: "2026-10-08T10:00:00", conteudoUrl: "/fotos/11", statusAnalise: "CONCLUIDA",
+      }],
+    };
+  }
+
+  it("ambiente com única foto insuficiente não aparece como pronto", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(comFotoConcluida());
+    vi.mocked(buscarAnalisesAmbiente).mockResolvedValue([
+      { imagemId: 11, analise: { statusAnalise: "CONCLUIDA", resumoGeral: null, qualidade: "INSUFICIENTE", achados: [] } },
+    ]);
+    render(<AmbientesScreen vistoriaId={10} />);
+    expect(await screen.findByText("refazer foto")).toBeDefined();
+    const sala = screen.getByRole("button", { name: "Refazer foto em Sala" });
+    expect(sala.className).not.toContain("is-complete");
+    expect(buscarAnalisesAmbiente).toHaveBeenCalledWith(10, 5);
+  });
+
+  it("ambiente com foto suficiente aparece como concluído", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(comFotoConcluida());
+    vi.mocked(buscarAnalisesAmbiente).mockResolvedValue([
+      { imagemId: 11, analise: { statusAnalise: "CONCLUIDA", resumoGeral: null, qualidade: "SUFICIENTE", achados: [] } },
+    ]);
+    render(<AmbientesScreen vistoriaId={10} />);
+    const sala = await screen.findByRole("button", { name: "Revisitar Sala" });
+    await vi.waitFor(() => expect(sala.className).toContain("is-complete"));
+  });
+
+  it("ambiente suficiente informa itens do checklist registrados com denominador", async () => {
+    const base = comFotoConcluida();
+    base.ambientes[0].elementosSugeridos = ["PORTA", "PAREDES", "PISO_RODAPE"];
+    base.ambientes[0].elementosDispensados = ["PISO_RODAPE"];
+    vi.mocked(buscarVistoria).mockResolvedValue(base);
+    vi.mocked(buscarAnalisesAmbiente).mockResolvedValue([
+      { imagemId: 11, analise: { statusAnalise: "CONCLUIDA", resumoGeral: null, qualidade: "SUFICIENTE", achados: [], elementosVisiveis: ["PORTA"] } },
+    ]);
+    render(<AmbientesScreen vistoriaId={10} />);
+    expect(await screen.findByText("1 de 2 itens registrados")).toBeDefined();
+  });
+
+  it("sem qualidade conhecida o ambiente mostra foto enviada, não concluído", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(comFotoConcluida());
+    vi.mocked(buscarAnalisesAmbiente).mockRejectedValue(new Error("offline"));
+    render(<AmbientesScreen vistoriaId={10} />);
+    const sala = await screen.findByRole("button", { name: "Revisitar Sala" });
+    expect(await screen.findByText("foto enviada")).toBeDefined();
+    expect(sala.className).not.toContain("is-complete");
+  });
+
+  it("com todos os ambientes fotografados não afirma fotos prontas quando há insuficiência", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue({
+      ...comFotoConcluida(),
+      imagens: [
+        ...comFotoConcluida().imagens,
+        { id: 12, ambienteId: 6, ambienteNome: "Quarto 2", categoria: "VISAO_GERAL", protocoloItem: null,
+          dataUpload: "2026-10-08T10:01:00", conteudoUrl: "/fotos/12", statusAnalise: "CONCLUIDA" },
+      ],
+    });
+    vi.mocked(buscarAnalisesAmbiente).mockImplementation(async (_v, ambienteId) => [
+      { imagemId: ambienteId === 5 ? 11 : 12,
+        analise: { statusAnalise: "CONCLUIDA", resumoGeral: null, qualidade: ambienteId === 5 ? "INSUFICIENTE" : "SUFICIENTE", achados: [] } },
+    ]);
+    render(<AmbientesScreen vistoriaId={10} />);
+    expect(await screen.findByText("1 ambiente precisa de nova foto")).toBeDefined();
+    expect(screen.queryByText("Fotos prontas para análise")).toBeNull();
   });
 
   it("mostra o painel v1 com percentual, etapas e grade de ambientes", async () => {

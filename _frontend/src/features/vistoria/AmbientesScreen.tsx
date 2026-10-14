@@ -11,8 +11,24 @@ import { CameraPermissionSheet } from "./CameraPermissionSheet";
 import { EditarEnderecoSheet } from "./EditarEnderecoSheet";
 import { baixarIcs } from "./calendario";
 import { grantCameraPermission, hasCameraPermission } from "./camera-permission";
-import { alterarDadosVistoria, buscarVistoria, excluirVistoria, submeterVistoria } from "./vistoria-service";
+import { resumirEvidencias, type SituacaoEvidencia } from "./resumo-evidencias";
+import type { AnalisesPorImagem } from "./roteiro-captura";
+import { alterarDadosVistoria, buscarAnalisesAmbiente, buscarVistoria, excluirVistoria, submeterVistoria } from "./vistoria-service";
 import type { AmbienteVistoria, VistoriaResponse } from "./types";
+
+// Só evidência suficiente ganha a marca de concluído; foto enviada sem
+// qualidade conhecida ou insuficiente não é apresentada como pronta.
+const CARTAO_POR_SITUACAO: Record<
+  SituacaoEvidencia,
+  { classe: string; icone: typeof Check; acao: string; legenda: string | null }
+> = {
+  SEM_FOTOS: { classe: "is-pending", icone: Circle, acao: "Fotografar", legenda: null },
+  EM_ANALISE: { classe: "is-processing", icone: LoaderCircle, acao: "Revisitar", legenda: "Analisando…" },
+  SUFICIENTE: { classe: "is-complete", icone: Check, acao: "Revisitar", legenda: null },
+  FALHA: { classe: "is-failed", icone: AlertTriangle, acao: "Revisitar", legenda: "tentar de novo" },
+  INSUFICIENTE: { classe: "is-failed", icone: AlertTriangle, acao: "Refazer foto em", legenda: "refazer foto" },
+  QUALIDADE_DESCONHECIDA: { classe: "is-pending", icone: Circle, acao: "Revisitar", legenda: "foto enviada" },
+};
 
 interface AmbientesScreenProps {
   vistoriaId: number;
@@ -28,6 +44,7 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
   const [menuAberto, setMenuAberto] = useState(false);
   const [editandoEndereco, setEditandoEndereco] = useState(false);
   const [mountedAt] = useState(() => Date.now());
+  const [analises, setAnalises] = useState<AnalisesPorImagem>({});
 
   useEffect(() => {
     let active = true;
@@ -69,6 +86,34 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
     };
   }, [vistoriaId, emAndamento]);
 
+  // A qualidade de cada foto (suficiente/insuficiente) só vem pela análise
+  // incremental do ambiente. Recarrega quando muda o conjunto de fotos
+  // concluídas; falha de leitura deixa a qualidade desconhecida, nunca "pronta".
+  const chaveConcluidas = (vistoria?.imagens ?? [])
+    .filter((img) => img.statusAnalise === "CONCLUIDA" && img.ambienteId !== null)
+    .map((img) => `${img.ambienteId}:${img.id}`)
+    .join(",");
+
+  useEffect(() => {
+    if (!chaveConcluidas) return;
+    let active = true;
+    const ambienteIds = [...new Set(chaveConcluidas.split(",").map((par) => Number(par.split(":")[0])))];
+    Promise.allSettled(ambienteIds.map((ambienteId) => buscarAnalisesAmbiente(vistoriaId, ambienteId))).then((resultados) => {
+      if (!active) return;
+      const novas: AnalisesPorImagem = {};
+      resultados.forEach((resultado) => {
+        if (resultado.status !== "fulfilled") return;
+        resultado.value.forEach((item) => {
+          novas[item.imagemId] = item.analise;
+        });
+      });
+      setAnalises((atuais) => ({ ...atuais, ...novas }));
+    });
+    return () => {
+      active = false;
+    };
+  }, [vistoriaId, chaveConcluidas]);
+
   if (loadError) {
     return (
       <main className="screen">
@@ -85,16 +130,12 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
     );
   }
 
-  const fotosVisaoGeral = (ambienteId: number) =>
-    vistoria.imagens.filter((img) => img.ambienteId === ambienteId && img.categoria === "VISAO_GERAL").length;
-  // Pior status entre as fotos do ambiente: mostra se ainda está sendo
-  // analisado (ou falhou) em vez de uma marca fixa que não reflete a realidade.
-  const statusAmbiente = (ambienteId: number): "PROCESSANDO" | "FALHOU" | "CONCLUIDA" => {
-    const imagens = vistoria.imagens.filter((img) => img.ambienteId === ambienteId);
-    if (imagens.some((img) => img.statusAnalise === "PROCESSANDO" || img.statusAnalise === "PENDENTE")) return "PROCESSANDO";
-    if (imagens.some((img) => img.statusAnalise === "FALHOU")) return "FALHOU";
-    return "CONCLUIDA";
-  };
+  const resumo = resumirEvidencias(vistoria, analises);
+  const resumoDe = (ambienteId: number) => resumo.ambientes.find((item) => item.ambienteId === ambienteId);
+  const fotosVisaoGeral = (ambienteId: number) => resumoDe(ambienteId)?.geraisEnviadas ?? 0;
+  const precisamNovaFoto = resumo.ambientes.filter(
+    (item) => item.geraisEnviadas > 0 && (item.situacao === "INSUFICIENTE" || item.situacao === "FALHA"),
+  ).length;
 
   const done = vistoria.ambientes.filter((ambiente) => fotosVisaoGeral(ambiente.id) > 0);
   const pending = vistoria.ambientes.filter((ambiente) => fotosVisaoGeral(ambiente.id) === 0);
@@ -265,7 +306,13 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
           <div className="environment-hero__headline">
             <div>
               <h1>{vistoria.endereco}</h1>
-              <strong>{allDone ? "Fotos prontas para análise" : `${done.length} de ${vistoria.ambientes.length} ambientes fotografados`}</strong>
+              <strong>
+                {!allDone
+                  ? `${done.length} de ${vistoria.ambientes.length} ambientes fotografados`
+                  : precisamNovaFoto > 0
+                    ? `${precisamNovaFoto} ${precisamNovaFoto === 1 ? "ambiente precisa" : "ambientes precisam"} de nova foto`
+                    : "Todos os ambientes fotografados"}
+              </strong>
             </div>
             <div className="environment-hero__ring" style={{ "--progress": `${pct}%` } as CSSProperties}>
               <span>{pct}%</span>
@@ -300,25 +347,32 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
 
         <div className="environment-grid">
           {vistoria.ambientes.map((ambiente) => {
-            const fotos = fotosVisaoGeral(ambiente.id);
-            const status = fotos > 0 ? statusAmbiente(ambiente.id) : "PENDENTE";
+            const status: SituacaoEvidencia = fotosVisaoGeral(ambiente.id) > 0
+              ? resumoDe(ambiente.id)?.situacao ?? "QUALIDADE_DESCONHECIDA"
+              : "SEM_FOTOS";
             const isNext = pending[0]?.id === ambiente.id;
-            const IconeStatus = status === "PROCESSANDO" ? LoaderCircle : status === "FALHOU" ? AlertTriangle : status === "CONCLUIDA" ? Check : Circle;
-            const cardClass = status === "CONCLUIDA" ? "is-complete" : status === "PROCESSANDO" ? "is-processing" : status === "FALHOU" ? "is-failed" : isNext ? "is-next" : "is-pending";
+            // Itens dispensados (inexistentes no ambiente) saem do denominador.
+            const itens = resumoDe(ambiente.id)?.itens;
+            const itensAplicaveis = itens ? itens.total - itens.dispensados : 0;
+            const visual = CARTAO_POR_SITUACAO[status];
+            const IconeStatus = visual.icone;
+            const cardClass = status === "SEM_FOTOS" ? (isNext ? "is-next" : "is-pending") : visual.classe;
             return (
               <button
                 key={ambiente.id}
                 type="button"
                 onClick={() => openRoom(ambiente)}
                 className={`environment-card ${cardClass}`}
-                aria-label={`${status === "PENDENTE" ? "Fotografar" : "Revisitar"} ${ambiente.nome}`}
+                aria-label={`${visual.acao} ${ambiente.nome}`}
               >
                 <span className="environment-card__status">
                   <IconeStatus size={20} strokeWidth={2.5} aria-hidden="true" />
                 </span>
                 <strong>{ambiente.nome}</strong>
-                {status === "PROCESSANDO" ? <small>Analisando…</small> : null}
-                {status === "FALHOU" ? <small>tentar de novo</small> : null}
+                {visual.legenda ? <small>{visual.legenda}</small> : null}
+                {status === "SUFICIENTE" && itensAplicaveis > 0 ? (
+                  <small>{itens!.cobertos} de {itensAplicaveis} itens registrados</small>
+                ) : null}
               </button>
             );
           })}

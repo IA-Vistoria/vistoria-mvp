@@ -174,6 +174,47 @@ describe("HomeScreen", () => {
     expect(await screen.findByText("Formalizado em 08/10/2026")).toBeDefined();
   });
 
+  it("revisão sem apontamentos não se apresenta como conferida e mostra ambientes sem fotos", async () => {
+    vi.mocked(listarMinhasVistorias).mockResolvedValue({
+      content: [{
+        ...vistoria([{
+          id: 8, ambienteId: 5, ambienteNome: "Sala", categoria: "VISAO_GERAL", protocoloItem: null,
+          dataUpload: "2026-10-08T10:01:00", conteudoUrl: "/imagem/8", statusAnalise: "CONCLUIDA",
+        }]),
+        status: "REVISAO_PENDENTE",
+        apontamentos: [],
+      }],
+      pagina: 0, tamanho: 10, totalElementos: 1, totalPaginas: 1,
+    });
+    render(<HomeScreen />);
+    expect(await screen.findByText("Nenhum apontamento para conferir · 1 ambiente sem fotos")).toBeDefined();
+    expect(screen.queryByText(/Apontamentos conferidos/)).toBeNull();
+  });
+
+  it("chama de respostas registradas quando todos os apontamentos foram respondidos", async () => {
+    vi.mocked(listarMinhasVistorias).mockResolvedValue({
+      content: [{
+        ...vistoria([
+          { id: 8, ambienteId: 5, ambienteNome: "Sala", categoria: "VISAO_GERAL", protocoloItem: null,
+            dataUpload: "2026-10-08T10:01:00", conteudoUrl: "/imagem/8", statusAnalise: "CONCLUIDA" },
+          { id: 9, ambienteId: 6, ambienteNome: "Quarto", categoria: "VISAO_GERAL", protocoloItem: null,
+            dataUpload: "2026-10-08T10:02:00", conteudoUrl: "/imagem/9", statusAnalise: "CONCLUIDA" },
+        ]),
+        status: "REVISAO_PENDENTE",
+        apontamentos: [{
+          id: "a-8-0", ambienteId: 5, ambienteNome: "Sala", elemento: "PORTA", defeito: "DANO_SUPERFICIAL",
+          titulo: "Porta · dano superficial", gravidade: "MEDIA", confianca: "ALTA",
+          representante: { imagemId: 8, indiceAchado: 0 }, membros: [{ imagemId: 8, indiceAchado: 0 }],
+          fotos: [8], respondido: true, decisao: "CONCORDO",
+        }],
+      }],
+      pagina: 0, tamanho: 10, totalElementos: 1, totalPaginas: 1,
+    });
+    render(<HomeScreen />);
+    expect(await screen.findByText("Respostas registradas")).toBeDefined();
+    expect(screen.queryByText(/Apontamentos conferidos/)).toBeNull();
+  });
+
   it("conta apontamentos consolidados e ignora sujeira no progresso e resumo", async () => {
     const vistoriaComConsolidacao: VistoriaResponse = {
       ...vistoria([]),

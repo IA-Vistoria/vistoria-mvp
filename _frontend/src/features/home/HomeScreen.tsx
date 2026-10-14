@@ -15,6 +15,7 @@ import { baixarIcs } from "@/features/vistoria/calendario";
 import { listarMinhasVistorias } from "@/features/vistoria/vistoria-service";
 import { resumoVerificacao } from "@/features/vistoria/apontamentos";
 import { calcularPrazoReclamacao } from "@/features/vistoria/prazos";
+import { resumirEvidencias } from "@/features/vistoria/resumo-evidencias";
 import { classificarVistorias, formatarCartaoProxima } from "./classificacao";
 import type { VistoriaResponse } from "@/features/vistoria/types";
 
@@ -42,10 +43,17 @@ function progressoDe(vistoria: VistoriaResponse): { linha: string; rota: string 
       };
     case "REVISAO_PENDENTE": {
       const { total, respondidos } = resumoVerificacao(vistoria);
+      // Resposta aos apontamentos não é cobertura do imóvel: ambientes sem
+      // foto continuam visíveis e "0 de 0" não vira "conferido".
+      const { semFotos } = resumirEvidencias(vistoria);
+      const lacuna = semFotos > 0 ? ` · ${semFotos} ${semFotos === 1 ? "ambiente sem fotos" : "ambientes sem fotos"}` : "";
+      if (total === 0) {
+        return { linha: `Nenhum apontamento para conferir${lacuna}`, rota: `/imovel/${vistoria.id}/checklist` };
+      }
       return respondidos >= total
-        ? { linha: "Apontamentos conferidos", rota: `/imovel/${vistoria.id}/checklist` }
+        ? { linha: `Respostas registradas${lacuna}`, rota: `/imovel/${vistoria.id}/checklist` }
         : {
-            linha: `${respondidos} de ${total} apontamentos conferidos`,
+            linha: `${respondidos} de ${total} apontamentos conferidos${lacuna}`,
             rota: `/imovel/${vistoria.id}/verificacao`,
           };
     }

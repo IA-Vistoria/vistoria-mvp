@@ -85,3 +85,36 @@ Ao fechar sessão, manter estado aqui/validation e registrar handoff no ai-memor
   `01a13b63-ebc7-7b32-a9b6-5322e510f301`. Resumo e próximos passos salvos para
   o mesmo operador. Também disponível em `handoff.md`, independente do plugin.
 - Nenhuma migração, push/PR/deploy, mudança de branch ou ação externa realizada.
+
+## T05 — Resumo canônico de evidências (Claude Code)
+
+Continuação do handoff `handoff.md` no Claude Code, 14/10/2026. A sessão roda num
+worktree isolado; o hook do ambiente bloqueia escrita no checkout principal. Por isso
+o trabalho está na branch local `claude/avaliacao-cliente-t05`, criada a partir de
+`a47d0f7` (checkpoint do Codex). Integração com `codex/captura-guiada-fluida` é
+fast-forward local, a decidir pelo usuário. Sem push/PR.
+
+- RED: módulo `resumo-evidencias` inexistente (falha de import); depois 8 testes de
+  consumidores falharam pelos textos esperados: foto única insuficiente aparecia como
+  concluída, qualidade ausente recebia "Sem apontamentos", "Tudo certo" com cômodo sem
+  foto, Home dizia "Apontamentos conferidos" com 0 de 0. Cobertura dirigida (2 testes)
+  e legenda "N de M itens registrados" (1 teste) também tiveram RED antes do código.
+- GREEN: `resumirEvidencias` puro conta enviadas/gerais/detalhes, em análise, falha,
+  suficiente, insuficiente e desconhecida; qualidade vem da análise incremental e,
+  na ausência, da consolidada; ausência vira desconhecida, nunca suficiente.
+  Cobertura dirigida reutiliza `calcularRoteiro` (regra vigente; sem análise
+  incremental o alvo não conta como coberto).
+- Ambientes busca `buscarAnalisesAmbiente` por cômodo com foto concluída; só
+  SUFICIENTE recebe a marca de concluído; insuficiente pede refazer; desconhecida
+  mostra "foto enviada". Hero não afirma "Fotos prontas para análise".
+- Checklist: cômodo fotografado sem apontamentos e sem evidência suficiente mostra a
+  lacuna (insuficiente/falha/em análise/não informada); resumo troca "Tudo certo" por
+  contagem de lacunas ou "Sem atenções". Hero "Tudo conferido" fica para T09.
+- Home: "Nenhum apontamento para conferir" e "Respostas registradas", com
+  "· N ambientes sem fotos" quando houver.
+- Fixture antiga do Checklist (Quarto sem apontamentos) recebeu qualidade
+  SUFICIENTE consolidada para manter a mesma assertion positiva; o caso sem
+  qualidade virou teste próprio. Nenhuma assertion removida.
+- Verificação: 4 arquivos dirigidos 45/45; suíte 46 arquivos 394/394; lint exit 0;
+  `next typegen` + `tsc --noEmit` exit 0. E2E não executado nesta tarefa (a verificação
+  de T05 no plano é Vitest; nenhum spec E2E usa os rótulos alterados, conferido por grep).
