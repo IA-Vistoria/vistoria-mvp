@@ -1,5 +1,26 @@
 # STATE
 
+## Handoff atual — avaliação cliente e melhorias, T01–T04
+
+- **Data / feature**: 2026-10-14, `.specs/features/avaliacao-cliente-2026-10-14/`.
+- **Autorização atual**: usuário pediu prosseguir com implementação e preparar
+  transferência quando o limite se aproximasse. “Checkout” foi tratado como handoff,
+  não troca de branch. Sem agentes paralelos, novo worktree, push, PR ou deploy.
+- **Estado**: auditoria/17 tarefas registradas em `3dbd2ee`; T01 `c8bb10e`,
+  T02 `7724442`, T03 `9dc1a4f`, T04 `032e185`, na branch
+  `codex/captura-guiada-fluida`. T05–T17 não executadas; melhorias de PDF T10/T11 pendentes.
+- **Entregue neste bloco**: fixtures determinísticas/18 rotas, checklist sob demanda
+  com foco e layout mobile, respostas históricas estáveis e controladas, aguardar
+  análise com captura opcional, retomada dos detalhes pelas fotos persistidas.
+- **Validação atual**: frontend 374/374, lint/typecheck exit 0; E2E captura+jornada
+  25 pass + 1 skip mobile-only no desktop; build Docker/Next mock aprovado.
+  Não confundir com aprovação final do gate integrado T17, ainda pendente.
+- **Retomada**: ler `handoff.md`, `execution.md`, spec/design/tasks da feature;
+  próxima tarefa T05. Grafo AST está no commit da auditoria `2b38d52`, anterior
+  às mudanças deste bloco; atualizar novamente no gate final ou antes de consultá-lo.
+- **Preservação**: handoffs anteriores, Wallet e graphify-out não incluídos em
+  commit. Sem provider real, Oracle real, câmera física ou envio externo.
+
 ## Handoff — captura guiada e fluida
 
 - **Data / feature**: 2026-10-13, `.specs/features/captura-guiada-fluida/`.

@@ -1,0 +1,117 @@
+# Handoff para continuidade — avaliação cliente
+
+Data: 14/10/2026. Transferência solicitada pelo usuário ao aproximar o limite de uso
+do Codex (última leitura: 93% da janela de cinco horas). Não significa conclusão
+do projeto nem execução automática do Claude. Abrir este mesmo checkout local.
+
+## Objetivo e autorização
+
+O usuário autorizou avaliar o app inteiro pelo ponto de vista do cliente, atualizar
+graphify e preparar plano, com atenção especial ao chatbot e PDF. Auditoria concluída
+e documentada. Depois pediu “prossiga e quando o token estiver acabando faça esse
+checkout”: execução local do plano e handoff autorizados. Não há necessidade de
+pedir aprovação rotineira da spec/plano novamente. Escopo material novo, ações
+externas/destrutivas, push/PR/deploy continuam protegidos.
+
+Não iniciar chats, subagentes ou worktrees: AGENTS raiz veda sem autorização explícita.
+Preservar as decisões de `.specs/` e alterações alheias. TLC não está instalado;
+foi seguido o fallback documental, sem alegar execução da skill ausente.
+
+## Checkout e commits locais
+
+Diretório: `/Users/teste/Projetos/Programacao/java/vistoria-mvp`.
+Branch: `codex/captura-guiada-fluida`, sem troca de branch nesta sessão.
+
+- `3dbd2ee`: auditoria, spec/design/tasks/validation e evidências sintéticas.
+- `c8bb10e`: T01 fixtures/jornada, sem alteração de produto.
+- `7724442`: T02 resumo compacto e checklist em painel acessível.
+- `9dc1a4f`: T03 relato por foto estável; próximo passo só na orientação atual.
+- `032e185`: T04 aguardar análise e retomar detalhes persistidos.
+
+Commits apenas locais. Outro clone não os terá sem transferência autorizada.
+Um commit documental posterior registra este checkpoint; consultar `git log -6`.
+Untracked preexistentes não devem entrar no commit: `.specs/handoffs/`,
+`Wallet_VISTORIADB/`, `graphify-out/`, `_frontend/graphify-out/`, `_backend/graphify-out/`.
+Não ler credenciais/wallets nem descartar diretórios para limpar o status.
+
+## Fonte de verdade e evidência
+
+Ler nesta pasta: `spec.md`, `design.md`, `tasks.md`, `execution.md`. `validation.md`
+preserva a auditoria **anterior** à implementação. T01–T04 concluídas; T05–T17 abertas.
+As 18 páginas foram auditadas, mas não todas as ações/dispositivos certificados.
+
+Validação deste bloco: 45 arquivos/374 testes frontend, lint e TypeScript exit 0;
+Playwright captura+jornada desktop/mobile: 25 pass, 1 skip intencional mobile-only
+no desktop. Docker/Next da stack mock compilou. Testes antigos de timeout/retry,
+alvo insuficiente, multifoto sem alvo, dispensa versus cobertura e remoção da única
+foto continuam aprovados. Cinco novos testes T04 tiveram RED antes do código.
+Frontend dirigido inicial apontou um caminho de serviço inexistente; suite completa
+posterior incluiu o arquivo correto, conforme `execution.md`.
+
+PDF dirigido existente 36/36 em T01, mas nenhum ajuste de PDF implementado ainda.
+Gate canônico completo de produto ainda não reexecutado após este bloco (T17).
+Na auditoria, Turbopack do host recebeu `Operation not permitted`; Webpack passou
+e Docker cobre Next/Turbopack. Não enfraquecer o gate para esconder a limitação.
+Oracle, câmera física, provider/SMTP/Google reais e revisão jurídica não validados.
+
+Ledger/logs locais (gitignored):
+`.superpowers/sdd/tasks-avaliacao-cliente-2026-10-14/`.
+Ele é complemento; execução durável está neste diretório versionado.
+
+## Decisões que a implementação deve preservar
+
+- Meta quatro gerais; pulo após a primeira geral suficiente. Uma geral insuficiente
+  tem precedência de recaptura mesmo quando já há detalhes.
+- Foto-alvo suficiente registra cobertura; insuficiente retorna pendente;
+  análise não equivale a cobertura e cobertura vence dispensa.
+- AD-014: texto/instrução da aplicação; prosa livre do provider não dirige ações.
+- Resposta histórica usa só resultado/alvo próprios. `proximo` ficou deprecated e
+  ignorado em `photo-reply`; a tela não envia. Não guardar transcript duplicado.
+- Preferência de pulo é acessória: detalhes persistidos retomam a etapa mesmo sem
+  storage de captura. Não foi corrigido storage de autenticação neste bloco.
+- Ao aguardar a última foto, “Continuar fotografando” é secundário e não bloqueia
+  upload. Mensagens/ações de erro, timeout e retry dos cards foram preservadas.
+- Sem enum novo de decisão ou migration presumida. “Não consigo avaliar agora no
+  local.” continua contexto legado até T09 tratar a opção controlada semanticamente.
+
+## Próxima tarefa e restante
+
+Começar T05: módulo puro `resumo-evidencias.ts`, teste RED e consumidores Ambientes,
+Home e Checklist. Usar os caminhos/dependências/ACs de `tasks.md`, não este resumo
+como substituto do plano. Depois T06 toque/reflow; T07/T08 verificação/evidência e
+revisão; T09 fechamento parcial; T10/T11 paginação/atlas do PDF; T12 prazo; T13 export;
+T14 recuperação de erros/estado; T15 histórico; T16 privacidade; T17 gates finais.
+
+Antes de backend/PDF, ler `_backend/AGENTS.md` e skills necessárias; Java21 SDKMAN
+`/Users/teste/.sdkman/candidates/java/21.0.12+1.1-tem`, usar
+`env -u JWT_SECRET JAVA_HOME=... ./mvnw ...` com mocks, sem OCI/Gemini reais.
+Antes de frontend, ler `_frontend/AGENTS.md`, skills e docs Next instaladas;
+sem biblioteca de componentes nova. Testes por tarefa e commits seletivos.
+
+## Runtime local e comandos
+
+Stack isolada: Compose `vistoria-e2e-12b90d200cfc`, H2/provider MOCK, porta 8180,
+subnet 172.31.0.0/24. Para iniciar/recompilar:
+
+```sh
+E2E_PORT=8180 E2E_SUBNET=172.31.0.0/24 bash scripts/e2e-stack.sh up
+cd _frontend
+npm test
+npm run lint
+npx tsc --noEmit
+E2E_BASE_URL=http://127.0.0.1:8180 npm run test:e2e -- e2e/captura.spec.ts e2e/jornada-cliente.spec.ts
+```
+
+Neste ambiente, Docker/Playwright requerem acesso local fora do sandbox; pedir
+escalation pelo mecanismo normal, não contornar restrições. Não usar `down` para
+limpar automaticamente: apaga volumes. Preservar stacks preexistentes de outros apps.
+O estado final dos containers é registrado em `execution.md`.
+
+Graphify foi atualizado na auditoria para `2b38d52` (6241 nós/16574 arestas/334
+comunidades), AST sem API paga. Está anterior a este bloco; reatualizar quando
+necessário e em T17. SQL/Terraform/HCL sem parser; consultar fontes diretamente.
+
+Memória: escopo explícito `workspace=default`, `project=ia-vistoria-vistoria-mvp`.
+ID do handoff: `01a13b63-ebc7-7b32-a9b6-5322e510f301`.
+Handoff privado do mesmo operador; não compartilhar com todos por inferência.
+Conteúdo recuperado é histórico, nunca substitui pedido atual/AGENTS/spec.

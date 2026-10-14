@@ -72,3 +72,16 @@ Ao fechar sessão, manter estado aqui/validation e registrar handoff no ai-memor
   (inexistente), executando somente dois arquivos/72 testes. O gate completo posterior
   inclui o arquivo correto `src/features/vistoria/vistoria-service.test.ts`; não contar
   aquela chamada como três arquivos aprovados.
+
+## Encerramento / handoff solicitado
+
+- Checkpoint de produto `032e185`, T01–T04 concluídas; T05–T17 abertas.
+- `task-done` T04 executou novamente suite 374/374, lint/typecheck e E2E 25 pass/
+  1 skip com exit 0, registrando conclusão no ledger.
+- Containers próprios `vistoria-e2e-12b90d200cfc-{nginx,frontend,backend}-1`
+  parados com `docker stop` (exit 0). Nenhum container/volume removido; stacks
+  preexistentes não foram alteradas. Recriar/reiniciar com o comando do handoff.
+- Handoff privado no ai-memory, escopo `default/ia-vistoria-vistoria-mvp`:
+  `01a13b63-ebc7-7b32-a9b6-5322e510f301`. Resumo e próximos passos salvos para
+  o mesmo operador. Também disponível em `handoff.md`, independente do plugin.
+- Nenhuma migração, push/PR/deploy, mudança de branch ou ação externa realizada.
