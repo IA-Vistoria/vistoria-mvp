@@ -1,0 +1,73 @@
+import { expect, test } from "@playwright/test";
+import { criarClienteAudit, criarJornadaAudit, criarVistoriaAudit, entrarNaJornada, enviarFotoAudit, FOTO_AUDIT } from "./fixtures/vistoria-audit";
+
+test("fixtures exercitam rascunho, parcial, decisões e PDF persistido sem provider real", async ({ request }) => {
+  const jornada = await criarJornadaAudit(request);
+  expect(jornada.rascunho.status).toBe("EM_RASCUNHO");
+  expect(jornada.rascunho.imagens).toHaveLength(0);
+  expect(jornada.parcial.status).toBe("REVISAO_PENDENTE");
+  expect(jornada.parcial.ambientes).toHaveLength(3);
+  expect(jornada.parcial.imagens).toHaveLength(4);
+  expect(jornada.parcial.analiseIa?.execucao?.provider).toBe("mock");
+  expect(jornada.parcial.analiseIa?.imagens.some((foto) => foto.qualidade?.nivel === "INSUFICIENTE")).toBe(true);
+  expect(jornada.parcial.analiseIa?.imagens.some((foto) => foto.qualidade?.nivel === "SUFICIENTE")).toBe(true);
+  expect(jornada.parcial.manifestacoes.some((resposta) => resposta.contexto === "Não consigo avaliar agora no local.")).toBe(true);
+  expect(jornada.relatorio.status).toBe("RELATORIO_DISPONIVEL");
+  expect(jornada.relatorio.imagens).toHaveLength(8);
+  const pdf = await request.get(`/api/vistorias/${jornada.relatorio.id}/relatorio/pdf`, { headers: jornada.headers });
+  expect(pdf.status()).toBe(200);
+  expect(pdf.headers()["content-type"]).toContain("application/pdf");
+  expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
+});
+
+test("fixture de detalhes preserva alvos distintos e permite evidência sem alvo", async ({ request }) => {
+  const { headers } = await criarClienteAudit(request);
+  const vistoria = await criarVistoriaAudit(request, headers);
+  let atual = await enviarFotoAudit(request, headers, vistoria, vistoria.ambientes[0].id);
+  atual = await enviarFotoAudit(request, headers, atual, vistoria.ambientes[0].id, "DETALHE", "PISO_RODAPE");
+  atual = await enviarFotoAudit(request, headers, atual, vistoria.ambientes[0].id, "DETALHE", "JANELA_ESQUADRIA");
+  atual = await enviarFotoAudit(request, headers, atual, vistoria.ambientes[0].id, "DETALHE");
+  expect(atual.imagens.map((foto) => foto.categoria)).toEqual(["VISAO_GERAL", "DETALHE", "DETALHE", "DETALHE"]);
+  expect(atual.imagens.map((foto) => foto.elementoAlvo ?? null)).toEqual([null, "PISO_RODAPE", "JANELA_ESQUADRIA", null]);
+});
+
+test("as 18 rotas possuem ponto de entrada visível no estado adequado", async ({ page, request }) => {
+  const jornada = await criarJornadaAudit(request);
+  await entrarNaJornada(page, jornada.session);
+  const rotas = [
+    ["/login", /Vistoria com/], ["/register", /Crie sua conta/],
+    ["/recuperar-senha", /Recuperar/], ["/reset-password", /nova senha|Link inválido/],
+    ["/onboarding", /Pular/], ["/", /Oi, Cliente/],
+    ["/perfil", /Perfil/], ["/relatorios", /Relatórios/],
+    ["/ajuda", /Como funciona/], ["/privacidade", /Política de Privacidade/],
+    ["/imovel/novo", /Nova vistoria/],
+    [`/imovel/${jornada.rascunho.id}/plano`, /Comecei com .* ambientes/],
+    [`/imovel/${jornada.rascunho.id}/ambientes`, /Etapa 1 de 4/],
+    [`/imovel/${jornada.rascunho.id}/captura/${jornada.rascunho.ambientes[0].id}`, /Comece pela visão geral/],
+    [`/imovel/${jornada.parcial.id}/gerando`, /Checklist da vistoria/],
+    [`/imovel/${jornada.parcial.id}/checklist`, /Checklist da vistoria/],
+    [`/imovel/${jornada.parcial.id}/verificacao`, /Verificação guiada/],
+    [`/imovel/${jornada.relatorio.id}/relatorio`, /Relatório pronto/],
+  ] as const;
+  expect(rotas).toHaveLength(18);
+  for (const [rota, texto] of rotas) {
+    await test.step(rota, async () => {
+      await page.goto(rota);
+      await expect(page.getByText(texto).first()).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByText("Application error")).toHaveCount(0);
+    });
+  }
+});
+
+test("captura real começa com uma foto e preserva o ambiente após recarga", async ({ page, request }) => {
+  const jornada = await criarJornadaAudit(request);
+  await entrarNaJornada(page, jornada.session);
+  const rota = `/imovel/${jornada.rascunho.id}/captura/${jornada.rascunho.ambientes[0].id}`;
+  await page.goto(rota);
+  await page.getByTestId("gallery-input").setInputFiles(FOTO_AUDIT);
+  await expect(page.getByText("1 foto enviada", { exact: false })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("1 foto enviada", { exact: false })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`${rota}$`));
+  await expect(page.getByTestId("btn-captura-primario")).toBeVisible();
+});

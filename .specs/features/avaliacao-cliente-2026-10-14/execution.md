@@ -1,0 +1,21 @@
+# Execução do plano — experiência confiável
+
+Autorizada pelo usuário em 14/10/2026. Base: `2b38d52`. Sem push/PR/deploy.
+Ledger detalhado: `.superpowers/sdd/tasks-avaliacao-cliente-2026-10-14/progress.md`.
+
+## T01 — Fixtures e matriz
+
+- RED: Playwright não encontra o helper planejado (`task-1-red.log`).
+- GREEN: 8/8 E2E nos projetos desktop/mobile; 18 rotas visitadas por cenário;
+  rascunho, parcial com dois ambientes sem fotos, decisões e PDF, upload+recarga.
+- PDF existente: 36/36; frontend completo 359/359; lint/typecheck exit 0.
+- Rulings: testes de PDF existentes reutilizados, expansões de texto/layout em T10/T11;
+  falha/pending de transporte em T04/T07. Provider mock não foi alterado para produzir
+  falhas artificiais. Corrigida premissa qualidade.nivel e CTA por fase no teste.
+- Nenhum teste Oracle/provider real/câmera física e nenhum produto alterado por T01.
+
+## Limites da execução
+
+T02–T17 ainda pendentes. Spec atual autoriza execução local, sem agentes/worktrees.
+TLC ausente: fallback documental registrado; não afirmar que skill ausente rodou.
+Ao fechar sessão, manter estado aqui/validation e registrar handoff no ai-memory.

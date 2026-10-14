@@ -61,17 +61,17 @@ Arquivos: criar `_frontend/e2e/fixtures/vistoria-audit.ts` e
 No backend ampliar fixtures de `RelatorioPdfServiceTest`.
 AC: 23. Achados: A01–A18.
 
-- [ ] RED: teste usa helper ainda ausente para criar rascunho, revisão parcial e
+- [x] RED: teste usa helper ainda ausente para criar rascunho, revisão parcial e
   relatório. Exigir dados legíveis e cenários suficientes/insuficientes/falha/pending,
   sem chamada externa. Falha esperada: helper inexistente, não indisponibilidade de rede.
-- [ ] GREEN: helper cria conta sintética por API, limpa apenas o próprio estado
+- [x] GREEN: helper cria conta sintética por API, limpa apenas o próprio estado
   recuperável quando autorizado; não usa conta real nem wallet. Teste de caracterização
   navega nas 18 rotas e anota estado, sem asserts que legitimem os defeitos atuais.
-- [ ] Adicionar fixtures com 0/1/4 gerais, múltiplos detalhes, dois cômodos sem fotos,
+- [x] Adicionar fixtures com 0/1/4 gerais, múltiplos detalhes, dois cômodos sem fotos,
   não avaliação, consolidação e relatório com várias páginas. Ruling de execução:
   textos longos e falha/pending de transporte serão exercitados em T04/T07/T11;
   reutilizar testes PDF existentes em T01, sem alterar mock provider para criar falha.
-- [ ] Verificar `npm run test:e2e -- e2e/jornada-cliente.spec.ts` e
+- [x] Verificar `npm run test:e2e -- e2e/jornada-cliente.spec.ts` e
   `env -u JWT_SECRET ./mvnw test -Dtest=RelatorioPdfServiceTest` nos respectivos diretórios.
 - [ ] Commit: `test(e2e): criar matriz deterministica da jornada do cliente`.
 
