@@ -177,6 +177,7 @@ test("formalização muda estado persistido e PDF tem assinatura e conteúdo", a
   await sessaoNoNavegador(page, session);
   await page.goto(`/imovel/${vistoria.id}/checklist`);
   await page.getByRole("button", { name: "Finalizar vistoria" }).click();
+  await confirmarFinalizacao(page);
   await expect(page).toHaveURL(new RegExp(`/imovel/${vistoria.id}/relatorio$`));
   await expect(page.getByRole("button", { name: /Enviar à construtora/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Baixar PDF/ }).first()).toBeVisible();
@@ -268,7 +269,17 @@ test("falha na formalização não abre tela de relatório como sucesso", async 
   const reaberta = await request.post(`/api/vistorias/${vistoria.id}/reabrir`, { headers });
   expect(reaberta.status()).toBe(200);
   await page.getByRole("button", { name: "Finalizar vistoria" }).click();
+  await confirmarFinalizacao(page);
   await expect(page.locator(".form-alert[role=alert]")).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/imovel/${vistoria.id}/checklist$`));
   expect((await buscar(request, vistoria.id, headers)).status).toBe("EM_RASCUNHO");
 });
+
+// Formalizar passa pela revisão final; parcial exige marcar a ciência (T09).
+async function confirmarFinalizacao(page: Page) {
+  const dialog = page.getByRole("dialog", { name: "Revisar antes de finalizar" });
+  await expect(dialog).toBeVisible();
+  const ciente = dialog.getByRole("checkbox");
+  if (await ciente.count()) await ciente.check();
+  await dialog.getByRole("button", { name: /^(Finalizar vistoria|Finalizar mesmo assim)$/ }).click();
+}

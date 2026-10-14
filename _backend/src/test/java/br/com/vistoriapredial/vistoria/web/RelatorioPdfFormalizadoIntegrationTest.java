@@ -13,6 +13,47 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class RelatorioPdfFormalizadoIntegrationTest extends RelatorioIntegrationSupport {
 
     @Test
+    void outroClienteNaoFormalizaNemGeraPdf() throws Exception {
+        var owner = user();
+        var outro = user();
+        long id = analyzed(owner).get("id").longValue();
+        reviewAll(owner, id);
+
+        command(outro, id, "relatorio").andExpect(status().isForbidden());
+
+        var vistoriaDb = inspections.findById(id).orElseThrow();
+        assertThat(vistoriaDb.getStatus()).isEqualTo(VistoriaStatus.REVISAO_PENDENTE);
+        assertThat(vistoriaDb.getRelatorioPdfPath()).isNull();
+    }
+
+    @Test
+    void rascunhoNaoFormalizaERespondeConflito() throws Exception {
+        var owner = user();
+        long id = create(owner).get("id").longValue();
+
+        command(owner, id, "relatorio").andExpect(status().isConflict());
+
+        var vistoriaDb = inspections.findById(id).orElseThrow();
+        assertThat(vistoriaDb.getStatus()).isEqualTo(VistoriaStatus.EM_RASCUNHO);
+        assertThat(vistoriaDb.getRelatorioPdfPath()).isNull();
+    }
+
+    @Test
+    void revisaoPendenteNaoFormalizaERespondeConflito() throws Exception {
+        var owner = user();
+        long id = analyzed(owner).get("id").longValue();
+        // dataConclusao marca o fim da análise; só a formalização a sobrescreve.
+        var concluidaEm = inspections.findById(id).orElseThrow().getDataConclusao();
+
+        command(owner, id, "relatorio").andExpect(status().isConflict());
+
+        var vistoriaDb = inspections.findById(id).orElseThrow();
+        assertThat(vistoriaDb.getStatus()).isEqualTo(VistoriaStatus.REVISAO_PENDENTE);
+        assertThat(vistoriaDb.getRelatorioPdfPath()).isNull();
+        assertThat(vistoriaDb.getDataConclusao()).isEqualTo(concluidaEm);
+    }
+
+    @Test
     void doisDownloadsSeguidosDevolvemBytesIdenticosComHashSha256() throws Exception {
         var owner = user();
         var v = analyzed(owner);

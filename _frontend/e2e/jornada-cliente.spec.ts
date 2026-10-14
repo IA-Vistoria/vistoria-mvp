@@ -155,3 +155,45 @@ test("ID de apontamento inexistente oferece volta ao checklist", async ({ page, 
   await page.getByRole("button", { name: "Voltar ao checklist" }).click();
   await expect(page).toHaveURL(new RegExp(`/imovel/${jornada.parcial.id}/checklist$`));
 });
+
+test("fechamento parcial mostra lacunas, cancela sem formalizar e exige ciência para finalizar", async ({ page, request }) => {
+  const { session, headers } = await criarClienteAudit(request);
+  let parcial = await criarVistoriaAudit(request, headers, [
+    { tipo: "SALA", nome: "Sala" }, { tipo: "COZINHA", nome: "Cozinha sem fotos" },
+  ], "Rua do Fechamento E2E, 9");
+  for (let i = 0; i < 4; i++) parcial = await enviarFotoAudit(request, headers, parcial, parcial.ambientes[0].id);
+  const submetida = await request.post(`/api/vistorias/${parcial.id}/submeter?permitirParcial=true`, { headers });
+  expect(submetida.status()).toBe(202);
+  await expect.poll(async () => (await (await request.get(`/api/vistorias/${parcial.id}`, { headers })).json()).status, { timeout: 25_000 })
+    .toBe("REVISAO_PENDENTE");
+  parcial = await (await request.get(`/api/vistorias/${parcial.id}`, { headers })).json();
+  for (const imagem of parcial.analiseIa?.imagens ?? []) {
+    for (const achado of imagem.achados) {
+      const resposta = await request.put(`/api/vistorias/${parcial.id}/revisao`, {
+        headers, data: { imagemId: imagem.imagemId, indiceAchado: achado.indice, decisao: "CONTEXTO_ADICIONAL", contexto: "Não consigo avaliar agora no local." },
+      });
+      expect(resposta.status()).toBe(200);
+    }
+  }
+  await entrarNaJornada(page, session);
+  await page.goto(`/imovel/${parcial.id}/checklist`);
+  await expect(page.getByText("Respostas registradas")).toBeVisible();
+  await expect(page.getByText("Tudo conferido")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Finalizar vistoria" }).click();
+  const dialog = page.getByRole("dialog", { name: "Revisar antes de finalizar" });
+  await expect(dialog).toContainText("Cozinha sem fotos sem fotos");
+  await expect(dialog).toContainText("não avaliado");
+  await expect(dialog).toContainText("Depois de finalizar, o relatório não pode ser alterado.");
+  await dialog.getByRole("button", { name: "Voltar ao checklist" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect((await (await request.get(`/api/vistorias/${parcial.id}`, { headers })).json()).status).toBe("REVISAO_PENDENTE");
+
+  await page.getByRole("button", { name: "Finalizar vistoria" }).click();
+  const finalizar = dialog.getByRole("button", { name: "Finalizar mesmo assim" });
+  await expect(finalizar).toBeDisabled();
+  await dialog.getByRole("checkbox", { name: /Entendo que o relatório ficará parcial/ }).check();
+  await finalizar.click();
+  await expect(page).toHaveURL(new RegExp(`/imovel/${parcial.id}/relatorio$`));
+  await expect(page.getByText("Não avaliado por você").first()).toBeVisible();
+});

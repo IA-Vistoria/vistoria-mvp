@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { RelatorioScreen, montarTextoMensagem } from "./RelatorioScreen";
+import { RelatorioScreen, contarPedidosDeCorrecao, montarTextoMensagem } from "./RelatorioScreen";
 import { baixarRelatorioPdf, buscarVistoria, concluirRelatorio, excluirVistoria } from "./vistoria-service";
 import type { VistoriaResponse } from "./types";
 
@@ -23,6 +23,42 @@ function vistoria(): VistoriaResponse {
     analiseIa: { version: 1, execucao: null, imagens: [], ambientes: [], resultadoGeral: "APROVADO", motivoResultadoGeral: null }, manifestacoes: [],
   };
 }
+
+function comNaoAvaliado(): VistoriaResponse {
+  const base = vistoria();
+  const apontamento = (id: string, indiceAchado: number, decisao: string) => ({
+    id, ambienteId: 5, ambienteNome: "Sala", elemento: "PAREDES", defeito: "UMIDADE", titulo: `Item ${id}`,
+    gravidade: "MEDIA" as const, confianca: "ALTA" as const, representante: { imagemId: 8, indiceAchado },
+    membros: [{ imagemId: 8, indiceAchado }], fotos: [8], respondido: true, decisao,
+  });
+  return {
+    ...base,
+    apontamentos: [apontamento("a-8-0", 0, "CONCORDO"), apontamento("a-8-1", 1, "CONTEXTO_ADICIONAL")],
+    manifestacoes: [
+      { imagemId: 8, indiceAchado: 0, decisao: "CONCORDO", contexto: null, tipoCorrigido: null, revisadoEm: "2026-10-08T10:05:00" },
+      { imagemId: 8, indiceAchado: 1, decisao: "CONTEXTO_ADICIONAL", contexto: "Não consigo avaliar agora no local.", tipoCorrigido: null, revisadoEm: "2026-10-08T10:06:00" },
+    ],
+  };
+}
+
+describe("RelatorioScreen — leitura das decisões (T09)", () => {
+  beforeEach(() => {
+    vi.mocked(baixarRelatorioPdf).mockResolvedValue(new Blob(["pdf"]));
+  });
+
+  it("não avaliação aparece como Não avaliado, nunca como confirmada ou contexto", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(comNaoAvaliado());
+    render(<RelatorioScreen vistoriaId={10} />);
+    expect(await screen.findByText("Não avaliado por você")).toBeDefined();
+    expect(screen.getByText("Não avaliado")).toBeDefined();
+    expect(screen.queryByText("Contexto acrescentado por você")).toBeNull();
+    expect(screen.getAllByText("Confirmado por você")).toHaveLength(1);
+  });
+
+  it("não pede correção de apontamento não avaliado", () => {
+    expect(contarPedidosDeCorrecao(comNaoAvaliado())).toBe(1);
+  });
+});
 
 describe("RelatorioScreen", () => {
   beforeEach(() => {

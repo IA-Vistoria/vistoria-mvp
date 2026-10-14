@@ -307,7 +307,7 @@ for (const viewport of widths) {
 
     test("checklist conferido reflete a contestação antes de formalizar", async ({ page }) => {
       await openGuidedState(page, "checklist", true);
-      await expect(page.getByText("Tudo conferido")).toBeVisible();
+      await expect(page.getByText("Respostas registradas")).toBeVisible();
       await expect(page.getByText("1 de 1 conferidos")).toBeVisible();
       await expect(page.getByText("Contestado")).toBeVisible();
       await expect(page.getByRole("button", { name: "Finalizar vistoria" })).toBeVisible();

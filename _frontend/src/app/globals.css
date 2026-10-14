@@ -3629,3 +3629,15 @@ button.room-checklist-chip:focus-visible {
 .checklist-item__rever { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; color: var(--teal, var(--primary)); font-size: 13px; font-weight: 700; text-decoration: underline; }
 .verification-finding__resposta { font-size: 13px; font-weight: 700; color: var(--ink); }
 .verification-screen__readonly { font-size: 13px; line-height: 1.5; color: var(--muted); }
+
+/* Revisão final antes de formalizar (T09) */
+.final-review { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgb(0 0 0 / 0.45); }
+.final-review__panel { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 560px; max-height: 90dvh; overflow: auto; padding: 20px 16px calc(16px + env(safe-area-inset-bottom, 0px)); border-radius: 24px 24px 0 0; background: var(--surface); box-shadow: var(--shadow-sheet); }
+.final-review__panel h2 { font-size: 18px; }
+.final-review__list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.45; }
+.final-review__lacuna { color: var(--warning-text, #7a4a06); font-weight: 600; }
+.final-review__aviso { font-size: 13px; font-weight: 700; color: var(--ink); }
+.final-review__ciente { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; font-size: 13.5px; line-height: 1.45; }
+.final-review__ciente input { width: 20px; height: 20px; margin-top: 2px; flex: 0 0 auto; }
+.final-review__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.final-review__actions .button { flex: 1 1 180px; }

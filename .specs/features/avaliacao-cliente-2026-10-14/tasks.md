@@ -196,20 +196,20 @@ Modificar `ChecklistScreen.tsx`, `RelatorioScreen.tsx`, `verification-options.ts
 `apontamentos.ts`, testes; ampliar testes Java de formalização/serviço.
 Depende T05/T08. AC: 12,13. Achado A04.
 
-- [ ] RED: “Não consigo avaliar agora no local.” com decisão legada de contexto
+- [x] RED: “Não consigo avaliar agora no local.” com decisão legada de contexto
   não aparece como confirmado; cômodo sem foto não recebe hero “Tudo conferido”;
   clicar finalizar abre resumo, cancelar não chama concluir; confirmar parcial mostra
   ausências/insuficiências e alerta sobre imutabilidade.
-- [ ] GREEN: “Respostas registradas”, “Não avaliado” para opção controlada persistida
+- [x] GREEN: “Respostas registradas”, “Não avaliado” para opção controlada persistida
   e demais contextos mantidos como contexto, sem reinterpretar prosa livre.
   Modal de revisão final com quantidades de cobertura e respostas; confirmação explícita
   quando parcial. Não bloquear indevidamente vistorias parciais já suportadas.
-- [ ] Provar no backend: outro dono negado, estado inválido 409, revisão pendente
+- [x] Provar no backend: outro dono negado, estado inválido 409, revisão pendente
   não formaliza, repetição idempotente entrega mesmos bytes, PDF formalizado imutável.
   Se precisar novo valor estruturado de decisão, parar e atualizar spec/contrato antes.
-- [ ] Verificar `npx vitest run src/features/vistoria/ChecklistScreen.test.tsx src/features/vistoria/RelatorioScreen.test.tsx src/features/vistoria/verification-options.test.ts`
+- [x] Verificar `npx vitest run src/features/vistoria/ChecklistScreen.test.tsx src/features/vistoria/RelatorioScreen.test.tsx src/features/vistoria/verification-options.test.ts`
   e `env -u JWT_SECRET ./mvnw test -Dtest='VistoriaServiceTest,RelatorioPdfFormalizadoIntegrationTest'`.
-- [ ] Commit: `fix(fechamento): explicitar lacunas antes da formalizacao`.
+- [x] Commit: `fix(fechamento): explicitar lacunas antes da formalizacao`.
 
 ## Task 10 — T10: PDF com paginação previsível e identidade
 

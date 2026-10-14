@@ -4,6 +4,7 @@ import type {
   GravidadeAchado,
   VistoriaResponse,
 } from "./types";
+import { classificarDecisao, ROTULO_LEITURA } from "./verification-options";
 
 /**
  * Retorna os apontamentos consolidados da vistoria.
@@ -145,8 +146,6 @@ export function formatarElementosLimpeza(elementos: string[] | null | undefined)
 }
 
 
-const CONTEXTO_NAO_AVALIAR = "Não consigo avaliar agora no local.";
-
 /**
  * Resposta persistida do apontamento (manifestação do representante), em texto
  * para a pessoa. Deriva do estado salvo, não do histórico da conversa.
@@ -156,14 +155,10 @@ export function respostaRegistrada(vistoria: VistoriaResponse, apontamento: Apon
   const manifestacao = (vistoria.manifestacoes ?? []).find(
     (m) => m.imagemId === imagemId && m.indiceAchado === indiceAchado,
   );
-  const decisao = manifestacao?.decisao ?? apontamento.decisao;
-  if (!decisao) return null;
-  const contexto = manifestacao?.contexto?.trim() || null;
-  if (decisao === "CONTEXTO_ADICIONAL" && contexto === CONTEXTO_NAO_AVALIAR) return "Não avaliado agora";
-  const rotulo =
-    decisao === "CONCORDO" || decisao === "CONFIRMADO" ? "Confirmado"
-      : decisao === "CONTESTO" || decisao === "REJEITADO" ? "Contestado"
-        : decisao === "CORRIGIDO" ? "Corrigido"
-          : "Contexto adicional";
+  const leitura = classificarDecisao(manifestacao?.decisao ?? apontamento.decisao, manifestacao?.contexto);
+  if (leitura === "PENDENTE") return null;
+  if (leitura === "NAO_AVALIADO") return ROTULO_LEITURA.NAO_AVALIADO;
+  const rotulo = manifestacao?.decisao === "CORRIGIDO" ? "Corrigido" : ROTULO_LEITURA[leitura];
+  const contexto = manifestacao?.contexto?.trim();
   return contexto ? `${rotulo} — ${contexto}` : rotulo;
 }

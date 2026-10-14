@@ -207,3 +207,36 @@ Mesma branch local `claude/avaliacao-cliente-t05`. Sem push/PR.
 - Verificação: Verificação+Checklist 51/51; suíte completa abaixo; tsc/lint exit 0.
   E2E (stack 8181): jornada+verificação+layout 114/114, incluindo rever pelo checklist,
   recarga com resposta persistida, cancelar sem requisição de revisão e ID inexistente.
+
+## T09 — Fechamento consciente e leitura das decisões (Claude Code)
+
+- RED frontend: classificador inexistente (3 testes); Checklist (5): não avaliação
+  exibida como "Contexto adicional", "Tudo conferido" com cômodo sem foto, finalizar
+  formalizava direto, sem resumo nem confirmação parcial; Relatório (2): "Contexto
+  acrescentado por você" para não avaliação e pedido de correção contando não avaliados.
+- GREEN:
+  - `classificarDecisao` (verification-options): "Não avaliado" só para o contexto
+    exato da opção controlada; outra prosa continua contexto. Sem enum novo, sem
+    migração de manifestações (decisão do design preservada).
+  - Checklist: hero "Respostas registradas"; marca de concluído só sem lacunas; selo
+    "Não avaliado"; `RevisaoFinalDialog` com evidência por cômodo, lacunas, contagem de
+    respostas e aviso de imutabilidade; parcial exige marcar ciência ("Finalizar mesmo
+    assim"); cancelar não chama `concluirRelatorio`; falha fecha o diálogo e mostra o erro.
+  - Relatório: frases e selos pelo classificador; `contarPedidosDeCorrecao` exclui
+    contestados e não avaliados da mensagem à construtora.
+  - `respostaRegistrada` (T08) passou a usar o mesmo classificador.
+- Backend: 3 testes de integração novos em `RelatorioPdfFormalizadoIntegrationTest`
+  (outro cliente 403 sem PDF; rascunho 409; revisão pendente 409 sem alterar status,
+  PDF ou `dataConclusao`). Passaram de primeira: os guardas já existiam
+  (`concluirRelatorio`); não foi fabricado RED. Idempotência de bytes e imutabilidade
+  já eram provadas pelos testes existentes do mesmo arquivo. Uma premissa errada
+  minha (`dataConclusao` nula antes de formalizar) foi corrigida: o campo marca o fim
+  da análise e só a formalização o sobrescreve.
+- Ruling: dois testes antigos do Checklist esperavam "Tudo conferido" e formalização
+  direta; passaram a esperar "Respostas registradas" e a confirmar no diálogo, com as
+  mesmas assertions de contrato (`concluirRelatorio(10)`, retry após falha). E2E de
+  layout trocou o texto do hero; E2E do relatório passa pelo diálogo.
+- Verificação: `VistoriaServiceTest` 46/46 e `RelatorioPdfFormalizadoIntegrationTest`
+  9/9 (Java 21 SDKMAN, `env -u JWT_SECRET`); vistoria frontend 308/308; tsc/lint 0.
+  E2E (8181): jornada+relatório+layout+verificação 138/138, incluindo fechamento parcial
+  com cancelamento sem formalizar e ciência obrigatória.

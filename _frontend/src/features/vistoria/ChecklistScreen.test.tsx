@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -89,6 +89,82 @@ describe("ChecklistScreen — evidências por ambiente", () => {
   });
 });
 
+describe("ChecklistScreen — fechamento consciente (T09)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  function respondida(decisao: "CONCORDO" | "CONTEXTO_ADICIONAL", contexto: string | null = null): VistoriaResponse {
+    const result = vistoria();
+    result.analiseIa!.imagens[0].qualidade = { utilizavel: true, nivel: "SUFICIENTE", problemas: [] };
+    result.manifestacoes = [{ imagemId: 8, indiceAchado: 0, decisao, contexto, tipoCorrigido: null, revisadoEm: "2026-10-08T10:05:00" }];
+    return result;
+  }
+
+  it("não avaliação controlada aparece como Não avaliado, nunca como confirmada", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(respondida("CONTEXTO_ADICIONAL", "Não consigo avaliar agora no local."));
+    render(<ChecklistScreen vistoriaId={10} />);
+    expect(await screen.findByText("Não avaliado")).toBeDefined();
+    expect(screen.queryByText("Registrado")).toBeNull();
+    expect(screen.queryByText("Contexto adicional")).toBeNull();
+  });
+
+  it("cômodo sem foto impede o hero de Tudo conferido", async () => {
+    const result = respondida("CONCORDO");
+    result.ambientes.push({ id: 6, tipo: "COZINHA", nome: "Cozinha", ordem: 1 });
+    vi.mocked(buscarVistoria).mockResolvedValue(result);
+    render(<ChecklistScreen vistoriaId={10} />);
+    expect(await screen.findByText("Respostas registradas")).toBeDefined();
+    expect(screen.queryByText("Tudo conferido")).toBeNull();
+    expect(screen.getByRole("img", { name: "Respostas registradas, com lacunas na vistoria" })).toBeDefined();
+  });
+
+  it("finalizar abre o resumo e cancelar não formaliza", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(respondida("CONCORDO"));
+    const user = userEvent.setup();
+    render(<ChecklistScreen vistoriaId={10} />);
+    await user.click(await screen.findByRole("button", { name: "Finalizar vistoria" }));
+    const dialog = screen.getByRole("dialog", { name: "Revisar antes de finalizar" });
+    expect(dialog.textContent).toContain("Depois de finalizar, o relatório não pode ser alterado.");
+    await user.click(within(dialog).getByRole("button", { name: "Voltar ao checklist" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(concluirRelatorio).not.toHaveBeenCalled();
+  });
+
+  it("vistoria parcial lista lacunas e exige confirmação explícita", async () => {
+    const result = respondida("CONTEXTO_ADICIONAL", "Não consigo avaliar agora no local.");
+    result.ambientes.push({ id: 6, tipo: "COZINHA", nome: "Cozinha", ordem: 1 });
+    vi.mocked(buscarVistoria).mockResolvedValue(result);
+    vi.mocked(concluirRelatorio).mockResolvedValue({ ...result, status: "RELATORIO_DISPONIVEL" });
+    const user = userEvent.setup();
+    render(<ChecklistScreen vistoriaId={10} />);
+    await user.click(await screen.findByRole("button", { name: "Finalizar vistoria" }));
+    const dialog = screen.getByRole("dialog", { name: "Revisar antes de finalizar" });
+    expect(dialog.textContent).toContain("1 de 2 ambientes com evidência suficiente");
+    expect(dialog.textContent).toContain("Cozinha sem fotos");
+    expect(dialog.textContent).toContain("1 apontamento não avaliado");
+    const confirmar = within(dialog).getByRole("button", { name: "Finalizar mesmo assim" });
+    expect(confirmar).toHaveProperty("disabled", true);
+    await user.click(within(dialog).getByRole("checkbox", { name: /Entendo que o relatório ficará parcial/ }));
+    await user.click(confirmar);
+    await waitFor(() => expect(concluirRelatorio).toHaveBeenCalledWith(10));
+    expect(push).toHaveBeenCalledWith("/imovel/10/relatorio");
+  });
+
+  it("vistoria completa confirma sem marcar parcialidade", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(respondida("CONCORDO"));
+    vi.mocked(concluirRelatorio).mockResolvedValue({ ...respondida("CONCORDO"), status: "RELATORIO_DISPONIVEL" });
+    const user = userEvent.setup();
+    render(<ChecklistScreen vistoriaId={10} />);
+    await user.click(await screen.findByRole("button", { name: "Finalizar vistoria" }));
+    const dialog = screen.getByRole("dialog", { name: "Revisar antes de finalizar" });
+    expect(dialog.textContent).toContain("1 de 1 ambiente com evidência suficiente");
+    expect(within(dialog).queryByRole("checkbox")).toBeNull();
+    await user.click(within(dialog).getByRole("button", { name: "Finalizar vistoria" }));
+    await waitFor(() => expect(concluirRelatorio).toHaveBeenCalledWith(10));
+  });
+});
+
 describe("ChecklistScreen", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -130,7 +206,7 @@ describe("ChecklistScreen", () => {
     expect(screen.queryByRole("link", { name: /Rever resposta|Responder/ })).toBeNull();
   });
 
-  it("mostra Tudo conferido e formaliza pelo contrato atual", async () => {
+  it("mostra Respostas registradas e formaliza pelo contrato atual após a revisão final", async () => {
     const result = vistoriaParcial();
     result.manifestacoes.push({
       imagemId: 8, indiceAchado: 1, decisao: "CONTESTO", contexto: "Não é fissura",
@@ -140,15 +216,16 @@ describe("ChecklistScreen", () => {
     vi.mocked(concluirRelatorio).mockResolvedValue({ ...result, status: "RELATORIO_DISPONIVEL" });
     const user = userEvent.setup();
     render(<ChecklistScreen vistoriaId={10} />);
-    expect(await screen.findByText("Tudo conferido")).toBeDefined();
+    expect(await screen.findByText("Respostas registradas")).toBeDefined();
     expect(screen.getByText("2 de 2 conferidos")).toBeDefined();
     expect(screen.getByText("Contestado")).toBeDefined();
     await user.click(screen.getByRole("button", { name: "Finalizar vistoria" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Finalizar vistoria" }));
     expect(concluirRelatorio).toHaveBeenCalledWith(10);
     expect(push).toHaveBeenCalledWith("/imovel/10/relatorio");
   });
 
-  it("mantém Tudo conferido e permite nova tentativa se a formalização falhar", async () => {
+  it("mantém Respostas registradas e permite nova tentativa se a formalização falhar", async () => {
     const result = vistoria();
     result.manifestacoes = [{ imagemId: 8, indiceAchado: 0, decisao: "CONTEXTO_ADICIONAL",
       contexto: "Histórico de pintura", tipoCorrigido: null, revisadoEm: "2026-10-08T10:05:00" }];
@@ -156,12 +233,14 @@ describe("ChecklistScreen", () => {
     vi.mocked(concluirRelatorio).mockRejectedValueOnce(new Error("indisponível")).mockResolvedValueOnce({ ...result, status: "RELATORIO_DISPONIVEL" });
     const user = userEvent.setup();
     render(<ChecklistScreen vistoriaId={10} />);
-    await screen.findByText("Tudo conferido");
+    await screen.findByText("Respostas registradas");
     expect(screen.getByText("Contexto adicional")).toBeDefined();
     await user.click(screen.getByRole("button", { name: "Finalizar vistoria" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Finalizar vistoria" }));
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", expect.stringContaining("formalizar"));
     expect(push).not.toHaveBeenCalledWith("/imovel/10/relatorio");
     await user.click(screen.getByRole("button", { name: "Finalizar vistoria" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Finalizar vistoria" }));
     expect(push).toHaveBeenCalledWith("/imovel/10/relatorio");
   });
 

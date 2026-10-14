@@ -10,7 +10,38 @@ import { formatarDataHoraVistoria, formatarDataVistoria } from "@/lib/date-time"
 import { baixarRelatorioPdf, buscarVistoria, concluirRelatorio, excluirVistoria } from "./vistoria-service";
 import { listarApontamentos } from "./apontamentos";
 import { calcularPrazoReclamacao } from "./prazos";
-import type { VistoriaResponse } from "./types";
+import type { Apontamento, VistoriaResponse } from "./types";
+import { classificarDecisao, type LeituraDecisao } from "./verification-options";
+
+/** Pedidos de correção: confirmados e com contexto; contestados e não avaliados ficam fora. */
+export function contarPedidosDeCorrecao(vistoria: VistoriaResponse): number {
+  return listarApontamentos(vistoria).filter((apontamento) => {
+    const leitura = leituraDoApontamento(vistoria, apontamento);
+    return leitura === "CONFIRMADO" || leitura === "CONTEXTO";
+  }).length;
+}
+
+function leituraDoApontamento(vistoria: VistoriaResponse, apontamento: Apontamento): LeituraDecisao {
+  const { imagemId, indiceAchado } = apontamento.representante;
+  const manifestacao = vistoria.manifestacoes.find((m) => m.imagemId === imagemId && m.indiceAchado === indiceAchado);
+  return classificarDecisao(manifestacao?.decisao ?? apontamento.decisao, manifestacao?.contexto);
+}
+
+const FRASE_LEITURA: Record<LeituraDecisao, string | null> = {
+  CONFIRMADO: "Confirmado por você",
+  CONTESTADO: "Contestado por você",
+  NAO_AVALIADO: "Não avaliado por você",
+  CONTEXTO: "Contexto acrescentado por você",
+  PENDENTE: null,
+};
+
+const SELO_LEITURA: Record<LeituraDecisao, string> = {
+  CONFIRMADO: "Registrado",
+  CONTESTADO: "Contestado",
+  NAO_AVALIADO: "Não avaliado",
+  CONTEXTO: "Contexto",
+  PENDENTE: "Pendente",
+};
 
 export function montarTextoMensagem(vistoria: VistoriaResponse, apontamentosCount: number): string {
   const dataRef = (vistoria as { dataVistoria?: string | null }).dataVistoria || vistoria.dataConclusao || vistoria.dataCriacao;
@@ -143,8 +174,7 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
     try {
       const blob = await baixarRelatorioPdf(vistoriaId);
       const arquivo = new File([blob], `vistoria-${vistoriaId}.pdf`, { type: "application/pdf" });
-      const naoContestados = apontamentos.filter((a) => a.decisao !== "CONTESTO" && a.decisao !== "REJEITADO").length;
-      const texto = montarTextoMensagem(vistoria, naoContestados);
+      const texto = montarTextoMensagem(vistoria, contarPedidosDeCorrecao(vistoria));
 
       const podeCompartilhar = typeof navigator !== "undefined" &&
         Boolean(navigator.canShare?.({ files: [arquivo] })) &&
@@ -255,8 +285,8 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
               <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>Nenhum apontamento registrado nesta vistoria.</p>
             ) : (
               apontamentos.map((apontamento) => {
-                const contestado = apontamento.decisao === "CONTESTO" || apontamento.decisao === "REJEITADO";
-                const status = contestado ? "Contestado" : apontamento.decisao === "CONTEXTO_ADICIONAL" ? "Contexto" : apontamento.decisao ? "Registrado" : "Pendente";
+                const leitura = leituraDoApontamento(vistoria, apontamento);
+                const frase = FRASE_LEITURA[leitura];
                 const imgRep = vistoria.analiseIa?.imagens?.find((i) => i.imagemId === apontamento.representante.imagemId);
                 const achadoRep = imgRep?.achados?.find((a) => a.indice === apontamento.representante.indiceAchado);
                 const descricao = achadoRep?.descricao || apontamento.titulo;
@@ -271,14 +301,14 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
                     <div className="report-finding__content">
                       <strong>{descricao}</strong>
                       {localizacao ? <span>{localizacao}</span> : null}
-                      {apontamento.decisao ? (
+                      {frase ? (
                         <p>
-                          {contestado ? "Contestado por você" : apontamento.decisao === "CONTEXTO_ADICIONAL" ? "Contexto acrescentado por você" : "Confirmado por você"}
-                          {revisao?.contexto ? <small>{revisao.contexto}</small> : null}
+                          {frase}
+                          {revisao?.contexto && leitura !== "NAO_AVALIADO" ? <small>{revisao.contexto}</small> : null}
                         </p>
                       ) : null}
                     </div>
-                    <span className={`badge ${apontamento.decisao ? "badge--ok" : "badge--warn"}`}>{status}</span>
+                    <span className={`badge ${leitura === "PENDENTE" || leitura === "NAO_AVALIADO" ? "badge--warn" : "badge--ok"}`}>{SELO_LEITURA[leitura]}</span>
                   </div>
                 );
               })

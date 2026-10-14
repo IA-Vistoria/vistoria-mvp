@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizarTipo, opcoesParaAchado } from "./verification-options";
+import { classificarDecisao, normalizarTipo, opcoesParaAchado } from "./verification-options";
 
 const FISSURA = [
   ["Confirmo, está assim", "CONCORDO"],
@@ -108,5 +108,25 @@ describe("opcoesParaAchado", () => {
 describe("normalizarTipo", () => {
   it("remove acentos e diferenças de maiúsculas", () => {
     expect(normalizarTipo("Infiltração em PAREDE")).toBe("infiltracao em parede");
+  });
+});
+
+describe("classificarDecisao", () => {
+  it("lê a opção controlada de não avaliação pelo texto exato persistido", () => {
+    expect(classificarDecisao("CONTEXTO_ADICIONAL", "Não consigo avaliar agora no local.")).toBe("NAO_AVALIADO");
+  });
+
+  it("mantém contexto livre como contexto, sem reinterpretar prosa", () => {
+    expect(classificarDecisao("CONTEXTO_ADICIONAL", "Não consigo avaliar agora, volto amanhã")).toBe("CONTEXTO");
+    expect(classificarDecisao("CONTEXTO_ADICIONAL", null)).toBe("CONTEXTO");
+  });
+
+  it("separa confirmado, contestado e pendente", () => {
+    expect(classificarDecisao("CONCORDO", null)).toBe("CONFIRMADO");
+    expect(classificarDecisao("CONFIRMADO", null)).toBe("CONFIRMADO");
+    expect(classificarDecisao("CORRIGIDO", null)).toBe("CONFIRMADO");
+    expect(classificarDecisao("CONTESTO", "não é")).toBe("CONTESTADO");
+    expect(classificarDecisao("REJEITADO", null)).toBe("CONTESTADO");
+    expect(classificarDecisao(null, null)).toBe("PENDENTE");
   });
 });
