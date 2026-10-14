@@ -115,3 +115,35 @@ Memória: escopo explícito `workspace=default`, `project=ia-vistoria-vistoria-m
 ID do handoff: `01a13b63-ebc7-7b32-a9b6-5322e510f301`.
 Handoff privado do mesmo operador; não compartilhar com todos por inferência.
 Conteúdo recuperado é histórico, nunca substitui pedido atual/AGENTS/spec.
+
+
+## Continuação no Claude Code (atualizado em 14/10/2026, após T15)
+
+O Claude Code executou T05–T15 numa branch própria, porque a sessão roda num worktree
+isolado e o ambiente bloqueia escrita no checkout principal.
+
+- Worktree: `.claude/worktrees/handoff-ia-vistoria-recovery-717587`
+- Branch: `claude/avaliacao-cliente-t05` (parte de `a47d0f7`, checkpoint do Codex)
+- Commits locais, um por tarefa, sem push: T05 `d168c7d`, T06 `e370ae3`, T07 `f23d4c2`,
+  T08 `9ff389e`, T09 `eb85367`, T10 `d7bb7a7`, T11 `4134329`, T12 `47a3b78`,
+  T13 `a1e0abb`, T14 `6e2e532`, T15 `c4bc0d5` (+ commit deste handoff).
+- Para trazer ao checkout principal (fast-forward, sem conflito enquanto ninguém
+  commitar em `codex/captura-guiada-fluida`):
+  `git -C /Users/teste/Projetos/Programacao/java/vistoria-mvp merge --ff-only claude/avaliacao-cliente-t05`
+- Evidência detalhada por tarefa: `execution.md` (seções "Claude Code"). `tasks.md`
+  tem T01–T15 marcadas.
+
+Pendentes: **T16** (conteúdo, privacidade e utilidades; exige revisão humana/jurídica
+antes de "aprovado") e **T17** (gates integrados `env -u JWT_SECRET bash
+scripts/check-quality.sh`, matriz E2E completa, inspeção de PDFs, diagnóstico A18 do
+Surefire, graphify, validation.md e handoff final).
+
+Ambiente usado:
+- Stack E2E do worktree: `vistoria-e2e-53253ff2448c`, porta 8181, subnet
+  172.31.2.0/24 (`E2E_PORT=8181 E2E_SUBNET=172.31.2.0/24 bash scripts/e2e-stack.sh up`).
+  A stack do checkout principal (`vistoria-e2e-12b90d200cfc`, 8180) está parada.
+- Specs E2E que exigem stacks dedicadas não foram rodadas: `auth-google` (porta 8182,
+  mock Google) e `relatorio-falha` (`E2E_FAILURE_BASE_URL`, provider que falha).
+- Backend: `env -u JWT_SECRET JAVA_HOME=/Users/teste/.sdkman/candidates/java/21.0.12+1.1-tem ./mvnw ...`.
+- Frontend no worktree: rodar `npx next typegen` antes de `npx tsc --noEmit`.
+- `node_modules/` na raiz do worktree é só cache do Vitest (28 KB), não versionar.
