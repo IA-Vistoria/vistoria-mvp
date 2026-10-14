@@ -1,11 +1,12 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ApiError } from "@/lib/api";
 import { GerandoScreen } from "./GerandoScreen";
 import { buscarVistoria, submeterVistoria } from "./vistoria-service";
 import type { VistoriaResponse, VistoriaStatus } from "./types";
 
-const { router } = vi.hoisted(() => ({ router: { replace: vi.fn() } }));
+const { router } = vi.hoisted(() => ({ router: { replace: vi.fn(), push: vi.fn() } }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("./vistoria-service", () => ({ buscarVistoria: vi.fn(), submeterVistoria: vi.fn() }));
 
@@ -77,3 +78,25 @@ describe("GerandoScreen retry", () => {
   });
 });
 
+describe("GerandoScreen — jornada por estado (T14)", () => {
+  beforeEach(() => {
+    router.replace.mockReset();
+    vi.mocked(buscarVistoria).mockReset();
+    vi.mocked(submeterVistoria).mockReset();
+  });
+
+  it("rascunho aberto em gerando volta aos ambientes sem submeter", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue({ ...resposta("AGUARDANDO_IA", 1), status: "EM_RASCUNHO" });
+    render(<GerandoScreen vistoriaId={10} />);
+    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith("/imovel/10/ambientes"));
+    expect(submeterVistoria).not.toHaveBeenCalled();
+  });
+
+  it("falha de leitura 404 não oferece tentar de novo e permite voltar", async () => {
+    vi.mocked(buscarVistoria).mockRejectedValue(new ApiError({ type: "about:blank", title: "x", status: 404, detail: "não existe" }));
+    render(<GerandoScreen vistoriaId={10} />);
+    expect(await screen.findByText("Vistoria não encontrada")).toBeDefined();
+    expect(screen.queryByRole("button", { name: /Tentar/ })).toBeNull();
+    expect(screen.getByRole("link", { name: "Voltar ao início" }).getAttribute("href")).toBe("/");
+  });
+});

@@ -8,6 +8,8 @@ import { AlertTriangle, ArrowLeft, Calendar, Check, Circle, LoaderCircle, MoreVe
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
 import { CameraPermissionSheet } from "./CameraPermissionSheet";
+import { ErroLeitura } from "./ErroLeitura";
+import { destinoPorEstado } from "./jornada-vistoria";
 import { EditarEnderecoSheet } from "./EditarEnderecoSheet";
 import { baixarIcs } from "./calendario";
 import { grantCameraPermission, hasCameraPermission } from "./camera-permission";
@@ -37,7 +39,8 @@ interface AmbientesScreenProps {
 export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
   const router = useRouter();
   const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
-  const [loadError, setLoadError] = useState("");
+  const [loadError, setLoadError] = useState<unknown>(null);
+  const [tentativa, setTentativa] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [pendingRoom, setPendingRoom] = useState<AmbienteVistoria | null>(null);
@@ -50,16 +53,22 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
     let active = true;
     buscarVistoria(vistoriaId)
       .then((result) => {
-        if (active) setVistoria(result);
+        if (!active) return;
+        const destino = destinoPorEstado(vistoriaId, result.status, "ambientes");
+        if (destino) {
+          router.replace(destino);
+          return;
+        }
+        setLoadError(null);
+        setVistoria(result);
       })
       .catch((reason: unknown) => {
-        if (!active) return;
-        setLoadError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível carregar os ambientes.");
+        if (active) setLoadError(reason ?? new Error("falha"));
       });
     return () => {
       active = false;
     };
-  }, [vistoriaId]);
+  }, [vistoriaId, router, tentativa]);
 
   // Enquanto alguma foto ainda está sendo analisada em segundo plano (gatilho
   // disparado no upload), atualiza a tela sozinha pra mostrar o progresso
@@ -115,11 +124,7 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
   }, [vistoriaId, chaveConcluidas]);
 
   if (loadError) {
-    return (
-      <main className="screen">
-        <AsyncState role="alert" title="Não foi possível carregar" description={loadError} />
-      </main>
-    );
+    return <ErroLeitura reason={loadError} onTentarDeNovo={() => { setLoadError(null); setTentativa((t) => t + 1); }} />;
   }
 
   if (!vistoria) {

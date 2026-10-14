@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ApiError } from "@/lib/api";
 import { ChecklistScreen } from "./ChecklistScreen";
 import { buscarVistoria, concluirRelatorio } from "./vistoria-service";
 import type { VistoriaResponse } from "./types";
@@ -310,5 +311,19 @@ describe("ChecklistScreen", () => {
     // Quarto sem apontamentos exibe selo fixo "Sem apontamentos" (não "Leve")
     expect(screen.getByText("Sem apontamentos nesta área")).toBeDefined();
     expect(screen.getByText("Sem apontamentos")).toBeDefined();
+  });
+
+  it("rascunho aberto no checklist volta aos ambientes", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria(), status: "EM_RASCUNHO" });
+    render(<ChecklistScreen vistoriaId={10} />);
+    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith("/imovel/10/ambientes"));
+  });
+
+  it("falha de leitura 403 não oferece tentar de novo", async () => {
+    vi.mocked(buscarVistoria).mockRejectedValue(new ApiError({ type: "about:blank", title: "x", status: 403, detail: "negado" }));
+    render(<ChecklistScreen vistoriaId={10} />);
+    expect(await screen.findByText("Sem acesso")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Tentar novamente" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Voltar ao início" })).toBeDefined();
   });
 });

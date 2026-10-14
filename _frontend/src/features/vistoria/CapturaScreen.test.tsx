@@ -8,7 +8,8 @@ import { ApiError } from "@/lib/api";
 import { TEXTOS_FOTO } from "./conversa-textos";
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+const replace = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace }) }));
 vi.mock("./vistoria-service", () => ({
   buscarVistoria: vi.fn(),
   enviarImagem: vi.fn(),
@@ -1144,3 +1145,33 @@ describe("CapturaScreen", () => {
   });
 });
 
+describe("CapturaScreen — jornada por estado (T14)", () => {
+  beforeEach(() => {
+    replace.mockReset();
+    vi.mocked(buscarAnalisesAmbiente).mockResolvedValue([]);
+    vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("PENDENTE"));
+  });
+
+  it("vistoria formalizada abre a leitura do relatório em vez da captura", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria(), status: "RELATORIO_DISPONIVEL" });
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/imovel/10/relatorio"));
+    expect(screen.queryByTestId("btn-captura-primario")).toBeNull();
+  });
+
+  it("envio com resultado incerto não reenvia sozinho e reconcilia com o servidor", async () => {
+    const recebida = imagem(100, "PENDENTE");
+    vi.mocked(buscarVistoria).mockReset();
+    vi.mocked(buscarVistoria).mockResolvedValueOnce(vistoria()).mockResolvedValue(vistoria([recebida]));
+    vi.mocked(enviarImagem).mockRejectedValue(new ApiError({
+      type: "urn:vistoria:problem:timeout", title: "Tempo limite esgotado", status: 504, detail: "A conexão demorou muito.",
+    }));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    await screen.findByTestId("btn-captura-primario");
+    await selecionarFoto();
+    expect(await screen.findByText(/Não deu para confirmar se a foto chegou/)).toBeDefined();
+    expect(enviarImagem).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(buscarVistoria).toHaveBeenCalledTimes(2));
+    expect(await screen.findByTestId("foto-100")).toBeDefined();
+  });
+});

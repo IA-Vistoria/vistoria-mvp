@@ -9,6 +9,8 @@ import { ApiError } from "@/lib/api";
 import { formatarDataHoraVistoria, formatarDataVistoria } from "@/lib/date-time";
 import { baixarRelatorioPdf, buscarVistoria, concluirRelatorio, excluirVistoria } from "./vistoria-service";
 import { listarApontamentos } from "./apontamentos";
+import { ErroLeitura } from "./ErroLeitura";
+import { destinoPorEstado } from "./jornada-vistoria";
 import { PrazosGerais } from "./PrazosGerais";
 import { PrepararEnvioSheet, type ResultadoAcao } from "./PrepararEnvioSheet";
 import { baixarArquivo, leituraDoApontamento, montarMensagemEnvio, type OperacaoExportacao } from "./report-export";
@@ -39,7 +41,8 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
   const router = useRouter();
   const urlsCriadasRef = useRef<Set<string>>(new Set());
   const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
-  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState<unknown>(null);
+  const [tentativa, setTentativa] = useState(0);
   const [toast, setToast] = useState("");
   const [enviando, setEnviando] = useState(false);
   // Uma exportação por vez: o ref bloqueia cliques no mesmo tique, o estado atualiza a tela.
@@ -70,23 +73,25 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
     let active = true;
     buscarVistoria(vistoriaId)
       .then((result) => {
-        if (active) setVistoria(result);
+        if (!active) return;
+        const destino = destinoPorEstado(vistoriaId, result.status, "relatorio");
+        if (destino) {
+          router.replace(destino);
+          return;
+        }
+        setLoadError(null);
+        setVistoria(result);
       })
       .catch((reason: unknown) => {
-        if (!active) return;
-        setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível carregar o relatório.");
+        if (active) setLoadError(reason ?? new Error("falha"));
       });
     return () => {
       active = false;
     };
-  }, [vistoriaId]);
+  }, [vistoriaId, router, tentativa]);
 
-  if (error) {
-    return (
-      <main className="screen">
-        <AsyncState role="alert" title="Não foi possível carregar" description={error} />
-      </main>
-    );
+  if (loadError) {
+    return <ErroLeitura reason={loadError} onTentarDeNovo={() => { setLoadError(null); setTentativa((t) => t + 1); }} />;
   }
 
   if (!vistoria) {

@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ApiError } from "@/lib/api";
 import { AmbientesScreen } from "./AmbientesScreen";
 import { baixarIcs } from "./calendario";
 import { alterarDadosVistoria, buscarAnalisesAmbiente, buscarVistoria, excluirVistoria } from "./vistoria-service";
@@ -261,5 +262,23 @@ describe("AmbientesScreen", () => {
       endereco: "Apto 704 · Ed. Alvorada",
       inicio: dataFutura,
     });
+  });
+
+  it("falha temporária de leitura permite tentar de novo e voltar", async () => {
+    vi.mocked(buscarVistoria)
+      .mockRejectedValueOnce(new ApiError({ type: "about:blank", title: "x", status: 503, detail: "Serviço indisponível." }))
+      .mockResolvedValueOnce(vistoria());
+    const user = userEvent.setup();
+    render(<AmbientesScreen vistoriaId={10} />);
+    expect(await screen.findByText("Serviço indisponível.")).toBeDefined();
+    expect(screen.getByRole("link", { name: "Voltar ao início" })).toBeDefined();
+    await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
+    expect(await screen.findByRole("heading", { name: "Ambientes" })).toBeDefined();
+  });
+
+  it("vistoria em revisão abre o checklist em vez dos ambientes", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria(), status: "REVISAO_PENDENTE" });
+    render(<AmbientesScreen vistoriaId={10} />);
+    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith("/imovel/10/checklist"));
   });
 });

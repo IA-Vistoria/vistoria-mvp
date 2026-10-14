@@ -17,6 +17,7 @@ import { calcularRoteiro, etapaAtual, instrucaoGuia, proximoAlvo, roteiroComplet
 import { textoChecklist } from "./room-checklist";
 import { RoomChecklistBar } from "./RoomChecklistBar";
 import { RoomChecklistSheet } from "./RoomChecklistSheet";
+import { destinoPorEstado } from "./jornada-vistoria";
 import { buscarAnalisesAmbiente, buscarEvidenciaUrl, buscarVistoria, dispensarElementos, enviarImagem, reanalisarImagem, removerImagem } from "./vistoria-service";
 import type { AmbienteVistoria, CategoriaEvidencia, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
 
@@ -124,6 +125,11 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
     buscarVistoria(vistoriaId)
       .then((result) => {
         if (!active) return;
+        const destino = destinoPorEstado(vistoriaId, result.status, "captura");
+        if (destino) {
+          router.replace(destino);
+          return;
+        }
         const found = result.ambientes.find((item) => item.id === ambienteId);
         if (!found) {
           setLoadError({ scope, message: "Este ambiente não pertence a esta vistoria." });
@@ -138,6 +144,9 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
         setLoadError({ scope, message: reason instanceof ApiError ? reason.problem.detail : "Não foi possível carregar este ambiente." });
       });
     return () => { active = false; };
+    // Só a identidade da vistoria/ambiente e o recarregar disparam a leitura; o
+    // router é usado apenas para redirecionar e não deve refazer a busca.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vistoriaId, ambienteId, reloadKey]);
 
   const fotos = vistoria?.imagens.filter((img) => img.ambienteId === ambienteId) ?? [];
@@ -442,10 +451,25 @@ export function CapturaScreen({ vistoriaId, ambienteId }: CapturaScreenProps) {
       }
     } catch (reason: unknown) {
       if (mountedRef.current && scopeRef.current === scope) {
-        const detalhe = reason instanceof ApiError ? reason.problem.detail
-          : reason instanceof FormatoNaoSuportadoError ? reason.message
-          : "Não foi possível confirmar o envio. Tente novamente.";
+        // Timeout ou queda de rede: a foto pode ter chegado. Nada é reenviado
+        // sozinho; a lista é atualizada com o que o servidor confirma.
+        const incerto = (reason instanceof ApiError && reason.problem.type === "urn:vistoria:problem:timeout")
+          || reason instanceof TypeError;
+        const detalhe = incerto
+          ? "Não deu para confirmar se a foto chegou. Atualizamos a lista com o que o servidor recebeu; confira antes de enviar de novo."
+          : reason instanceof ApiError ? reason.problem.detail
+            : reason instanceof FormatoNaoSuportadoError ? reason.message
+              : "Não foi possível confirmar o envio. Tente novamente.";
         setError(enviados ? `${enviados} foto(s) confirmada(s). ${detalhe}` : detalhe);
+        if (incerto) {
+          buscarVistoria(vistoriaId)
+            .then((atualizada) => {
+              if (mountedRef.current && scopeRef.current === scope) aplicarVistoriaAtualizada(atualizada);
+            })
+            .catch(() => {
+              // Se nem a releitura responder, a mensagem já orienta a conferir antes de reenviar.
+            });
+        }
       }
     } finally {
       categoriaProximaFotoRef.current = null;

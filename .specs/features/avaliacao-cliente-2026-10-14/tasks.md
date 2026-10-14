@@ -287,16 +287,16 @@ Criar `jornada-vistoria.ts`/`.test.ts`; modificar Gerando/Checklist/Ambientes/Re
 AsyncState quando necessário, `PlanoScreen.tsx`, reset-password/page.tsx e testes.
 Depende T05/T08. AC: 19,20. Achados A10/A11/A13.
 
-- [ ] RED: rascunho em gerando retorna captura/ambientes sem submit; formalizado em
+- [x] RED: rascunho em gerando retorna captura/ambientes sem submit; formalizado em
   captura retorna leitura; falha de leitura tem tentar/voltar; 404/403 não oferecem retry
   infinito; 401 vai login; reset sem token oferece novo link e não coleta senha inútil.
-- [ ] RED adicional: plano/endereço/contexto não salvo tem saída consciente; retry de
+- [x] RED adicional: plano/endereço/contexto não salvo tem saída consciente; retry de
   upload com resultado incerto não gera duplicata por reenvio automático.
-- [ ] GREEN: destino por status em módulo puro, leitura cancelável/backoff, saídas
+- [x] GREEN: destino por status em módulo puro, leitura cancelável/backoff, saídas
   consistentes e retorno ao cômodo correto. Preservar fragmento de token e não logar.
   Evitar refatorar todos os hooks apenas por padronização.
-- [ ] Verificar testes das telas/módulo e `npm run test:e2e -- e2e/jornada-cliente.spec.ts e2e/password-recovery.spec.ts`.
-- [ ] Commit: `fix(jornada): recuperar erros e entradas fora de etapa`.
+- [x] Verificar testes das telas/módulo e `npm run test:e2e -- e2e/jornada-cliente.spec.ts e2e/password-recovery.spec.ts`.
+- [x] Commit: `fix(jornada): recuperar erros e entradas fora de etapa`.
 
 ## Task 15 — T15: Paginação e próximas vistorias corretas
 

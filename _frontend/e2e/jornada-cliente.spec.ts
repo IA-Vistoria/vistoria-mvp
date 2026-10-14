@@ -197,3 +197,12 @@ test("fechamento parcial mostra lacunas, cancela sem formalizar e exige ciência
   await expect(page).toHaveURL(new RegExp(`/imovel/${parcial.id}/relatorio$`));
   await expect(page.getByText("Não avaliado por você").first()).toBeVisible();
 });
+
+test("rascunho aberto em gerando volta aos ambientes sem submeter", async ({ page, request }) => {
+  const jornada = await criarJornadaAudit(request);
+  await entrarNaJornada(page, jornada.session);
+  await page.goto(`/imovel/${jornada.rascunho.id}/gerando`);
+  await expect(page).toHaveURL(new RegExp(`/imovel/${jornada.rascunho.id}/ambientes$`));
+  const atual = await (await request.get(`/api/vistorias/${jornada.rascunho.id}`, { headers: jornada.headers })).json();
+  expect(atual.status).toBe("EM_RASCUNHO");
+});

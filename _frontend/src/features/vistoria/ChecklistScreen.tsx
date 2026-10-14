@@ -11,6 +11,8 @@ import { SEVERITY_BADGE_CLASS, severityVariant } from "./severity";
 import { buscarVistoria, concluirRelatorio, reabrirParaNovasFotos } from "./vistoria-service";
 import { formatarElementosLimpeza, listarApontamentos, resumoVerificacao } from "./apontamentos";
 import { resumirEvidencias, type SituacaoEvidencia } from "./resumo-evidencias";
+import { ErroLeitura } from "./ErroLeitura";
+import { destinoPorEstado } from "./jornada-vistoria";
 import { RevisaoFinalDialog, type LacunaRevisao, type ResumoRevisaoFinal } from "./RevisaoFinalDialog";
 import { classificarDecisao, ROTULO_LEITURA, type LeituraDecisao } from "./verification-options";
 import type { Apontamento, LimpezaPendente, VistoriaResponse } from "./types";
@@ -59,7 +61,8 @@ const SEM_APONTAMENTOS_POR_SITUACAO: Partial<
 export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
   const router = useRouter();
   const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
-  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState<unknown>(null);
+  const [tentativa, setTentativa] = useState(0);
   const [reopenError, setReopenError] = useState("");
   const [reopening, setReopening] = useState(false);
   const [formalizing, setFormalizing] = useState(false);
@@ -71,27 +74,24 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
     buscarVistoria(vistoriaId)
       .then((result) => {
         if (!active) return;
-        if (result.status === "AGUARDANDO_IA") {
-          router.replace(`/imovel/${vistoriaId}/gerando`);
+        const destino = destinoPorEstado(vistoriaId, result.status, "checklist");
+        if (destino) {
+          router.replace(destino);
           return;
         }
+        setLoadError(null);
         setVistoria(result);
       })
       .catch((reason: unknown) => {
-        if (!active) return;
-        setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível carregar o checklist.");
+        if (active) setLoadError(reason ?? new Error("falha"));
       });
     return () => {
       active = false;
     };
-  }, [vistoriaId, router]);
+  }, [vistoriaId, router, tentativa]);
 
-  if (error) {
-    return (
-      <main className="screen">
-        <AsyncState role="alert" title="Não foi possível carregar" description={error} />
-      </main>
-    );
+  if (loadError) {
+    return <ErroLeitura reason={loadError} onTentarDeNovo={() => { setLoadError(null); setTentativa((t) => t + 1); }} />;
   }
 
   if (!vistoria) {

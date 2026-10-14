@@ -2,9 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Check, LoaderCircle } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, LoaderCircle } from "lucide-react";
 
 import { ApiError } from "@/lib/api";
+import { ErroLeitura } from "./ErroLeitura";
+import { destinoPorEstado } from "./jornada-vistoria";
 import { buscarVistoria, submeterVistoria } from "./vistoria-service";
 import type { VistoriaResponse } from "./types";
 
@@ -24,6 +26,8 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
   const router = useRouter();
   const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
   const [error, setError] = useState("");
+  // Falha ao ler o andamento não é falha da análise: tentar de novo só relê, nunca submete.
+  const [loadError, setLoadError] = useState<unknown>(null);
   const [retrying, setRetrying] = useState(false);
   const [tentativa, setTentativa] = useState(0);
   const [demorando, setDemorando] = useState(false);
@@ -35,23 +39,30 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
     let intervalo = POLL_INTERVAL_MS;
     let esperaAcumulada = 0;
 
-    async function irParaChecklistRespeitandoTempoMinimo() {
+    async function irRespeitandoTempoMinimo(destino: string) {
       const decorrido = Date.now() - iniciadoEm;
       const espera = Math.max(0, TEMPO_MINIMO_TELA_MS - decorrido);
       if (espera > 0) {
         await new Promise((resolve) => setTimeout(resolve, espera));
       }
-      router.replace(`/imovel/${vistoriaId}/checklist`);
+      router.replace(destino);
     }
 
     async function poll() {
       try {
         const result = await buscarVistoria(vistoriaId);
         if (stoppedRef.current) return;
-        setVistoria(result);
-        if (result.status === "REVISAO_PENDENTE" || result.status === "RELATORIO_DISPONIVEL") {
+        const destino = destinoPorEstado(vistoriaId, result.status, "gerando");
+        if (destino && result.status === "EM_RASCUNHO") {
+          // Rascunho aberto por URL: volta às fotos sem submeter nada.
           stoppedRef.current = true;
-          irParaChecklistRespeitandoTempoMinimo();
+          router.replace(destino);
+          return;
+        }
+        setVistoria(result);
+        if (destino) {
+          stoppedRef.current = true;
+          irRespeitandoTempoMinimo(destino);
           return;
         }
         if (result.status === "FALHA_IA") {
@@ -68,7 +79,8 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
         }
       } catch (reason: unknown) {
         if (stoppedRef.current) return;
-        setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível consultar o andamento da análise.");
+        stoppedRef.current = true;
+        setLoadError(reason ?? new Error("falha"));
       }
     }
     poll();
@@ -98,6 +110,10 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
     }
   }
 
+  if (loadError) {
+    return <ErroLeitura reason={loadError} onTentarDeNovo={() => { setLoadError(null); setTentativa((atual) => atual + 1); }} />;
+  }
+
   const imagens = vistoria?.imagens ?? [];
   const total = imagens.length;
   const concluidas = imagens.filter((img) => img.statusAnalise === "CONCLUIDA").length;
@@ -125,6 +141,9 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
   return (
     <main className="screen analysis-screen">
       <header className="screen__header analysis-screen__header">
+        <button className="back-button" onClick={() => router.push("/")} aria-label="Voltar">
+          <ArrowLeft size={20} aria-hidden="true" />
+        </button>
         <span className="analysis-screen__stage">ETAPA 2 DE 4</span>
         <span className="badge badge--info">{pct}%</span>
       </header>

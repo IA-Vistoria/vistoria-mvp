@@ -350,3 +350,33 @@ Mesma branch local `claude/avaliacao-cliente-t05`. Sem push/PR.
   tsc/lint 0. E2E (stack 8181 reconstruída, já com o PDF de T10/T11): relatório +
   jornada + layout 132/132, incluindo prévia editável e download real do PDF.
   Share nativo em aparelho físico não validado; nenhuma mensagem enviada a pessoa real.
+
+## T14 — Retomada, erros e rotas por estado (Claude Code)
+
+- RED (12): rascunho em `/gerando` ficava em "Checklist quase pronto" sem saída;
+  formalizada em captura abria a captura; revisão em Ambientes abria Ambientes;
+  rascunho em Checklist/Relatório abria as telas; erros de leitura sem "Tentar
+  novamente"/"Voltar" (e, no Gerando, falha de leitura oferecia retry que SUBMETIA a
+  vistoria); 403/404 sem saída clara; reset sem token pedia senha; Plano saía sem
+  avisar; timeout de upload só dizia "tente novamente". "Voltar sem alterações não
+  pergunta" já passava e ficou como guarda.
+- GREEN:
+  - `jornada-vistoria.ts`: `destinoPorEstado` (status × etapa → rota; nunca submete) e
+    `classificarErroLeitura` (401 sessão, 403 sem acesso, 404 não encontrada, demais
+    temporários com retry).
+  - `ErroLeitura`: "Tentar novamente" só para temporário, "Entrar novamente" para
+    sessão, "Voltar ao início" sempre. Usado em Ambientes, Checklist, Relatório e
+    Gerando (no Gerando, retry relê, não submete; header ganhou "Voltar").
+  - Guardas por estado em Ambientes, Captura, Gerando, Checklist e Relatório.
+  - Captura: timeout/queda de rede no upload não reenvia; mostra "Não deu para
+    confirmar se a foto chegou…" e relê a vistoria para mostrar o que o servidor recebeu.
+  - Plano: "Voltar" com alteração não salva pede confirmação.
+  - Reset sem token: "Link inválido ou incompleto" com "Solicitar novo link"; token
+    continua lido do fragmento, sem log.
+- Ruling: o efeito de leitura da Captura não inclui `router` nas dependências (o mock
+  de teste devolve um router novo por render e causava releitura em loop; o router do
+  Next é estável e só é usado para redirecionar). Comentário no código.
+- Verificação: módulo 8/8; telas da tarefa verdes; suíte 51 arquivos 456/456; tsc e
+  lint 0. E2E (8181): jornada + recuperação de senha + responsivo + relatório + captura
+  75 pass, 1 skip exclusivamente mobile; mais 2 novos (rascunho em gerando volta aos
+  ambientes sem mudar status; reset sem token) 4/4 nos dois projetos.

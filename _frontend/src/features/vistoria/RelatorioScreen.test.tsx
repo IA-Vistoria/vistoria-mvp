@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ApiError } from "@/lib/api";
 import { RelatorioScreen } from "./RelatorioScreen";
 import { contarPedidosDeCorrecao } from "./report-export";
 import { baixarRelatorioPdf, buscarVistoria, concluirRelatorio, excluirVistoria } from "./vistoria-service";
@@ -399,5 +400,22 @@ describe("RelatorioScreen", () => {
       expect(baixarRelatorioPdf).toHaveBeenCalledTimes(1);
     });
   });
-});
 
+  describe("jornada por estado (T14)", () => {
+    it("rascunho aberto no relatório volta aos ambientes", async () => {
+      vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria(), status: "EM_RASCUNHO", dataConclusao: null });
+      render(<RelatorioScreen vistoriaId={10} />);
+      await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith("/imovel/10/ambientes"));
+    });
+
+    it("falha temporária de leitura permite tentar de novo", async () => {
+      vi.mocked(buscarVistoria)
+        .mockRejectedValueOnce(new ApiError({ type: "about:blank", title: "x", status: 500, detail: "Erro interno." }))
+        .mockResolvedValueOnce(vistoria());
+      const user = userEvent.setup();
+      render(<RelatorioScreen vistoriaId={10} />);
+      await user.click(await screen.findByRole("button", { name: "Tentar novamente" }));
+      expect(await screen.findByRole("heading", { name: "Relatório pronto" })).toBeDefined();
+    });
+  });
+});

@@ -3657,3 +3657,7 @@ button.room-checklist-chip:focus-visible {
 .export-sheet__panel textarea { width: 100%; min-height: 132px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; font: inherit; font-size: 14px; line-height: 1.5; resize: vertical; }
 .export-sheet__status { min-height: 1.5em; font-size: 13px; font-weight: 600; color: var(--ink); }
 .export-sheet__actions { display: flex; flex-direction: column; gap: 8px; }
+
+/* Erros de leitura com saídas consistentes (T14) */
+.erro-leitura__acoes { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.erro-leitura__acoes .button { text-align: center; text-decoration: none; }
