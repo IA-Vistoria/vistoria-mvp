@@ -21,15 +21,16 @@ import { destinoPorEstado } from "./jornada-vistoria";
 import { cameraNoticeRead, markCameraNoticeRead } from "./camera-permission";
 import { CameraPermissionSheet } from "./CameraPermissionSheet";
 import {
-  buscarAnalisesAmbiente, buscarCapacidadesCaptura, buscarComplemento, buscarComplementoPorSolicitacao, buscarEvidenciaUrl,
-  buscarVistoria, dispensarComplemento, dispensarElementos, enviarComplemento, enviarImagem, listarComplementos,
-  reanalisarComplemento, reanalisarImagem, removerImagem,
+  buscarAnalisesAmbiente, buscarCapacidadesCaptura, buscarComplemento, buscarEvidenciaUrl,
+  buscarVistoria, dispensarComplemento, dispensarElementos, enviarImagem, listarComplementos,
+  reanalisarComplemento, reanalisarImagem, removerImagem, submeterVistoria,
 } from "./vistoria-service";
 import {
-  complementosDoPonto, esclarecimentoEmAndamento, iniciarComplemento, podeNovoDetalhe,
+  complementosDoPonto, esclarecimentoEmAndamento, formatarOrigem, iniciarComplemento, podeNovoDetalhe,
   pontosComplementaveis, respostaDoComplemento, type PontoComplementavel, type RetornoComplemento,
 } from "./complemento-captura";
 import { ComplementoCaptureSheet } from "./ComplementoCaptureSheet";
+import { useEnvioComplemento } from "./use-envio-complemento";
 import type { AmbienteVistoria, CategoriaEvidencia, ComplementoFotografico, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
 
 interface CapturaScreenProps {
@@ -49,11 +50,6 @@ function destinoRetorno(vistoriaId: number, retorno: RetornoComplemento): string
   if (retorno === "VERIFICACAO") return `/imovel/${vistoriaId}/verificacao`;
   if (retorno === "CHECKLIST") return `/imovel/${vistoriaId}/checklist`;
   return null;
-}
-
-function novoUuid(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
-  return "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
 }
 
 function atualizarLista(lista: ComplementoFotografico[], item: ComplementoFotografico): ComplementoFotografico[] {
@@ -121,7 +117,6 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
   const complementoCameraRef = useRef<HTMLInputElement>(null);
   const complementoGalleryRef = useRef<HTMLInputElement>(null);
   const alvoCameraRef = useRef<"roteiro" | "complemento">("roteiro");
-  const tentativaComplementoRef = useRef<{ chave: string; solicitacaoId: string } | null>(null);
 
   const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
   const [ambiente, setAmbiente] = useState<AmbienteVistoria | null>(null);
@@ -144,10 +139,18 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
   const [capacidadeComplemento, setCapacidadeComplemento] = useState(false);
   const [complementos, setComplementos] = useState<ComplementoFotografico[]>([]);
   const [pontoAtivo, setPontoAtivo] = useState<PontoComplementavel | null>(null);
-  const [erroComplemento, setErroComplemento] = useState("");
-  const [enviandoComplemento, setEnviandoComplemento] = useState(false);
   const [cartoesDispensados, setCartoesDispensados] = useState<Set<number>>(() => new Set());
   const [acaoComplemento, setAcaoComplemento] = useState<string | null>(null);
+  const [voltandoParaRevisao, setVoltandoParaRevisao] = useState(false);
+  const envio = useEnvioComplemento({
+    vistoriaId,
+    ambienteId,
+    versao: vistoria?.version ?? null,
+    atual: () => mountedRef.current && scopeRef.current === `${vistoriaId}:${ambienteId}`,
+    aoConcluir: (criado) => concluirEnvioComplemento(criado, scopeRef.current),
+    aoConflito: () => { void recarregarEstado(scopeRef.current); },
+  });
+  const { enviando: enviandoComplemento, erro: erroComplemento } = envio;
 
   useEffect(() => {
     mountedRef.current = true;
@@ -169,7 +172,7 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
     setChecklistAcionador(null);
     setPontoAtivo(null);
     setComplementos([]);
-    setErroComplemento("");
+    envio.limparErro();
   }
 
   useEffect(() => {
@@ -542,14 +545,14 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
   }
 
   function abrirPonto(ponto: PontoComplementavel) {
-    setErroComplemento("");
+    envio.limparErro();
     setPontoAtivo(ponto);
   }
 
   function cancelarPonto() {
     if (enviandoComplemento) return;
     setPontoAtivo(null);
-    setErroComplemento("");
+    envio.limparErro();
     alvoCameraRef.current = "roteiro";
   }
 
@@ -565,7 +568,6 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
   }
 
   function concluirEnvioComplemento(criado: ComplementoFotografico, scope: string) {
-    tentativaComplementoRef.current = null;
     setComplementos((atual) => atualizarLista(atual, criado));
     setPontoAtivo(null);
     alvoCameraRef.current = "roteiro";
@@ -573,60 +575,36 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
   }
 
   async function onComplementoFiles(files: FileList | null) {
-    if (!files?.length) return;
-    if (files.length > 1) {
-      setErroComplemento("Uma foto por ponto");
-      return;
-    }
-    if (!pontoAtivo || !vistoria || enviandoComplemento) return;
-    // Contexto capturado antes de qualquer await: trocar de tela ou ponto não muda esta tentativa.
-    const scope = scopeRef.current;
+    if (!pontoAtivo) return;
+    // O ponto é capturado antes de qualquer await: trocar de ponto não muda esta tentativa.
     const intencao = iniciarComplemento(pontoAtivo.origem, "CAPTURA");
     if (intencao.tipo !== "COMPLEMENTO") return;
-    const origem = intencao.origem;
-    const versao = vistoria.version;
-    const file = files[0];
-    const chave = `${origem.imagemId}:${origem.indiceAchado}:${file.name}:${file.size}:${file.lastModified}`;
-    if (tentativaComplementoRef.current?.chave !== chave) {
-      tentativaComplementoRef.current = { chave, solicitacaoId: novoUuid() };
-    }
-    const solicitacaoId = tentativaComplementoRef.current.solicitacaoId;
-    setEnviandoComplemento(true);
-    setErroComplemento("");
+    await envio.enviar(files, intencao.origem);
+    if (complementoCameraRef.current) complementoCameraRef.current.value = "";
+    if (complementoGalleryRef.current) complementoGalleryRef.current.value = "";
+  }
+
+  /**
+   * Volta à revisão: a vistoria foi reaberta pelo envio, então reconsolida pelo fluxo atual (submeter)
+   * e deixa o gerando devolver a pessoa ao ponto de origem. Nunca chama a formalização.
+   */
+  async function voltarParaRevisao(complemento: ComplementoFotografico) {
+    if (!complementoInicial || voltandoParaRevisao || !vistoria) return;
+    const scope = scopeRef.current;
+    const destino = `/imovel/${vistoriaId}/gerando?origem=${formatarOrigem(complemento.origem)}&retorno=${complementoInicial.retorno}`;
+    setVoltandoParaRevisao(true);
+    setError("");
     try {
-      const preparada = await prepararFoto(file);
-      const criado = await enviarComplemento(vistoriaId, { ambienteId, origem, version: versao, solicitacaoId }, preparada);
-      if (!mountedRef.current || scopeRef.current !== scope) return;
-      concluirEnvioComplemento(criado, scope);
+      if (vistoria.status === "EM_RASCUNHO" || vistoria.status === "FALHA_IA") {
+        await submeterVistoria(vistoriaId, true);
+      }
+      if (mountedRef.current && scopeRef.current === scope) router.push(destino);
     } catch (reason: unknown) {
-      if (!mountedRef.current || scopeRef.current !== scope) return;
-      const incerto = (reason instanceof ApiError && reason.problem.type === "urn:vistoria:problem:timeout")
-        || reason instanceof TypeError;
-      if (incerto) {
-        // A foto pode ter chegado: confere pelo UUID antes de aceitar ou deixar reenviar.
-        try {
-          const existente = await buscarComplementoPorSolicitacao(vistoriaId, solicitacaoId);
-          if (!mountedRef.current || scopeRef.current !== scope) return;
-          if (existente) {
-            concluirEnvioComplemento(existente, scope);
-            return;
-          }
-        } catch {
-          // sem confirmação, a mensagem abaixo orienta a conferir antes de reenviar
-        }
-        setErroComplemento("Não deu para confirmar se a foto chegou. Você pode tentar enviar de novo: a mesma foto não será duplicada.");
-        return;
+      if (mountedRef.current && scopeRef.current === scope) {
+        setError(reason instanceof ApiError ? reason.problem.detail : "Não foi possível voltar à revisão. Tente novamente.");
       }
-      if (reason instanceof ApiError) {
-        setErroComplemento(reason.problem.detail);
-        if (reason.problem.status === 409) void recarregarEstado(scope);
-        return;
-      }
-      setErroComplemento(reason instanceof FormatoNaoSuportadoError ? reason.message : "Não foi possível enviar o detalhe. Tente novamente.");
     } finally {
-      if (mountedRef.current) setEnviandoComplemento(false);
-      if (complementoCameraRef.current) complementoCameraRef.current.value = "";
-      if (complementoGalleryRef.current) complementoGalleryRef.current.value = "";
+      if (mountedRef.current) setVoltandoParaRevisao(false);
     }
   }
 
@@ -850,15 +828,22 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
         onOpenChecklist={setChecklistAcionador}
       />
 
-      {complementoInicial && destinoRetorno(vistoriaId, complementoInicial.retorno) ? (
-        <button
-          type="button"
-          className="button button--secondary complemento-retorno"
-          onClick={() => router.push(destinoRetorno(vistoriaId, complementoInicial.retorno)!)}
-        >
-          {ROTULO_RETORNO[complementoInicial.retorno]}
-        </button>
-      ) : null}
+      {complementoInicial && destinoRetorno(vistoriaId, complementoInicial.retorno) ? (() => {
+        const retomado = complementos.find((item) => item.id === complementoInicial.complementoId);
+        // Só volta com a comparação terminada: concluída ou com falha que a pessoa escolheu dispensar.
+        const pronto = Boolean(retomado && (retomado.statusAnalise === "CONCLUIDA"
+          || (retomado.statusAnalise === "FALHOU" && retomado.dispensadoEm)));
+        return (
+          <button
+            type="button"
+            className="button button--secondary complemento-retorno"
+            disabled={!pronto || voltandoParaRevisao}
+            onClick={() => { if (retomado) void voltarParaRevisao(retomado); }}
+          >
+            {voltandoParaRevisao ? "Voltando…" : ROTULO_RETORNO[complementoInicial.retorno]}
+          </button>
+        );
+      })() : null}
 
       <div className="chat-region">
       <div ref={containerRef} onScroll={onScroll} className="chat">

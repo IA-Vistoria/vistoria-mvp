@@ -1,6 +1,14 @@
 import { TEXTOS_COMPLEMENTO } from "./conversa-textos";
 import { rotuloCategoria } from "./photo-reply";
-import type { AreaMarcada, ComplementoFotografico, ImagemAnaliseResponse, ReferenciaAchado } from "./types";
+import type {
+  AnaliseVistoria,
+  Apontamento,
+  AreaMarcada,
+  ComplementoAnaliseSnapshot,
+  ComplementoFotografico,
+  ImagemAnaliseResponse,
+  ReferenciaAchado,
+} from "./types";
 
 /**
  * Esclarecimento de um ponto por foto complementar. Módulo puro e separado do roteiro de
@@ -157,4 +165,65 @@ export function podeNovoDetalhe(complementos: readonly ComplementoFotografico[])
   if (estado === "sem_complemento" || estado === "inconclusivo") return true;
   const atual = maisRecente(complementos);
   return estado === "falhou" && Boolean(atual?.dispensadoEm);
+}
+
+/** Mesma resposta controlada, a partir do snapshot imutável do documento da análise (v3). */
+export function respostaDoSnapshot(snapshot: ComplementoAnaliseSnapshot): string {
+  return respostaDoComplemento({
+    id: snapshot.complementoId,
+    solicitacaoId: snapshot.complementoId,
+    imagemDetalheId: snapshot.imagemDetalheId,
+    ambienteId: 0,
+    origem: snapshot.origem,
+    statusAnalise: snapshot.dispensado ? "FALHOU" : "CONCLUIDA",
+    resultadoComparacao: snapshot.resultado,
+    correspondencia: snapshot.correspondencia,
+    indicesAchadosRelacionados: snapshot.indicesAchadosRelacionados,
+    limitacoes: snapshot.limitacoes,
+    dataCriacao: "",
+    dispensadoEm: snapshot.dispensado ? "dispensado" : null,
+  });
+}
+
+/** Esclarecimentos que ficam como limitação no relatório: só o mais recente de cada ponto conta. */
+export function resumoEsclarecimentos(analise: Pick<AnaliseVistoria, "complementos"> | null | undefined): {
+  inconclusivos: number;
+  dispensados: number;
+} {
+  const ultimoPorPonto = new Map<string, ComplementoAnaliseSnapshot>();
+  for (const snapshot of analise?.complementos ?? []) {
+    ultimoPorPonto.set(`${snapshot.origem.imagemId}:${snapshot.origem.indiceAchado}`, snapshot);
+  }
+  let inconclusivos = 0;
+  let dispensados = 0;
+  for (const snapshot of ultimoPorPonto.values()) {
+    if (snapshot.dispensado) dispensados += 1;
+    else if (snapshot.resultado === "INCONCLUSIVO" || (snapshot.correspondencia != null && snapshot.correspondencia !== "MESMA_REGIAO")) {
+      inconclusivos += 1;
+    }
+  }
+  return { inconclusivos, dispensados };
+}
+
+/** Origem de retorno na URL: só "imagem-índice" numérico, nunca texto livre. */
+export function formatarOrigem(origem: Pick<ReferenciaAchado, "imagemId" | "indiceAchado">): string {
+  return `${origem.imagemId}-${origem.indiceAchado}`;
+}
+
+export function lerOrigem(valor: string | null | undefined): { imagemId: number; indiceAchado: number } | null {
+  const partes = /^(\d+)-(\d+)$/.exec(valor ?? "");
+  if (!partes) return null;
+  const imagemId = Number(partes[1]);
+  return imagemId > 0 ? { imagemId, indiceAchado: Number(partes[2]) } : null;
+}
+
+/** O apontamento que contém a origem: o representante pode mudar na reconsolidação, a origem não. */
+export function apontamentoDaOrigem(
+  apontamentos: readonly Apontamento[],
+  origem: Pick<ReferenciaAchado, "imagemId" | "indiceAchado">,
+): Apontamento | undefined {
+  const igual = (alvo: Pick<ReferenciaAchado, "imagemId" | "indiceAchado"> | null | undefined) =>
+    alvo?.imagemId === origem.imagemId && alvo.indiceAchado === origem.indiceAchado;
+  return apontamentos.find((a) => igual(a.referenciaComplemento))
+    ?? apontamentos.find((a) => a.membros.some(igual));
 }

@@ -8,12 +8,14 @@ import { ArrowLeft, Check } from "lucide-react";
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
 import { SEVERITY_BADGE_CLASS, severityVariant } from "./severity";
-import { buscarVistoria, concluirRelatorio, reabrirParaNovasFotos } from "./vistoria-service";
+import { buscarCapacidadesCaptura, buscarVistoria, concluirRelatorio, reabrirParaNovasFotos } from "./vistoria-service";
 import { formatarElementosLimpeza, listarApontamentos, resumoVerificacao } from "./apontamentos";
 import { resumirEvidencias, type SituacaoEvidencia } from "./resumo-evidencias";
 import { ErroLeitura } from "./ErroLeitura";
 import { destinoPorEstado } from "./jornada-vistoria";
 import { RevisaoFinalDialog, type LacunaRevisao, type ResumoRevisaoFinal } from "./RevisaoFinalDialog";
+import { EsclarecerPorFoto } from "./EsclarecerPorFoto";
+import { resumoEsclarecimentos, type PontoComplementavel } from "./complemento-captura";
 import { classificarDecisao, ROTULO_LEITURA, type LeituraDecisao } from "./verification-options";
 import type { Apontamento, LimpezaPendente, VistoriaResponse } from "./types";
 
@@ -68,6 +70,16 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
   const [formalizing, setFormalizing] = useState(false);
   const [formalizeError, setFormalizeError] = useState("");
   const [revisandoFinal, setRevisandoFinal] = useState(false);
+  const [capacidadeComplemento, setCapacidadeComplemento] = useState(false);
+
+  // Capacidade desconhecida ou recusada mantém a lista exatamente como era (sem foto de detalhe).
+  useEffect(() => {
+    let ativo = true;
+    Promise.resolve(buscarCapacidadesCaptura(vistoriaId))
+      .then((capacidades) => { if (ativo) setCapacidadeComplemento(capacidades?.complementoFotografico === true); })
+      .catch(() => { if (ativo) setCapacidadeComplemento(false); });
+    return () => { ativo = false; };
+  }, [vistoriaId]);
 
   useEffect(() => {
     let active = true;
@@ -175,6 +187,7 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
     contestados: contar("CONTESTADO"),
     comContexto: contar("CONTEXTO"),
     naoAvaliados: contar("NAO_AVALIADO"),
+    ...resumoEsclarecimentos(analise),
   };
 
   async function fotografarPendentes() {
@@ -343,32 +356,73 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
                     </div>
                   </div>
                 )}
-                {group.apontamentos.map((apontamento) => {
-                  const variant = severityVariant(apontamento.gravidade);
-                  const leitura = leituraDe(apontamento);
-                  const status = leitura === "CONFIRMADO" ? "Registrado" : ROTULO_LEITURA[leitura];
-                  const imgRep = vistoria.analiseIa?.imagens?.find((i) => i.imagemId === apontamento.representante.imagemId);
-                  const achadoRep = imgRep?.achados?.find((a) => a.indice === apontamento.representante.indiceAchado);
-                  const descricao = achadoRep?.descricao || apontamento.titulo;
-                  return (
-                    <div key={apontamento.id} className="card checklist-item">
-                      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
-                        <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: "-0.01em" }}>{apontamento.titulo}</span>
-                        <span className={leitura === "NAO_AVALIADO" ? "badge badge--warn" : apontamento.respondido ? "badge badge--ok" : SEVERITY_BADGE_CLASS[variant]}>{status}</span>
+                {(() => {
+                  const renderItem = (apontamento: Apontamento) => {
+                    const variant = severityVariant(apontamento.gravidade);
+                    const leitura = leituraDe(apontamento);
+                    const status = leitura === "CONFIRMADO" ? "Registrado" : ROTULO_LEITURA[leitura];
+                    const imgRep = vistoria.analiseIa?.imagens?.find((i) => i.imagemId === apontamento.representante.imagemId);
+                    const achadoRep = imgRep?.achados?.find((a) => a.indice === apontamento.representante.indiceAchado);
+                    const descricao = achadoRep?.descricao || apontamento.titulo;
+                    const referencia = apontamento.referenciaComplemento ?? null;
+                    const achadoOrigem = referencia
+                      ? vistoria.analiseIa?.imagens?.find((i) => i.imagemId === referencia.imagemId)
+                        ?.achados?.find((a) => a.indice === referencia.indiceAchado)
+                      : undefined;
+                    const ponto: PontoComplementavel | null = referencia
+                      ? { origem: referencia, titulo: apontamento.titulo, localizacao: achadoOrigem?.localizacao?.trim() || null, area: achadoOrigem?.areaMarcada ?? null }
+                      : null;
+                    return (
+                      <div key={apontamento.id} className="card checklist-item">
+                        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
+                          <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: "-0.01em" }}>{apontamento.titulo}</span>
+                          <span className={leitura === "NAO_AVALIADO" ? "badge badge--warn" : apontamento.respondido ? "badge badge--ok" : SEVERITY_BADGE_CLASS[variant]}>{status}</span>
+                        </div>
+                        <p style={{ marginTop: 6, fontSize: 12.8, lineHeight: 1.55, color: "var(--text-secondary)" }}>{descricao}</p>
+                        {vistoria.status === "REVISAO_PENDENTE" ? (
+                          <div className="checklist-item__acoes">
+                            <Link
+                              className="checklist-item__rever"
+                              href={`/imovel/${vistoriaId}/verificacao?apontamento=${encodeURIComponent(apontamento.id)}`}
+                              aria-label={`${apontamento.respondido ? "Rever resposta" : "Responder"}: ${apontamento.titulo}`}
+                            >
+                              {apontamento.respondido ? "Rever resposta" : "Responder"}
+                            </Link>
+                            {capacidadeComplemento && ponto && apontamento.ambienteId != null ? (
+                              <EsclarecerPorFoto
+                                vistoriaId={vistoriaId}
+                                versao={vistoria.version}
+                                ambienteId={apontamento.ambienteId}
+                                ponto={ponto}
+                                retorno="CHECKLIST"
+                              />
+                            ) : null}
+                          </div>
+                        ) : null}
                       </div>
-                      <p style={{ marginTop: 6, fontSize: 12.8, lineHeight: 1.55, color: "var(--text-secondary)" }}>{descricao}</p>
-                      {vistoria.status === "REVISAO_PENDENTE" ? (
-                        <Link
-                          className="checklist-item__rever"
-                          href={`/imovel/${vistoriaId}/verificacao?apontamento=${encodeURIComponent(apontamento.id)}`}
-                          aria-label={`${apontamento.respondido ? "Rever resposta" : "Responder"}: ${apontamento.titulo}`}
-                        >
-                          {apontamento.respondido ? "Rever resposta" : "Responder"}
-                        </Link>
+                    );
+                  };
+                  if (!capacidadeComplemento) return group.apontamentos.map(renderItem);
+                  // Com o esclarecimento por foto disponível, o que já foi respondido fica separado do que ainda precisa de atenção.
+                  const registrados = group.apontamentos.filter((a) => a.respondido);
+                  const aEsclarecer = group.apontamentos.filter((a) => !a.respondido);
+                  return (
+                    <>
+                      {aEsclarecer.length ? (
+                        <div role="group" aria-label="Pontos a esclarecer" className="checklist-group__secao">
+                          <p className="checklist-group__subtitulo">Pontos a esclarecer</p>
+                          {aEsclarecer.map(renderItem)}
+                        </div>
                       ) : null}
-                    </div>
+                      {registrados.length ? (
+                        <div role="group" aria-label="Itens registrados" className="checklist-group__secao">
+                          <p className="checklist-group__subtitulo">Itens registrados</p>
+                          {registrados.map(renderItem)}
+                        </div>
+                      ) : null}
+                    </>
                   );
-                })}
+                })()}
               </>
             )}
           </div>

@@ -146,6 +146,18 @@ export function formatarElementosLimpeza(elementos: string[] | null | undefined)
 }
 
 
+function formatarResposta(
+  manifestacao: { decisao: string; contexto: string | null } | undefined,
+  decisaoDoApontamento: string | null,
+): string | null {
+  const leitura = classificarDecisao(manifestacao?.decisao ?? decisaoDoApontamento, manifestacao?.contexto);
+  if (leitura === "PENDENTE") return null;
+  if (leitura === "NAO_AVALIADO") return ROTULO_LEITURA.NAO_AVALIADO;
+  const rotulo = manifestacao?.decisao === "CORRIGIDO" ? "Corrigido" : ROTULO_LEITURA[leitura];
+  const contexto = manifestacao?.contexto?.trim();
+  return contexto ? `${rotulo} — ${contexto}` : rotulo;
+}
+
 /**
  * Resposta persistida do apontamento (manifestação do representante), em texto
  * para a pessoa. Deriva do estado salvo, não do histórico da conversa.
@@ -155,10 +167,22 @@ export function respostaRegistrada(vistoria: VistoriaResponse, apontamento: Apon
   const manifestacao = (vistoria.manifestacoes ?? []).find(
     (m) => m.imagemId === imagemId && m.indiceAchado === indiceAchado,
   );
-  const leitura = classificarDecisao(manifestacao?.decisao ?? apontamento.decisao, manifestacao?.contexto);
-  if (leitura === "PENDENTE") return null;
-  if (leitura === "NAO_AVALIADO") return ROTULO_LEITURA.NAO_AVALIADO;
-  const rotulo = manifestacao?.decisao === "CORRIGIDO" ? "Corrigido" : ROTULO_LEITURA[leitura];
-  const contexto = manifestacao?.contexto?.trim();
-  return contexto ? `${rotulo} — ${contexto}` : rotulo;
+  return formatarResposta(manifestacao, apontamento.decisao);
+}
+
+/**
+ * Última resposta entre os membros do apontamento. Depois de uma reconsolidação o representante
+ * pode ser a foto de detalhe, que ainda não tem resposta, enquanto a resposta antiga está na origem.
+ */
+export function respostaMaisRecenteDosMembros(
+  vistoria: VistoriaResponse,
+  apontamento: Apontamento,
+): { texto: string; complementoId: string | null } | null {
+  const doApontamento = (vistoria.manifestacoes ?? [])
+    .filter((m) => apontamento.membros.some((membro) => membro.imagemId === m.imagemId && membro.indiceAchado === m.indiceAchado))
+    .sort((a, b) => (a.revisadoEm ?? "").localeCompare(b.revisadoEm ?? ""));
+  const maisRecente = doApontamento.at(-1);
+  if (!maisRecente) return null;
+  const texto = formatarResposta(maisRecente, null);
+  return texto ? { texto, complementoId: maisRecente.complementoId ?? null } : null;
 }

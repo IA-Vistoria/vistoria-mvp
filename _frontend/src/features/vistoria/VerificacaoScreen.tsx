@@ -7,19 +7,26 @@ import { ArrowLeft } from "lucide-react";
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
 import { getSession, primeiroNome } from "@/lib/auth";
-import { buscarEvidenciaUrl, buscarVistoria, revisarLote } from "./vistoria-service";
+import { buscarCapacidadesCaptura, buscarEvidenciaUrl, buscarVistoria, revisarLote } from "./vistoria-service";
 import type { AchadoIa, Apontamento, AreaMarcada, VistoriaResponse } from "./types";
 import { DEFAULT_OPTIONS, opcoesParaAchado, type GuidedOption } from "./verification-options";
-import { listarApontamentos, respostaRegistrada } from "./apontamentos";
+import { listarApontamentos, respostaMaisRecenteDosMembros, respostaRegistrada } from "./apontamentos";
 import { useAutoScroll } from "./use-auto-scroll";
 import { aberturaVerificacao } from "./conversa-textos";
 import { EvidenceViewer, type FotoEvidencia } from "./EvidenceViewer";
 import { observacaoDaAnalise, perguntaVerificacao } from "./verification-question";
+import { apontamentoDaOrigem, respostaDoSnapshot, type PontoComplementavel } from "./complemento-captura";
+import { EsclarecerPorFoto } from "./EsclarecerPorFoto";
 
 interface VerificacaoScreenProps {
   vistoriaId: number;
   /** Revisão de um apontamento específico (ID estável), aberta pelo checklist. */
   apontamentoId?: string | null;
+  /**
+   * Retorno depois de um esclarecimento por foto: o representante pode ter mudado na
+   * reconsolidação, então o ponto é localizado pela origem. Origem desconhecida = fluxo normal.
+   */
+  origem?: { imagemId: number; indiceAchado: number } | null;
 }
 
 interface PendingApontamento {
@@ -42,7 +49,7 @@ type ChatMessage =
 
 const ROTULO_GRAVIDADE: Record<string, string> = { CRITICA: "crítica", ALTA: "alta", MEDIA: "média", BAIXA: "baixa" };
 
-export function VerificacaoScreen({ vistoriaId, apontamentoId = null }: VerificacaoScreenProps) {
+export function VerificacaoScreen({ vistoriaId, apontamentoId = null, origem = null }: VerificacaoScreenProps) {
   const router = useRouter();
   const { containerRef, onScroll, onContentChange, scrollToLatest, hasNewMessages } = useAutoScroll();
 
@@ -58,6 +65,7 @@ export function VerificacaoScreen({ vistoriaId, apontamentoId = null }: Verifica
   const [relatorioFinalizado, setRelatorioFinalizado] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [naoEncontrado, setNaoEncontrado] = useState(false);
+  const [capacidadeComplemento, setCapacidadeComplemento] = useState(false);
   // Rótulo da opção que abriu o contexto, para devolver o foco ao cancelar.
   const focarOpcaoRef = useRef<string | null>(null);
   // "ready" só depois que os pixels carregam (onLoad); receber a URL não basta.
@@ -150,6 +158,15 @@ export function VerificacaoScreen({ vistoriaId, apontamentoId = null }: Verifica
     await loadPhoto(finding);
   }
 
+  // Capacidade desconhecida ou recusada deixa o esclarecimento por foto fechado.
+  useEffect(() => {
+    let ativo = true;
+    Promise.resolve(buscarCapacidadesCaptura(vistoriaId))
+      .then((capacidades) => { if (ativo) setCapacidadeComplemento(capacidades?.complementoFotografico === true); })
+      .catch(() => { if (ativo) setCapacidadeComplemento(false); });
+    return () => { ativo = false; };
+  }, [vistoriaId]);
+
   useEffect(() => {
     let active = true;
     buscarVistoria(vistoriaId)
@@ -166,11 +183,12 @@ export function VerificacaoScreen({ vistoriaId, apontamentoId = null }: Verifica
         const todosApontamentos = listarApontamentos(result);
         setTotalApontamentos(todosApontamentos.length);
         const respondidos = todosApontamentos.filter((ap) => ap.respondido).length;
-        // Revisão por ID abre só aquele apontamento, mesmo já respondido;
-        // a nova resposta substitui a anterior pelo upsert existente.
+        // Revisão por ID abre só aquele apontamento, mesmo já respondido; a origem (retorno de um
+        // esclarecimento) faz o mesmo pelo ponto de origem. A nova resposta substitui a anterior.
+        const idAlvo = apontamentoId ?? (origem ? apontamentoDaOrigem(todosApontamentos, origem)?.id ?? null : null);
         const flat: PendingApontamento[] = todosApontamentos
           .map((ap, ordemGlobal) => ({ ap, ordemGlobal }))
-          .filter(({ ap }) => (apontamentoId ? ap.id === apontamentoId : !ap.respondido))
+          .filter(({ ap }) => (idAlvo ? ap.id === idAlvo : !ap.respondido))
           .map(({ ap, ordemGlobal }) => {
             const imgRep = result.analiseIa?.imagens?.find((i) => i.imagemId === ap.representante.imagemId);
             const achadoRep = imgRep?.achados?.find((a) => a.indice === ap.representante.indiceAchado) ?? null;
@@ -196,8 +214,8 @@ export function VerificacaoScreen({ vistoriaId, apontamentoId = null }: Verifica
           setNaoEncontrado(true);
           return;
         }
-        if (apontamentoId) {
-          setMessages([{ k: "ai", text: "Vamos rever este apontamento." }]);
+        if (idAlvo && flat.length > 0) {
+          setMessages([{ k: "ai", text: apontamentoId ? "Vamos rever este apontamento." : "Vamos conferir este ponto depois do detalhe." }]);
           loadFinding(flat[0]);
         } else if (flat.length > 0) {
           const nome = primeiroNome(getSession());
@@ -214,7 +232,7 @@ export function VerificacaoScreen({ vistoriaId, apontamentoId = null }: Verifica
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vistoriaId, apontamentoId, router]);
+  }, [vistoriaId, apontamentoId, origem?.imagemId, origem?.indiceAchado, router]);
 
   function rolarConversaAteOFim() {
     onContentChange();
@@ -273,6 +291,29 @@ export function VerificacaoScreen({ vistoriaId, apontamentoId = null }: Verifica
   const opcoes = atual?.achado ? opcoesParaAchado(atual.achado) : DEFAULT_OPTIONS;
   const observacao = observacaoDaAnalise(atual?.achado ?? null);
   const resposta = atual ? respostaRegistrada(vistoria, atual.apontamento) : null;
+  // Com comparação nova, a resposta anterior vira histórico: não vale como ciência do resultado atual.
+  const comparacaoAtualId = atual?.apontamento.complementoAtualId ?? null;
+  const respostaDosMembros = atual && comparacaoAtualId ? respostaMaisRecenteDosMembros(vistoria, atual.apontamento) : null;
+  const respostaEhHistorica = Boolean(respostaDosMembros && respostaDosMembros.complementoId !== comparacaoAtualId);
+  const snapshotAtual = comparacaoAtualId
+    ? vistoria.analiseIa?.complementos?.find((c) => c.complementoId === comparacaoAtualId)
+    : undefined;
+  const referenciaDoPonto = atual?.apontamento.referenciaComplemento ?? null;
+  const pontoDoApontamento: PontoComplementavel | null = atual && referenciaDoPonto
+    ? (() => {
+      const achadoOrigem = vistoria.analiseIa?.imagens
+        .find((img) => img.imagemId === referenciaDoPonto.imagemId)?.achados
+        .find((item) => item.indice === referenciaDoPonto.indiceAchado);
+      return {
+        origem: referenciaDoPonto,
+        titulo: atual.apontamento.titulo,
+        localizacao: achadoOrigem?.localizacao?.trim() || null,
+        area: achadoOrigem?.areaMarcada ?? null,
+      };
+    })()
+    : null;
+  const podeEsclarecer = capacidadeComplemento && !somenteLeitura && vistoria.status === "REVISAO_PENDENTE"
+    && pontoDoApontamento !== null && atual?.apontamento.ambienteId != null;
   // Cada foto do apontamento consolidado leva a marcação do próprio achado.
   const fotosDoApontamento: FotoEvidencia[] = atual
     ? atual.apontamento.membros
@@ -297,6 +338,8 @@ export function VerificacaoScreen({ vistoriaId, apontamentoId = null }: Verifica
         membros: atual.apontamento.membros,
         decisao: opcao.decisao,
         contexto: textoDigitado ?? opcao.contexto,
+        // Decisão humana explícita sobre a comparação atual; nada vem preselecionado pelo resultado da IA.
+        ...(atual.apontamento.complementoAtualId ? { complementoId: atual.apontamento.complementoAtualId } : {}),
       });
       setMessages((current) => current.filter((m) => m.k !== "typing"));
       const proximo = index + 1;
@@ -439,12 +482,29 @@ export function VerificacaoScreen({ vistoriaId, apontamentoId = null }: Verifica
                   </span>
                 ) : null}
               </div>
-              {resposta ? <p className="verification-finding__resposta">Resposta registrada: {resposta}</p> : null}
+              {respostaEhHistorica && respostaDosMembros ? (
+                <p className="verification-finding__resposta"><strong>Resposta anterior</strong> <span>{respostaDosMembros.texto}</span></p>
+              ) : resposta ? (
+                <p className="verification-finding__resposta">Resposta registrada: {resposta}</p>
+              ) : null}
+              {snapshotAtual ? (
+                <p className="verification-finding__comparacao"><strong>Resultado do detalhe</strong> <span>{respostaDoSnapshot(snapshotAtual)}</span></p>
+              ) : null}
               {observacao ? (
                 <figure className="verification-finding__observacao">
                   <figcaption>{observacao.rotulo}</figcaption>
                   <blockquote>{observacao.texto}</blockquote>
                 </figure>
+              ) : null}
+              {podeEsclarecer && pontoDoApontamento && atual?.apontamento.ambienteId != null ? (
+                <EsclarecerPorFoto
+                  vistoriaId={vistoriaId}
+                  versao={vistoria.version}
+                  ambienteId={atual.apontamento.ambienteId}
+                  ponto={pontoDoApontamento}
+                  retorno="VERIFICACAO"
+                  desabilitado={busy}
+                />
               ) : null}
               <button
                 type="button"

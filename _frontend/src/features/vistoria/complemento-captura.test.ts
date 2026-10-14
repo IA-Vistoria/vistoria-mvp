@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  apontamentoDaOrigem,
+  formatarOrigem,
+  lerOrigem,
+  resumoEsclarecimentos,
+  respostaDoSnapshot,
   cancelarComplemento,
   complementosDoPonto,
   dicaParaPonto,
@@ -15,6 +20,9 @@ import {
 import { calcularRoteiro, proximoAlvo } from "./roteiro-captura";
 import type {
   AchadoAnaliseImagem,
+  Apontamento,
+  ComplementoAnaliseSnapshot,
+  AnaliseVistoria,
   ComplementoFotografico,
   ImagemAnaliseResponse,
   ImagemVistoria,
@@ -231,5 +239,70 @@ describe("novo detalhe e dica", () => {
     const base = { origem: { imagemId: 1, indiceAchado: 0, analiseHash: HASH }, titulo: "Fissura", area: null };
     expect(dicaParaPonto({ ...base, localizacao: "parede norte" })).toContain("“parede norte”");
     expect(dicaParaPonto({ ...base, localizacao: null })).not.toContain("“");
+  });
+});
+
+function snapshot(sobrescrever: Partial<ComplementoAnaliseSnapshot> = {}): ComplementoAnaliseSnapshot {
+  return {
+    complementoId: ID, origem: { imagemId: 7, indiceAchado: 0, analiseHash: HASH }, imagemDetalheId: 40, dispensado: false,
+    correspondencia: "MESMA_REGIAO", resultado: "REFORCA_INDICIO", indicesAchadosRelacionados: [0], limitacoes: [],
+    manifestacoesAnteriores: null, ...sobrescrever,
+  };
+}
+
+function apontamento(id: string, referencia: ReferenciaAchado | null, membros: Apontamento["membros"]): Apontamento {
+  return {
+    id, ambienteId: 5, ambienteNome: "Sala", elemento: "PAREDES", defeito: "TRINCA_FISSURA", titulo: "Paredes · fissura",
+    gravidade: "ALTA", confianca: "ALTA", representante: membros[0], membros, fotos: membros.map((m) => m.imagemId),
+    respondido: false, decisao: null, referenciaComplemento: referencia,
+  };
+}
+
+describe("snapshots do documento v3", () => {
+  it("o texto da comparação vem do snapshot e nunca fala em confirmação", () => {
+    expect(respostaDoSnapshot(snapshot())).toContain("O detalhe reforça o indício nas fotos");
+    expect(respostaDoSnapshot(snapshot({ resultado: "NAO_SUSTENTA_INDICIO", indicesAchadosRelacionados: [] })))
+      .toContain("não sustenta o indício inicial");
+    expect(respostaDoSnapshot(snapshot({ resultado: "INCONCLUSIVO" }))).toContain("Ainda não foi possível esclarecer");
+    expect(respostaDoSnapshot(snapshot({ dispensado: true, resultado: null, correspondencia: null }))).toMatch(/sem este esclarecimento/);
+    expect(respostaDoSnapshot(snapshot({ correspondencia: "OUTRA_REGIAO" }))).toContain("outra região");
+  });
+
+  it("resume só o esclarecimento mais recente de cada ponto", () => {
+    const analise = {
+      complementos: [
+        snapshot({ complementoId: "a", resultado: "INCONCLUSIVO" }),
+        snapshot({ complementoId: "b", resultado: "REFORCA_INDICIO" }),
+        snapshot({ complementoId: "c", origem: { imagemId: 7, indiceAchado: 1, analiseHash: HASH }, resultado: "INCONCLUSIVO" }),
+        snapshot({ complementoId: "d", origem: { imagemId: 9, indiceAchado: 0, analiseHash: HASH }, dispensado: true, resultado: null, correspondencia: null }),
+        snapshot({ complementoId: "e", origem: { imagemId: 11, indiceAchado: 0, analiseHash: HASH }, correspondencia: "INCERTA" }),
+      ],
+    } as AnaliseVistoria;
+
+    expect(resumoEsclarecimentos(analise)).toEqual({ inconclusivos: 2, dispensados: 1 });
+    expect(resumoEsclarecimentos(null)).toEqual({ inconclusivos: 0, dispensados: 0 });
+    expect(resumoEsclarecimentos({} as AnaliseVistoria)).toEqual({ inconclusivos: 0, dispensados: 0 });
+  });
+});
+
+describe("origem de retorno", () => {
+  it("formata e lê somente o par imagem-índice", () => {
+    expect(formatarOrigem({ imagemId: 7, indiceAchado: 1 })).toBe("7-1");
+    expect(lerOrigem("7-1")).toEqual({ imagemId: 7, indiceAchado: 1 });
+    for (const invalido of ["7", "a-1", "7-b", "-1", "7--1", "7-1-2", "../x", "", null, undefined, "0-0"]) {
+      expect(lerOrigem(invalido)).toBeNull();
+    }
+  });
+
+  it("acha o apontamento pela origem canônica mesmo quando o representante mudou", () => {
+    const origem = { imagemId: 7, indiceAchado: 0 };
+    const mudou = apontamento("a-40-0", { imagemId: 7, indiceAchado: 0, analiseHash: HASH }, [{ imagemId: 40, indiceAchado: 0 }, { imagemId: 7, indiceAchado: 0 }]);
+    const outro = apontamento("a-8-0", { imagemId: 8, indiceAchado: 0, analiseHash: HASH }, [{ imagemId: 8, indiceAchado: 0 }]);
+
+    expect(apontamentoDaOrigem([outro, mudou], origem)?.id).toBe("a-40-0");
+    // sem referência no servidor antigo, vale o membro
+    const semReferencia = apontamento("a-7-0", null, [{ imagemId: 7, indiceAchado: 0 }]);
+    expect(apontamentoDaOrigem([outro, semReferencia], origem)?.id).toBe("a-7-0");
+    expect(apontamentoDaOrigem([outro], origem)).toBeUndefined();
   });
 });

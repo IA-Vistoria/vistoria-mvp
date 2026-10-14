@@ -100,3 +100,36 @@ describe("GerandoScreen — jornada por estado (T14)", () => {
     expect(screen.getByRole("link", { name: "Voltar ao início" }).getAttribute("href")).toBe("/");
   });
 });
+
+describe("GerandoScreen — retomada depois de um esclarecimento", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    router.replace.mockReset();
+    vi.mocked(buscarVistoria).mockReset();
+    vi.mocked(buscarVistoria).mockResolvedValue(resposta("REVISAO_PENDENTE", 5));
+  });
+  afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); });
+
+  it("volta à conferência no ponto de origem quando a análise termina", async () => {
+    await act(async () => {
+      render(<GerandoScreen vistoriaId={10} retomada={{ origem: { imagemId: 8, indiceAchado: 1 }, retorno: "VERIFICACAO" }} />);
+    });
+    await act(async () => { await vi.advanceTimersByTimeAsync(1600); });
+    expect(router.replace).toHaveBeenCalledWith("/imovel/10/verificacao?origem=8-1");
+  });
+
+  it("o retorno do checklist não carrega a origem e nunca vai direto ao relatório", async () => {
+    await act(async () => {
+      render(<GerandoScreen vistoriaId={10} retomada={{ origem: { imagemId: 8, indiceAchado: 1 }, retorno: "CHECKLIST" }} />);
+    });
+    await act(async () => { await vi.advanceTimersByTimeAsync(1600); });
+    expect(router.replace).toHaveBeenCalledWith("/imovel/10/checklist");
+    expect(router.replace).not.toHaveBeenCalledWith(expect.stringContaining("relatorio"));
+  });
+
+  it("sem retomada o destino continua sendo o checklist", async () => {
+    await act(async () => { render(<GerandoScreen vistoriaId={10} />); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(1600); });
+    expect(router.replace).toHaveBeenCalledWith("/imovel/10/checklist");
+  });
+});

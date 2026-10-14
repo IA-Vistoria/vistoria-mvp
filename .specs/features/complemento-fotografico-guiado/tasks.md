@@ -374,7 +374,7 @@ verificação e resposta/retomada correta após reconsolidação.
 VerificacaoScreen.tsx, VerificacaoScreen.test.tsx; apontamentos.ts;
 RevisaoFinalDialog.tsx, RevisaoFinalDialog.test.tsx;
 _frontend/src/app/imovel/[id]/verificacao/page.tsx.
-- [ ] RED: abrir/fechar sheet na revisão não reabre; envio bem-sucedido reabre
+- [x] RED: abrir/fechar sheet na revisão não reabre; envio bem-sucedido reabre
   atomicamente pela API; depois reconsolida e retorna à origem mesmo com representante
   novo; resposta anterior aparece como histórica, nova exige ciência atual.
   ~~~typescript
@@ -384,15 +384,23 @@ _frontend/src/app/imovel/[id]/verificacao/page.tsx.
     expect.objectContaining({ complementoId: comparacaoAtual.id }));
   ~~~
   Testar insuficiente/falha dispensada visível no fechamento parcial, sem laço de fotos.
-- [ ] RED: npm test -- src/features/vistoria/ChecklistScreen.test.tsx src/features/vistoria/VerificacaoScreen.test.tsx src/features/vistoria/RevisaoFinalDialog.test.tsx.
-- [ ] GREEN: “Itens registrados” separado de “Pontos a esclarecer”; ponto coberto
+- [x] RED: npm test -- src/features/vistoria/ChecklistScreen.test.tsx src/features/vistoria/VerificacaoScreen.test.tsx src/features/vistoria/RevisaoFinalDialog.test.tsx.
+- [x] GREEN: “Itens registrados” separado de “Pontos a esclarecer”; ponto coberto
   acessível; sheet compartilhado. Fotos integrais por imagem/ROI própria.
   “Voltar à revisão” submete/reconsolida; aguarda estado válido pelo gerando atual,
   retorna referência de origem validada, nunca relatorio direto.
   Enviar decisão humana explícita no lote com complementoId; não preselecionar
   confirmação por resultado IA. “Continuar sem esclarecer” conserva limitação.
-- [ ] GREEN: comando RED; typegen/tsc.
-- [ ] Stage próprio e commit: feat: integrar esclarecimento a checklist e verificacao.
+- [x] GREEN: comando RED; typegen/tsc.
+- [x] Stage próprio e commit: feat: integrar esclarecimento a checklist e verificacao.
+
+> Nota de execução C10: lógica de envio extraída em `use-envio-complemento.ts` (hook compartilhado) e
+> `EsclarecerPorFoto.tsx` (botão + sheet + câmera/galeria) usado por Verificação e Checklist; a reabertura
+> acontece só no servidor (nenhuma chamada a `reabrirParaNovasFotos`). O retorno é `captura?complemento&retorno` →
+> "Voltar à conferência" resubmete (`submeterVistoria(id, true)`) → `gerando?origem=<img>-<ind>&retorno=...` →
+> `verificacao?origem=...` (ou `checklist`), nunca `relatorio`. A resposta antiga aparece como "Resposta anterior";
+> a nova usa `complementoId` da comparação atual. `RevisaoFinalDialog` soma esclarecimentos sem conclusão e
+> pontos dispensados (vindos dos snapshots v3) à ciência de fechamento parcial.
 
 ### C11 — PDF rastreável com original, detalhe e limites
 

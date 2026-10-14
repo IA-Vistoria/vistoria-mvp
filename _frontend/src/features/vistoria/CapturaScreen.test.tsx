@@ -5,7 +5,7 @@ import { CapturaScreen, POLL_INTERVAL_MS, POLL_TIMEOUT_MS } from "./CapturaScree
 import {
   buscarAnaliseImagem, buscarAnalisesAmbiente, buscarCapacidadesCaptura, buscarComplemento, buscarComplementoPorSolicitacao,
   buscarEvidenciaUrl, buscarVistoria, dispensarComplemento, dispensarElementos, enviarComplemento, enviarImagem,
-  listarComplementos, reanalisarComplemento, reanalisarImagem, removerImagem,
+  listarComplementos, reanalisarComplemento, reanalisarImagem, removerImagem, submeterVistoria,
 } from "./vistoria-service";
 import type { AchadoAnaliseImagem, ComplementoFotografico, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
 import { ApiError } from "@/lib/api";
@@ -30,6 +30,7 @@ vi.mock("./vistoria-service", () => ({
   buscarComplementoPorSolicitacao: vi.fn(async () => null),
   reanalisarComplemento: vi.fn(),
   dispensarComplemento: vi.fn(),
+  submeterVistoria: vi.fn(),
 }));
 
 function vistoria(imagens: ImagemVistoria[] = []): VistoriaResponse {
@@ -1483,7 +1484,7 @@ describe("CapturaScreen — foto complementar de um ponto", () => {
     expect(screen.queryByRole("button", { name: "Comparar de novo" })).toBeNull();
   });
 
-  it("retoma pelo complementoId da URL consultando o complemento certo e oferece o retorno", async () => {
+  it("retoma pelo complementoId da URL consultando o complemento certo", async () => {
     const retomado = complementoDto({ id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", imagemDetalheId: 200 });
     prepararCenario({ imagens: [imagem(100, "CONCLUIDA"), imagem(200, "CONCLUIDA", "DETALHE")] });
     vi.mocked(buscarComplemento).mockResolvedValue(retomado);
@@ -1491,7 +1492,63 @@ describe("CapturaScreen — foto complementar de um ponto", () => {
 
     await waitFor(() => expect(buscarComplemento).toHaveBeenCalledWith(10, retomado.id));
     expect((await screen.findByTestId("resposta-200")).textContent).toContain("O detalhe reforça o indício nas fotos");
-    fireEvent.click(screen.getByRole("button", { name: "Voltar à conferência" }));
-    expect(push).toHaveBeenCalledWith("/imovel/10/verificacao");
+  });
+
+  describe("voltar à revisão depois do detalhe", () => {
+    const retomado = complementoDto({ id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", imagemDetalheId: 200 });
+
+    function renderRetomada(complemento = retomado, status: VistoriaResponse["status"] = "EM_RASCUNHO") {
+      push.mockReset();
+      prepararCenario({ imagens: [imagem(100, "CONCLUIDA"), imagem(200, "CONCLUIDA", "DETALHE")] });
+      vi.mocked(buscarVistoria).mockResolvedValue({
+        ...vistoria([imagem(100, "CONCLUIDA"), imagem(200, "CONCLUIDA", "DETALHE")]), status,
+        ambientes: [{ id: 5, tipo: "SALA", nome: "Sala", ordem: 0, elementosSugeridos: ["PAREDES"] }],
+      });
+      vi.mocked(buscarComplemento).mockResolvedValue(complemento);
+      vi.mocked(listarComplementos).mockResolvedValue([complemento]);
+      vi.mocked(submeterVistoria).mockReset().mockResolvedValue(vistoria());
+      return render(<CapturaScreen vistoriaId={10} ambienteId={5} complementoInicial={{ complementoId: complemento.id, retorno: "VERIFICACAO" }} />);
+    }
+
+    it("resubmete pelo fluxo atual e segue para o gerando com a origem validada, nunca ao relatório", async () => {
+      renderRetomada();
+      const voltar = await screen.findByRole("button", { name: "Voltar à conferência" });
+      await waitFor(() => expect((voltar as HTMLButtonElement).disabled).toBe(false));
+
+      fireEvent.click(voltar);
+
+      await waitFor(() => expect(submeterVistoria).toHaveBeenCalledWith(10, true));
+      await waitFor(() => expect(push).toHaveBeenCalledWith("/imovel/10/gerando?origem=100-0&retorno=VERIFICACAO"));
+      expect(push).not.toHaveBeenCalledWith(expect.stringContaining("relatorio"));
+    });
+
+    it("com a vistoria já em revisão apenas navega, sem submeter de novo", async () => {
+      renderRetomada(retomado, "REVISAO_PENDENTE");
+      // jornada: captura com revisão pendente redireciona; aqui a tela só precisa não submeter
+      await waitFor(() => expect(buscarVistoria).toHaveBeenCalled());
+      expect(submeterVistoria).not.toHaveBeenCalled();
+    });
+
+    it("espera a comparação terminar: em análise ou com falha sem tratamento o retorno fica desabilitado", async () => {
+      renderRetomada(complementoDto({ id: retomado.id, statusAnalise: "PROCESSANDO", resultadoComparacao: null }));
+      const voltar = await screen.findByRole("button", { name: "Voltar à conferência" });
+      expect((voltar as HTMLButtonElement).disabled).toBe(true);
+      fireEvent.click(voltar);
+      expect(submeterVistoria).not.toHaveBeenCalled();
+    });
+
+    it("falha do envio mostra o motivo e não navega", async () => {
+      renderRetomada();
+      vi.mocked(submeterVistoria).mockRejectedValue(new ApiError({
+        type: "urn:vistoria:problem:complemento-conflict", title: "x", status: 409, detail: "Um esclarecimento por foto falhou.",
+      }));
+      const voltar = await screen.findByRole("button", { name: "Voltar à conferência" });
+      await waitFor(() => expect((voltar as HTMLButtonElement).disabled).toBe(false));
+
+      fireEvent.click(voltar);
+
+      expect(await screen.findByText("Um esclarecimento por foto falhou.")).toBeDefined();
+      expect(push).not.toHaveBeenCalled();
+    });
   });
 });

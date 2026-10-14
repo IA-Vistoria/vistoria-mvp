@@ -4,13 +4,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api";
 import { ChecklistScreen } from "./ChecklistScreen";
-import { buscarVistoria, concluirRelatorio } from "./vistoria-service";
+import { buscarCapacidadesCaptura, buscarVistoria, concluirRelatorio, enviarComplemento, reabrirParaNovasFotos } from "./vistoria-service";
 import type { VistoriaResponse } from "./types";
 
 const push = vi.fn();
 const router = { push, replace: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
-vi.mock("./vistoria-service", () => ({ buscarVistoria: vi.fn(), reabrirParaNovasFotos: vi.fn(), concluirRelatorio: vi.fn() }));
+vi.mock("./vistoria-service", () => ({
+  buscarVistoria: vi.fn(),
+  reabrirParaNovasFotos: vi.fn(),
+  concluirRelatorio: vi.fn(),
+  buscarCapacidadesCaptura: vi.fn(async () => ({ complementoFotografico: false })),
+  enviarComplemento: vi.fn(),
+  buscarComplementoPorSolicitacao: vi.fn(async () => null),
+  buscarEvidenciaUrl: vi.fn(async () => "blob:original"),
+}));
 
 function vistoria(): VistoriaResponse {
   return {
@@ -325,5 +333,93 @@ describe("ChecklistScreen", () => {
     expect(await screen.findByText("Sem acesso")).toBeDefined();
     expect(screen.queryByRole("button", { name: "Tentar novamente" })).toBeNull();
     expect(screen.getByRole("link", { name: "Voltar ao início" })).toBeDefined();
+  });
+});
+
+const HASH = "a".repeat(64);
+
+function vistoriaComReferencias(): VistoriaResponse {
+  const result = vistoriaParcial();
+  const [primeiro, segundo] = result.apontamentos ?? [];
+  void primeiro; void segundo;
+  result.apontamentos = [
+    {
+      id: "a-8-0", ambienteId: 5, ambienteNome: "Sala", elemento: "PAREDES", defeito: "UMIDADE_MOFO", titulo: "Paredes · umidade ou mofo",
+      gravidade: "MEDIA", confianca: "ALTA", representante: { imagemId: 8, indiceAchado: 0 }, membros: [{ imagemId: 8, indiceAchado: 0 }],
+      fotos: [8], respondido: true, decisao: "CONCORDO", referenciaComplemento: { imagemId: 8, indiceAchado: 0, analiseHash: HASH },
+    },
+    {
+      id: "a-8-1", ambienteId: 5, ambienteNome: "Sala", elemento: "PAREDES", defeito: "TRINCA_FISSURA", titulo: "Paredes · trinca ou fissura",
+      gravidade: "MEDIA", confianca: "ALTA", representante: { imagemId: 8, indiceAchado: 1 }, membros: [{ imagemId: 8, indiceAchado: 1 }],
+      fotos: [8], respondido: false, decisao: null, referenciaComplemento: { imagemId: 8, indiceAchado: 1, analiseHash: HASH },
+    },
+  ];
+  return result;
+}
+
+describe("ChecklistScreen — esclarecimento por foto", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(buscarCapacidadesCaptura).mockResolvedValue({ complementoFotografico: true });
+  });
+
+  it("separa itens registrados de pontos a esclarecer e oferece a foto para ambos, inclusive o já respondido", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComReferencias());
+    render(<ChecklistScreen vistoriaId={10} />);
+
+    const registrados = await screen.findByRole("group", { name: "Itens registrados" });
+    const aEsclarecer = screen.getByRole("group", { name: "Pontos a esclarecer" });
+    expect(within(registrados).getByText("Paredes · umidade ou mofo")).toBeDefined();
+    expect(within(aEsclarecer).getByText("Paredes · trinca ou fissura")).toBeDefined();
+    expect(within(registrados).getAllByRole("button", { name: /Fotografar o detalhe/ })).toHaveLength(1);
+    expect(within(aEsclarecer).getAllByRole("button", { name: /Fotografar o detalhe/ })).toHaveLength(1);
+  });
+
+  it("sem capacidade a lista continua como antes, sem separação nem botão", async () => {
+    vi.mocked(buscarCapacidadesCaptura).mockResolvedValue({ complementoFotografico: false });
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComReferencias());
+    render(<ChecklistScreen vistoriaId={10} />);
+    await screen.findByText("Paredes · trinca ou fissura");
+    await waitFor(() => expect(buscarCapacidadesCaptura).toHaveBeenCalled());
+
+    expect(screen.queryByRole("group", { name: "Itens registrados" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Fotografar o detalhe/ })).toBeNull();
+  });
+
+  it("abrir e cancelar o sheet não reabre a vistoria nem envia nada", async () => {
+    const user = userEvent.setup();
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComReferencias());
+    render(<ChecklistScreen vistoriaId={10} />);
+    const aEsclarecer = await screen.findByRole("group", { name: "Pontos a esclarecer" });
+
+    await user.click(within(aEsclarecer).getByRole("button", { name: /Fotografar o detalhe/ }));
+    await user.click(within(await screen.findByRole("dialog", { name: "Detalhe do ponto" })).getByRole("button", { name: "Cancelar" }));
+
+    expect(reabrirParaNovasFotos).not.toHaveBeenCalled();
+    expect(enviarComplemento).not.toHaveBeenCalled();
+  });
+
+  it("o fechamento mostra esclarecimentos sem conclusão e pontos que seguiram sem esclarecimento", async () => {
+    const user = userEvent.setup();
+    const result = vistoriaComReferencias();
+    result.apontamentos = result.apontamentos!.map((a) => ({ ...a, respondido: true, decisao: "CONCORDO" }));
+    result.manifestacoes = [0, 1].map((indice) => ({
+      imagemId: 8, indiceAchado: indice, decisao: "CONCORDO" as const, contexto: null, tipoCorrigido: null, revisadoEm: "2026-10-08T10:05:00",
+    }));
+    result.analiseIa!.complementos = [
+      { complementoId: "c1", origem: { imagemId: 8, indiceAchado: 0, analiseHash: HASH }, imagemDetalheId: 20, dispensado: false,
+        correspondencia: "MESMA_REGIAO", resultado: "INCONCLUSIVO", indicesAchadosRelacionados: [], limitacoes: [], manifestacoesAnteriores: null },
+      { complementoId: "c2", origem: { imagemId: 8, indiceAchado: 1, analiseHash: HASH }, imagemDetalheId: 21, dispensado: true,
+        correspondencia: null, resultado: null, indicesAchadosRelacionados: [], limitacoes: [], manifestacoesAnteriores: null },
+    ];
+    vi.mocked(buscarVistoria).mockResolvedValue(result);
+    render(<ChecklistScreen vistoriaId={10} />);
+
+    await user.click(await screen.findByRole("button", { name: "Finalizar vistoria" }));
+
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("1 esclarecimento por foto sem conclusão")).toBeDefined();
+    expect(within(dialog).getByText("1 ponto seguiu sem esclarecimento")).toBeDefined();
+    expect(within(dialog).getByRole("button", { name: "Finalizar mesmo assim" })).toHaveProperty("disabled", true);
   });
 });
