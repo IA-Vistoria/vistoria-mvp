@@ -255,14 +255,14 @@ AC: 13,15,16. Achado A07.
 Modificar `prazos.ts`, `RelatorioScreen.tsx`, `HomeScreen.tsx`, `AjudaScreen.tsx` e
 testes correspondentes. Depende T09. AC: 17. Achado A08.
 
-- [ ] RED: vistoria agendada/concluída sem entrega efetiva não retorna prazo individual
+- [x] RED: vistoria agendada/concluída sem entrega efetiva não retorna prazo individual
   nem “encerrado”; a data da fotografia não é chamada entrega; links legais são fontes
   primárias e texto não aconselha assinar/não assinar como decisão personalizada.
-- [ ] GREEN: suspender cálculo individual e mostrar informação geral contextualizada
+- [x] GREEN: suspender cálculo individual e mostrar informação geral contextualizada
   com limites e fontes. Preservar data de agendamento/vistoria apenas com seu significado.
   Campo próprio de entrega efetiva fica em incremento separado, não migration incidental.
-- [ ] Verificar `npx vitest run src/features/vistoria/prazos.test.ts src/features/vistoria/RelatorioScreen.test.tsx src/features/home/HomeScreen.test.tsx src/features/help/AjudaScreen.test.tsx`.
-- [ ] Commit: `fix(prazos): nao inferir entrega por datas da vistoria`.
+- [x] Verificar `npx vitest run src/features/vistoria/prazos.test.ts src/features/vistoria/RelatorioScreen.test.tsx src/features/home/HomeScreen.test.tsx src/features/help/AjudaScreen.test.tsx`.
+- [x] Commit: `fix(prazos): nao inferir entrega por datas da vistoria`.
 
 ## Task 13 — T13: Exportação com resultado honesto e preview
 

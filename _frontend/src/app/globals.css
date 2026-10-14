@@ -3641,3 +3641,9 @@ button.room-checklist-chip:focus-visible {
 .final-review__ciente input { width: 20px; height: 20px; margin-top: 2px; flex: 0 0 auto; }
 .final-review__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .final-review__actions .button { flex: 1 1 180px; }
+
+/* Prazos como informação geral (T12) */
+.prazos-gerais ul { display: flex; flex-direction: column; gap: 6px; margin: 0 0 10px; padding-left: 16px; font-size: 12.5px; line-height: 1.5; color: var(--text, var(--ink)); }
+.prazos-gerais__fontes { margin: 0 0 6px; font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
+.prazos-gerais__fontes a { color: var(--teal, var(--primary)); text-decoration: underline; overflow-wrap: anywhere; }
+.prazos-gerais__aviso { margin: 0; font-size: 11px; font-style: italic; color: var(--text-secondary); }

@@ -360,7 +360,7 @@ describe("HomeScreen", () => {
     });
   });
 
-  it("exibe prazo de defeitos aparentes nos cartões de vistorias concluídas", async () => {
+  it("não calcula prazo individual nos cartões de vistorias concluídas", async () => {
     vi.mocked(listarMinhasVistorias).mockImplementation(async (options) => {
       if (options?.ativas) {
         return { content: [], pagina: 0, tamanho: 50, totalElementos: 0, totalPaginas: 0 };
@@ -382,7 +382,9 @@ describe("HomeScreen", () => {
     });
     render(<HomeScreen />);
 
-    expect(await screen.findByText(/Prazo para defeitos aparentes: até 13\/01\/2100/)).toBeDefined();
+    expect(await screen.findByText("Casa concluída")).toBeDefined();
+    expect(screen.queryByText(/Prazo para defeitos aparentes/)).toBeNull();
+    expect(screen.queryByText(/encerrado/i)).toBeNull();
   });
 
   it("exibe mensagem e botão tentar novamente quando falha e recupera ao clicar", async () => {

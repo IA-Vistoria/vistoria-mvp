@@ -301,3 +301,22 @@ Mesma branch local `claude/avaliacao-cliente-t05`. Sem push/PR.
   texto longo (3), rastreabilidade (4) e 50 fotos (14).
 - Verificação: Paginação 5/5, Rastreabilidade 9/9, `RelatorioPdfServiceTest` 36/36,
   `RelatorioPdfFormalizadoIntegrationTest` 9/9.
+
+## T12 — Datas informativas sem prazo jurídico inventado (Claude Code)
+
+- RED (6): módulo ainda exportava `calcularPrazoReclamacao`; Relatório mostrava
+  "até 13/01/2027" derivado de `dataVistoria`; Home mostrava "Prazo para defeitos
+  aparentes: até …"; Ajuda e Relatório sem fonte primária nem menção de que o app não
+  registra a entrega efetiva.
+- GREEN: `prazos.ts` virou conteúdo geral (`PRAZOS_GERAIS`, `FONTES_LEGAIS` com links
+  do Planalto para CDC e Código Civil, `AVISO_PRAZOS`); componente `PrazosGerais`
+  usado no Relatório e na Ajuda; Home sem linha de prazo. Nenhuma data calculada,
+  nenhum "encerrado", nenhum conselho de assinar/não assinar. Datas de agendamento e
+  formalização continuam exibidas só com o próprio significado. Campo de entrega
+  efetiva fica para incremento separado (sem migration).
+- Ruling: os testes de cálculo (5 em `prazos.test.ts`, 1 na Home, 1 no Relatório)
+  codificavam o comportamento que a spec manda suspender (decisão 9) e foram
+  substituídos por testes de ausência de data e presença de fontes. A suíte caiu de
+  427 para 425 por isso.
+- PDF e E2E não citam prazo (conferido por busca).
+- Verificação: prazos+Relatório+Home+Ajuda 44/44; suíte 48 arquivos 425/425; tsc/lint 0.

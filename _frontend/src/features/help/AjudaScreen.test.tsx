@@ -51,6 +51,10 @@ describe("AjudaScreen", () => {
     // Prazos para reclamar
     expect(screen.getByRole("heading", { name: /prazos para reclamar/i })).toBeDefined();
     expect(screen.getAllByText(/90 dias/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/o app não registra/)).toBeDefined();
+    expect(screen.getByRole("link", { name: /Código de Defesa do Consumidor/ }).getAttribute("href"))
+      .toMatch(/^https:\/\/www\.planalto\.gov\.br\//);
+    expect(document.body.textContent).not.toMatch(/\b(assine|não assine)\b/i);
 
     // Fale conosco com email de suporte
     const linkSuporte = await screen.findByRole("link", { name: /suporte@vistoria\.app/i });

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -95,15 +95,20 @@ describe("RelatorioScreen", () => {
     expect(await screen.findByText(/Vistoria em 15\/10\/2026.*10:30/)).toBeDefined();
   });
 
-  it("exibe o cartão Prazos para reclamar no relatório formalizado com limite de 90 dias", async () => {
+  it("exibe prazos como informação geral, sem data-limite derivada das datas do app", async () => {
     vi.mocked(buscarVistoria).mockResolvedValue({
       ...vistoria(),
       dataVistoria: "2026-10-15T13:30:00Z",
     });
     render(<RelatorioScreen vistoriaId={10} />);
-    expect(await screen.findByRole("heading", { name: "Prazos para reclamar" })).toBeDefined();
-    expect(screen.getByText(/reclame à construtora em até 90 dias da entrega — até 13\/01\/2027/)).toBeDefined();
-    expect(screen.getByText(/Código Civil, art\. 618/)).toBeDefined();
+    const card = await screen.findByRole("region", { name: "Prazos para reclamar" });
+    expect(card.textContent).toContain("entrega efetiva");
+    expect(card.textContent).toMatch(/o app não registra/);
+    expect(card.textContent).not.toMatch(/até \d{2}\/\d{2}\/\d{4}/);
+    expect(card.textContent).not.toMatch(/encerrado/i);
+    expect(within(card).getByRole("link", { name: /Código de Defesa do Consumidor/ }).getAttribute("href"))
+      .toMatch(/^https:\/\/www\.planalto\.gov\.br\//);
+    expect(within(card).getByRole("link", { name: /Código Civil/ })).toBeDefined();
   });
 
   it("não exibe o cartão Prazos para reclamar quando o relatório ainda não está formalizado", async () => {

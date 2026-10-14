@@ -9,7 +9,7 @@ import { ApiError } from "@/lib/api";
 import { formatarDataHoraVistoria, formatarDataVistoria } from "@/lib/date-time";
 import { baixarRelatorioPdf, buscarVistoria, concluirRelatorio, excluirVistoria } from "./vistoria-service";
 import { listarApontamentos } from "./apontamentos";
-import { calcularPrazoReclamacao } from "./prazos";
+import { PrazosGerais } from "./PrazosGerais";
 import type { Apontamento, VistoriaResponse } from "./types";
 import { classificarDecisao, type LeituraDecisao } from "./verification-options";
 
@@ -122,7 +122,6 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
   const apontamentos = listarApontamentos(vistoria);
   const faltamRevisar = apontamentos.filter((a) => !a.respondido).length;
   const podeFormalizar = vistoria.status === "REVISAO_PENDENTE" && faltamRevisar === 0;
-  const prazoInfo = calcularPrazoReclamacao(vistoria);
 
   async function baixarPdf() {
     if (baixando || compartilhando || !pronto) return;
@@ -365,24 +364,7 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
             style={{ marginTop: 12, padding: 14 }}
           >
             <h3 style={{ fontSize: 14, fontWeight: 700, margin: "0 0 8px 0" }}>Prazos para reclamar</h3>
-            <ul style={{ fontSize: 12.5, color: "var(--text)", paddingLeft: 16, margin: "0 0 10px 0", lineHeight: 1.5 }}>
-              <li>
-                <strong>Defeitos aparentes (que dá para ver na entrega):</strong> reclame à construtora em até 90 dias da entrega
-                {prazoInfo ? ` — até ${prazoInfo.dataLimiteFormatada}` : ""}. (Código de Defesa do Consumidor, art. 26, II e § 1º)
-              </li>
-              <li style={{ marginTop: 6 }}>
-                <strong>Defeitos ocultos:</strong> os 90 dias contam a partir de quando o defeito aparece. (CDC, art. 26, § 3º)
-              </li>
-              <li style={{ marginTop: 6 }}>
-                <strong>Solidez e segurança da construção:</strong> a construtora responde por 5 anos. (Código Civil, art. 618)
-              </li>
-              <li style={{ marginTop: 6 }}>
-                <strong>Garantia de cada sistema (impermeabilização, instalações etc.):</strong> veja o Manual do Proprietário entregue pela construtora.
-              </li>
-            </ul>
-            <p style={{ fontSize: 11, color: "var(--text-secondary)", margin: 0, fontStyle: "italic" }}>
-              Informação geral, não é orientação jurídica. Em caso de dúvida, procure um advogado ou o Procon.
-            </p>
+            <PrazosGerais />
           </section>
         ) : null}
       </div>

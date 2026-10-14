@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { getPublicConfig } from "@/features/auth/auth-service";
+import { PrazosGerais } from "@/features/vistoria/PrazosGerais";
 
 export function AjudaScreen() {
   const router = useRouter();
@@ -194,17 +195,7 @@ export function AjudaScreen() {
             <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Prazos para reclamar</h2>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13, lineHeight: 1.5, color: "var(--text-secondary)" }}>
-            <p style={{ margin: 0 }}>
-              <strong>Defeitos aparentes:</strong> conforme o Código de Defesa do Consumidor (art. 26), você tem até <strong>90 dias</strong> a partir da entrega para notificar a construtora.
-            </p>
-            <p style={{ margin: 0 }}>
-              <strong>Defeitos ocultos:</strong> o prazo de 90 dias conta a partir do momento em que o vício se manifestar.
-            </p>
-            <p style={{ margin: 0 }}>
-              <strong>Solidez e segurança da obra:</strong> a construtora responde legalmente por até 5 anos (Código Civil, art. 618).
-            </p>
-          </div>
+          <PrazosGerais />
         </section>
 
         {/* Rever introdução */}
