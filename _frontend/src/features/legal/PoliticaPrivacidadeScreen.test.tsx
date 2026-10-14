@@ -39,12 +39,21 @@ describe("PoliticaPrivacidadeScreen", () => {
     expect(screen.getByRole("heading", { name: /4\. armazenamento e retenção/i })).toBeDefined();
     expect(screen.getByRole("heading", { name: /5\. exclusão de conta e de dados/i })).toBeDefined();
 
-    // IA de terceiro
-    expect(screen.getByText(/Oracle Cloud Infrastructure/i)).toBeDefined();
-    expect(screen.getByText(/Google Gemini/i)).toBeDefined();
+    // IA de terceiro: provedores configuráveis reais, sem prometer política de treino
+    const texto = document.body.textContent ?? "";
+    expect(texto).toMatch(/Oracle Cloud Infrastructure/);
+    expect(texto).toMatch(/Google Gemini/);
+    expect(texto).toMatch(/provedor configurado/i);
+    expect(texto).not.toMatch(/não sendo utilizado para treinamento/i);
 
-    // Retenção
-    expect(screen.getByText(/enquanto a conta existir/i)).toBeDefined();
+    // Retenção e exclusão sem garantias não verificadas
+    expect(texto).toMatch(/enquanto a conta existir/i);
+    expect(texto).not.toMatch(/criptografia/i);
+    expect(texto).not.toMatch(/imediata e definitiva/i);
+    expect(texto).toMatch(/cópias de segurança/i);
+    // Não chama o produto de laudo nem de relatório técnico; só o nega.
+    expect(texto).not.toMatch(/do laudo|relatório técnico/i);
+    expect(texto).toMatch(/não um laudo/i);
 
     // Contato de suporte
     const linkSuporte = await screen.findByRole("link", { name: /privacidade@vistoria\.app/i });
@@ -59,6 +68,19 @@ describe("PoliticaPrivacidadeScreen", () => {
     await user.click(voltarBtn);
 
     expect(back).toHaveBeenCalledOnce();
+  });
+
+  it("mantém status de rascunho não aprovado com pendência de revisão", () => {
+    render(<PoliticaPrivacidadeScreen />);
+    expect(screen.getByText(/não aprovado/i)).toBeDefined();
+    expect(screen.getByText(/revisão operacional e jurídica/i)).toBeDefined();
+  });
+
+  it("falha na configuração não apaga o caminho de ajuda", async () => {
+    vi.mocked(getPublicConfig).mockRejectedValue(new Error("offline"));
+    render(<PoliticaPrivacidadeScreen />);
+    const ajuda = await screen.findByRole("link", { name: "página de Ajuda" });
+    expect(ajuda.getAttribute("href")).toBe("/ajuda");
   });
 
   it("não quebra e omite contato de suporte quando emailSuporte estiver vazio", async () => {

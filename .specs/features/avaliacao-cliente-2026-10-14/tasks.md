@@ -322,16 +322,16 @@ Modificar PoliticaPrivacidadeScreen/AjudaScreen/OnboardingScreen e testes;
 rever Plano/ImovelNovo/calendario e documentação de configuração/retencão.
 Depende T12/T14. AC: 20,22. Achados A14/A17.
 
-- [ ] RED: copy de limitações não promete diagnóstico técnico, exclusão de backups
+- [x] RED: copy de limitações não promete diagnóstico técnico, exclusão de backups
   imediata ou treinamento sem contrato; erro de config não apaga caminho de ajuda;
   calendário e UI descrevem agendamento, não entrega já ocorrida.
-- [ ] GREEN: inventário verificável de provider/storage/retencão/suporte e revisão de
+- [x] GREEN: inventário verificável de provider/storage/retencão/suporte e revisão de
   copy consistente. Tutorial direto e retorno ao contexto. Proteger mudanças não salvas.
-- [ ] Gate humano: revisão operacional das afirmações e revisão jurídica do documento
+- [ ] Gate humano (BLOQUEADO: sem revisão operacional/jurídica disponível; documento segue como rascunho não aprovado): revisão operacional das afirmações e revisão jurídica do documento
   são obrigatórias antes de chamá-lo aprovado. Se indisponíveis, manter status de rascunho
   explícito e registrar bloqueio de publicação, não inventar contato/retencão.
-- [ ] Verificar `npx vitest run src/features/legal/PoliticaPrivacidadeScreen.test.tsx src/features/help/AjudaScreen.test.tsx src/features/onboarding/OnboardingScreen.test.tsx src/features/vistoria/calendario.test.ts src/features/vistoria/telas-sem-promessas.test.tsx`.
-- [ ] Commit: `docs(produto): alinhar promessas privacidade e ajuda ao funcionamento`.
+- [x] Verificar `npx vitest run src/features/legal/PoliticaPrivacidadeScreen.test.tsx src/features/help/AjudaScreen.test.tsx src/features/onboarding/OnboardingScreen.test.tsx src/features/vistoria/calendario.test.ts src/features/vistoria/telas-sem-promessas.test.tsx`.
+- [x] Commit: `docs(produto): alinhar promessas privacidade e ajuda ao funcionamento`.
 
 ## Task 17 — T17: Gates, inspeção integral e handoff
 

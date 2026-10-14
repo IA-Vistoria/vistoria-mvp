@@ -407,3 +407,29 @@ Mesma branch local `claude/avaliacao-cliente-t05`. Sem push/PR.
   `VistoriaServiceTest` 46/46, `VistoriaControllerTest` 43/43; frontend 459/459,
   tsc/lint 0. E2E (8181, stack reconstruída): jornada + layout autenticado + páginas +
   smoke + mobile 120/120.
+
+## T16 — Conteúdo, privacidade e utilidades (Claude Code)
+
+- Inventário verificado no código antes da copy: provider de IA configurável
+  (`app.ia.provider`: `oci` padrão, `gemini`, `vlm`); arquivos em `LocalStorageService`
+  (sistema de arquivos do servidor); exclusão de conta exige "EXCLUIR" (+ senha em conta
+  local), é recusada com análise em andamento e remove banco e arquivos. Nada no código
+  comprova criptografia em repouso, política de treino dos providers nem retenção de
+  backups.
+- RED (6+2): política dizia "laudo", "relatório técnico", "criptografia", exclusão
+  "imediata e definitiva" e "não utilizado para treinamento"; sem config o contato sumia
+  sem alternativa; cartão da Home e formulários chamavam `dataVistoria` de "entrega das
+  chaves"; rever a introdução pela Ajuda terminava na Home.
+- GREEN: política reescrita com fatos verificáveis e lacunas declaradas (retenção de
+  backups e contrato com provedores "ainda não definidos/detalhados"); aviso
+  "Rascunho preliminar, não aprovado … pendente de revisão operacional e jurídica";
+  contato cai para link da Ajuda quando a config falha; rótulos "Data e hora agendadas
+  para a vistoria" e "vistoria agendada às"; onboarding aceita `?voltar=ajuda`
+  (lista fechada de destinos, sem redirecionamento arbitrário).
+- Gate humano: **bloqueado**. Não houve revisão operacional nem jurídica; o documento
+  continua rascunho não aprovado e não deve ser publicado como política definitiva.
+  Nenhum contato ou prazo de retenção foi inventado.
+- Ruling: rótulo antigo do campo de data atualizado em dois testes (mesmas assertions
+  de envio/edição); teste da Ajuda passou a esperar `/onboarding?voltar=ajuda`.
+- Verificação: arquivos da tarefa verdes; suíte 51 arquivos 462/462; tsc/lint 0.
+  E2E (8181): páginas + smoke + responsivo + jornada + auth + mobile 60/60.

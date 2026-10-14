@@ -72,6 +72,7 @@ export function formatarCartaoProxima(valorIso: string): {
     dia,
     mes,
     hora,
-    linha: `${dia} ${mes} · entrega das chaves às ${hora}`,
+    // dataVistoria é o agendamento da vistoria; a entrega efetiva o app não registra.
+    linha: `${dia} ${mes} · vistoria agendada às ${hora}`,
   };
 }

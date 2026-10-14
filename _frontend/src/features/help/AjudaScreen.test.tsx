@@ -61,14 +61,14 @@ describe("AjudaScreen", () => {
     expect(linkSuporte.getAttribute("href")).toBe("mailto:suporte@vistoria.app");
   });
 
-  it("permite rever introdução navegando para /onboarding", async () => {
+  it("permite rever introdução e voltar à Ajuda no fim", async () => {
     const user = userEvent.setup();
     render(<AjudaScreen />);
 
     const btnOnboarding = screen.getByRole("button", { name: /rever a introdução/i });
     await user.click(btnOnboarding);
 
-    expect(push).toHaveBeenCalledWith("/onboarding");
+    expect(push).toHaveBeenCalledWith("/onboarding?voltar=ajuda");
   });
 
   it("permite voltar pela navegação", async () => {

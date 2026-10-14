@@ -6,7 +6,12 @@ import { Check } from "lucide-react";
 
 import { ONBOARDING_SLIDES } from "./slides";
 
-export function OnboardingScreen() {
+interface OnboardingScreenProps {
+  /** Para onde voltar ao terminar ou pular; rever pela Ajuda retorna à Ajuda. */
+  destinoFinal?: string;
+}
+
+export function OnboardingScreen({ destinoFinal = "/" }: OnboardingScreenProps) {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const slide = ONBOARDING_SLIDES[step];
@@ -14,14 +19,14 @@ export function OnboardingScreen() {
 
   function next() {
     if (isLast) {
-      router.replace("/");
+      router.replace(destinoFinal);
     } else {
       setStep((current) => current + 1);
     }
   }
 
   function skip() {
-    router.replace("/");
+    router.replace(destinoFinal);
   }
 
   return (

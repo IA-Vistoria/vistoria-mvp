@@ -43,7 +43,7 @@ describe("EditarEnderecoSheet", () => {
       />,
     );
 
-    const dateInput = screen.getByLabelText("Data e hora da entrega das chaves (opcional)");
+    const dateInput = screen.getByLabelText("Data e hora agendadas para a vistoria (opcional)");
     expect((dateInput as HTMLInputElement).value).toBeDefined();
 
     await user.clear(dateInput);

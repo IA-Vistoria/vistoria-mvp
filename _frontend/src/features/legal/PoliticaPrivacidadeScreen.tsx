@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Shield, AlertTriangle, Mail } from "lucide-react";
 
@@ -9,6 +10,7 @@ import { getPublicConfig } from "@/features/auth/auth-service";
 export function PoliticaPrivacidadeScreen() {
   const router = useRouter();
   const [emailSuporte, setEmailSuporte] = useState("");
+  const [configCarregada, setConfigCarregada] = useState(false);
 
   useEffect(() => {
     let ativo = true;
@@ -18,7 +20,12 @@ export function PoliticaPrivacidadeScreen() {
           setEmailSuporte(cfg.emailSuporte);
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        // Sem configuração, o contato aponta para a Ajuda em vez de sumir.
+      })
+      .finally(() => {
+        if (ativo) setConfigCarregada(true);
+      });
     return () => {
       ativo = false;
     };
@@ -59,9 +66,9 @@ export function PoliticaPrivacidadeScreen() {
         >
           <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
           <div>
-            <strong>Rascunho preliminar:</strong> este documento é um modelo informativo inicial e
-            deve ser revisado por profissional com formação jurídica antes da publicação formal
-            definitiva.
+            <strong>Rascunho preliminar, não aprovado:</strong> este texto descreve o funcionamento
+            atual do aplicativo e está pendente de revisão operacional e jurídica antes da
+            publicação definitiva.
           </div>
         </div>
 
@@ -88,10 +95,10 @@ export function PoliticaPrivacidadeScreen() {
               margin: 0,
             }}
           >
-            <li><strong>Nome completo:</strong> para identificação do titular da conta e do laudo;</li>
-            <li><strong>E-mail:</strong> para autenticação, recuperação de acesso e notificações de conta;</li>
-            <li><strong>Endereço informado:</strong> localização do imóvel objeto da vistoria;</li>
-            <li><strong>Fotos capturadas:</strong> fotografias dos cômodos e elementos para análise e montagem do relatório.</li>
+            <li><strong>Nome:</strong> para identificar a conta e o relatório;</li>
+            <li><strong>E-mail:</strong> para entrar na conta e recuperar o acesso;</li>
+            <li><strong>Endereço e data agendada da vistoria (opcional):</strong> para organizar suas vistorias;</li>
+            <li><strong>Fotos e respostas:</strong> fotografias dos cômodos e suas respostas sobre cada apontamento.</li>
           </ul>
         </section>
 
@@ -103,9 +110,9 @@ export function PoliticaPrivacidadeScreen() {
             2. Finalidade do tratamento
           </h2>
           <p style={{ fontSize: 14, lineHeight: 1.6, color: "var(--text-secondary)", margin: 0 }}>
-            Os dados coletados são tratados estritamente para viabilizar o fluxo de inspeção, permitir a
-            organização dos cômodos, subsidiar a geração do relatório técnico em PDF e possibilitar a
-            gestão das vistorias pelo usuário.
+            Os dados são usados para conduzir a vistoria pelo aplicativo, analisar as fotos, gerar o
+            relatório em PDF (um resumo dos registros, não um laudo de engenharia) e permitir que você
+            gerencie suas vistorias.
           </p>
         </section>
 
@@ -117,10 +124,11 @@ export function PoliticaPrivacidadeScreen() {
             3. Inteligência Artificial de terceiros
           </h2>
           <p style={{ fontSize: 14, lineHeight: 1.6, color: "var(--text-secondary)", margin: 0 }}>
-            As imagens enviadas para análise são processadas por serviços de nuvem de terceiros,
-            especificamente através da <strong>Oracle Cloud Infrastructure (OCI Generative AI)</strong> utilizando
-            o modelo <strong>Google Gemini</strong>. Esse processamento ocorre exclusivamente para identificar
-            elementos, apontamentos visuais e orientações na vistoria, não sendo utilizado para treinamento público.
+            As fotos e o contexto da vistoria são enviados para análise a um provedor configurado pela
+            operação do serviço. O aplicativo suporta <strong>Oracle Cloud Infrastructure (OCI Generative AI)</strong>,
+            que é o padrão, a API do <strong>Google Gemini</strong> e um provedor compatível de modelo de visão.
+            O envio serve apenas para a análise. O uso dos dados pelo provedor segue o contrato do
+            serviço com ele, que ainda será detalhado nesta política após a revisão.
           </p>
         </section>
 
@@ -132,8 +140,10 @@ export function PoliticaPrivacidadeScreen() {
             4. Armazenamento e retenção
           </h2>
           <p style={{ fontSize: 14, lineHeight: 1.6, color: "var(--text-secondary)", margin: 0 }}>
-            Seus dados e arquivos são armazenados com controles rígidos de segurança e criptografia. Os dados
-            permanecem guardados <strong>enquanto a conta existir</strong> ou até que você decida excluí-la.
+            Os dados da conta e das vistorias ficam no banco de dados do serviço; fotos e relatórios, no
+            armazenamento de arquivos do servidor da aplicação. Eles permanecem guardados
+            <strong> enquanto a conta existir</strong> ou até você excluí-la. Prazos de retenção de cópias de
+            segurança (backups) da infraestrutura ainda não estão definidos nesta versão.
           </p>
         </section>
 
@@ -145,9 +155,10 @@ export function PoliticaPrivacidadeScreen() {
             5. Exclusão de conta e de dados
           </h2>
           <p style={{ fontSize: 14, lineHeight: 1.6, color: "var(--text-secondary)", margin: 0 }}>
-            Você possui autonomia para revogar seus dados a qualquer momento. No menu <strong>Perfil → Excluir conta</strong>,
-            é possível apagar permanentemente todo o seu histórico, vistorias, fotografias e relatórios do
-            servidor e dos repositórios de arquivos de forma imediata e definitiva.
+            Em <strong>Perfil → Excluir conta</strong>, depois de confirmar, o aplicativo remove a conta, as
+            vistorias, as fotos e os relatórios do banco de dados e do armazenamento de arquivos do
+            servidor. A exclusão não é feita enquanto uma análise estiver em andamento. Cópias de
+            segurança da infraestrutura podem seguir prazos próprios, ainda não definidos.
           </p>
         </section>
 
@@ -176,6 +187,13 @@ export function PoliticaPrivacidadeScreen() {
             >
               {emailSuporte}
             </a>
+          </section>
+        ) : configCarregada ? (
+          <section className="card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+            <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>6. Contato e privacidade</h2>
+            <p style={{ fontSize: 14, lineHeight: 1.6, color: "var(--text-secondary)", margin: 0 }}>
+              O canal de contato não está disponível agora. Consulte a <Link href="/ajuda">página de Ajuda</Link>.
+            </p>
           </section>
         ) : null}
       </div>

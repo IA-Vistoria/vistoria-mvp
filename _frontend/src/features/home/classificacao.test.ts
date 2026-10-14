@@ -88,6 +88,8 @@ describe("classificação de vistorias (AG2)", () => {
     const info = formatarCartaoProxima("2026-10-14T13:00:00Z");
     expect(info.dia).toBe("14");
     expect(info.mes.toLowerCase()).toContain("out");
-    expect(info.linha).toMatch(/14\s+out.*entrega das chaves às 10:00/i);
+    // dataVistoria é o agendamento da vistoria, não a entrega efetiva.
+    expect(info.linha).toMatch(/14\s+out.*vistoria agendada às 10:00/i);
+    expect(info.linha).not.toMatch(/entrega/i);
   });
 });

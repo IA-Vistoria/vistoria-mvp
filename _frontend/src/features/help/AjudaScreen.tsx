@@ -213,7 +213,7 @@ export function AjudaScreen() {
             type="button"
             className="button button--secondary"
             style={{ padding: "8px 12px", fontSize: 13, flexShrink: 0 }}
-            onClick={() => router.push("/onboarding")}
+            onClick={() => router.push("/onboarding?voltar=ajuda")}
           >
             <RotateCcw size={14} style={{ marginRight: 6 }} aria-hidden="true" />
             Rever a introdução

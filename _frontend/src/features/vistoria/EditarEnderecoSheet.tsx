@@ -87,7 +87,7 @@ export function EditarEnderecoSheet({
           </div>
           <div className="field" style={{ marginTop: 12 }}>
             <label htmlFor="editar-data-vistoria-input">
-              Data e hora da entrega das chaves (opcional)
+              Data e hora agendadas para a vistoria (opcional)
             </label>
             <input
               id="editar-data-vistoria-input"
