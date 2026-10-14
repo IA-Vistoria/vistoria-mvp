@@ -61,9 +61,9 @@ test("imóvel, roteiro de três ambientes, upload real, bytes e reload", async (
   });
   expect([400, 415, 422]).toContain(invalido.status());
 
-  let guias: { ambienteId: number; texto: string }[] = [];
+  let guias: { imagemId: number; ambienteId: number; texto: string }[] = [];
   await expect.poll(async () => {
-    const encontradas: { ambienteId: number; texto: string }[] = [];
+    const encontradas: { imagemId: number; ambienteId: number; texto: string }[] = [];
     for (const imagem of imagens) {
       const resposta = await request.get(`/api/vistorias/${vistoria.id}/imagens/${imagem.id}/analise`, { headers });
       if (resposta.status() !== 200) return false;
@@ -71,24 +71,37 @@ test("imóvel, roteiro de três ambientes, upload real, bytes e reload", async (
       if (analise.statusAnalise !== "CONCLUIDA") return false;
       for (const achado of analise.achados ?? []) {
         const texto = achado.mensagemGuiada?.trim();
-        if (texto) encontradas.push({ ambienteId: imagem.ambienteId, texto });
+        if (texto) encontradas.push({ imagemId: imagem.id, ambienteId: imagem.ambienteId, texto });
       }
     }
     guias = encontradas;
     return guias.length > 0;
   }, { timeout: 10_000 }).toBe(true);
-  const ambienteComGuia = guias[0].ambienteId;
+  // A etapa de detalhe só é alcançável quando a última visão geral do ambiente foi
+  // aproveitada; uma análise insuficiente mais recente força a recaptura da visão geral.
+  const ultimaImagemPorAmbiente = new Map<number, number>();
+  for (const imagem of imagens) {
+    ultimaImagemPorAmbiente.set(imagem.ambienteId, Math.max(imagem.id, ultimaImagemPorAmbiente.get(imagem.ambienteId) ?? 0));
+  }
+  const guiaNavegavel = guias.find((guia) => ultimaImagemPorAmbiente.get(guia.ambienteId) === guia.imagemId);
+  if (!guiaNavegavel) throw new Error("Nenhuma guia em ambiente com a última visão geral aproveitada.");
+  const ambienteComGuia = guiaNavegavel.ambienteId;
   const textosDoAmbiente = guias.filter((guia) => guia.ambienteId === ambienteComGuia).map((guia) => guia.texto);
-  const orientacaoControlada = "Registre uma foto de detalhe da área apontada, com boa luz e sem cortar a região.";
+  const fotosNoAmbiente = imagens.filter((imagem) => imagem.ambienteId === ambienteComGuia).length;
 
   await page.goto(`/login`);
   await page.evaluate((value) => localStorage.setItem("vistoria.session", JSON.stringify(value)), session);
   await page.goto(`/imovel/${vistoria.id}/captura/${ambienteComGuia}`);
-  await expect(page.getByText(orientacaoControlada, { exact: true })).toBeVisible();
+  await expect(page.getByText(`Registre a visão geral do ambiente (${fotosNoAmbiente + 1} de 4), mostrando o espaço inteiro.`, { exact: true })).toBeVisible();
   for (const texto of textosDoAmbiente) await expect(page.getByText(texto, { exact: true })).toHaveCount(0);
+  const pularDetalhes = page.getByRole("button", { name: "Pular para os detalhes" });
+  await expect(pularDetalhes).toBeVisible({ timeout: 15_000 });
+  await pularDetalhes.click();
+  await expect(page.getByText(/^Agora fotografe /)).toBeVisible();
   await expect(page.locator("textarea")).toHaveCount(0);
   await page.reload();
-  await expect(page.getByText(orientacaoControlada, { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Agora fotografe /)).toBeVisible();
+  for (const texto of textosDoAmbiente) await expect(page.getByText(texto, { exact: true })).toHaveCount(0);
   await page.goto(`/imovel/${vistoria.id}/ambientes`);
   await expect(page).toHaveURL(new RegExp(`/imovel/${vistoria.id}/ambientes`));
   await page.reload();
@@ -164,7 +177,7 @@ test("análise insuficiente orienta e reenvia uma nova visão geral pelo navegad
   await page.goto("/login");
   await page.evaluate((value) => localStorage.setItem("vistoria.session", JSON.stringify(value)), session);
   await page.goto(`/imovel/${vistoria.id}/captura/${vistoria.ambientes[0].id}`);
-  await expect(page.getByText("Tire outra foto da visão geral com boa luz e enquadre a área inteira.", { exact: true })).toBeVisible();
+  await expect(page.getByText("A visão geral não ficou suficiente. Refaça mostrando o ambiente inteiro, com boa iluminação.", { exact: true })).toBeVisible();
   await expect(page.getByText(orientacao, { exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Refazer visão geral" })).toBeVisible();
   await page.getByTestId("gallery-input").setInputFiles(fixture);
@@ -181,6 +194,10 @@ test("análise insuficiente orienta e reenvia uma nova visão geral pelo navegad
     const analise = await resposta.json();
     return `${analise.statusAnalise}:${analise.qualidade}`;
   }, { timeout: 10_000 }).toBe("CONCLUIDA:SUFICIENTE");
+  // A análise aproveitada habilita o salto explícito para a etapa de detalhes (AC-14/19).
+  const pularDetalhes = page.getByRole("button", { name: "Pular para os detalhes" });
+  await expect(pularDetalhes).toBeVisible({ timeout: 15_000 });
+  await pularDetalhes.click();
   await expect(page.getByRole("button", { name: /Tirar fotos de detalhe|Fotografar/ })).toBeVisible();
 });
 
