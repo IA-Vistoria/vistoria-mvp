@@ -101,4 +101,26 @@ Mutações injetadas em working tree, testes dirigidos executados, baseline rest
 
 - `Wallet_VISTORIADB/`, `graphify-out/` (raiz, `_backend`, `_frontend`) e
   `.specs/handoffs/` permanecem não versionados, como nas decisões anteriores.
-- Sem push, PR, merge ou deploy. Sem chamadas a OCI/Gemini reais.
+- Sem chamadas a OCI/Gemini reais.
+- Push da branch e abertura do PR #29 autorizados pelo usuário (AD-007/AD-008);
+  merge somente com CI verde, sem bypass nem force-push.
+
+---
+
+## 6. Correções pós-CI (PR #29, run 38482235249)
+
+O primeiro run do CI falhou com 11 E2E que ainda esperavam o contrato antigo da
+captura. Causas e correções (validadas localmente com o stack E2E real via
+`scripts/e2e-stack.sh`):
+
+| Falha no CI | Causa | Correção |
+| :--- | :--- | :--- |
+| `captura.spec.ts` — textos antigos de `detalheAchado`/`novaVisaoGeral` e salto para detalhes | Spec alinhada ao roteiro antigo | Textos novos de `TEXTOS_FOTO`, clique em "Pular para os detalhes" e escolha de ambiente cuja última visão geral foi aproveitada (uma análise `INSUFICIENTE` mais recente força `refazerVisaoGeral` e bloqueia o salto, por contrato) |
+| `v1-authenticated-layout.spec.ts` — mesmo texto antigo (6 execuções) | Idem | Idem; a fixture sem `elementosSugeridos` cai no ramo `detalheAchado` exato |
+| `captura.spec.ts` — `semRolagemDaPagina: false` no mobile | **Causa raiz real**: os `span.sr-only` (`position: absolute`) dos status de foto tinham como containing block a `.chat-region` (`position: relative`, overflow visível), escapavam do `overflow-y: auto` do `.chat` e esticavam o documento (medido: `scrollHeight` 3648 vs `innerHeight` 727) | `.chat { position: relative }` passa a conter os absolutos; documento volta a 727px |
+
+Evidência local (stack real na porta 8180, imagens reconstruídas com o código da
+branch): `captura.spec.ts` 9 passed + 1 skip intencional, `relatorio`/`paginas`/
+`mobile` 26 passed, `v1-authenticated-layout`/`v1-public-layout`/`fontes`/`smoke`
+98 passed — 133 E2E, 0 falhas. ESLint limpo nos specs tocados. Novo run do CI
+pendente no push da correção.
