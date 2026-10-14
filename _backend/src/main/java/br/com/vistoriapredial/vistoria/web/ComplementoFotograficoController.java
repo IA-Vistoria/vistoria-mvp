@@ -13,6 +13,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -74,5 +76,27 @@ public class ComplementoFotograficoController {
     public ComplementoResponseDto consultar(
             @PathVariable Long vistoriaId, @PathVariable UUID id, Authentication auth) {
         return service.consultar(vistoriaId, id, usuario(auth));
+    }
+
+    /** Retry explícito de um esclarecimento que falhou; a análise segue em segundo plano. */
+    @PostMapping("/{id}/reanalise")
+    @PreAuthorize("hasRole('CLIENTE')")
+    public ResponseEntity<ComplementoResponseDto> reanalisar(
+            @PathVariable Long vistoriaId, @PathVariable UUID id, Authentication auth) {
+        return ResponseEntity.accepted().body(service.reanalisar(vistoriaId, id, usuario(auth)));
+    }
+
+    public record DispensaRequestDto(Long version) {
+    }
+
+    /** "Continuar sem este esclarecimento": só após falha técnica, em rascunho e com a versão atual. */
+    @PutMapping("/{id}/dispensa")
+    @PreAuthorize("hasRole('CLIENTE')")
+    public ComplementoResponseDto dispensar(
+            @PathVariable Long vistoriaId,
+            @PathVariable UUID id,
+            @RequestBody DispensaRequestDto request,
+            Authentication auth) {
+        return service.dispensar(vistoriaId, id, usuario(auth), request == null ? null : request.version());
     }
 }

@@ -15,6 +15,8 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -51,6 +53,17 @@ public class ImagemAnaliseService {
     private final IaIntegrationService iaIntegrationService;
     private final ObjectMapper objectMapper;
     private final TransactionTemplate transactionTemplate;
+    /** Resolvido sob demanda: o worker do complemento depende deste serviço para montar as evidências. */
+    private ObjectProvider<ComplementoAnaliseService> complementoAnalise;
+
+    @Autowired(required = false)
+    void setComplementoAnalise(ObjectProvider<ComplementoAnaliseService> complementoAnalise) {
+        this.complementoAnalise = complementoAnalise;
+    }
+
+    private ComplementoAnaliseService complementoAnalise() {
+        return complementoAnalise == null ? null : complementoAnalise.getIfAvailable();
+    }
 
     public ImagemAnaliseService(
             ImagemVistoriaRepository imagemRepository,
@@ -82,6 +95,10 @@ public class ImagemAnaliseService {
      * processo, quando não existe mais uma chamada antiga em execução.
      */
     void recuperarEProcessar(Long imagemId) {
+        ComplementoAnaliseService complemento = complementoAnalise();
+        if (complemento != null && complemento.recuperarEProcessarSeVinculada(imagemId)) {
+            return;
+        }
         transactionTemplate.executeWithoutResult(status -> imagemRepository.findById(imagemId)
                 .filter(imagem -> imagem.getStatusAnalise() == StatusAnaliseImagem.PROCESSANDO)
                 .ifPresent(imagem -> {
@@ -143,6 +160,11 @@ public class ImagemAnaliseService {
     }
 
     private void tentarProcessarAgora(Long imagemId) {
+        // Foto de detalhe de um complemento nunca passa pela análise individual comum.
+        ComplementoAnaliseService complemento = complementoAnalise();
+        if (complemento != null && complemento.processarSeVinculada(imagemId)) {
+            return;
+        }
         Pendente pendente = transactionTemplate.execute(status -> imagemRepository.findById(imagemId)
                 .filter(img -> img.getStatusAnalise() == StatusAnaliseImagem.PENDENTE
                         || img.getStatusAnalise() == StatusAnaliseImagem.FALHOU)
@@ -228,6 +250,11 @@ public class ImagemAnaliseService {
         } catch (JsonProcessingException exception) {
             throw new IllegalStateException("Resultado de análise da imagem corrompido.", exception);
         }
+    }
+
+    /** Evidência para o provider; chamar dentro de transação (percorre ambiente e fotos da vistoria). */
+    EvidenciaAnaliseIa evidenciaPara(ImagemVistoria imagem) {
+        return criarEvidencia(imagem);
     }
 
     private EvidenciaAnaliseIa criarEvidencia(ImagemVistoria imagem) {

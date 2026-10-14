@@ -201,7 +201,7 @@ criar BT/vistoria/application/analysis/ComplementoAnaliseServiceTest.java;
 alterar BT/vistoria/application/analysis/ImagemAnaliseServiceTest.java;
 alterar BT/vistoria/application/analysis/AnalysisRecoveryTest.java (existente).
 
-- [ ] RED: eventos duplicados (provider uma vez), falha preserva origem, status
+- [x] RED: eventos duplicados (provider uma vez), falha preserva origem, status
   espelhados, restart, compare-and-set token, exclusão com resposta em voo.
   ~~~java
   processarDuasVezesMesmoEvento();
@@ -210,8 +210,8 @@ alterar BT/vistoria/application/analysis/AnalysisRecoveryTest.java (existente).
   ~~~
   Retry aplica limite de três reanálises (a quarta é rejeitada); dispensa FALHOU libera fechamento,
   mantém foto e limitação; PROCESSANDO não pode ser dispensado.
-- [ ] RED: env -u JWT_SECRET ./mvnw -Dtest=ComplementoAnaliseServiceTest,ImagemAnaliseServiceTest,AnalysisRecoveryTest test.
-- [ ] GREEN: dispatch imagem vinculada -> processar(complementoId), claim atômico
+- [x] RED: env -u JWT_SECRET ./mvnw -Dtest=ComplementoAnaliseServiceTest,ImagemAnaliseServiceTest,AnalysisRecoveryTest test.
+- [x] GREEN: dispatch imagem vinculada -> processar(complementoId), claim atômico
   e token; chamada fora da transação; persistência condicional de filho+imagem;
   limpar busy por estado final, ignorar resposta obsoleta/inexistente.
   Claim só PENDENTE; FALHOU só retorna à fila por retry explícito limitado, não por
@@ -220,8 +220,17 @@ alterar BT/vistoria/application/analysis/AnalysisRecoveryTest.java (existente).
   Recuperação usa protocolo já existente, não assume que uma chamada lenta morreu.
   Dispensa gera observação insuficiente controlada para montagem final e mantém
   resultado técnico FALHOU separado; não converter em achado “ok”.
-- [ ] GREEN: comando RED e VistoriaAnalysisProcessorTest.
-- [ ] Stage próprio e commit: feat: processar complementos com idempotencia e recuperacao.
+- [x] GREEN: comando RED e VistoriaAnalysisProcessorTest.
+- [x] Stage próprio e commit: feat: processar complementos com idempotencia e recuperacao.
+
+> Nota de execução C05: os testes RED/GREEN do worker ficaram em
+> `BT/vistoria/web/ComplementoAnaliseIntegrationTest.java` (precisam do provider controlável de
+> `RelatorioIntegrationSupport`, que é do pacote `web`) em vez de `ComplementoAnaliseServiceTest`.
+> Despacho da foto vinculada fica em `ImagemAnaliseService.tentarProcessarAgora`/`recuperarEProcessar`,
+> que cobre também `AnalysisRecovery` sem alterá-lo. Endpoints `POST .../reanalise` e
+> `PUT .../dispensa` entregues aqui; `submeterVistoria` recusa esclarecimento FALHOU não dispensado.
+> Topologia: a recuperação de PROCESSANDO segue o protocolo existente (só no startup, instância única);
+> não foi verificada recuperação entre múltiplas instâncias.
 
 ### C06 — Snapshot v3, consolidação e ciência da nova comparação
 

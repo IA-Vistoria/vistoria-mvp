@@ -209,4 +209,56 @@ public class ComplementoFotografico {
     public LocalDateTime getDispensadoEm() {
         return dispensadoEm;
     }
+
+    /** Resultado validado da comparação; só a tentativa em processamento conclui. */
+    public void concluir(String resultadoJson, LocalDateTime agora) {
+        if (status != StatusAnaliseImagem.PROCESSANDO) {
+            throw new IllegalStateException("O esclarecimento não está em processamento.");
+        }
+        if (resultadoJson == null || resultadoJson.isBlank()) {
+            throw new IllegalArgumentException("O resultado da comparação é obrigatório.");
+        }
+        this.resultadoJson = resultadoJson;
+        this.dataConclusao = agora;
+        this.status = StatusAnaliseImagem.CONCLUIDA;
+    }
+
+    /** Falha técnica: mantém foto e origem; só volta à fila por retry explícito. */
+    public void falhar() {
+        if (status != StatusAnaliseImagem.PROCESSANDO) {
+            throw new IllegalStateException("O esclarecimento não está em processamento.");
+        }
+        this.resultadoJson = null;
+        this.status = StatusAnaliseImagem.FALHOU;
+    }
+
+    /** Retry explícito da pessoa: FALHOU (e não dispensado) volta à fila e consome uma tentativa. */
+    public void reenfileirar() {
+        if (status != StatusAnaliseImagem.FALHOU || dispensadoEm != null) {
+            throw new IllegalStateException("Só um esclarecimento que falhou e não foi dispensado pode ser refeito.");
+        }
+        this.tentativas++;
+        this.tentativaToken = null;
+        this.resultadoJson = null;
+        this.status = StatusAnaliseImagem.PENDENTE;
+    }
+
+    /** Processo caiu no meio da chamada: volta à fila sem contar como retry da pessoa. */
+    public void recuperarInterrompido() {
+        if (status != StatusAnaliseImagem.PROCESSANDO) {
+            throw new IllegalStateException("O esclarecimento não possui processamento interrompido.");
+        }
+        this.tentativaToken = null;
+        this.status = StatusAnaliseImagem.PENDENTE;
+    }
+
+    /** Seguir sem o esclarecimento após falha técnica; o resultado técnico continua FALHOU. */
+    public void dispensar(LocalDateTime agora) {
+        if (status != StatusAnaliseImagem.FALHOU) {
+            throw new IllegalStateException("Só um esclarecimento que falhou pode ser dispensado.");
+        }
+        if (dispensadoEm == null) {
+            this.dispensadoEm = agora;
+        }
+    }
 }

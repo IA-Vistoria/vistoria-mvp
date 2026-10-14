@@ -64,7 +64,7 @@ abstract class RelatorioIntegrationSupport extends VistoriaIntegrationSupport {
     @Override JsonNode create(Usuario owner) throws Exception {
         JsonNode v = super.create(owner); fixtureIds.add(v.get("id").longValue()); return v;
     }
-    @AfterEach void releaseProvider() { ia.releaseAll(); }
+    @AfterEach void releaseProvider() { ia.releaseAll(); ia.restaurarComparador(); }
     byte[] photo() throws Exception {
         var image = new BufferedImage(300, 500, BufferedImage.TYPE_INT_RGB);
         var g = image.createGraphics(); g.setColor(new Color(210, 225, 235)); g.fillRect(0, 0, 300, 500);
@@ -144,7 +144,7 @@ abstract class RelatorioIntegrationSupport extends VistoriaIntegrationSupport {
         }
         void block(long id) { gates.put(id,new CountDownLatch(1)); }
         void release(long id) { var latch=gates.get(id); if(latch!=null)latch.countDown(); }
-        void releaseAll() { gates.values().forEach(CountDownLatch::countDown); }
+        void releaseAll() { gates.values().forEach(CountDownLatch::countDown); comparacaoGates.values().forEach(CountDownLatch::countDown); }
         int calls(long id) { return calls.getOrDefault(id,new AtomicInteger()).get(); }
         @Override public String analisar(SolicitacaoAnaliseIa request) { throw new AssertionError("análise incremental exigida"); }
         @Override public String analisarImagem(Long id,EvidenciaAnaliseIa evidence) {
@@ -170,6 +170,37 @@ abstract class RelatorioIntegrationSupport extends VistoriaIntegrationSupport {
               catch(com.fasterxml.jackson.core.JsonProcessingException e) { throw new IllegalStateException(e); }
         }
         @Override public boolean suportaComparacao(){return true;}
+        // Comparação controlável: contagem por complemento, portão para segurar a resposta e comportamento substituível.
+        final Map<UUID,AtomicInteger> comparacoes = new ConcurrentHashMap<>();
+        final Map<UUID,CountDownLatch> comparacaoGates = new ConcurrentHashMap<>();
+        final Map<UUID,CountDownLatch> comparacaoIniciada = new ConcurrentHashMap<>();
+        volatile java.util.function.Function<SolicitacaoComparacaoIa,ResultadoComparacaoIa> comparador = this::comparacaoPadrao;
+        final java.util.concurrent.atomic.AtomicBoolean portaoArmado = new java.util.concurrent.atomic.AtomicBoolean();
+        void armarPortaoProximaComparacao() { portaoArmado.set(true); }
+        void liberarComparacao(UUID id) { var latch=comparacaoGates.get(id); if(latch!=null)latch.countDown(); }
+        boolean aguardarInicioComparacao(UUID id) throws InterruptedException {
+            return comparacaoIniciada.computeIfAbsent(id,k->new CountDownLatch(1)).await(12,TimeUnit.SECONDS);
+        }
+        int comparacoes(UUID id) { return comparacoes.getOrDefault(id,new AtomicInteger()).get(); }
+        void restaurarComparador() { comparador = this::comparacaoPadrao; comparacoes.clear(); portaoArmado.set(false); }
+        ResultadoComparacaoIa comparacaoPadrao(SolicitacaoComparacaoIa s) {
+            var achado = s.achadoOriginal();
+            var observacao = new ObservacaoImagem(s.detalhe().storagePath(), AnaliseVistoria.QualidadeEvidencia.SUFICIENTE,
+                    "Detalhe aproximado da fissura", List.of(), null, List.of(achado));
+            return new ResultadoComparacaoIa(s.complementoId(), s.origem(), observacao, CorrespondenciaRegiao.MESMA_REGIAO,
+                    ResultadoComparacao.REFORCA_INDICIO, List.of(0), List.of(), "fixture-fase4", "cmp-v1");
+        }
+        @Override public ResultadoComparacaoIa comparar(SolicitacaoComparacaoIa s) {
+            comparacoes.computeIfAbsent(s.complementoId(),k->new AtomicInteger()).incrementAndGet();
+            var aplicar=comparador; // o comportamento vigente quando a chamada começou
+            if(portaoArmado.getAndSet(false))comparacaoGates.put(s.complementoId(),new CountDownLatch(1));
+            var gate=comparacaoGates.get(s.complementoId());
+            comparacaoIniciada.computeIfAbsent(s.complementoId(),k->new CountDownLatch(1)).countDown();
+            try {
+                if(gate!=null && !gate.await(12,TimeUnit.SECONDS))throw new IllegalStateException("deadline fixture");
+            } catch(InterruptedException e) { Thread.currentThread().interrupt();throw new IllegalStateException(e); }
+            return aplicar.apply(s);
+        }
         @Override public String provedor(){return "fixture-local";}
         @Override public String modelo(){return "fixture-fase4";}
         @Override public String versaoPrompt(){return "v2";}

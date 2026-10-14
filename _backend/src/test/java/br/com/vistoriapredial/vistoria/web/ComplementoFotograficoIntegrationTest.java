@@ -40,56 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** C02: envio, replay, leitura e segurança do complemento fotográfico ligado a um achado. */
-@TestPropertySource(properties = {
-        "spring.datasource.url=jdbc:h2:mem:complemento-c02;MODE=Oracle;DB_CLOSE_DELAY=-1",
-        "app.captura.complemento.enabled=true"})
-class ComplementoFotograficoIntegrationTest extends RelatorioIntegrationSupport {
-
-    @Autowired ReferenciaAchadoFactory referencias;
-    @Autowired ComplementoFotograficoRepository complementos;
-
-    record Cenario(Usuario dono, long vistoriaId, long ambienteId, ReferenciaAchado origem) {}
-
-    Cenario cenario() throws Exception {
-        Usuario dono = user();
-        JsonNode v = analyzed(dono);
-        long id = v.get("id").longValue();
-        ImagemVistoria origem = inspections.findById(id).orElseThrow().getImagens().get(0);
-        return new Cenario(dono, id, origem.getAmbiente().getId(), referencias.criar(origem, 0));
-    }
-
-    byte[] detalhe(int largura) throws Exception {
-        var imagem = new BufferedImage(largura, 400, BufferedImage.TYPE_INT_RGB);
-        var g = imagem.createGraphics();
-        g.setColor(new Color(240, 240, 240)); g.fillRect(0, 0, largura, 400);
-        g.setColor(new Color(200, 80, 20)); g.fillRect(10, 10, 80, 20);
-        g.dispose();
-        var out = new ByteArrayOutputStream();
-        ImageIO.write(imagem, "png", out);
-        return out.toByteArray();
-    }
-
-    ResultActions enviar(Usuario quem, long vistoriaId, long ambienteId, ReferenciaAchado ref, Long version,
-            UUID solicitacao, byte[] arquivo) throws Exception {
-        return mvc.perform(multipart("/api/vistorias/" + vistoriaId + "/complementos")
-                .file(new MockMultipartFile("file", "detalhe.png", "image/png", arquivo))
-                .param("ambienteId", String.valueOf(ambienteId))
-                .param("imagemOrigemId", String.valueOf(ref.imagemId()))
-                .param("indiceAchado", String.valueOf(ref.indiceAchado()))
-                .param("analiseHash", ref.analiseHash())
-                .param("version", String.valueOf(version))
-                .param("solicitacaoId", solicitacao.toString())
-                .header("Authorization", bearer(quem)));
-    }
-
-    ResultActions enviar(Cenario c, UUID solicitacao, byte[] arquivo) throws Exception {
-        long version = inspections.findById(c.vistoriaId()).orElseThrow().getVersion();
-        return enviar(c.dono(), c.vistoriaId(), c.ambienteId(), c.origem(), version, solicitacao, arquivo);
-    }
-
-    long arquivos() throws Exception {
-        try (var paths = Files.list(UPLOADS)) { return paths.count(); }
-    }
+class ComplementoFotograficoIntegrationTest extends ComplementoIntegrationSupport {
 
     @Test
     void envioEmRevisaoReabreNoMesmoCommitEPreservaRespostasEOriginal() throws Exception {
@@ -309,11 +260,14 @@ class ComplementoFotograficoIntegrationTest extends RelatorioIntegrationSupport 
     @Test
     void segundaSolicitacaoParaMesmaOrigemAtivaRetorna409() throws Exception {
         Cenario c = cenario();
-        enviar(c, UUID.randomUUID(), detalhe(330)).andExpect(status().isCreated());
+        ia.armarPortaoProximaComparacao(); // o primeiro segue ativo (PROCESSANDO) enquanto o segundo chega
+        UUID primeiro = UUID.fromString(criarComplemento(c, detalhe(330)).get("id").asText());
+        assertThat(ia.aguardarInicioComparacao(primeiro)).isTrue();
         long arquivosAntes = arquivos();
 
         enviar(c, UUID.randomUUID(), detalhe(350)).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.type").value("urn:vistoria:problem:complemento-conflict"));
+        ia.liberarComparacao(primeiro);
 
         assertThat(arquivos()).isEqualTo(arquivosAntes);
         assertThat(complementos.findByVistoriaIdOrderByDataCriacaoAscIdAsc(c.vistoriaId())).hasSize(1);
@@ -347,7 +301,7 @@ class ComplementoFotograficoIntegrationTest extends RelatorioIntegrationSupport 
         Cenario c = cenario();
         JsonNode criado = json(enviar(c, UUID.randomUUID(), detalhe(330)).andExpect(status().isCreated()));
         String id = criado.get("id").asText();
-        await(() -> ia.calls(c.vistoriaId()) >= 2); // análise comum da foto de detalhe, ainda sem worker específico
+        await(() -> complementoRepository.findById(id).orElseThrow().getStatus() == StatusAnaliseImagem.CONCLUIDA);
         var antes = inspections.findById(c.vistoriaId()).orElseThrow();
 
         mvc.perform(get("/api/vistorias/" + c.vistoriaId() + "/complementos").header("Authorization", bearer(c.dono())))
@@ -366,7 +320,7 @@ class ComplementoFotograficoIntegrationTest extends RelatorioIntegrationSupport 
         var depois = inspections.findById(c.vistoriaId()).orElseThrow();
         assertThat(depois.getVersion()).isEqualTo(antes.getVersion());
         assertThat(depois.getStatus()).isEqualTo(antes.getStatus());
-        assertThat(ia.calls(c.vistoriaId())).isEqualTo(2);
+        assertThat(ia.comparacoes(UUID.fromString(id))).isEqualTo(1);
     }
 
     @Test

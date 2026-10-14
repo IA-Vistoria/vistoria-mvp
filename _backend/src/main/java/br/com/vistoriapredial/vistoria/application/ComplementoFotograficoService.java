@@ -3,6 +3,7 @@ package br.com.vistoriapredial.vistoria.application;
 import br.com.vistoriapredial.storage.StorageService;
 import br.com.vistoriapredial.usuario.domain.Usuario;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoriaDocumentFactory.ObservacaoImagem;
+import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
 import br.com.vistoriapredial.vistoria.application.analysis.ImagemEnviadaEvent;
 import br.com.vistoriapredial.vistoria.application.analysis.PreLaudoParser;
 import br.com.vistoriapredial.vistoria.application.analysis.ReferenciaAchado;
@@ -23,6 +24,7 @@ import br.com.vistoriapredial.vistoria.domain.StatusAnaliseImagem;
 import br.com.vistoriapredial.vistoria.domain.Vistoria;
 import br.com.vistoriapredial.vistoria.domain.VistoriaStatus;
 import br.com.vistoriapredial.vistoria.persistence.ComplementoFotograficoRepository;
+import br.com.vistoriapredial.vistoria.persistence.ImagemVistoriaRepository;
 import br.com.vistoriapredial.vistoria.persistence.VistoriaRepository;
 import br.com.vistoriapredial.vistoria.web.ComplementoResponseDto;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -63,6 +65,7 @@ public class ComplementoFotograficoService {
     }
 
     private final VistoriaRepository vistoriaRepository;
+    private final ImagemVistoriaRepository imagemRepository;
     private final ComplementoFotograficoRepository complementoRepository;
     private final VistoriaService vistoriaService;
     private final StorageService storageService;
@@ -76,6 +79,7 @@ public class ComplementoFotograficoService {
 
     public ComplementoFotograficoService(
             VistoriaRepository vistoriaRepository,
+            ImagemVistoriaRepository imagemRepository,
             ComplementoFotograficoRepository complementoRepository,
             VistoriaService vistoriaService,
             StorageService storageService,
@@ -87,6 +91,7 @@ public class ComplementoFotograficoService {
             ObjectMapper mapper,
             Clock clock) {
         this.vistoriaRepository = vistoriaRepository;
+        this.imagemRepository = imagemRepository;
         this.complementoRepository = complementoRepository;
         this.vistoriaService = vistoriaService;
         this.storageService = storageService;
@@ -209,6 +214,99 @@ public class ComplementoFotograficoService {
                 .findFirst()
                 .map(complemento -> paraDto(complemento, null))
                 .orElseThrow(ComplementoNotFoundException::new);
+    }
+
+    /** Retry explícito de um esclarecimento que falhou; respeita o limite de três reanálises da foto. */
+    @Transactional
+    public ComplementoResponseDto reanalisar(Long vistoriaId, UUID id, Usuario cliente) {
+        Vistoria vistoria = vistoriaRepository.findByIdParaAtualizacao(vistoriaId)
+                .orElseThrow(VistoriaNotFoundException::new);
+        exigirDono(vistoria, cliente);
+        ComplementoFotografico complemento = daVistoria(vistoriaId, id);
+        exigirRascunho(vistoria);
+        if (!capacidades.complementoFotografico()) {
+            throw new ComplementoConflictException("O esclarecimento por foto não está disponível no momento.");
+        }
+        if (complemento.getStatus() != StatusAnaliseImagem.FALHOU || complemento.getDispensadoEm() != null) {
+            throw new ComplementoConflictException(
+                    "Só é possível tentar de novo um esclarecimento que falhou e ainda não foi dispensado.");
+        }
+        ImagemVistoria detalhe = vistoria.getImagens().stream()
+                .filter(imagem -> Objects.equals(imagem.getId(), complemento.getImagemDetalhe().getId()))
+                .findFirst()
+                .orElseThrow(ComplementoNotFoundException::new);
+        detalhe.registrarReanalise(); // lança AnalysisRetryLimitException na quarta tentativa
+        complemento.reenfileirar();
+        imagemRepository.saveAndFlush(detalhe);
+        complementoRepository.saveAndFlush(complemento);
+        eventPublisher.publishEvent(new ImagemEnviadaEvent(detalhe.getId()));
+        return paraDto(complemento, null);
+    }
+
+    /** Segue sem o esclarecimento após falha técnica: a foto fica e a limitação é registrada. */
+    @Transactional
+    public ComplementoResponseDto dispensar(Long vistoriaId, UUID id, Usuario cliente, Long version) {
+        if (version == null) {
+            throw new InvalidEvidenceException("Informe a versão da vistoria.");
+        }
+        Vistoria vistoria = vistoriaRepository.findByIdParaAtualizacao(vistoriaId)
+                .orElseThrow(VistoriaNotFoundException::new);
+        exigirDono(vistoria, cliente);
+        ComplementoFotografico complemento = daVistoria(vistoriaId, id);
+        if (complemento.getDispensadoEm() != null) {
+            return paraDto(complemento, null);
+        }
+        exigirRascunho(vistoria);
+        if (!Objects.equals(vistoria.getVersion(), version)) {
+            throw new StaleInspectionException();
+        }
+        // lock da linha: ou o worker já concluiu/falhou, ou ainda processa e a dispensa é recusada
+        ComplementoFotografico travado = complementoRepository.findByIdParaAtualizacao(id.toString())
+                .orElseThrow(ComplementoNotFoundException::new);
+        if (travado.getStatus() != StatusAnaliseImagem.FALHOU) {
+            throw new ComplementoConflictException(
+                    "Só é possível seguir sem o esclarecimento depois de uma falha, e nunca durante a análise.");
+        }
+        ImagemVistoria detalhe = vistoria.getImagens().stream()
+                .filter(imagem -> Objects.equals(imagem.getId(), travado.getImagemDetalhe().getId()))
+                .findFirst()
+                .orElseThrow(ComplementoNotFoundException::new);
+        travado.dispensar(LocalDateTime.now(clock));
+        detalhe.registrarAnaliseIndividual(observacaoDispensada(detalhe));
+        imagemRepository.saveAndFlush(detalhe);
+        complementoRepository.saveAndFlush(travado);
+        return paraDto(travado, null);
+    }
+
+    /** Observação insuficiente e controlada: a montagem final não inventa achado nem trata o ponto como esclarecido. */
+    private String observacaoDispensada(ImagemVistoria detalhe) {
+        try {
+            return mapper.writeValueAsString(new ObservacaoImagem(
+                    detalhe.getUrl(),
+                    AnaliseVistoria.QualidadeEvidencia.INSUFICIENTE,
+                    "Esclarecimento por foto dispensado após falha técnica.",
+                    List.of("A comparação desta foto não foi concluída e a pessoa optou por seguir sem ela."),
+                    null,
+                    List.of()));
+        } catch (JsonProcessingException exception) {
+            throw new IllegalStateException("Não foi possível registrar a dispensa do esclarecimento.", exception);
+        }
+    }
+
+    private ComplementoFotografico daVistoria(Long vistoriaId, UUID id) {
+        return complementoRepository.findByVistoriaIdOrderByDataCriacaoAscIdAsc(vistoriaId).stream()
+                .filter(complemento -> complemento.getId().equals(id))
+                .findFirst()
+                .orElseThrow(ComplementoNotFoundException::new);
+    }
+
+    private void exigirRascunho(Vistoria vistoria) {
+        if (vistoria.getStatus() == VistoriaStatus.RELATORIO_DISPONIVEL) {
+            throw new RelatorioFinalizadoException("Este relatório já foi formalizado e não pode mais ser alterado.");
+        }
+        if (vistoria.getStatus() != VistoriaStatus.EM_RASCUNHO) {
+            throw new StaleInspectionException();
+        }
     }
 
     private Vistoria carregarDoDono(Long vistoriaId, Usuario cliente) {

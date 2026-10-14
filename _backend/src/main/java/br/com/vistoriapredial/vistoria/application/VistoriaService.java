@@ -427,6 +427,19 @@ public class VistoriaService {
         }
     }
 
+    /** Esclarecimento que falhou precisa de retry ou dispensa explícita; em andamento apenas aguarda. */
+    private void exigirEsclarecimentosTratados(Long vistoriaId) {
+        if (complementoRepository == null) {
+            return;
+        }
+        boolean falhaPendente = complementoRepository.findByVistoriaIdOrderByDataCriacaoAscIdAsc(vistoriaId).stream()
+                .anyMatch(c -> c.getStatus() == StatusAnaliseImagem.FALHOU && c.getDispensadoEm() == null);
+        if (falhaPendente) {
+            throw new br.com.vistoriapredial.vistoria.application.exception.ComplementoConflictException(
+                    "Um esclarecimento por foto falhou. Tente novamente ou continue sem ele antes de enviar a vistoria.");
+        }
+    }
+
     /** Os complementos referenciam as fotos por FK; saem antes da vistoria e de suas imagens. */
     private void excluirComplementos(Long vistoriaId) {
         if (complementoRepository == null) {
@@ -554,6 +567,7 @@ public class VistoriaService {
             throw new InvalidEvidenceException(
                     "Adicione ao menos uma evidência antes de enviar a vistoria.");
         }
+        exigirEsclarecimentosTratados(vistoriaId);
         if (!permitirParcial) {
             List<String> ambientesAusentes = vistoria.ambientesSemVisaoGeral();
             if (!ambientesAusentes.isEmpty()) {
