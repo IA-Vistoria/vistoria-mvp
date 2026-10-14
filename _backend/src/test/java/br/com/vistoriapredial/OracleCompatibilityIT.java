@@ -3,8 +3,15 @@ package br.com.vistoriapredial;
 import br.com.vistoriapredial.usuario.domain.PerfilEnum;
 import br.com.vistoriapredial.usuario.domain.Usuario;
 import br.com.vistoriapredial.usuario.persistence.UsuarioRepository;
+import br.com.vistoriapredial.vistoria.domain.AmbienteVistoria;
+import br.com.vistoriapredial.vistoria.domain.CategoriaEvidencia;
+import br.com.vistoriapredial.vistoria.domain.ComplementoFotografico;
+import br.com.vistoriapredial.vistoria.domain.ImagemVistoria;
+import br.com.vistoriapredial.vistoria.domain.TipoAmbiente;
+import br.com.vistoriapredial.vistoria.domain.TipoImovel;
 import br.com.vistoriapredial.vistoria.domain.Vistoria;
 import br.com.vistoriapredial.vistoria.domain.VistoriaStatus;
+import br.com.vistoriapredial.vistoria.persistence.ComplementoFotograficoRepository;
 import br.com.vistoriapredial.vistoria.persistence.VistoriaRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 @Testcontainers
 @SpringBootTest
@@ -45,6 +53,9 @@ class OracleCompatibilityIT {
 
     @Autowired
     private VistoriaRepository vistoriaRepository;
+
+    @Autowired
+    private ComplementoFotograficoRepository complementoRepository;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -90,6 +101,40 @@ class OracleCompatibilityIT {
         assertThatThrownBy(() -> jdbcTemplate.update(
                 "insert into tb_vistoria (cliente_id, status, roteiro_revisao, data_criacao, version) "
                         + "values (999999999, 'EM_RASCUNHO', 0, SYSTIMESTAMP, 0)"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void complementoFotograficoPersisteClobsEAplicaRestricoesNoOracle() {
+        Usuario usuario = usuarioRepository.saveAndFlush(
+                new Usuario("Cliente Complemento", "complemento-oracle@example.com", "hash", PerfilEnum.ROLE_CLIENTE));
+        Vistoria vistoria = new Vistoria();
+        vistoria.setCliente(usuario);
+        AmbienteVistoria sala = AmbienteVistoria.criar(TipoAmbiente.SALA, "Sala", 0);
+        vistoria.configurarRoteiro(TipoImovel.APARTAMENTO, List.of(sala));
+        vistoria.getImagens().add(new ImagemVistoria(vistoria, sala, CategoriaEvidencia.VISAO_GERAL, "uploads/o.jpg", LocalDateTime.now()));
+        vistoria.getImagens().add(new ImagemVistoria(vistoria, sala, CategoriaEvidencia.DETALHE, "uploads/d.jpg", LocalDateTime.now()));
+        vistoria.getImagens().add(new ImagemVistoria(vistoria, sala, CategoriaEvidencia.DETALHE, "uploads/e.jpg", LocalDateTime.now()));
+        Vistoria salva = vistoriaRepository.saveAndFlush(vistoria);
+        ImagemVistoria original = salva.getImagens().get(0);
+        ImagemVistoria detalhe = salva.getImagens().get(1);
+        ImagemVistoria outro = salva.getImagens().get(2);
+
+        String snapshot = "{\"origem\":\"" + "mancha ".repeat(900) + "\"}";
+        UUID solicitacao = UUID.randomUUID();
+        complementoRepository.saveAndFlush(new ComplementoFotografico(UUID.randomUUID(), solicitacao, salva,
+                sala, original, 0, "a".repeat(64), detalhe, snapshot, "[]", "b".repeat(64), LocalDateTime.now()));
+
+        assertThat(complementoRepository.findByVistoriaIdOrderByDataCriacaoAscIdAsc(salva.getId()))
+                .singleElement()
+                .satisfies(lido -> {
+                    assertThat(lido.getOrigemSnapshot()).isEqualTo(snapshot);
+                    assertThat(lido.getSolicitacaoId()).isEqualTo(solicitacao);
+                });
+        assertThatThrownBy(() -> complementoRepository.saveAndFlush(new ComplementoFotografico(UUID.randomUUID(),
+                solicitacao, salva, sala, original, 0, "a".repeat(64), outro, snapshot, null, "b".repeat(64), LocalDateTime.now())))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbcTemplate.update("delete from tb_imagem_vistoria where id = ?", detalhe.getId()))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 }

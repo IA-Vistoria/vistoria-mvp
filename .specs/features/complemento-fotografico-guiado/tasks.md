@@ -68,22 +68,22 @@ BT/vistoria/persistence/ComplementoFotograficoRepositoryTest.java (novo);
 BT/vistoria/application/analysis/ReferenciaAchadoFactoryTest.java (novo);
 BT/OracleCompatibilityIT.java (existente).
 
-- [ ] RED: testar JDBC tabela/FKs/unique e hash canônico sem depender de entity inexistente.
+- [x] RED: testar JDBC tabela/FKs/unique e hash canônico sem depender de entity inexistente.
   ~~~java
   assertThat(hashIndividual).isEqualTo(hashNoPreLaudo);
   assertThatThrownBy(() -> inserirMesmaSolicitacao()).isInstanceOf(DataIntegrityViolationException.class);
   ~~~
   Banco sem V21 falha por tabela ausente; após scaffold, hash divergente falha assert,
   não NumberFormatException. Incluir round-trip CLOB/snapshot e leitura legacy.
-- [ ] Rodar RED: env -u JWT_SECRET ./mvnw -Dtest=ComplementoFotograficoRepositoryTest,ReferenciaAchadoFactoryTest test.
-- [ ] GREEN: implementar DDL/entidade com campos completos de design, inclusive
+- [x] Rodar RED: env -u JWT_SECRET ./mvnw -Dtest=ComplementoFotograficoRepositoryTest,ReferenciaAchadoFactoryTest test.
+- [x] GREEN: implementar DDL/entidade com campos completos de design, inclusive
   dispensadoEm, fingerprintUpload, token, snapshots, FKs/índices; hash de projeção
   tipada com ordem fixa. Persistir snapshot das respostas anteriores; UUID não dado
   pelo provider. Não fazer relação cascade que exclua origem com filho.
-- [ ] Rodar comando anterior; depois env -u JWT_SECRET ./mvnw -Poracle-it -Dit.test=OracleCompatibilityIT verify
+- [x] Rodar comando anterior; depois env -u JWT_SECRET ./mvnw -Poracle-it -Dit.test=OracleCompatibilityIT verify
   contra container local. Se indisponível, declarar Oracle pendente, não substituir
   por H2 como prova.
-- [ ] Revisar diff, stage arquivos próprios exatos e commit proposto:
+- [x] Revisar diff, stage arquivos próprios exatos e commit proposto:
   feat: persistir origem e historico de complementos fotograficos.
 
 ### C02 — Upload vinculado, leitura, dispensa e segurança transacional
