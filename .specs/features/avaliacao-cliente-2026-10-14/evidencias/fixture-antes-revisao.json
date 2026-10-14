@@ -1,0 +1,617 @@
+{
+  "id": 2,
+  "version": 2,
+  "clienteId": 1,
+  "status": "REVISAO_PENDENTE",
+  "endereco": "Rua do Relatório, 140 — cenário sintético",
+  "tipoImovel": "APARTAMENTO",
+  "ambientes": [
+    {
+      "id": 4,
+      "tipo": "SALA",
+      "nome": "Sala",
+      "ordem": 0,
+      "elementosSugeridos": [
+        "PAREDES",
+        "TETO_FORRO",
+        "PISO_RODAPE",
+        "JANELA_ESQUADRIA",
+        "PORTA",
+        "TOMADAS_INTERRUPTORES"
+      ],
+      "elementosDispensados": []
+    },
+    {
+      "id": 5,
+      "tipo": "COZINHA",
+      "nome": "Cozinha",
+      "ordem": 1,
+      "elementosSugeridos": [
+        "BANCADA_CUBA",
+        "REJUNTE_REVESTIMENTO",
+        "PONTOS_AGUA_GAS",
+        "TOMADAS_INTERRUPTORES",
+        "PISO_RODAPE",
+        "TETO_FORRO",
+        "JANELA_ESQUADRIA"
+      ],
+      "elementosDispensados": []
+    }
+  ],
+  "dataCriacao": "2026-10-14T15:41:17.898596Z",
+  "dataConclusao": "2026-10-14T15:41:18.138798Z",
+  "imagens": [
+    {
+      "id": 1,
+      "ambienteId": 4,
+      "ambienteNome": "Sala",
+      "categoria": "VISAO_GERAL",
+      "protocoloItem": "SALA_VISAO_GERAL",
+      "elementoAlvo": null,
+      "dataUpload": "2026-10-14T15:41:17.957986Z",
+      "conteudoUrl": "/api/vistorias/2/imagens/1/conteudo",
+      "statusAnalise": "CONCLUIDA"
+    },
+    {
+      "id": 2,
+      "ambienteId": 4,
+      "ambienteNome": "Sala",
+      "categoria": "VISAO_GERAL",
+      "protocoloItem": "SALA_VISAO_GERAL",
+      "elementoAlvo": null,
+      "dataUpload": "2026-10-14T15:41:17.983706Z",
+      "conteudoUrl": "/api/vistorias/2/imagens/2/conteudo",
+      "statusAnalise": "CONCLUIDA"
+    },
+    {
+      "id": 3,
+      "ambienteId": 4,
+      "ambienteNome": "Sala",
+      "categoria": "VISAO_GERAL",
+      "protocoloItem": "SALA_VISAO_GERAL",
+      "elementoAlvo": null,
+      "dataUpload": "2026-10-14T15:41:18.008369Z",
+      "conteudoUrl": "/api/vistorias/2/imagens/3/conteudo",
+      "statusAnalise": "CONCLUIDA"
+    },
+    {
+      "id": 4,
+      "ambienteId": 4,
+      "ambienteNome": "Sala",
+      "categoria": "VISAO_GERAL",
+      "protocoloItem": "SALA_VISAO_GERAL",
+      "elementoAlvo": null,
+      "dataUpload": "2026-10-14T15:41:18.033115Z",
+      "conteudoUrl": "/api/vistorias/2/imagens/4/conteudo",
+      "statusAnalise": "CONCLUIDA"
+    },
+    {
+      "id": 5,
+      "ambienteId": 5,
+      "ambienteNome": "Cozinha",
+      "categoria": "VISAO_GERAL",
+      "protocoloItem": "COZINHA_VISAO_GERAL",
+      "elementoAlvo": null,
+      "dataUpload": "2026-10-14T15:41:18.051599Z",
+      "conteudoUrl": "/api/vistorias/2/imagens/5/conteudo",
+      "statusAnalise": "CONCLUIDA"
+    },
+    {
+      "id": 6,
+      "ambienteId": 5,
+      "ambienteNome": "Cozinha",
+      "categoria": "VISAO_GERAL",
+      "protocoloItem": "COZINHA_VISAO_GERAL",
+      "elementoAlvo": null,
+      "dataUpload": "2026-10-14T15:41:18.068517Z",
+      "conteudoUrl": "/api/vistorias/2/imagens/6/conteudo",
+      "statusAnalise": "CONCLUIDA"
+    },
+    {
+      "id": 7,
+      "ambienteId": 5,
+      "ambienteNome": "Cozinha",
+      "categoria": "VISAO_GERAL",
+      "protocoloItem": "COZINHA_VISAO_GERAL",
+      "elementoAlvo": null,
+      "dataUpload": "2026-10-14T15:41:18.086099Z",
+      "conteudoUrl": "/api/vistorias/2/imagens/7/conteudo",
+      "statusAnalise": "CONCLUIDA"
+    },
+    {
+      "id": 8,
+      "ambienteId": 5,
+      "ambienteNome": "Cozinha",
+      "categoria": "VISAO_GERAL",
+      "protocoloItem": "COZINHA_VISAO_GERAL",
+      "elementoAlvo": null,
+      "dataUpload": "2026-10-14T15:41:18.102646Z",
+      "conteudoUrl": "/api/vistorias/2/imagens/8/conteudo",
+      "statusAnalise": "CONCLUIDA"
+    }
+  ],
+  "analiseIa": {
+    "version": 2,
+    "execucao": {
+      "provider": "mock",
+      "modelo": "fixture-visual-v2",
+      "versaoPrompt": "vistoria-demo-v2",
+      "identificadorAnalise": "31bd9a49-4df7-4d16-85d3-cdd34813ba18",
+      "concluidaEm": "2026-10-14T15:41:18.125637612Z"
+    },
+    "imagens": [
+      {
+        "imagemId": 1,
+        "storagePath": "uploads/2_33dcd268-647b-4107-9733-211028e0b3c7.png",
+        "identificadorAnalise": "31bd9a49-4df7-4d16-85d3-cdd34813ba18",
+        "ambiente": {
+          "id": 4,
+          "nome": "Sala",
+          "categoria": "VISAO_GERAL"
+        },
+        "resumoGeral": "Cenário demonstrativo: foi simulada uma fissura aparente em Sala.",
+        "limitacoes": [
+          "A execução em modo demo usa dados predefinidos e não interpreta o conteúdo real da foto.",
+          "A profundidade e a atividade da fissura não podem ser medidas por fotografia."
+        ],
+        "orientacaoNovaCaptura": null,
+        "qualidade": {
+          "utilizavel": true,
+          "nivel": "SUFICIENTE",
+          "problemas": []
+        },
+        "achados": [
+          {
+            "indice": 0,
+            "criterio": "Continuidade aparente da superfície",
+            "area": "parede",
+            "tipo": "FISSURA_APARENTE",
+            "descricao": "Foi simulada uma linha fina e contínua no acabamento.",
+            "evidencia": "Traço linear simulado próximo ao encontro entre parede e teto.",
+            "impacto": "O indício pode representar movimentação do acabamento e deve ser acompanhado.",
+            "gravidade": "MEDIA",
+            "gravidadeNormalizada": "MEDIA",
+            "confianca": "MEDIA",
+            "confiancaNormalizada": "MEDIA",
+            "recomendacao": "Registrar a evolução e solicitar avaliação presencial se houver aumento ou recorrência.",
+            "localizacao": "Encontro entre parede e teto (simulação)",
+            "mensagemGuiada": "Notei uma linha fina no encontro entre parede e teto (simulação), parecendo uma fissura. Dá pra ver se ela já existia antes ou se aumentou nas últimas semanas?",
+            "areaMarcada": {
+              "x": 0.15,
+              "y": 0.05,
+              "largura": 0.55,
+              "altura": 0.12
+            },
+            "categoriaCodigo": "FISSURA",
+            "perguntaVerificacao": "A fissura está aparente como na foto?",
+            "opcoesResposta": [
+              {
+                "rotulo": "Confirmo, está assim",
+                "decisao": "CONCORDO",
+                "contexto": "A fissura está como aparece na foto."
+              },
+              {
+                "rotulo": "É só marca ou sujeira",
+                "decisao": "CONTESTO",
+                "contexto": "É só uma marca ou sujeira, não uma fissura."
+              },
+              {
+                "rotulo": "É só na pintura",
+                "decisao": "CONTEXTO_ADICIONAL",
+                "contexto": "A fissura parece estar só na pintura."
+              }
+            ],
+            "elementCode": "PAREDES",
+            "defectCode": "TRINCA_FISSURA"
+          }
+        ]
+      },
+      {
+        "imagemId": 2,
+        "storagePath": "uploads/2_5a106e56-943b-4668-ac17-020ae9d53699.png",
+        "identificadorAnalise": "31bd9a49-4df7-4d16-85d3-cdd34813ba18",
+        "ambiente": {
+          "id": 4,
+          "nome": "Sala",
+          "categoria": "VISAO_GERAL"
+        },
+        "resumoGeral": "Cenário demonstrativo: a evidência de Sala foi classificada sem indícios visuais aparentes.",
+        "limitacoes": [
+          "A execução em modo demo usa dados predefinidos e não interpreta o conteúdo real da foto."
+        ],
+        "orientacaoNovaCaptura": null,
+        "qualidade": {
+          "utilizavel": true,
+          "nivel": "SUFICIENTE",
+          "problemas": []
+        },
+        "achados": []
+      },
+      {
+        "imagemId": 3,
+        "storagePath": "uploads/2_743cece4-cdd8-461b-9947-103b90b12281.png",
+        "identificadorAnalise": "31bd9a49-4df7-4d16-85d3-cdd34813ba18",
+        "ambiente": {
+          "id": 4,
+          "nome": "Sala",
+          "categoria": "VISAO_GERAL"
+        },
+        "resumoGeral": "Cenário demonstrativo: a evidência de Sala foi classificada como insuficiente para uma conclusão segura.",
+        "limitacoes": [
+          "A execução em modo demo usa dados predefinidos e não interpreta o conteúdo real da foto.",
+          "Baixa iluminação simulada reduziu a leitura da superfície."
+        ],
+        "orientacaoNovaCaptura": "Refaça a visão geral com iluminação uniforme e mantendo piso, paredes e teto visíveis.",
+        "qualidade": {
+          "utilizavel": false,
+          "nivel": "INSUFICIENTE",
+          "problemas": []
+        },
+        "achados": []
+      },
+      {
+        "imagemId": 4,
+        "storagePath": "uploads/2_502b95f3-bce9-45d8-8501-40cabae28127.png",
+        "identificadorAnalise": "31bd9a49-4df7-4d16-85d3-cdd34813ba18",
+        "ambiente": {
+          "id": 4,
+          "nome": "Sala",
+          "categoria": "VISAO_GERAL"
+        },
+        "resumoGeral": "Cenário demonstrativo: foram simulados indícios visuais de umidade ou mofo em Sala.",
+        "limitacoes": [
+          "A execução em modo demo usa dados predefinidos e não interpreta o conteúdo real da foto.",
+          "A origem e a extensão da umidade exigem avaliação presencial."
+        ],
+        "orientacaoNovaCaptura": null,
+        "qualidade": {
+          "utilizavel": true,
+          "nivel": "SUFICIENTE",
+          "problemas": []
+        },
+        "achados": [
+          {
+            "indice": 0,
+            "criterio": "Integridade aparente do revestimento",
+            "area": "parede",
+            "tipo": "UMIDADE_OU_MOFO_APARENTE",
+            "descricao": "Foram simuladas manchas escuras e irregulares na superfície.",
+            "evidencia": "Distribuição irregular simulada no acabamento da parede.",
+            "impacto": "O padrão pode estar associado à degradação do revestimento e requer investigação da origem.",
+            "gravidade": "ALTA",
+            "gravidadeNormalizada": "ALTA",
+            "confianca": "ALTA",
+            "confiancaNormalizada": "ALTA",
+            "recomendacao": "Verificar a origem da umidade e realizar avaliação presencial antes de qualquer reparo.",
+            "localizacao": "Parede principal do ambiente (simulação)",
+            "mensagemGuiada": "Identifiquei uma possível mancha de umidade na parede (simulação). Pode tocar a região pra sentir se está úmida, ou passar a lanterna rente à parede pra ver melhor o relevo?",
+            "areaMarcada": {
+              "x": 0.3,
+              "y": 0.35,
+              "largura": 0.4,
+              "altura": 0.3
+            },
+            "categoriaCodigo": "UMIDADE_INFILTRACAO",
+            "perguntaVerificacao": "A mancha está úmida ao toque?",
+            "opcoesResposta": [
+              {
+                "rotulo": "Está úmida",
+                "decisao": "CONCORDO",
+                "contexto": "Está úmida ao toque."
+              },
+              {
+                "rotulo": "Só escurecida",
+                "decisao": "CONTEXTO_ADICIONAL",
+                "contexto": "Está escurecida, mas não úmida ao toque."
+              },
+              {
+                "rotulo": "Não é mancha",
+                "decisao": "CONTESTO",
+                "contexto": "Não é uma mancha."
+              }
+            ],
+            "elementCode": "PAREDES",
+            "defectCode": "UMIDADE_MOFO"
+          }
+        ]
+      },
+      {
+        "imagemId": 5,
+        "storagePath": "uploads/2_6c25b438-b09d-44dd-a347-c2195ebe2e30.png",
+        "identificadorAnalise": "31bd9a49-4df7-4d16-85d3-cdd34813ba18",
+        "ambiente": {
+          "id": 5,
+          "nome": "Cozinha",
+          "categoria": "VISAO_GERAL"
+        },
+        "resumoGeral": "Cenário demonstrativo: foi simulada uma fissura aparente em Cozinha.",
+        "limitacoes": [
+          "A execução em modo demo usa dados predefinidos e não interpreta o conteúdo real da foto.",
+          "A profundidade e a atividade da fissura não podem ser medidas por fotografia."
+        ],
+        "orientacaoNovaCaptura": null,
+        "qualidade": {
+          "utilizavel": true,
+          "nivel": "SUFICIENTE",
+          "problemas": []
+        },
+        "achados": [
+          {
+            "indice": 0,
+            "criterio": "Continuidade aparente da superfície",
+            "area": "parede",
+            "tipo": "FISSURA_APARENTE",
+            "descricao": "Foi simulada uma linha fina e contínua no acabamento.",
+            "evidencia": "Traço linear simulado próximo ao encontro entre parede e teto.",
+            "impacto": "O indício pode representar movimentação do acabamento e deve ser acompanhado.",
+            "gravidade": "MEDIA",
+            "gravidadeNormalizada": "MEDIA",
+            "confianca": "MEDIA",
+            "confiancaNormalizada": "MEDIA",
+            "recomendacao": "Registrar a evolução e solicitar avaliação presencial se houver aumento ou recorrência.",
+            "localizacao": "Encontro entre parede e teto (simulação)",
+            "mensagemGuiada": "Notei uma linha fina no encontro entre parede e teto (simulação), parecendo uma fissura. Dá pra ver se ela já existia antes ou se aumentou nas últimas semanas?",
+            "areaMarcada": {
+              "x": 0.15,
+              "y": 0.05,
+              "largura": 0.55,
+              "altura": 0.12
+            },
+            "categoriaCodigo": "FISSURA",
+            "perguntaVerificacao": "A fissura está aparente como na foto?",
+            "opcoesResposta": [
+              {
+                "rotulo": "Confirmo, está assim",
+                "decisao": "CONCORDO",
+                "contexto": "A fissura está como aparece na foto."
+              },
+              {
+                "rotulo": "É só marca ou sujeira",
+                "decisao": "CONTESTO",
+                "contexto": "É só uma marca ou sujeira, não uma fissura."
+              },
+              {
+                "rotulo": "É só na pintura",
+                "decisao": "CONTEXTO_ADICIONAL",
+                "contexto": "A fissura parece estar só na pintura."
+              }
+            ],
+            "elementCode": "PAREDES",
+            "defectCode": "TRINCA_FISSURA"
+          }
+        ]
+      },
+      {
+        "imagemId": 6,
+        "storagePath": "uploads/2_9440ff8e-f681-48bc-9942-c55ed6d3bc3d.png",
+        "identificadorAnalise": "31bd9a49-4df7-4d16-85d3-cdd34813ba18",
+        "ambiente": {
+          "id": 5,
+          "nome": "Cozinha",
+          "categoria": "VISAO_GERAL"
+        },
+        "resumoGeral": "Cenário demonstrativo: a evidência de Cozinha foi classificada sem indícios visuais aparentes.",
+        "limitacoes": [
+          "A execução em modo demo usa dados predefinidos e não interpreta o conteúdo real da foto."
+        ],
+        "orientacaoNovaCaptura": null,
+        "qualidade": {
+          "utilizavel": true,
+          "nivel": "SUFICIENTE",
+          "problemas": []
+        },
+        "achados": []
+      },
+      {
+        "imagemId": 7,
+        "storagePath": "uploads/2_141de941-62c5-4bf4-bd36-69f616b58eba.png",
+        "identificadorAnalise": "31bd9a49-4df7-4d16-85d3-cdd34813ba18",
+        "ambiente": {
+          "id": 5,
+          "nome": "Cozinha",
+          "categoria": "VISAO_GERAL"
+        },
+        "resumoGeral": "Cenário demonstrativo: a evidência de Cozinha foi classificada como insuficiente para uma conclusão segura.",
+        "limitacoes": [
+          "A execução em modo demo usa dados predefinidos e não interpreta o conteúdo real da foto.",
+          "Baixa iluminação simulada reduziu a leitura da superfície."
+        ],
+        "orientacaoNovaCaptura": "Refaça a visão geral com iluminação uniforme e mantendo piso, paredes e teto visíveis.",
+        "qualidade": {
+          "utilizavel": false,
+          "nivel": "INSUFICIENTE",
+          "problemas": []
+        },
+        "achados": []
+      },
+      {
+        "imagemId": 8,
+        "storagePath": "uploads/2_9d3fcad7-553c-4704-b959-13fe16421b31.png",
+        "identificadorAnalise": "31bd9a49-4df7-4d16-85d3-cdd34813ba18",
+        "ambiente": {
+          "id": 5,
+          "nome": "Cozinha",
+          "categoria": "VISAO_GERAL"
+        },
+        "resumoGeral": "Cenário demonstrativo: foram simulados indícios visuais de umidade ou mofo em Cozinha.",
+        "limitacoes": [
+          "A execução em modo demo usa dados predefinidos e não interpreta o conteúdo real da foto.",
+          "A origem e a extensão da umidade exigem avaliação presencial."
+        ],
+        "orientacaoNovaCaptura": null,
+        "qualidade": {
+          "utilizavel": true,
+          "nivel": "SUFICIENTE",
+          "problemas": []
+        },
+        "achados": [
+          {
+            "indice": 0,
+            "criterio": "Integridade aparente do revestimento",
+            "area": "parede",
+            "tipo": "UMIDADE_OU_MOFO_APARENTE",
+            "descricao": "Foram simuladas manchas escuras e irregulares na superfície.",
+            "evidencia": "Distribuição irregular simulada no acabamento da parede.",
+            "impacto": "O padrão pode estar associado à degradação do revestimento e requer investigação da origem.",
+            "gravidade": "ALTA",
+            "gravidadeNormalizada": "ALTA",
+            "confianca": "ALTA",
+            "confiancaNormalizada": "ALTA",
+            "recomendacao": "Verificar a origem da umidade e realizar avaliação presencial antes de qualquer reparo.",
+            "localizacao": "Parede principal do ambiente (simulação)",
+            "mensagemGuiada": "Identifiquei uma possível mancha de umidade na parede (simulação). Pode tocar a região pra sentir se está úmida, ou passar a lanterna rente à parede pra ver melhor o relevo?",
+            "areaMarcada": {
+              "x": 0.3,
+              "y": 0.35,
+              "largura": 0.4,
+              "altura": 0.3
+            },
+            "categoriaCodigo": "UMIDADE_INFILTRACAO",
+            "perguntaVerificacao": "A mancha está úmida ao toque?",
+            "opcoesResposta": [
+              {
+                "rotulo": "Está úmida",
+                "decisao": "CONCORDO",
+                "contexto": "Está úmida ao toque."
+              },
+              {
+                "rotulo": "Só escurecida",
+                "decisao": "CONTEXTO_ADICIONAL",
+                "contexto": "Está escurecida, mas não úmida ao toque."
+              },
+              {
+                "rotulo": "Não é mancha",
+                "decisao": "CONTESTO",
+                "contexto": "Não é uma mancha."
+              }
+            ],
+            "elementCode": "PAREDES",
+            "defectCode": "UMIDADE_MOFO"
+          }
+        ]
+      }
+    ],
+    "ambientes": [
+      {
+        "id": 4,
+        "nome": "Sala",
+        "resultado": "NAO_APROVADO",
+        "motivoResultado": "Foi identificado ao menos um achado de alta ou crítica gravidade."
+      },
+      {
+        "id": 5,
+        "nome": "Cozinha",
+        "resultado": "NAO_APROVADO",
+        "motivoResultado": "Foi identificado ao menos um achado de alta ou crítica gravidade."
+      }
+    ],
+    "resultadoGeral": "NAO_APROVADO",
+    "motivoResultadoGeral": "Ao menos um ambiente possui achado de alta ou crítica gravidade."
+  },
+  "manifestacoes": [],
+  "relatorioCodigoVerificacao": null,
+  "apontamentos": [
+    {
+      "id": "a-4-0",
+      "ambienteId": 4,
+      "ambienteNome": "Sala",
+      "elemento": "PAREDES",
+      "defeito": "UMIDADE_MOFO",
+      "titulo": "Paredes · umidade ou mofo",
+      "gravidade": "ALTA",
+      "confianca": "ALTA",
+      "representante": {
+        "imagemId": 4,
+        "indiceAchado": 0
+      },
+      "membros": [
+        {
+          "imagemId": 4,
+          "indiceAchado": 0
+        }
+      ],
+      "fotos": [
+        4
+      ],
+      "respondido": false,
+      "decisao": null
+    },
+    {
+      "id": "a-1-0",
+      "ambienteId": 4,
+      "ambienteNome": "Sala",
+      "elemento": "PAREDES",
+      "defeito": "TRINCA_FISSURA",
+      "titulo": "Paredes · trinca ou fissura",
+      "gravidade": "MEDIA",
+      "confianca": "MEDIA",
+      "representante": {
+        "imagemId": 1,
+        "indiceAchado": 0
+      },
+      "membros": [
+        {
+          "imagemId": 1,
+          "indiceAchado": 0
+        }
+      ],
+      "fotos": [
+        1
+      ],
+      "respondido": false,
+      "decisao": null
+    },
+    {
+      "id": "a-8-0",
+      "ambienteId": 5,
+      "ambienteNome": "Cozinha",
+      "elemento": "PAREDES",
+      "defeito": "UMIDADE_MOFO",
+      "titulo": "Paredes · umidade ou mofo",
+      "gravidade": "ALTA",
+      "confianca": "ALTA",
+      "representante": {
+        "imagemId": 8,
+        "indiceAchado": 0
+      },
+      "membros": [
+        {
+          "imagemId": 8,
+          "indiceAchado": 0
+        }
+      ],
+      "fotos": [
+        8
+      ],
+      "respondido": false,
+      "decisao": null
+    },
+    {
+      "id": "a-5-0",
+      "ambienteId": 5,
+      "ambienteNome": "Cozinha",
+      "elemento": "PAREDES",
+      "defeito": "TRINCA_FISSURA",
+      "titulo": "Paredes · trinca ou fissura",
+      "gravidade": "MEDIA",
+      "confianca": "MEDIA",
+      "representante": {
+        "imagemId": 5,
+        "indiceAchado": 0
+      },
+      "membros": [
+        {
+          "imagemId": 5,
+          "indiceAchado": 0
+        }
+      ],
+      "fotos": [
+        5
+      ],
+      "respondido": false,
+      "decisao": null
+    }
+  ],
+  "limpezaPendente": [],
+  "dataVistoria": null
+}
