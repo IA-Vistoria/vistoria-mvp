@@ -1008,7 +1008,7 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
                   </div>
                   {pontosCard.length ? (
                     <section className="complemento-card" aria-label="Detalhar um ponto">
-                      <h3>Quer reforçar algum ponto com uma foto de perto?</h3>
+                      <h2>Quer reforçar algum ponto com uma foto de perto?</h2>
                       <ul>
                         {pontosCard.map((ponto) => (
                           <li key={`${ponto.origem.imagemId}-${ponto.origem.indiceAchado}`}>

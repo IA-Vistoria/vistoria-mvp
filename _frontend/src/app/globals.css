@@ -76,6 +76,21 @@
   --shadow-3: 0 2px 4px rgba(20, 33, 31, 0.06), 0 18px 40px -18px rgba(11, 91, 84, 0.32);
   --hairline: rgba(20, 33, 31, 0.08);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Alto padrão (v2): verde-tinta para superfícies de prestígio e champanhe como realce raro. */
+  --tinta-900: #0F2A26;
+  --tinta-800: #163B35;
+  --tinta-700: #1D4A43;
+  --tinta-texto: #CFE3DC;
+  --champanhe: #D9B97F;
+  --champanhe-texto: #7E5A27;
+  --champanhe-suave: #F6EEDF;
+  --pedra: #EFECE6;
+  /* Grão finíssimo (ruído SVG) para dar matéria às superfícies, sem imagem externa. */
+  --grao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='.09'/%3E%3C/svg%3E");
+  --aurora: radial-gradient(120% 60% at 0% 0%, rgba(210, 228, 218, 0.75) 0%, rgba(210, 228, 218, 0) 60%),
+    radial-gradient(90% 50% at 100% 0%, rgba(246, 238, 223, 0.9) 0%, rgba(246, 238, 223, 0) 65%);
+  --superficie-tinta: radial-gradient(120% 90% at 100% 0%, rgba(217, 185, 127, 0.18) 0%, rgba(217, 185, 127, 0) 55%),
+    linear-gradient(160deg, var(--tinta-700) 0%, var(--tinta-800) 45%, var(--tinta-900) 100%);
   /* Trilho de controles segmentados e ações secundárias. */
   --track: #ECEBE5;
   --radius-control: 14px;
@@ -3719,7 +3734,7 @@ button.room-checklist-chip:focus-visible {
   border-radius: 16px;
   background: var(--surface);
 }
-.complemento-card h3 { margin: 0; font-size: 1rem; }
+.complemento-card h2 { margin: 0; font-size: 1rem; }
 .complemento-card ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .complemento-card li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .complemento-card .button { min-height: 44px; }
@@ -3839,7 +3854,9 @@ h1,
 }
 
 .report-findings h2,
-.home-next-section h2 {
+.home-next-section h2,
+.environments-screen__title h2,
+.checklist-screen h2 {
   font-family: var(--font-display);
   font-optical-sizing: auto;
   font-weight: 600;
@@ -4168,4 +4185,481 @@ h1,
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* =====================================================================
+   Alto padrão v2 — "verde-tinta e champanhe" (15/10/2026)
+   Fundo estruturado (aurora + grão), superfícies de prestígio em verde-tinta,
+   champanhe como realce raro, agendamento em faixa de dias.
+   Spec: .specs/features/interface-premium-2026-10-15/spec-v2-alto-padrao.md
+   ===================================================================== */
+
+/* ---------- Fundo estruturado das telas principais ---------- */
+.home-screen,
+.auth-screen,
+.reports-screen,
+.profile-screen,
+.help-screen,
+.privacy-screen,
+.plan-screen,
+.environments-screen,
+.checklist-screen,
+.analysis-screen,
+.report-screen {
+  background-color: var(--canvas);
+  background-image: var(--grao), var(--aurora);
+  background-repeat: repeat, no-repeat;
+  background-size: 160px 160px, 100% 520px;
+}
+
+/* ---------- Início: faixa verde-tinta com a saudação ---------- */
+.home-header {
+  width: 100%;
+  max-width: none;
+  padding: 22px max(20px, calc((100% - 720px) / 2 + 20px)) 64px;
+  border-radius: 0 0 32px 32px;
+  background-color: var(--tinta-900);
+  background-image: var(--grao), var(--superficie-tinta);
+  color: #fff;
+  box-shadow: 0 18px 40px -24px rgba(15, 42, 38, 0.55);
+}
+
+.home-header__greeting h1 {
+  color: #fff;
+}
+
+.home-header__greeting p {
+  color: var(--tinta-texto);
+}
+
+.home-header__avatar {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(217, 185, 127, 0.55);
+}
+
+.home-header .brand-mark__icon {
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 6px 16px -6px rgba(0, 0, 0, 0.45);
+}
+
+.home-screen__body {
+  position: relative;
+  margin-top: -44px;
+  /* Transparente: o corpo sobe sobre a faixa e deixa ver a curva dela e o botão flutuando. */
+  background: transparent;
+}
+
+/* Ação principal flutua sobre a borda da faixa, como um cartão. */
+.home-new-button {
+  background: var(--surface);
+  color: var(--tinta-900);
+  box-shadow: 0 1px 2px rgba(15, 42, 38, 0.08), 0 22px 40px -18px rgba(15, 42, 38, 0.45);
+}
+
+.home-new-button svg {
+  color: var(--champanhe-texto);
+}
+
+.home-inspection-card.is-featured .home-inspection-card__percent {
+  background-color: var(--tinta-900);
+  background-image: var(--grao), var(--superficie-tinta);
+}
+
+.home-inspection-card__date-badge {
+  border-radius: 16px;
+  background: var(--champanhe-suave);
+  box-shadow: inset 0 0 0 1px rgba(126, 90, 39, 0.16);
+}
+
+.home-inspection-card__date-day {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  color: var(--tinta-900);
+}
+
+.home-inspection-card__date-month {
+  color: var(--champanhe-texto);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* ---------- Heróis de jornada em verde-tinta ---------- */
+.environment-hero,
+.analysis-hero,
+.checklist-hero {
+  background-color: var(--tinta-900);
+  background-image: var(--grao), var(--superficie-tinta);
+  box-shadow: 0 2px 4px rgba(15, 42, 38, 0.12), 0 26px 48px -26px rgba(15, 42, 38, 0.6);
+  border: 1px solid rgba(217, 185, 127, 0.16);
+}
+
+.environment-hero h1,
+.analysis-hero h1,
+.checklist-hero h1 {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.environment-hero__ring {
+  background: conic-gradient(var(--champanhe) var(--progress), rgba(255, 255, 255, 0.14) 0);
+}
+
+.environment-hero__ring::before {
+  background: var(--tinta-900);
+}
+
+.environment-hero__ring span {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-weight: 600;
+}
+
+.environment-hero__tabs .is-active,
+.analysis-hero__tabs .is-active,
+.checklist-hero__tabs .is-active {
+  color: var(--tinta-900);
+}
+
+.environment-hero__action,
+.analysis-hero__action,
+.checklist-hero__action {
+  color: var(--tinta-900);
+  border-radius: var(--radius-control);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 12px 24px -14px rgba(0, 0, 0, 0.55);
+}
+
+/* ---------- Acesso: formulário sobre papel com aurora ---------- */
+.field input,
+.field select,
+.field textarea {
+  border-radius: var(--radius-control);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-1);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.field input:focus-visible,
+.field select:focus-visible,
+.field textarea:focus-visible {
+  outline: none;
+  border-color: rgba(15, 118, 110, 0.55);
+  box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.14);
+}
+
+/* ---------- Nova vistoria: folha sobre fundo verde-tinta ---------- */
+.new-inspection {
+  background-color: var(--tinta-900);
+  background-image: var(--grao), var(--superficie-tinta);
+}
+
+.new-inspection__sheet {
+  background-color: var(--canvas);
+  background-image: var(--aurora);
+  background-repeat: no-repeat;
+  box-shadow: 0 -18px 50px -20px rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- Agendamento: faixa de dias + horários ---------- */
+.agenda {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+}
+
+.agenda__titulo {
+  float: left;
+  width: 100%;
+  margin-bottom: 2px;
+  padding: 0;
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.agenda__cabecalho {
+  clear: both;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+
+.agenda__resumo {
+  flex: 0 1 auto;
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--champanhe-suave);
+  color: var(--champanhe-texto);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.agenda__resumo--vazio {
+  color: var(--muted-strong);
+  font-weight: 600;
+}
+
+.agenda__resumo:has(.agenda__resumo--vazio) {
+  background: var(--pedra);
+}
+
+.agenda__sem-data {
+  flex: 0 0 auto;
+  margin-left: auto;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted-strong);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.agenda__sem-data[aria-pressed="true"] {
+  text-decoration: none;
+  color: var(--tinta-900);
+  background: var(--pedra);
+}
+
+.agenda__dias {
+  display: flex;
+  gap: 8px;
+  margin-inline: -16px;
+  padding: 2px 16px 6px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.agenda__dias::-webkit-scrollbar {
+  display: none;
+}
+
+.agenda__dia {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 64px;
+  min-height: 80px;
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  background: var(--canvas);
+  color: var(--ink);
+  scroll-snap-align: start;
+  transition: background-color 160ms ease, color 160ms ease, transform 120ms var(--ease-out);
+}
+
+.agenda__dia:active {
+  transform: scale(0.97);
+}
+
+.agenda__dia-semana {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted-strong);
+}
+
+.agenda__dia-numero {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.agenda__dia-mes {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--champanhe-texto);
+}
+
+.agenda__dia[aria-pressed="true"] {
+  border-color: transparent;
+  background-color: var(--tinta-900);
+  background-image: var(--superficie-tinta);
+  color: #fff;
+  box-shadow: 0 12px 22px -12px rgba(15, 42, 38, 0.65);
+}
+
+.agenda__dia[aria-pressed="true"] .agenda__dia-semana {
+  color: var(--tinta-texto);
+}
+
+.agenda__dia[aria-pressed="true"] .agenda__dia-mes {
+  color: var(--champanhe);
+}
+
+.agenda__periodo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.agenda__periodo-nome {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-strong);
+}
+
+.agenda__horarios {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  gap: 8px;
+}
+
+.agenda__horario {
+  min-height: 44px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--shadow-1);
+}
+
+.agenda__horario[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--tinta-900);
+  color: #fff;
+}
+
+.agenda__horario:disabled {
+  opacity: 1;
+  background: var(--pedra);
+  box-shadow: none;
+  color: var(--muted-strong);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.agenda__outra summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--primary);
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+
+.agenda__outra summary::-webkit-details-marker {
+  display: none;
+}
+
+.agenda__outra summary::after {
+  content: "›";
+  margin-left: 6px;
+  transition: transform 160ms var(--ease-out);
+}
+
+.agenda__outra[open] summary::after {
+  transform: rotate(90deg);
+}
+
+/* ---------- Perfil: cartão de membro + lista agrupada (Ajustes do iOS) ---------- */
+.profile-card {
+  border: 1px solid rgba(217, 185, 127, 0.18);
+  background-color: var(--tinta-900);
+  background-image: var(--grao), var(--superficie-tinta);
+  color: #fff;
+  box-shadow: 0 2px 4px rgba(15, 42, 38, 0.12), 0 22px 44px -26px rgba(15, 42, 38, 0.6);
+}
+
+.profile-card strong {
+  color: #fff;
+}
+
+.profile-card span,
+.profile-card small {
+  color: var(--tinta-texto);
+}
+
+.profile-card .button--ghost {
+  color: var(--champanhe);
+}
+
+.profile-card__avatar {
+  box-shadow: 0 0 0 2px var(--champanhe);
+}
+
+.profile-options {
+  flex-shrink: 0;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.profile-option {
+  border: 0;
+  border-radius: 0;
+  box-shadow: inset 0 -1px 0 var(--hairline);
+  background: transparent;
+}
+
+.profile-option:last-child {
+  box-shadow: none;
+}
+
+.profile-option__icon,
+.report-list__icon {
+  background: var(--tint);
+  color: var(--tintt);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agenda__dia,
+  .agenda__outra summary::after {
+    transition: none !important;
+  }
+}
+
+/* Campo "Imóvel" já vive num cartão: sem borda interna; o foco aparece no cartão inteiro. */
+.new-inspection__field input,
+.new-inspection__field input:focus-visible {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.new-inspection__field:focus-within {
+  box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.14);
 }

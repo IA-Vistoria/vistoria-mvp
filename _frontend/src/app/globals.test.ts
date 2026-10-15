@@ -106,6 +106,20 @@ describe("fundações visuais", () => {
       expect(razao(token("muted-strong"), token("track"))).toBeGreaterThanOrEqual(4.5);
     });
 
+    it("superfícies verde-tinta (alto padrão) mantêm texto e realces legíveis", () => {
+      for (const fundo of ["tinta-900", "tinta-800"]) {
+        expect(razao("#FFFFFF", token(fundo))).toBeGreaterThanOrEqual(4.5);
+        expect(razao(token("tinta-texto"), token(fundo))).toBeGreaterThanOrEqual(4.5);
+        expect(razao(token("champanhe"), token(fundo))).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+
+    it("champanhe como texto sobre fundos claros passa no AA", () => {
+      for (const fundo of ["#FFFFFF", token("canvas"), token("champanhe-suave")]) {
+        expect(razao(token("champanhe-texto"), fundo)).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+
     it("estado vazio da Home (sobre sálvia) usa o mesmo tom reforçado", () => {
       expect(regra(".home-empty-card p")).toMatch(/color:\s*var\(--muted-strong\)/);
     });
