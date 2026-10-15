@@ -44,7 +44,8 @@ describe("EditarEnderecoSheet", () => {
     );
 
     const dateInput = screen.getByLabelText("Data e hora agendadas para a vistoria (opcional)");
-    expect((dateInput as HTMLInputElement).value).toBeDefined();
+    // 14:30Z é 11:30 em São Paulo, o fuso em que o app mostra e edita o horário.
+    expect((dateInput as HTMLInputElement).value).toBe("2026-10-15T11:30");
 
     await user.clear(dateInput);
     await user.type(dateInput, "2026-11-20T10:00");
@@ -52,7 +53,7 @@ describe("EditarEnderecoSheet", () => {
 
     expect(onSalvar).toHaveBeenCalledWith(
       "Rua Antiga, 10",
-      new Date("2026-11-20T10:00").toISOString(),
+      "2026-11-20T13:00:00.000Z",
     );
   });
 

@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { ApiError } from "@/lib/api";
+import { isoDoHorarioDaVistoria, valorDoCampoDaVistoria } from "@/lib/date-time";
+import { AgendaVistoria } from "./AgendaVistoria";
 
 interface EditarEnderecoSheetProps {
   enderecoAtual: string;
@@ -10,22 +12,6 @@ interface EditarEnderecoSheetProps {
   onClose: () => void;
 }
 
-function toLocalDatetimeInputString(iso: string | null | undefined): string {
-  if (!iso) return "";
-  try {
-    const d = new Date(iso);
-    if (isNaN(d.getTime())) return "";
-    const pad = (n: number) => String(n).padStart(2, "0");
-    const ano = d.getFullYear();
-    const mes = pad(d.getMonth() + 1);
-    const dia = pad(d.getDate());
-    const hora = pad(d.getHours());
-    const min = pad(d.getMinutes());
-    return `${ano}-${mes}-${dia}T${hora}:${min}`;
-  } catch {
-    return "";
-  }
-}
 
 export function EditarEnderecoSheet({
   enderecoAtual,
@@ -35,7 +21,7 @@ export function EditarEnderecoSheet({
 }: EditarEnderecoSheetProps) {
   const [endereco, setEndereco] = useState(enderecoAtual);
   const [dataVistoria, setDataVistoria] = useState(() =>
-    toLocalDatetimeInputString(dataVistoriaAtual),
+    valorDoCampoDaVistoria(dataVistoriaAtual),
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -49,7 +35,7 @@ export function EditarEnderecoSheet({
     setBusy(true);
     setError("");
     try {
-      const dataIso = dataVistoria ? new Date(dataVistoria).toISOString() : null;
+      const dataIso = isoDoHorarioDaVistoria(dataVistoria);
       await onSalvar(endereco.trim(), dataIso);
     } catch (reason: unknown) {
       setError(
@@ -85,16 +71,8 @@ export function EditarEnderecoSheet({
               autoFocus
             />
           </div>
-          <div className="field" style={{ marginTop: 12 }}>
-            <label htmlFor="editar-data-vistoria-input">
-              Data e hora agendadas para a vistoria (opcional)
-            </label>
-            <input
-              id="editar-data-vistoria-input"
-              type="datetime-local"
-              value={dataVistoria}
-              onChange={(e) => setDataVistoria(e.target.value)}
-            />
+          <div style={{ marginTop: 14 }}>
+            <AgendaVistoria idCampo="editar-data-vistoria-input" valor={dataVistoria} onChange={setDataVistoria} />
           </div>
           {error ? (
             <div className="form-alert" role="alert" style={{ marginTop: 10 }}>

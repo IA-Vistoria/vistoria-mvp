@@ -17,6 +17,7 @@ import { resumoVerificacao } from "@/features/vistoria/apontamentos";
 import { resumirEvidencias } from "@/features/vistoria/resumo-evidencias";
 import { resumirProgressoJornada } from "@/features/vistoria/progresso-jornada";
 import { formatarCartaoProxima } from "./classificacao";
+import { resumoDaHome } from "./resumo-home";
 import type { VistoriaResponse } from "@/features/vistoria/types";
 
 function progressoDe(vistoria: VistoriaResponse): { linha: string; rota: string } {
@@ -241,15 +242,10 @@ export function HomeScreen() {
     }
   }
 
-  const totalNaoConcluidas = totalAtivas + totalAgendadas;
   const subtitle =
     ativas === null || concluidas === null
       ? "Preparando seu início…"
-      : totalNaoConcluidas > 0
-        ? `${totalNaoConcluidas} ${totalNaoConcluidas === 1 ? "vistoria em andamento" : "vistorias em andamento"}.`
-        : totalConcluidas > 0
-          ? "Seus relatórios estão prontos."
-          : "Vamos começar sua primeira vistoria?";
+      : resumoDaHome({ ativas: totalAtivas, agendadas: totalAgendadas, concluidas: totalConcluidas });
 
   const header = (
     <header className="home-header">
