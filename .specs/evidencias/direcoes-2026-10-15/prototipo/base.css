@@ -1,0 +1,9 @@
+@font-face { font-family: "Inter"; src: url("InterVariable.woff2") format("woff2"); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; }
+body { font-family: Inter, sans-serif; -webkit-font-smoothing: antialiased; background: #DDDAD3; }
+.tela { width: 393px; height: 852px; overflow: hidden; position: relative; border-radius: 44px; box-shadow: 0 30px 60px -30px rgba(0,0,0,.45), 0 0 0 10px #1B1F1E; }
+/* Títulos estilo "Display": Inter com eixo óptico em 32 (aparência de SF Pro Display) */
+.disp { font-family: Inter; font-variation-settings: "opsz" 32; font-weight: 750; letter-spacing: -0.025em; }
+.status { height: 50px; }
+.tab { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; display: grid; grid-template-columns: repeat(3,1fr); padding-top: 10px; text-align: center; font: 600 11px Inter; }
+.tab i { display: block; width: 24px; height: 24px; margin: 0 auto 4px; border-radius: 7px; }

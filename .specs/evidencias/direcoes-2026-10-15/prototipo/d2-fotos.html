@@ -1,0 +1,38 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+.tela { background: #FBFAF8; color: #1A1A1A; }
+.topo { display: flex; justify-content: space-between; align-items: flex-start; padding: 6px 20px 0; }
+.ola { font: 600 14px Inter; color: #6B6B6B; }
+h1 { font-size: 30px; line-height: 1.1; margin-top: 2px; }
+.av { width: 42px; height: 42px; border-radius: 50%; background: url(sala.png) center/cover; box-shadow: 0 0 0 2px #fff, 0 2px 8px rgba(0,0,0,.18); }
+.resumo { display: flex; gap: 8px; padding: 14px 20px 16px; }
+.resumo div { flex: 1; padding: 12px; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 6px 18px -10px rgba(0,0,0,.18); }
+.resumo b { display: block; font-size: 24px; } .resumo span { font: 500 12.5px Inter; color: #6B6B6B; }
+.cta { margin: 0 20px 20px; height: 54px; border-radius: 999px; background: #0E5E56; color: #fff; display: flex; align-items: center; justify-content: center; gap: 10px; font: 650 16px Inter; box-shadow: 0 10px 22px -12px rgba(14,94,86,.7); }
+.secao { display: flex; justify-content: space-between; align-items: baseline; padding: 0 20px 10px; }
+.secao h2 { font-size: 21px; } .secao a { font: 600 14px Inter; color: #0E5E56; }
+.card { margin: 0 20px 14px; border-radius: 22px; overflow: hidden; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 12px 28px -16px rgba(0,0,0,.28); }
+.capa { height: 150px; background: url(sala.png) center/cover; position: relative; }
+.capa::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,.55)); }
+.capa .chip { position: absolute; top: 12px; left: 12px; z-index: 1; padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,.95); font: 700 12px Inter; color: #1A1A1A; }
+.capa .end { position: absolute; left: 14px; bottom: 12px; z-index: 1; color: #fff; font-size: 19px; }
+.info { padding: 12px 14px 14px; }
+.barra { height: 6px; border-radius: 9px; background: #EFEDE8; overflow: hidden; margin-bottom: 10px; } .barra i { display: block; height: 100%; width: 50%; background: #0E5E56; border-radius: 9px; }
+.linha { display: flex; justify-content: space-between; font: 500 13.5px Inter; color: #6B6B6B; }
+.comodos { display: flex; gap: 6px; margin-top: 10px; }
+.comodos span { font: 650 12px Inter; padding: 5px 9px; border-radius: 999px; }
+.mini { display: flex; gap: 12px; align-items: center; margin: 0 20px; padding: 10px; border-radius: 18px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+.mini .f { width: 64px; height: 64px; border-radius: 14px; background: url(umidade.png) center/cover; flex: 0 0 auto; }
+.mini b { display: block; font: 650 15.5px Inter; } .mini span { font: 500 13px Inter; color: #6B6B6B; }
+.tab { background: #fff; border-top: 1px solid #EEE; color: #8A8A8A; } .tab .on { color: #0E5E56; }
+</style></head><body><div class="tela">
+<div class="status"></div>
+<div class="topo"><div><p class="ola">Quinta, 15 de outubro</p><h1 class="disp">Olá, Paula</h1></div><div class="av"></div></div>
+<div class="resumo"><div><b class="disp">2</b><span>em andamento</span></div><div><b class="disp" style="color:#C2410C">4</b><span>pontos a conferir</span></div><div><b class="disp">1</b><span>agendada</span></div></div>
+<div class="cta">＋ Nova vistoria</div>
+<div class="secao"><h2 class="disp">Continue de onde parou</h2><a>Ver todas</a></div>
+<div class="card"><div class="capa"><span class="chip">📷 Etapa 1 de 4 · Fotografar</span><span class="end disp">Av. Paulista, 900, ap 81</span></div>
+  <div class="info"><div class="barra"><i></i></div><div class="linha"><span>1 de 2 ambientes</span><span style="color:#0E5E56;font-weight:650">Próximo: Cozinha ›</span></div>
+  <div class="comodos"><span style="background:#FFF4D6;color:#7A5500">Sala ✓</span><span style="background:#FFE9DE;color:#9A3412">Cozinha</span></div></div></div>
+<div class="mini"><div class="f"></div><div><b>Rua das Acácias, 120</b><span><span style="color:#B42318;font-weight:650">● 1 atenção</span> · 3 para checar</span></div></div>
+<div class="tab"><div class="on">●<br>Início</div><div>○<br>Relatórios</div><div>○<br>Perfil</div></div>
+</div></body></html>
