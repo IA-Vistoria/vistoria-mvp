@@ -101,3 +101,26 @@ executados: T1.2, T1.3, T1.4, Onda 3, T4.1/T4.3/T4.4, T5.3 (restante), T5.4–T5
 Precisão real da IA (nenhuma foto rotulada, nenhum provedor real chamado); gate canônico
 com Docker (`check-quality.sh`, `check-browser.sh`); Oracle real; CI remota; leitor de tela,
 zoom 200%, câmera física, HEIC, rede ruim; axe na rota de relatório.
+
+---
+
+# Validação — T2.5 e T4.1 (15/10/2026, autorizadas pelo dono)
+
+Decisões registradas no `design.md` §6: **D2** = Gemini `gemini-3.8-flash` em produção;
+**D7** = o PDF não mostra provedor/modelo/prompt (T4.4 descartada).
+
+| Tarefa | RED | GREEN |
+|---|---|---|
+| T2.5 rolagem pela resposta nova | `use-auto-scroll.test.tsx`: 4 falhas (`mostrarNovoConteudo` ausente); `CapturaScreen.test.tsx`: `expected 900 to be 292` (chat ia ao fim e cortava a resposta) | 10/10 no hook; tela 87/87. Teste "abrir a tela com respostas antigas" provado discriminante: com o código sabotado falha (`expected 292 to be 900`) |
+| T4.1 resumo na 1ª página | `RelatorioPdfResumoTest`: 2 falhas (resumo inexistente) | 2/2; `RelatorioPdf*` 69/69 (inclui paginação e PDF formalizado byte a byte); página 1 renderizada e inspecionada (`target/pdf-inspecao/resumo/pagina-1.png`) |
+
+| Gate | Resultado |
+|---|---|
+| `npx vitest run src/features/vistoria` (bases `/api` e `http://localhost:8080/api`) | 528/528 em cada |
+| `npm run lint`; `npx tsc --noEmit` | exit 0 |
+| `env -u JWT_SECRET ./mvnw -q test` (backend completo) | exit 0 — **1062 testes, 0 falhas, 0 erros, 1 pulado** |
+| Playwright (`captura`, `jornada-cliente`, `complemento-fotografico`, `relatorio`, `v1-authenticated-layout`, `v1-responsive`, `verificacao-visibilidade`, `paginas`) contra stack local com IA mock | **189 passaram, 1 pulado (mobile-only), 0 falhas** |
+
+Achado durante a revisão (não alterado, decisão do dono/jurídico): a Política de Privacidade
+(`PoliticaPrivacidadeScreen.tsx`) nomeia "OCI Generative AI" e "Google Gemini". PDF, telas e
+`/api/config` não citam provedor; `/api/health/ia` só existe com OCI e exige login.

@@ -16,8 +16,14 @@
 - Decisões abertas do dono: D1 (texto do modelo no chat; recomendado **não**), D2 (provedor
   de produção), D3 (ativar complemento), D4 (conferências no PDF), D5 (telemetria de
   decisões), D6 (assistente livre; fora do MVP). Detalhes no guia final.
-- Achado a confirmar: Gemini (AD-015, provável produção) usa `gemini-visual-v2` e não tinha
-  temperatura; OCI usa `oci-gemini-evidencia-v7`. Conferir `vars.APP_IA_PROVIDER`.
+- **Decisões do dono (15/10):** D2 — produção roda **Gemini `gemini-3.8-flash`** (o prompt
+  `gemini-visual-v2` é o que importa melhorar primeiro; temperatura já fixada em 0,1). D7 —
+  **o PDF não mostra provedor/modelo/prompt** (informação estratégica); T4.4 descartada.
+- Executado depois da Onda 0: playbook (Onda 2), pedidos do playbook no PDF (T4.2), resumo na
+  1ª página do PDF (T4.1), rolagem pelo começo da resposta nova na captura (T2.5), kit golden
+  (T1.1, sem fotos reais). Evidências em `validation.md`.
+- Atenção (não alterado): a Política de Privacidade cita "OCI Generative AI" e "Google Gemini";
+  remover nomes é decisão jurídica (LGPD, transparência sobre compartilhamento).
 - Preservação: sem push de PR/deploy/DDL; `graphify-out/` fora do commit (regenerado:
   7332 nós/20953 arestas/354 comunidades, AST local).
 

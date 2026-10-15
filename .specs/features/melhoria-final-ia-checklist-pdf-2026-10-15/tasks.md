@@ -121,7 +121,7 @@ Playwright, PDFBox.
 - [ ] GREEN: trocar rodízio por índice por semente (`vistoriaId*31+fotoId`); unificar `insuficienteGeral` + `novaVisaoGeral`.
 - [ ] Gate: Vitest verde; E2E `captura.spec.ts` atualizado **no mesmo commit** (sem relaxar seletor).
 
-### T2.5 · Um próximo passo por vez e rótulos inequívocos (P1-4, AC-C5) — 🟡 parcial: rótulos ('Ir para os detalhes', 'Não detalhar agora'), `aria-label` de 'Mais ações da foto N' e convite único por ponto feitos; **pendente**: rolar ao início da resposta e reduzir ações primárias
+### T2.5 · Um próximo passo por vez e rótulos inequívocos (P1-4, AC-C5) — ✅ feito (15/10): resposta nova que não cabe na tela aparece **pelo começo** (`mostrarNovoConteudo`); abrir a tela com respostas antigas e enviar foto seguem acompanhando o fim. Ações: já há no máximo 1 primário no chat + rodapé (o 'Substituir foto' direto da foto insuficiente é contrato AC-04/AC-20 de feature anterior e foi mantido)
 **Files:** `CapturaScreen.tsx` (~L777–1050), `conversa-textos.ts`; E2E `captura.spec.ts`, `jornada-cliente.spec.ts`.
 - [ ] RED: após a 1ª foto há ≤ 1 CTA primário + 1 secundário; "Pular para os detalhes" → "Já fotografei o ambiente todo"; "Continuar sem detalhe" → "Agora não"; convites repetidos do mesmo `(tipo, alvo)` colapsam em um; `aria-label` de "Mais ações" inclui o número da foto.
 - [ ] GREEN: deduplicar convites por `(defeito, elemento)`; rolar para o **início** da resposta nova (não para o fim).
@@ -160,14 +160,14 @@ Leitura inicial de energia/água/gás (com foto), chaves/controles, manuais. Reu
 
 ## Onda 4 — PDF
 
-### T4.1 · Resumo na primeira página (AC-P1)
+### T4.1 · Resumo na primeira página (AC-P1) — ✅ feito (15/10): quadro por gravidade (Atenção/Checar/Leve, mesmos rótulos dos selos) e por ambiente + total; sem apontamentos diz "Nenhum apontamento da IA" sem sugerir aprovação. `RelatorioPdfResumoTest` (2)
 **Files:** `RelatorioPdfService.java`; test `RelatorioPdfServiceTest` (PDFBox).
 - [ ] RED: página 1 contém contagens por gravidade e por ambiente que **somam** o total do corpo; relatório sem apontamentos mostra "Nenhum apontamento da IA" + cobertura.
 ### T4.2 · Pedido do playbook (AC-P2, DL-12) — ✅ feito (pedidos com 'no/do ambiente {nome}', sem artigo)
 - [ ] RED: cada linha de "O que pedir à construtora" = `pedido` do playbook com `{ambiente}` resolvido; achado de confiança BAIXA **não** gera pedido (foco 3); texto copiável (sem quebra no meio de palavra).
 ### T4.3 · "Conferido sem apontamento" e "Não conferido" (AC-P3)
 - [ ] RED: por ambiente, itens sem achado e com cobertura aparecem em "Conferido…", os `PENDENTE` em "Não conferido"; vistoria sem conferências não quebra (foco 5).
-### T4.4 · Rodapé de rastreabilidade e imutabilidade (AC-P4)
+### T4.4 · Rodapé de rastreabilidade e imutabilidade (AC-P4) — ❌ **descartada pelo dono (D7)**: não expor provedor/modelo no PDF. A imutabilidade de PDF formalizado já é coberta por `RelatorioPdfFormalizadoIntegrationTest`
 - [ ] RED: rodapé `pb-1 · visual-v8 · provider/modelo`; PDF **formalizado antes** desta versão é servido byte a byte igual (hash) — foco 4.
 - Gate da onda: `./mvnw -q -Dtest='RelatorioPdf*' test`; inspeção visual de **todas** as páginas de 6 fixtures (padrão já usado em T16).
 

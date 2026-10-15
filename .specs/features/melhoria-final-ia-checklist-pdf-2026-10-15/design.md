@@ -145,11 +145,12 @@ Formalizados continuam imutáveis (B2).
 | ID | Pergunta | Recomendação |
 |---|---|---|
 | D1 | Aceitar `guidance` do modelo no chat (revisar AD-014)? | **Não agora.** Rodar A/B com o golden set depois da Onda 2; só adotar se vencer o playbook, com validador estrito e rótulo "Dica da IA" |
-| D2 | Qual é o provedor de produção e o modelo-alvo? | Confirmar `vars.APP_IA_PROVIDER`; usar o golden set para escolher |
+| D2 | Qual é o provedor de produção e o modelo-alvo? | **Decidido pelo dono (15/10): Gemini, modelo `gemini-3.8-flash`** (igual ao padrão de `gemini.model-id`). Melhorias de prompt e golden set miram o contrato do Gemini primeiro |
 | D3 | Ativar o complemento fotográfico (`APP_CAPTURA_COMPLEMENTO_ENABLED`)? | Só após medir "falsa confirmação" no golden set |
 | D4 | Conferências no local entram no PDF como "declarado pelo cliente"? | Sim, separadas dos achados da IA |
 | D5 | Telemetria de decisões (agregada, sem dado pessoal) | Sim; atualizar a política de privacidade |
 | D6 | Assistente de dúvidas com LLM livre | **Fora do MVP**; os 3 chips do playbook cobrem 80% |
+| D7 | Rodapé do PDF com provedor/modelo/prompt (T4.4)? | **Decidido pelo dono (15/10): não.** Expor a IA usada entrega informação a concorrentes. O PDF não cita provedor nem modelo; rastreabilidade de versão, se vier, fica interna (banco/log), nunca no documento do cliente |
 
 ## 7. Compatibilidade e rollback
 
