@@ -102,7 +102,9 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
   const [avisoCamera, setAvisoCamera] = useState(false);
   const acionadorCameraRef = useRef<HTMLElement | null>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
-  const { containerRef, onScroll, onContentChange, scrollToLatest, hasNewMessages } = useAutoScroll();
+  const { containerRef, onScroll, onContentChange, scrollToLatest, hasNewMessages, mostrarNovoConteudo, soltarAncora } = useAutoScroll();
+  // Respostas já mostradas; `null` até a primeira renderização com conteúdo (abrir a tela não é "resposta nova").
+  const respostasVistasRef = useRef<Set<string> | null>(null);
   const mountedRef = useRef(false);
   const scopeRef = useRef(`${vistoriaId}:${ambienteId}`);
   // Cada miniatura é baixada no máximo uma vez; a foto enviada daqui usa o próprio arquivo.
@@ -363,10 +365,16 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
   }, [vistoriaId, ambienteId, ids, ready]);
 
   useEffect(() => {
-    onContentChange();
+    // Resposta nova longa aparece pelo começo (ver `mostrarNovoConteudo`). Se chegaram várias juntas, vale a mais
+    // recente: é a que está mais perto do próximo passo.
+    const respostas = Array.from(containerRef.current?.querySelectorAll<HTMLElement>("[data-testid^='resposta-']") ?? []);
+    const vistas = respostasVistasRef.current;
+    const novas = vistas ? respostas.filter((resposta) => !vistas.has(resposta.dataset.testid ?? "")) : [];
+    if (vistoria) respostasVistasRef.current = new Set(respostas.map((resposta) => resposta.dataset.testid ?? ""));
+    mostrarNovoConteudo(novas.at(-1) ?? null);
     // O pin é guardado em ref; somente conteúdo novo aciona este efeito.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [analises, consultas, vistoria, complementos]);
+  }, [analises, consultas, vistoria, complementos, enviando.length]);
 
   async function removerFoto(imagemId: number) {
     try {
@@ -657,6 +665,7 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
     const alvoDoUpload = categoria === "DETALHE" && selecionadas.length === 1 ? elementoAlvo : null;
     const previas = selecionadas.map((file) => URL.createObjectURL?.(file) ?? null);
     const confirmadas = new Set<string>();
+    soltarAncora(); // a pessoa mandou foto: volta a acompanhar o fim para ver o envio
     setEnviando(previas);
     try {
       for (const [posicao, file] of selecionadas.entries()) {

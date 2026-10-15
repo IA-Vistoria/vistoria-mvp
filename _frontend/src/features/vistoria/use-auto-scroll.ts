@@ -61,11 +61,32 @@ export function useAutoScroll() {
     setHasNewMessages(false);
   }
 
+  /**
+   * Resposta nova chegou (ex.: análise de uma foto). Se ela e o que vem depois cabem na tela, acompanha o fim como
+   * sempre; se não cabem, para no começo dela — rolar até o fim cortaria o início da resposta. Quem está lendo
+   * mensagens antigas não é puxado.
+   */
+  function mostrarNovoConteudo(alvo: HTMLElement | null) {
+    const element = containerRef.current;
+    if (!element || !alvo || ancoraTopoRef.current !== null || !pinnedRef.current) {
+      onContentChange();
+      return;
+    }
+    const topo = Math.max(0, alvo.offsetTop - RESPIRO_ANCORA);
+    if (topo >= element.scrollHeight - element.clientHeight) {
+      onContentChange();
+      return;
+    }
+    ancorarNoInicio(alvo);
+  }
+
   /** A pessoa agiu (ex.: respondeu): volta a acompanhar o fim da conversa, sem rolar agora. */
   function soltarAncora() {
     ancoraTopoRef.current = null;
     pinnedRef.current = true;
   }
 
-  return { containerRef, onScroll, onContentChange, scrollToLatest, hasNewMessages, ancorarNoInicio, soltarAncora };
+  return {
+    containerRef, onScroll, onContentChange, scrollToLatest, hasNewMessages, ancorarNoInicio, soltarAncora, mostrarNovoConteudo,
+  };
 }

@@ -86,4 +86,52 @@ describe("useAutoScroll", () => {
       expect(result.current.hasNewMessages).toBe(false);
     });
   });
+
+  describe("resposta nova (captura)", () => {
+    function alvoEm(topo: number): HTMLElement {
+      const alvo = document.createElement("div");
+      Object.defineProperty(alvo, "offsetTop", { value: topo });
+      return alvo;
+    }
+
+    it("resposta longa demais para caber: para no começo dela, não no fim", () => {
+      const { result } = renderHook(() => useAutoScroll());
+      const element = container(); // fim de rolagem = 500 - 100 = 400
+      result.current.containerRef.current = element;
+      act(() => result.current.mostrarNovoConteudo(alvoEm(200)));
+      expect(element.scrollTop).toBe(192);
+      expect(result.current.hasNewMessages).toBe(false);
+      act(() => result.current.onContentChange()); // miniatura carregou depois
+      expect(element.scrollTop).toBe(192);
+    });
+
+    it("resposta que cabe inteira junto com o que vem depois: acompanha o fim como antes", () => {
+      const { result } = renderHook(() => useAutoScroll());
+      const element = container();
+      result.current.containerRef.current = element;
+      act(() => result.current.mostrarNovoConteudo(alvoEm(450)));
+      expect(element.scrollTop).toBe(500);
+      act(() => result.current.onContentChange());
+      expect(element.scrollTop).toBe(500);
+    });
+
+    it("quem está lendo mensagens antigas não é puxado: só vê o aviso", () => {
+      const { result } = renderHook(() => useAutoScroll());
+      const element = container();
+      result.current.containerRef.current = element;
+      element.scrollTop = 100;
+      act(() => result.current.onScroll());
+      act(() => result.current.mostrarNovoConteudo(alvoEm(200)));
+      expect(element.scrollTop).toBe(100);
+      expect(result.current.hasNewMessages).toBe(true);
+    });
+
+    it("sem resposta nova, vale o comportamento normal", () => {
+      const { result } = renderHook(() => useAutoScroll());
+      const element = container();
+      result.current.containerRef.current = element;
+      act(() => result.current.mostrarNovoConteudo(null));
+      expect(element.scrollTop).toBe(500);
+    });
+  });
 });

@@ -362,6 +362,69 @@ describe("CapturaScreen", () => {
     }
   });
 
+  it("resposta nova que não cabe na tela aparece pelo começo, não cortada pelo fim", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "FALHOU")]));
+    vi.mocked(buscarAnaliseImagem).mockResolvedValueOnce(analise("FALHOU"))
+      .mockResolvedValue({ ...analise("CONCLUIDA"), resumoGeral: "Agora deu para ver a parede inteira." });
+    vi.mocked(reanalisarImagem).mockResolvedValue(analise("PENDENTE"));
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetTop");
+    Object.defineProperty(HTMLElement.prototype, "offsetTop", {
+      configurable: true,
+      get() { return (this as HTMLElement).dataset?.testid?.startsWith("resposta-") ? 300 : 0; },
+    });
+    try {
+      const { container } = render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+      await waitFor(() => expect(buscarAnaliseImagem).toHaveBeenCalledTimes(1));
+      const chat = container.querySelector<HTMLElement>(".chat")!;
+      let scrollTop = 0;
+      Object.defineProperty(chat, "scrollHeight", { configurable: true, get: () => 900 });
+      Object.defineProperty(chat, "clientHeight", { configurable: true, get: () => 400 });
+      Object.defineProperty(chat, "scrollTop", { configurable: true, get: () => scrollTop, set: (valor: number) => { scrollTop = valor; } });
+
+      fireEvent.click(await screen.findByRole("button", { name: "Tentar analisar de novo" }));
+      await waitFor(() => expect(screen.getByTestId("resposta-100").textContent).toBe(textoSemAchados(100)));
+
+      await waitFor(() => expect(scrollTop).toBe(292)); // 8 px de respiro acima da resposta
+      expect(screen.queryByRole("button", { name: /Novas mensagens/ })).toBeNull();
+    } finally {
+      if (original) Object.defineProperty(HTMLElement.prototype, "offsetTop", original);
+    }
+  });
+
+  it("abrir a tela com respostas antigas segue acompanhando o fim da conversa", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "CONCLUIDA")]));
+    vi.mocked(buscarAnaliseImagem).mockResolvedValue({ ...analise("CONCLUIDA"), qualidade: "SUFICIENTE" });
+    // Geometria instalada antes da renderização: a abertura já acontece com a resposta "longa".
+    const nomes = ["offsetTop", "scrollHeight", "clientHeight", "scrollTop"] as const;
+    const originais = nomes.map((nome) => [nome, Object.getOwnPropertyDescriptor(HTMLElement.prototype, nome)] as const);
+    const rolagem = new WeakMap<HTMLElement, number>();
+    const ehChat = (el: HTMLElement) => el.classList?.contains("chat");
+    Object.defineProperty(HTMLElement.prototype, "offsetTop", { configurable: true,
+      get() { return (this as HTMLElement).dataset?.testid?.startsWith("resposta-") ? 300 : 0; } });
+    Object.defineProperty(HTMLElement.prototype, "scrollHeight", { configurable: true,
+      get() { return ehChat(this as HTMLElement) ? 900 : 0; } });
+    Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true,
+      get() { return ehChat(this as HTMLElement) ? 400 : 0; } });
+    Object.defineProperty(HTMLElement.prototype, "scrollTop", { configurable: true,
+      get() { return rolagem.get(this as HTMLElement) ?? 0; },
+      set(valor: number) { rolagem.set(this as HTMLElement, valor); } });
+    try {
+      const { container } = render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+      await screen.findByTestId("resposta-100");
+      await waitFor(() => expect(buscarAnaliseImagem).toHaveBeenCalled());
+      const chat = container.querySelector<HTMLElement>(".chat")!;
+
+      fireEvent.load(await screen.findByRole("img", { name: /Foto 1/ })); // conteúdo cresceu depois de abrir
+
+      expect(chat.scrollTop).toBe(900);
+    } finally {
+      for (const [nome, descritor] of originais) {
+        if (descritor) Object.defineProperty(HTMLElement.prototype, nome, descritor);
+        else delete (HTMLElement.prototype as unknown as Record<string, unknown>)[nome];
+      }
+    }
+  });
+
   it("pede nova análise de uma foto que falhou e volta a consultar até concluir", async () => {
     vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(100, "FALHOU")]));
     vi.mocked(buscarAnaliseImagem).mockResolvedValueOnce(analise("FALHOU"))
