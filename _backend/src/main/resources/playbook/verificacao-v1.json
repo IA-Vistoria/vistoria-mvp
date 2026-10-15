@@ -1,0 +1,730 @@
+{
+  "versao": "pb-1",
+  "entradas": [
+    {
+      "defeito": "UMIDADE_MOFO",
+      "elemento": null,
+      "pergunta": "Encoste a mão na área marcada{em_elemento}: está úmida ou só escurecida?",
+      "comoConferir": "Passe a palma da mão: fria ou úmida sugere umidade. Cheire a área e veja se há mancha do outro lado da parede.",
+      "opcoes": [
+        {
+          "rotulo": "Está úmida",
+          "decisao": "CONCORDO",
+          "contexto": "Está úmida ao toque."
+        },
+        {
+          "rotulo": "Só escurecida",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "Está escurecida, mas não úmida ao toque."
+        },
+        {
+          "rotulo": "Não é mancha",
+          "decisao": "CONTESTO",
+          "contexto": "Não é uma mancha."
+        }
+      ],
+      "pedido": "Solicitar à construtora a identificação da origem da umidade{em_elemento} no ambiente {ambiente} e o reparo com tratamento, antes do aceite.",
+      "porQueImporta": "Umidade costuma ter origem fora da superfície e tende a voltar; registrar agora, no recebimento, facilita cobrar o reparo."
+    },
+    {
+      "defeito": "UMIDADE_MOFO",
+      "elemento": "BOX_VEDACAO",
+      "pergunta": "Passe o dedo na vedação do box: há mofo, silicone solto ou água acumulada?",
+      "comoConferir": "Com o box seco, passe o dedo na vedação. Depois jogue um pouco de água no canto e veja se escorre para o ralo.",
+      "opcoes": [
+        {
+          "rotulo": "Há mofo ou falha",
+          "decisao": "CONCORDO",
+          "contexto": "Há mofo ou falha na vedação do box."
+        },
+        {
+          "rotulo": "Só sujeira",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "É só sujeira na vedação, sem falha."
+        },
+        {
+          "rotulo": "Está íntegra",
+          "decisao": "CONTESTO",
+          "contexto": "A vedação está íntegra."
+        }
+      ],
+      "pedido": "Solicitar à construtora a refação da vedação do box no ambiente {ambiente} e a verificação de infiltração no entorno, antes do aceite.",
+      "porQueImporta": "Vedação falha no box deixa a água chegar à parede e ao piso; é mais barato corrigir antes de usar."
+    },
+    {
+      "defeito": "UMIDADE_MOFO",
+      "elemento": "TETO_FORRO",
+      "pergunta": "Olhe o teto na área marcada: a mancha parece úmida, com bolha ou tinta descascando?",
+      "comoConferir": "Use a lanterna do celular de lado: borda amarelada ou tinta estufada sugere infiltração. Não toque se estiver pingando.",
+      "opcoes": [
+        {
+          "rotulo": "Úmida ou estufada",
+          "decisao": "CONCORDO",
+          "contexto": "A mancha no teto parece úmida ou com tinta estufada."
+        },
+        {
+          "rotulo": "Só mancha seca",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "É uma mancha seca, sem bolha nem umidade."
+        },
+        {
+          "rotulo": "Não vejo mancha",
+          "decisao": "CONTESTO",
+          "contexto": "Não vejo mancha no teto."
+        }
+      ],
+      "pedido": "Solicitar à construtora a verificação da origem da mancha no teto do ambiente {ambiente} (laje ou tubulação acima) e o reparo, antes do aceite.",
+      "porQueImporta": "Mancha no teto pode vir de vazamento acima; confirmar a origem evita que o reparo de pintura esconda o problema."
+    },
+    {
+      "defeito": "UMIDADE_MOFO",
+      "elemento": "REJUNTE_REVESTIMENTO",
+      "pergunta": "Veja o rejunte na área marcada: está escurecido, mofado ou com revestimento solto?",
+      "comoConferir": "Raspe de leve com a unha: mofo sai como pó escuro. Bata com o nó do dedo nas peças: som oco indica peça solta.",
+      "opcoes": [
+        {
+          "rotulo": "Mofo ou peça solta",
+          "decisao": "CONCORDO",
+          "contexto": "Há mofo no rejunte ou peça solta."
+        },
+        {
+          "rotulo": "Só sujeira escura",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "É só sujeira escura no rejunte."
+        },
+        {
+          "rotulo": "Está em ordem",
+          "decisao": "CONTESTO",
+          "contexto": "O rejunte e o revestimento estão em ordem."
+        }
+      ],
+      "pedido": "Solicitar à construtora a refação do rejunte e a fixação das peças soltas no revestimento do ambiente {ambiente}, antes do aceite.",
+      "porQueImporta": "Rejunte falho deixa a água passar para trás do revestimento e solta as peças com o tempo."
+    },
+    {
+      "defeito": "UMIDADE_MOFO",
+      "elemento": "PAREDES",
+      "pergunta": "Encoste a mão na área marcada em paredes: está úmida ou só escurecida?",
+      "comoConferir": "Passe a palma da mão: fria ou úmida sugere umidade. Cheire a área e veja se há mancha do outro lado da parede.",
+      "opcoes": [
+        {
+          "rotulo": "Está úmida",
+          "decisao": "CONCORDO",
+          "contexto": "Está úmida ao toque."
+        },
+        {
+          "rotulo": "Só escurecida",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "Está escurecida, mas não úmida ao toque."
+        },
+        {
+          "rotulo": "Não é mancha",
+          "decisao": "CONTESTO",
+          "contexto": "Não é uma mancha."
+        }
+      ],
+      "pedido": "Solicitar à construtora a identificação da origem da umidade na parede do ambiente {ambiente} e o reparo com tratamento, antes do aceite.",
+      "porQueImporta": "Umidade na parede costuma vir de infiltração ou vazamento e tende a voltar; registre agora para cobrar o reparo."
+    },
+    {
+      "defeito": "TRINCA_FISSURA",
+      "elemento": null,
+      "pergunta": "Olhe de perto a área marcada{em_elemento}: a fissura está como aparece na foto?",
+      "comoConferir": "Passe a unha: se prender, é fissura real. Fotografe ao lado de uma régua ou moeda para registrar a largura.",
+      "opcoes": [
+        {
+          "rotulo": "Confirmo, está assim",
+          "decisao": "CONCORDO",
+          "contexto": "A fissura está como aparece na foto."
+        },
+        {
+          "rotulo": "É só marca ou sujeira",
+          "decisao": "CONTESTO",
+          "contexto": "É só uma marca ou sujeira, não uma fissura."
+        },
+        {
+          "rotulo": "É só na pintura",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "A fissura parece estar só na pintura."
+        }
+      ],
+      "pedido": "Solicitar à construtora a avaliação da fissura{em_elemento} no ambiente {ambiente} e o reparo adequado, aceitando o item somente após a correção.",
+      "porQueImporta": "Fissura que abre ou cresce pode indicar movimentação; registrar a largura hoje permite comparar depois."
+    },
+    {
+      "defeito": "TRINCA_FISSURA",
+      "elemento": "PISO_RODAPE",
+      "pergunta": "Olhe a peça marcada: está trincada ou lascada, ou o rodapé está solto?",
+      "comoConferir": "Bata de leve com o nó do dedo: som oco indica peça solta. Passe a mão na borda para sentir degrau ou lasca.",
+      "opcoes": [
+        {
+          "rotulo": "Trincada ou solta",
+          "decisao": "CONCORDO",
+          "contexto": "A peça está trincada, lascada ou solta."
+        },
+        {
+          "rotulo": "Só marca na superfície",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "É só uma marca na superfície, sem trinca."
+        },
+        {
+          "rotulo": "Está íntegra",
+          "decisao": "CONTESTO",
+          "contexto": "A peça e o rodapé estão íntegros."
+        }
+      ],
+      "pedido": "Solicitar à construtora a troca da peça ou do rodapé danificado no ambiente {ambiente}, com rejunte compatível, antes do aceite.",
+      "porQueImporta": "Peça trincada ou oca tende a soltar com o uso; a troca é mais simples antes da mudança."
+    },
+    {
+      "defeito": "TRINCA_FISSURA",
+      "elemento": "TETO_FORRO",
+      "pergunta": "Olhe o teto na área marcada: a fissura é fina e reta ou aberta e com desnível?",
+      "comoConferir": "Use a lanterna do celular de lado. Fissura de emenda de forro costuma ser reta e fina; abertura ou desnível merece registro.",
+      "opcoes": [
+        {
+          "rotulo": "Aberta ou com desnível",
+          "decisao": "CONCORDO",
+          "contexto": "A fissura no teto está aberta ou com desnível."
+        },
+        {
+          "rotulo": "Só emenda do forro",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "Parece só a emenda do forro, fina e reta."
+        },
+        {
+          "rotulo": "Não vejo fissura",
+          "decisao": "CONTESTO",
+          "contexto": "Não vejo fissura no teto."
+        }
+      ],
+      "pedido": "Solicitar à construtora a avaliação e o reparo da fissura no teto do ambiente {ambiente} antes do aceite.",
+      "porQueImporta": "Emenda de gesso é comum; abertura ou desnível pode indicar movimentação e vale a avaliação."
+    },
+    {
+      "defeito": "LASCA_FURO_AMASSADO",
+      "elemento": null,
+      "pergunta": "Confira a área marcada{em_elemento}: há lasca, furo ou amassado como na foto?",
+      "comoConferir": "Passe a mão com cuidado e olhe de lado, com luz rasante, para perceber o relevo do dano.",
+      "opcoes": [
+        {
+          "rotulo": "Há dano, como na foto",
+          "decisao": "CONCORDO",
+          "contexto": "Há lasca, furo ou amassado como na foto."
+        },
+        {
+          "rotulo": "Só marca leve",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "É uma marca leve, sem lasca nem furo."
+        },
+        {
+          "rotulo": "Não vejo dano",
+          "decisao": "CONTESTO",
+          "contexto": "Não vejo dano nesse ponto."
+        }
+      ],
+      "pedido": "Solicitar à construtora o reparo ou a troca da peça danificada{em_elemento} no ambiente {ambiente} antes do aceite.",
+      "porQueImporta": "Dano de obra é mais fácil de cobrar no recebimento do que depois da mudança."
+    },
+    {
+      "defeito": "LASCA_FURO_AMASSADO",
+      "elemento": "PORTA",
+      "pergunta": "Olhe a folha da porta na área marcada: a lasca ou o amassado atravessa a pintura ou o verniz?",
+      "comoConferir": "Passe a unha: se prender, o dano atravessou o acabamento. Veja também se a borda perto da maçaneta está íntegra.",
+      "opcoes": [
+        {
+          "rotulo": "Atravessa o acabamento",
+          "decisao": "CONCORDO",
+          "contexto": "O dano na porta atravessa o acabamento."
+        },
+        {
+          "rotulo": "Só marca superficial",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "É só uma marca superficial na porta."
+        },
+        {
+          "rotulo": "Não vejo dano",
+          "decisao": "CONTESTO",
+          "contexto": "Não vejo dano na porta."
+        }
+      ],
+      "pedido": "Solicitar à construtora o reparo ou a troca da folha da porta do ambiente {ambiente} antes do aceite.",
+      "porQueImporta": "Dano na folha costuma aparecer na hora de pintar ou mudar; registre antes de assinar o termo."
+    },
+    {
+      "defeito": "LASCA_FURO_AMASSADO",
+      "elemento": "BANCADA_CUBA",
+      "pergunta": "Olhe a bancada ou a cuba na área marcada: há lasca na borda ou trinca na pedra?",
+      "comoConferir": "Passe o dedo pela borda com cuidado. Lasca pode cortar; veja também se há trinca saindo do recorte da cuba.",
+      "opcoes": [
+        {
+          "rotulo": "Lasca ou trinca",
+          "decisao": "CONCORDO",
+          "contexto": "Há lasca ou trinca na bancada ou na cuba."
+        },
+        {
+          "rotulo": "Só marca leve",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "É só uma marca leve, sem lasca."
+        },
+        {
+          "rotulo": "Está íntegra",
+          "decisao": "CONTESTO",
+          "contexto": "A bancada e a cuba estão íntegras."
+        }
+      ],
+      "pedido": "Solicitar à construtora o reparo ou a troca da bancada ou da cuba do ambiente {ambiente} antes do aceite.",
+      "porQueImporta": "Lasca em bancada não se conserta bem depois de instalada e usada; o melhor momento é agora."
+    },
+    {
+      "defeito": "LASCA_FURO_AMASSADO",
+      "elemento": "LOUCAS_METAIS",
+      "pergunta": "Olhe a louça ou o metal marcado: há lasca no esmalte ou amassado no acabamento?",
+      "comoConferir": "Passe a ponta do dedo no esmalte: lasca é áspera. Compare com outra peça igual do ambiente.",
+      "opcoes": [
+        {
+          "rotulo": "Lasca ou amassado",
+          "decisao": "CONCORDO",
+          "contexto": "Há lasca no esmalte ou amassado no metal."
+        },
+        {
+          "rotulo": "Só marca leve",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "É só uma marca leve, sem lasca."
+        },
+        {
+          "rotulo": "Está íntegra",
+          "decisao": "CONTESTO",
+          "contexto": "A louça e o metal estão íntegros."
+        }
+      ],
+      "pedido": "Solicitar à construtora a troca da peça danificada de louça ou metal no ambiente {ambiente} antes do aceite.",
+      "porQueImporta": "Lasca em louça acumula sujeira e pode ampliar; a troca é simples antes do uso."
+    },
+    {
+      "defeito": "LASCA_FURO_AMASSADO",
+      "elemento": "PISO_RODAPE",
+      "pergunta": "Olhe a peça do piso ou rodapé marcada: há lasca ou canto quebrado?",
+      "comoConferir": "Passe a mão na borda da peça. Veja de lado, com luz rasante, se há degrau ou canto faltando.",
+      "opcoes": [
+        {
+          "rotulo": "Lasca ou canto quebrado",
+          "decisao": "CONCORDO",
+          "contexto": "Há lasca ou canto quebrado no piso ou rodapé."
+        },
+        {
+          "rotulo": "Só marca leve",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "É só uma marca leve, sem lasca."
+        },
+        {
+          "rotulo": "Está íntegro",
+          "decisao": "CONTESTO",
+          "contexto": "O piso e o rodapé estão íntegros."
+        }
+      ],
+      "pedido": "Solicitar à construtora a troca da peça lascada do piso ou do rodapé no ambiente {ambiente} antes do aceite.",
+      "porQueImporta": "Peça lascada pega sujeira e pode soltar; a troca é mais fácil com a obra recente."
+    },
+    {
+      "defeito": "RISCO_ARRANHAO",
+      "elemento": null,
+      "pergunta": "Olhe a área marcada{em_elemento} contra a luz: o risco é fundo ou só superficial?",
+      "comoConferir": "Passe a unha: se prender, é fundo. Veja de ângulos diferentes — reflexo e poeira podem parecer risco.",
+      "opcoes": [
+        {
+          "rotulo": "Risco fundo",
+          "decisao": "CONCORDO",
+          "contexto": "O risco é fundo."
+        },
+        {
+          "rotulo": "Só superficial",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "É um risco superficial, só na superfície."
+        },
+        {
+          "rotulo": "É reflexo ou sujeira",
+          "decisao": "CONTESTO",
+          "contexto": "É reflexo ou sujeira, não um risco."
+        }
+      ],
+      "pedido": "Solicitar à construtora a troca ou o polimento da peça riscada{em_elemento} no ambiente {ambiente}, quando couber, antes do aceite.",
+      "porQueImporta": "Risco fundo não sai com limpeza; no recebimento a construtora ainda responde por ele."
+    },
+    {
+      "defeito": "RISCO_ARRANHAO",
+      "elemento": "JANELA_ESQUADRIA",
+      "pergunta": "Olhe o vidro ou a esquadria na área marcada contra a luz: o risco é fundo?",
+      "comoConferir": "Passe a unha no vidro: se prender, é fundo. Limpe um ponto com pano seco antes, para tirar poeira e reflexo.",
+      "opcoes": [
+        {
+          "rotulo": "Risco fundo",
+          "decisao": "CONCORDO",
+          "contexto": "O risco no vidro ou na esquadria é fundo."
+        },
+        {
+          "rotulo": "Só superficial",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "É um risco superficial."
+        },
+        {
+          "rotulo": "É sujeira ou reflexo",
+          "decisao": "CONTESTO",
+          "contexto": "É sujeira ou reflexo, não um risco."
+        }
+      ],
+      "pedido": "Solicitar à construtora a troca do vidro ou o reparo da esquadria riscada no ambiente {ambiente} antes do aceite.",
+      "porQueImporta": "Risco em vidro não tem conserto fino; vale registrar antes de aceitar."
+    },
+    {
+      "defeito": "RISCO_ARRANHAO",
+      "elemento": "LOUCAS_METAIS",
+      "pergunta": "Olhe a louça ou o metal marcado contra a luz: o arranhão é fundo ou só superficial?",
+      "comoConferir": "Passe a unha: se prender, é fundo. Limpe com pano seco antes, para tirar marcas de produto.",
+      "opcoes": [
+        {
+          "rotulo": "Arranhão fundo",
+          "decisao": "CONCORDO",
+          "contexto": "O arranhão na louça ou no metal é fundo."
+        },
+        {
+          "rotulo": "Só superficial",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "É um arranhão superficial."
+        },
+        {
+          "rotulo": "É sujeira",
+          "decisao": "CONTESTO",
+          "contexto": "É sujeira, não um arranhão."
+        }
+      ],
+      "pedido": "Solicitar à construtora a troca da peça arranhada de louça ou metal no ambiente {ambiente} antes do aceite.",
+      "porQueImporta": "Arranhão em metal cromado descasca com o uso; melhor registrar agora."
+    },
+    {
+      "defeito": "DESALINHAMENTO_FOLGA",
+      "elemento": null,
+      "pergunta": "Teste o ponto marcado{em_elemento}: está torto, solto ou com folga?",
+      "comoConferir": "Mova com a mão e veja se balança, raspa ou deixa vão visível; confira o prumo pelo batente ou pela borda.",
+      "opcoes": [
+        {
+          "rotulo": "Torto, solto ou com folga",
+          "decisao": "CONCORDO",
+          "contexto": "Está torto, solto ou com folga."
+        },
+        {
+          "rotulo": "Só leve folga",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "Há só uma leve folga, sem prejudicar o uso."
+        },
+        {
+          "rotulo": "Firme e alinhado",
+          "decisao": "CONTESTO",
+          "contexto": "Está firme e alinhado."
+        }
+      ],
+      "pedido": "Solicitar à construtora o ajuste ou a fixação{em_elemento} no ambiente {ambiente}, com teste de uso, antes do aceite.",
+      "porQueImporta": "Desalinhamento costuma piorar com o uso; o ajuste é simples com a obra recente."
+    },
+    {
+      "defeito": "DESALINHAMENTO_FOLGA",
+      "elemento": "PORTA",
+      "pergunta": "Abra e feche a porta: ela raspa, trava ou deixa vão visível no batente?",
+      "comoConferir": "Abra e feche duas ou três vezes. Veja se a folha raspa no piso ou no batente e se a fechadura encaixa sem forçar.",
+      "opcoes": [
+        {
+          "rotulo": "Raspa, trava ou tem vão",
+          "decisao": "CONCORDO",
+          "contexto": "A porta raspa, trava ou deixa vão no batente."
+        },
+        {
+          "rotulo": "Só leve folga",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "Há só uma leve folga, sem raspar."
+        },
+        {
+          "rotulo": "Abre e fecha bem",
+          "decisao": "CONTESTO",
+          "contexto": "A porta abre, fecha e tranca bem."
+        }
+      ],
+      "pedido": "Solicitar à construtora o ajuste da porta do ambiente {ambiente}, com teste de abertura, fechamento e fechadura, antes do aceite.",
+      "porQueImporta": "Porta que raspa marca o piso e a pintura; o ajuste é rápido antes da mudança."
+    },
+    {
+      "defeito": "DESALINHAMENTO_FOLGA",
+      "elemento": "JANELA_ESQUADRIA",
+      "pergunta": "Abra e feche a janela: ela trava, arrasta ou deixa frestas ao fechar?",
+      "comoConferir": "Abra e feche algumas vezes. Fechada, passe a mão no contorno para sentir vento e veja se o trinco encaixa.",
+      "opcoes": [
+        {
+          "rotulo": "Trava, arrasta ou frestas",
+          "decisao": "CONCORDO",
+          "contexto": "A janela trava, arrasta ou deixa frestas."
+        },
+        {
+          "rotulo": "Só leve dureza",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "Está só um pouco dura, mas fecha bem."
+        },
+        {
+          "rotulo": "Abre e fecha bem",
+          "decisao": "CONTESTO",
+          "contexto": "A janela abre, fecha e veda bem."
+        }
+      ],
+      "pedido": "Solicitar à construtora a regulagem da janela do ambiente {ambiente} e a vedação das frestas, com teste de abertura, antes do aceite.",
+      "porQueImporta": "Fresta em janela deixa entrar água e barulho; a regulagem é simples agora."
+    },
+    {
+      "defeito": "DESALINHAMENTO_FOLGA",
+      "elemento": "TOMADAS_INTERRUPTORES",
+      "pergunta": "Aperte o espelho marcado: a tomada ou o interruptor está solto, torto ou fora de nível?",
+      "comoConferir": "Aperte de leve com o dedo: se mexe, está solto. Use a borda de um objeto reto para ver se está alinhado.",
+      "opcoes": [
+        {
+          "rotulo": "Solto ou torto",
+          "decisao": "CONCORDO",
+          "contexto": "O espelho está solto, torto ou fora de nível."
+        },
+        {
+          "rotulo": "Só levemente torto",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "Está só levemente torto, mas firme."
+        },
+        {
+          "rotulo": "Firme e alinhado",
+          "decisao": "CONTESTO",
+          "contexto": "O espelho está firme e alinhado."
+        }
+      ],
+      "pedido": "Solicitar à construtora a fixação e o alinhamento da tomada ou do interruptor do ambiente {ambiente} antes do aceite.",
+      "porQueImporta": "Espelho solto pode indicar caixa mal fixada atrás da parede; vale registrar."
+    },
+    {
+      "defeito": "DESALINHAMENTO_FOLGA",
+      "elemento": "REJUNTE_REVESTIMENTO",
+      "pergunta": "Passe a mão sobre as peças marcadas: há degrau entre elas, peça solta ou rejunte irregular?",
+      "comoConferir": "Passe a palma da mão por cima: degrau se sente. Bata de leve com o nó do dedo: som oco indica peça solta.",
+      "opcoes": [
+        {
+          "rotulo": "Degrau ou peça solta",
+          "decisao": "CONCORDO",
+          "contexto": "Há degrau entre as peças ou peça solta."
+        },
+        {
+          "rotulo": "Só rejunte irregular",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "Só o rejunte está irregular, sem degrau."
+        },
+        {
+          "rotulo": "Está nivelado",
+          "decisao": "CONTESTO",
+          "contexto": "As peças estão niveladas e firmes."
+        }
+      ],
+      "pedido": "Solicitar à construtora o reassentamento das peças desniveladas ou soltas e a regularização do rejunte no ambiente {ambiente} antes do aceite.",
+      "porQueImporta": "Peça solta ou desnivelada quebra com o uso e pode causar tropeço."
+    },
+    {
+      "defeito": "PECA_FALTANTE_OU_QUEBRADA",
+      "elemento": null,
+      "pergunta": "Confira o ponto marcado{em_elemento}: falta alguma peça ou há peça quebrada?",
+      "comoConferir": "Compare com itens iguais do ambiente (outra tomada, outro registro) para ver o que deveria estar ali.",
+      "opcoes": [
+        {
+          "rotulo": "Falta ou está quebrada",
+          "decisao": "CONCORDO",
+          "contexto": "Falta peça ou há peça quebrada."
+        },
+        {
+          "rotulo": "Está presente, com defeito",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "A peça está presente, mas com defeito."
+        },
+        {
+          "rotulo": "Está completa",
+          "decisao": "CONTESTO",
+          "contexto": "O item está completo."
+        }
+      ],
+      "pedido": "Solicitar à construtora a instalação ou a troca da peça faltante ou quebrada{em_elemento} no ambiente {ambiente} antes do aceite.",
+      "porQueImporta": "Peça faltante pode deixar parte da instalação exposta; registre antes de aceitar."
+    },
+    {
+      "defeito": "PECA_FALTANTE_OU_QUEBRADA",
+      "elemento": "TOMADAS_INTERRUPTORES",
+      "pergunta": "Olhe a tomada ou o interruptor marcado: falta o espelho ou ele está quebrado?",
+      "comoConferir": "Compare com outra tomada do cômodo. Com o espelho faltando, não encoste: a fiação fica exposta.",
+      "opcoes": [
+        {
+          "rotulo": "Falta ou está quebrado",
+          "decisao": "CONCORDO",
+          "contexto": "Falta o espelho ou ele está quebrado."
+        },
+        {
+          "rotulo": "Espelho com defeito leve",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "O espelho está presente, com defeito leve."
+        },
+        {
+          "rotulo": "Está completo",
+          "decisao": "CONTESTO",
+          "contexto": "A tomada ou o interruptor está completo."
+        }
+      ],
+      "pedido": "Solicitar à construtora a instalação ou a troca do espelho da tomada ou do interruptor do ambiente {ambiente} antes do aceite.",
+      "porQueImporta": "Espelho faltando deixa a fiação exposta; é questão de segurança, não só de acabamento."
+    },
+    {
+      "defeito": "PECA_FALTANTE_OU_QUEBRADA",
+      "elemento": "LOUCAS_METAIS",
+      "pergunta": "Confira a louça ou o metal marcado: falta acabamento, tampa ou peça de fixação?",
+      "comoConferir": "Compare com peças iguais do ambiente e confira se tampas, canoplas e parafusos estão no lugar.",
+      "opcoes": [
+        {
+          "rotulo": "Falta peça",
+          "decisao": "CONCORDO",
+          "contexto": "Falta tampa, canopla ou peça de fixação."
+        },
+        {
+          "rotulo": "Peça presente, folgada",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "A peça está presente, mas folgada."
+        },
+        {
+          "rotulo": "Está completa",
+          "decisao": "CONTESTO",
+          "contexto": "A louça e o metal estão completos."
+        }
+      ],
+      "pedido": "Solicitar à construtora a instalação das peças faltantes de louça ou metal no ambiente {ambiente} antes do aceite.",
+      "porQueImporta": "Peça de acabamento faltando costuma ser esquecida na entrega; registre agora."
+    },
+    {
+      "defeito": "FALHA_ACABAMENTO",
+      "elemento": null,
+      "pergunta": "Olhe a área marcada{em_elemento} de perto: há falha de pintura, bolha, respingo ou emenda aparente?",
+      "comoConferir": "Veja com a luz de lado: as falhas aparecem mais. Passe a mão para sentir bolhas ou desníveis.",
+      "opcoes": [
+        {
+          "rotulo": "Há falha visível",
+          "decisao": "CONCORDO",
+          "contexto": "Há falha de acabamento visível."
+        },
+        {
+          "rotulo": "Só marca leve",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "É só uma marca leve de acabamento."
+        },
+        {
+          "rotulo": "Acabamento está bom",
+          "decisao": "CONTESTO",
+          "contexto": "O acabamento está bom."
+        }
+      ],
+      "pedido": "Solicitar à construtora o retoque ou a refação do acabamento{em_elemento} no ambiente {ambiente} antes do aceite.",
+      "porQueImporta": "Falha de pintura é a mais fácil de corrigir agora e a mais cara de provar depois da mudança."
+    },
+    {
+      "defeito": "MANCHA",
+      "elemento": null,
+      "pergunta": "Olhe a mancha marcada{em_elemento}: ela sai ao passar um pano levemente úmido?",
+      "comoConferir": "Passe um pano levemente úmido na borda da mancha. Se sair, é sujeira; se ficar, registre.",
+      "opcoes": [
+        {
+          "rotulo": "Não sai, continua",
+          "decisao": "CONCORDO",
+          "contexto": "A mancha não saiu ao limpar."
+        },
+        {
+          "rotulo": "Sai só em parte",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "A mancha saiu só em parte ao limpar."
+        },
+        {
+          "rotulo": "Saiu ao limpar",
+          "decisao": "CONTESTO",
+          "contexto": "Era sujeira e saiu ao limpar."
+        }
+      ],
+      "pedido": "Solicitar à construtora a remoção ou o tratamento da mancha{em_elemento} no ambiente {ambiente} antes do aceite.",
+      "porQueImporta": "Mancha que não sai pode ser do material; saber isso agora define quem paga o reparo."
+    },
+    {
+      "defeito": "SUJEIRA",
+      "elemento": null,
+      "pergunta": "Confira a área marcada{em_elemento}: é sujeira de obra que ainda precisa de limpeza?",
+      "comoConferir": "Passe a mão: pó, respingo ou resíduo solto é limpeza final pendente, diferente de dano no acabamento.",
+      "opcoes": [
+        {
+          "rotulo": "Falta limpeza",
+          "decisao": "CONCORDO",
+          "contexto": "Falta limpeza final nesse ponto."
+        },
+        {
+          "rotulo": "Há dano por baixo",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "Parece haver dano por baixo da sujeira."
+        },
+        {
+          "rotulo": "Já está limpo",
+          "decisao": "CONTESTO",
+          "contexto": "O ponto já está limpo."
+        }
+      ],
+      "pedido": "Solicitar à construtora a limpeza final do ambiente {ambiente} antes do aceite.",
+      "porQueImporta": "A limpeza final é parte da entrega; registre para não ser cobrado depois."
+    },
+    {
+      "defeito": "OUTRO",
+      "elemento": null,
+      "pergunta": "Confira no local o ponto marcado{em_elemento}: você confirma o que a foto mostra?",
+      "comoConferir": "Olhe de perto e de ângulos diferentes; compare com a foto e anote o que você vê de diferente.",
+      "opcoes": [
+        {
+          "rotulo": "Confirmo, está assim",
+          "decisao": "CONCORDO",
+          "contexto": "Confirmo o que a foto mostra."
+        },
+        {
+          "rotulo": "Confirmo em parte",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "Confirmo em parte; há diferenças da foto."
+        },
+        {
+          "rotulo": "Não vejo isso",
+          "decisao": "CONTESTO",
+          "contexto": "Não vejo isso no local."
+        }
+      ],
+      "pedido": "Solicitar à construtora a verificação do ponto indicado{em_elemento} no ambiente {ambiente} e a correção, se confirmada, antes do aceite.",
+      "porQueImporta": "Quanto mais claro o registro no recebimento, mais fácil o acerto com a construtora."
+    },
+    {
+      "defeito": null,
+      "elemento": null,
+      "pergunta": "Confira no local o ponto marcado{em_elemento}: você confirma o que a foto mostra?",
+      "comoConferir": "Olhe de perto e de ângulos diferentes; compare com a foto e anote o que você vê de diferente.",
+      "opcoes": [
+        {
+          "rotulo": "Confirmo, está assim",
+          "decisao": "CONCORDO",
+          "contexto": "Confirmo o que a foto mostra."
+        },
+        {
+          "rotulo": "Confirmo em parte",
+          "decisao": "CONTEXTO_ADICIONAL",
+          "contexto": "Confirmo em parte; há diferenças da foto."
+        },
+        {
+          "rotulo": "Não vejo isso",
+          "decisao": "CONTESTO",
+          "contexto": "Não vejo isso no local."
+        }
+      ],
+      "pedido": "Solicitar à construtora a verificação do ponto indicado{em_elemento} no ambiente {ambiente} e a correção, se confirmada, antes do aceite.",
+      "porQueImporta": "Quanto mais claro o registro no recebimento, mais fácil o acerto com a construtora."
+    }
+  ]
+}

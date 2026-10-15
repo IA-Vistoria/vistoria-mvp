@@ -99,7 +99,7 @@ test.describe("reflow e alvos de toque da jornada autenticada (T06)", () => {
     await enviarFotoAudit(request, headers, vistoria, vistoria.ambientes[0].id);
     await page.goto(`/imovel/${vistoria.id}/captura/${vistoria.ambientes[0].id}`);
     const card = page.locator(".capture-photo-entry").first();
-    const maisAcoes = card.getByRole("button", { name: "Mais ações" });
+    const maisAcoes = card.getByRole("button", { name: /^Mais ações da foto \d+$/ });
     await expect(maisAcoes).toBeVisible({ timeout: 25_000 });
     await expect(card.getByRole("button", { name: "Remover foto" })).toHaveCount(0);
     for (const botao of await card.locator(".capture-photo-entry__actions button").all()) {

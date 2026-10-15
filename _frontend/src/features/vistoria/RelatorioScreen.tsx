@@ -9,6 +9,10 @@ import { ApiError } from "@/lib/api";
 import { formatarDataHoraVistoria } from "@/lib/date-time";
 import { baixarRelatorioPdf, buscarVistoria, excluirVistoria } from "./vistoria-service";
 import { listarApontamentos } from "./apontamentos";
+import { AmbienteIcone } from "./AmbienteIcone";
+import { EtiquetasGravidade } from "./EtiquetasGravidade";
+import { contarPorGravidade, fraseResumoRelatorio } from "./resumo-gravidade";
+import { SEVERITY_LABEL, severityVariant } from "./severity";
 import { ErroLeitura } from "./ErroLeitura";
 import { destinoPorEstado } from "./jornada-vistoria";
 import { PrazosGerais } from "./PrazosGerais";
@@ -24,6 +28,8 @@ const FRASE_LEITURA: Record<LeituraDecisao, string | null> = {
   CONTEXTO: "Contexto acrescentado por você",
   PENDENTE: null,
 };
+
+const CLASSE_GRAVIDADE = { bad: "atencao", warn: "checar", ok: "leve" } as const;
 
 const SELO_LEITURA: Record<LeituraDecisao, string> = {
   CONFIRMADO: "Registrado",
@@ -108,6 +114,12 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
   const apontamentos = listarApontamentos(vistoria);
   const faltamRevisar = apontamentos.filter((a) => !a.respondido).length;
   const podeFormalizar = vistoria.status === "REVISAO_PENDENTE" && faltamRevisar === 0;
+  const contagem = contarPorGravidade(apontamentos);
+  const porAmbiente = vistoria.ambientes.map((ambiente) => ({
+    ambiente,
+    apontamentos: apontamentos.filter((a) => a.ambienteId === ambiente.id).length,
+    fotos: vistoria.imagens.filter((img) => img.ambienteId === ambiente.id).length,
+  }));
 
   async function exportar(tipo: Exclude<OperacaoExportacao, "idle">, acao: () => Promise<ResultadoAcao>): Promise<ResultadoAcao | null> {
     if (operacaoRef.current !== "idle" || !pronto) return null;
@@ -184,27 +196,52 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
 
       <div className="screen__body screen--canvas report-screen__body">
         <section className="report-hero" aria-label="Resumo do relatório">
-          <div className="report-hero__document" aria-hidden="true">
-            <FileText size={28} strokeWidth={2.2} />
-            <span>PDF</span>
-          </div>
-          <div>
-            <h1>{pronto ? "Relatório pronto" : "Relatório ainda não formalizado"}</h1>
-            <p>{vistoria.endereco}</p>
+          <h1>{pronto ? "Relatório pronto" : "Relatório ainda não formalizado"}</h1>
+          <p>{vistoria.endereco}</p>
+          <span>
+            {vistoria.dataVistoria
+              ? `Vistoria em ${formatarDataHoraVistoria(vistoria.dataVistoria)}`
+              : "Data da vistoria não informada"}
+          </span>
+          {datas.formalizacao ? <span>Relatório formalizado em {datas.formalizacao}</span> : null}
+
+          <div className="report-hero__total">
+            <strong>{contagem.total}</strong>
             <span>
-              {vistoria.dataVistoria
-                ? `Vistoria em ${formatarDataHoraVistoria(vistoria.dataVistoria)}`
-                : "Data da vistoria não informada"}
+              <small>Análise da IA</small>
+              <span>{contagem.total === 1 ? "apontamento" : "apontamentos"}</span>
             </span>
-            {datas.formalizacao ? <span>Relatório formalizado em {datas.formalizacao}</span> : null}
+          </div>
+          <p className="report-hero__frase">{fraseResumoRelatorio(apontamentos)}</p>
+          {contagem.total > 0 ? (
+            <div className="report-hero__barra" aria-hidden="true">
+              {contagem.atencao > 0 ? <i className="gravidade--atencao" style={{ flexGrow: contagem.atencao }} /> : null}
+              {contagem.checar > 0 ? <i className="gravidade--checar" style={{ flexGrow: contagem.checar }} /> : null}
+              {contagem.leve > 0 ? <i className="gravidade--leve" style={{ flexGrow: contagem.leve }} /> : null}
+            </div>
+          ) : null}
+          <EtiquetasGravidade contagem={contagem} className="report-hero__legenda" />
+
+          <div className="report-stats" aria-label="Resumo da vistoria">
+            <div><strong>{vistoria.imagens.length}</strong><span>{vistoria.imagens.length === 1 ? "foto" : "fotos"}</span></div>
+            <div><strong>{vistoria.ambientes.length}</strong><span>{vistoria.ambientes.length === 1 ? "ambiente" : "ambientes"}</span></div>
           </div>
         </section>
 
-        <div className="report-stats" aria-label="Resumo da vistoria">
-          <div><strong>{vistoria.imagens.length}</strong><span>{vistoria.imagens.length === 1 ? "foto" : "fotos"}</span></div>
-          <div><strong>{apontamentos.length}</strong><span>{apontamentos.length === 1 ? "apontamento" : "apontamentos"}</span></div>
-          <div><strong>{vistoria.ambientes.length}</strong><span>{vistoria.ambientes.length === 1 ? "ambiente" : "ambientes"}</span></div>
-        </div>
+        {porAmbiente.length > 0 ? (
+          <section className="report-ambientes" aria-label="Apontamentos por ambiente">
+            {porAmbiente.map(({ ambiente, apontamentos: qtd, fotos }) => (
+              <div key={ambiente.id} className="report-ambiente">
+                <AmbienteIcone nome={ambiente.nome} />
+                <span>
+                  <strong>{ambiente.nome}</strong>
+                  <small>{qtd === 0 ? "Sem apontamentos" : `${qtd} ${qtd === 1 ? "apontamento" : "apontamentos"}`}</small>
+                  <small>{`${fotos} ${fotos === 1 ? "foto" : "fotos"}`}</small>
+                </span>
+              </div>
+            ))}
+          </section>
+        ) : null}
 
         <section className="report-findings">
           <h2>Apontamentos</h2>
@@ -217,17 +254,25 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
                 const frase = FRASE_LEITURA[leitura];
                 const imgRep = vistoria.analiseIa?.imagens?.find((i) => i.imagemId === apontamento.representante.imagemId);
                 const achadoRep = imgRep?.achados?.find((a) => a.indice === apontamento.representante.indiceAchado);
-                const descricao = achadoRep?.descricao || apontamento.titulo;
+                const descricao = achadoRep?.descricao || null;
                 const localizacao = achadoRep
                   ? [achadoRep.area, achadoRep.localizacao].filter((text, index, texts) => text && texts.indexOf(text) === index).join(" · ")
-                  : apontamento.ambienteNome;
+                  : null;
                 const revisao = vistoria.manifestacoes.find(
                   (m) => m.imagemId === apontamento.representante.imagemId && m.indiceAchado === apontamento.representante.indiceAchado,
                 );
                 return (
                   <div key={apontamento.id} className="report-finding">
                     <div className="report-finding__content">
-                      <strong>{descricao}</strong>
+                      <span className="report-finding__topo">
+                        <AmbienteIcone nome={apontamento.ambienteNome} tamanho="sm" />
+                        <span className="report-finding__ambiente">{apontamento.ambienteNome}</span>
+                        <span className={`report-finding__gravidade gravidade--${CLASSE_GRAVIDADE[severityVariant(apontamento.gravidade)]}`}>
+                          {SEVERITY_LABEL[severityVariant(apontamento.gravidade)]}
+                        </span>
+                      </span>
+                      <strong>{apontamento.titulo}</strong>
+                      {descricao && descricao !== apontamento.titulo ? <span>{descricao}</span> : null}
                       {localizacao ? <span>{localizacao}</span> : null}
                       {frase ? (
                         <p>
@@ -286,7 +331,7 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
         ) : null}
       </div>
 
-      <div className="screen__footer">
+      <div className={pronto ? "screen__footer report-footer" : "screen__footer"}>
         {pronto ? (
           <>
             <button

@@ -15,6 +15,7 @@ import { resumirEvidencias, type SituacaoEvidencia } from "./resumo-evidencias";
 import type { AnalisesPorImagem } from "./roteiro-captura";
 import { alterarDadosVistoria, buscarAnalisesAmbiente, buscarVistoria, excluirVistoria, submeterVistoria } from "./vistoria-service";
 import type { AmbienteVistoria, VistoriaResponse } from "./types";
+import { AmbienteIcone } from "./AmbienteIcone";
 
 // Só evidência suficiente ganha a marca de concluído; foto enviada sem
 // qualidade conhecida ou insuficiente não é apresentada como pronta.
@@ -370,7 +371,10 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
                 <span className="environment-card__status">
                   <IconeStatus size={20} strokeWidth={2.5} aria-hidden="true" />
                 </span>
-                <strong>{ambiente.nome}</strong>
+                <span className="environment-card__nome">
+                  <AmbienteIcone nome={ambiente.nome} tamanho="sm" />
+                  <strong>{ambiente.nome}</strong>
+                </span>
                 {visual.legenda ? <small>{visual.legenda}</small> : null}
                 {status === "SUFICIENTE" && itensAplicaveis > 0 ? (
                   <small>{itens!.cobertos} de {itensAplicaveis} itens registrados</small>

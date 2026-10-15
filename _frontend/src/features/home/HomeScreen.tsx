@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Calendar, FileText, Plus } from "lucide-react";
+import { Calendar, CalendarClock, Camera, FileText, Plus } from "lucide-react";
+import type { CSSProperties } from "react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { BrandMark } from "@/components/brand/BrandMark";
@@ -13,10 +14,13 @@ import { getSession, primeiroNome } from "@/lib/auth";
 import { formatarDataVistoria } from "@/lib/date-time";
 import { baixarIcs } from "@/features/vistoria/calendario";
 import { listarMinhasVistorias } from "@/features/vistoria/vistoria-service";
-import { resumoVerificacao } from "@/features/vistoria/apontamentos";
+import { listarApontamentos, resumoVerificacao } from "@/features/vistoria/apontamentos";
+import { EtiquetasGravidade } from "@/features/vistoria/EtiquetasGravidade";
+import { contarPorGravidade } from "@/features/vistoria/resumo-gravidade";
 import { resumirEvidencias } from "@/features/vistoria/resumo-evidencias";
 import { resumirProgressoJornada } from "@/features/vistoria/progresso-jornada";
 import { formatarCartaoProxima } from "./classificacao";
+import { resumoDaHome } from "./resumo-home";
 import type { VistoriaResponse } from "@/features/vistoria/types";
 
 function progressoDe(vistoria: VistoriaResponse): { linha: string; rota: string } {
@@ -66,19 +70,28 @@ function progressoDe(vistoria: VistoriaResponse): { linha: string; rota: string 
  * Selo do cartão: contagens da etapa atual, nunca um percentual "geral" (que misturava etapas de pesos
  * diferentes). Cada selo diz o que está sendo contado.
  */
-function seloDaEtapa(vistoria: VistoriaResponse): { principal: string; legenda: string } {
+function seloDaEtapa(vistoria: VistoriaResponse): { principal: string; legenda: string; fracao: number } {
   const progresso = resumirProgressoJornada(vistoria);
+  const fracao = (feito: number, total: number) => (total > 0 ? Math.round((feito / total) * 100) : 0);
   switch (progresso.etapa) {
     case "FOTOGRAFAR":
-      return { principal: `${progresso.ambientesComFoto}/${progresso.ambientesTotal}`, legenda: "com foto" };
+      return {
+        principal: `${progresso.ambientesComFoto}/${progresso.ambientesTotal}`,
+        legenda: "com foto",
+        fracao: fracao(progresso.ambientesComFoto, progresso.ambientesTotal),
+      };
     case "ANALISAR":
-      return { principal: "IA", legenda: "analisando" };
+      return { principal: "IA", legenda: "analisando", fracao: 0 };
     case "VERIFICAR":
       return progresso.pontosParaConferir === 0
-        ? { principal: "—", legenda: "sem pontos" }
-        : { principal: `${progresso.respostasRegistradas}/${progresso.pontosParaConferir}`, legenda: "respostas" };
+        ? { principal: "—", legenda: "sem pontos", fracao: 0 }
+        : {
+            principal: `${progresso.respostasRegistradas}/${progresso.pontosParaConferir}`,
+            legenda: "respostas",
+            fracao: fracao(progresso.respostasRegistradas, progresso.pontosParaConferir),
+          };
     default:
-      return { principal: "PDF", legenda: "pronto" };
+      return { principal: "PDF", legenda: "pronto", fracao: 100 };
   }
 }
 
@@ -241,15 +254,10 @@ export function HomeScreen() {
     }
   }
 
-  const totalNaoConcluidas = totalAtivas + totalAgendadas;
   const subtitle =
     ativas === null || concluidas === null
       ? "Preparando seu início…"
-      : totalNaoConcluidas > 0
-        ? `${totalNaoConcluidas} ${totalNaoConcluidas === 1 ? "vistoria em andamento" : "vistorias em andamento"}.`
-        : totalConcluidas > 0
-          ? "Seus relatórios estão prontos."
-          : "Vamos começar sua primeira vistoria?";
+      : resumoDaHome({ ativas: totalAtivas, agendadas: totalAgendadas, concluidas: totalConcluidas });
 
   const header = (
     <header className="home-header">
@@ -333,31 +341,26 @@ export function HomeScreen() {
           <Plus size={20} strokeWidth={2.8} aria-hidden="true" /> Nova vistoria
         </button>
 
-        <div className="home-filters" role="group" aria-label="Filtrar vistorias">
-          <button
-            type="button"
-            className={view === "ativas" ? "is-active" : ""}
-            aria-pressed={view === "ativas"}
-            onClick={() => setView("ativas")}
-          >
-            Ativas {totalAtivas}
-          </button>
-          <button
-            type="button"
-            className={view === "agendadas" ? "is-active" : ""}
-            aria-pressed={view === "agendadas"}
-            onClick={() => setView("agendadas")}
-          >
-            Agendadas {totalAgendadas}
-          </button>
-          <button
-            type="button"
-            className={view === "concluidas" ? "is-active" : ""}
-            aria-pressed={view === "concluidas"}
-            onClick={() => setView("concluidas")}
-          >
-            Concluídas {totalConcluidas}
-          </button>
+        <div className="home-filters home-metrics" role="group" aria-label="Filtrar vistorias">
+          {([
+            { chave: "ativas", rotulo: "Ativas", total: totalAtivas, Icone: Camera },
+            { chave: "agendadas", rotulo: "Agendadas", total: totalAgendadas, Icone: CalendarClock },
+            { chave: "concluidas", rotulo: "Concluídas", total: totalConcluidas, Icone: FileText },
+          ] as const).map(({ chave, rotulo, total, Icone }) => (
+            <button
+              key={chave}
+              type="button"
+              className={`home-metric home-metric--${chave}${view === chave ? " is-active" : ""}`}
+              aria-pressed={view === chave}
+              onClick={() => setView(chave)}
+            >
+              <span className="home-metric__icone" aria-hidden="true">
+                <Icone size={17} strokeWidth={2.3} />
+              </span>
+              <span className="home-metric__rotulo">{rotulo}</span>{" "}
+              <strong className="home-metric__numero">{total}</strong>
+            </button>
+          ))}
         </div>
 
         {view === "ativas" ? (
@@ -388,13 +391,19 @@ export function HomeScreen() {
                       className={`home-inspection-card${index === 0 ? " is-featured" : ""}`}
                       onClick={() => router.push(progresso.rota)}
                     >
-                      <span className="home-inspection-card__percent">
+                      <span
+                        className="home-inspection-card__percent"
+                        style={{ "--progresso": `${selo.fracao}%` } as CSSProperties}
+                      >
                         <span>{selo.principal}</span>
                         <small>{selo.legenda}</small>
                       </span>
                       <span className="home-inspection-card__details">
                         <strong>{vistoria.endereco}</strong>
                         <small>{detalheLinha}</small>
+                        {vistoria.status === "REVISAO_PENDENTE" ? (
+                          <EtiquetasGravidade contagem={contarPorGravidade(listarApontamentos(vistoria))} />
+                        ) : null}
                       </span>
                     </button>
                   );

@@ -127,7 +127,7 @@ test("imóvel, roteiro de três ambientes, upload real, bytes e reload", async (
   await page.goto(`/imovel/${vistoria.id}/captura/${ambienteComGuia}`);
   await expect(page.getByText(`Registre a visão geral do ambiente (${fotosNoAmbiente + 1} de 4), mostrando o espaço inteiro.`, { exact: true })).toBeVisible();
   for (const texto of textosDoAmbiente) await expect(page.getByText(texto, { exact: true })).toHaveCount(0);
-  const pularDetalhes = page.getByRole("button", { name: "Pular para os detalhes" });
+  const pularDetalhes = page.getByRole("button", { name: "Ir para os detalhes" });
   await expect(pularDetalhes).toBeVisible({ timeout: 15_000 });
   await pularDetalhes.click();
   await expect(page.getByText(/^Agora fotografe /)).toBeVisible();
@@ -223,7 +223,7 @@ test("análise insuficiente orienta e reenvia uma nova visão geral pelo navegad
   await page.goto("/login");
   await page.evaluate((value) => localStorage.setItem("vistoria.session", JSON.stringify(value)), session);
   await page.goto(`/imovel/${vistoria.id}/captura/${vistoria.ambientes[0].id}`);
-  await expect(page.getByText("A visão geral não ficou suficiente. Refaça mostrando o ambiente inteiro, com boa iluminação.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Refaça a visão geral com a luz acesa, mostrando o ambiente inteiro e sem cortar paredes, piso e teto.", { exact: true })).toBeVisible();
   await expect(page.getByText(orientacao, { exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Refazer visão geral" })).toBeVisible();
   await page.getByTestId("gallery-input").setInputFiles(fixture);
@@ -241,7 +241,7 @@ test("análise insuficiente orienta e reenvia uma nova visão geral pelo navegad
     return `${analise.statusAnalise}:${analise.qualidade}`;
   }, { timeout: 10_000 }).toBe("CONCLUIDA:SUFICIENTE");
   // A análise aproveitada habilita o salto explícito para a etapa de detalhes (AC-14/19).
-  const pularDetalhes = page.getByRole("button", { name: "Pular para os detalhes" });
+  const pularDetalhes = page.getByRole("button", { name: "Ir para os detalhes" });
   await expect(pularDetalhes).toBeVisible({ timeout: 15_000 });
   await pularDetalhes.click();
   await expect(page.getByRole("button", { name: /Tirar fotos de detalhe|Fotografar/ })).toBeVisible();

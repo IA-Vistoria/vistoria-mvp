@@ -1,0 +1,42 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+.tela { background: #F2F2F7; color: #111; }
+.pad { padding: 0 18px; }
+.topo { display: flex; justify-content: space-between; align-items: center; padding: 4px 18px 0; }
+.topo span { font: 600 15px Inter; color: #0F766E; }
+.av { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg,#1E9A88,#0B5B54); color: #fff; display: grid; place-items: center; font: 700 14px Inter; }
+h1 { font-size: 34px; margin: 6px 18px 4px; }
+.sub { font: 500 15px Inter; color: #6C6C70; margin: 0 18px 16px; }
+.cta { margin: 0 18px 18px; height: 52px; border-radius: 14px; background: #0F766E; color: #fff; display: grid; place-items: center; font: 650 16px Inter; }
+.seg { margin: 0 18px 22px; display: grid; grid-template-columns: repeat(3,1fr); background: #E3E3E8; border-radius: 10px; padding: 2px; }
+.seg b { text-align: center; padding: 7px 0; font: 600 13px Inter; color: #3C3C43; border-radius: 8px; }
+.seg b.on { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12); color: #111; }
+.rot { font: 500 13px Inter; color: #6C6C70; text-transform: uppercase; letter-spacing: .02em; margin: 0 34px 6px; }
+.grupo { margin: 0 18px 20px; background: #fff; border-radius: 14px; overflow: hidden; }
+.item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: .5px solid #E5E5EA; }
+.item:last-child { border: 0; }
+.ic { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; color: #fff; font: 700 15px Inter; flex: 0 0 auto; }
+.tx { flex: 1; min-width: 0; } .tx b { display: block; font: 600 16px Inter; letter-spacing: -.01em; } .tx span { font: 400 13.5px Inter; color: #6C6C70; }
+.tag { font: 650 12px Inter; padding: 4px 8px; border-radius: 6px; }
+.chev { color: #C4C4C7; font-size: 20px; }
+.tab { background: rgba(249,249,249,.94); border-top: .5px solid #D1D1D6; color: #8E8E93; }
+.tab .on { color: #0F766E; }
+</style></head><body><div class="tela">
+<div class="status"></div>
+<div class="topo"><span>Qui, 15 de out.</span><div class="av">P</div></div>
+<h1 class="disp">Vistorias</h1>
+<p class="sub">Olá, Paula · 2 em andamento, 1 agendada</p>
+<div class="cta">＋ Nova vistoria</div>
+<div class="seg"><b class="on">Ativas</b><b>Agendadas</b><b>Concluídas</b></div>
+<p class="rot">Em andamento</p>
+<div class="grupo">
+  <div class="item"><div class="ic" style="background:#FF9F0A">⌂</div><div class="tx"><b>Av. Paulista, 900</b><span>Fotografar · próximo: Cozinha</span></div><span class="tag" style="background:#FFF1DC;color:#8A4B00">1/2</span><span class="chev">›</span></div>
+  <div class="item"><div class="ic" style="background:#FF453A">!</div><div class="tx"><b>Rua das Acácias, 120</b><span>4 pontos para conferir</span></div><span class="tag" style="background:#FFE5E3;color:#B3261E">Atenção</span><span class="chev">›</span></div>
+</div>
+<p class="rot">Ambientes da Av. Paulista</p>
+<div class="grupo">
+  <div class="item"><div class="ic" style="background:#FFCC00;color:#5A4500">S</div><div class="tx"><b>Sala</b><span>4 fotos · 1 ponto</span></div><span class="tag" style="background:#E3F6E8;color:#1E6B36">Concluído</span></div>
+  <div class="item"><div class="ic" style="background:#FF9F0A">C</div><div class="tx"><b>Cozinha</b><span>Nenhuma foto ainda</span></div><span class="chev">›</span></div>
+  <div class="item"><div class="ic" style="background:#0A84FF">B</div><div class="tx"><b>Banheiro</b><span>Nenhuma foto ainda</span></div><span class="chev">›</span></div>
+</div>
+<div class="tab"><div class="on"><i style="background:#0F766E"></i>Início</div><div><i style="background:#C7C7CC"></i>Relatórios</div><div><i style="background:#C7C7CC"></i>Perfil</div></div>
+</div></body></html>

@@ -65,9 +65,21 @@ export function respostaDaFoto(
     const loc = primeiro.localizacao?.trim();
     const detalhePonto = `${tipo ? `(${tipo})` : ""}${loc ? ` na região indicada como “${loc}”` : ""}`.trim();
 
-    const relato = confirmaveis.length === 1
-      ? `Notei 1 ponto de atenção${detalhePonto ? ` ${detalhePonto}` : ""} nesta foto. Já deixei marcado para conferirmos na etapa de conferência!`
-      : `Notei ${confirmaveis.length} pontos de atenção nesta foto. Já deixei tudo marcado para conferirmos na etapa de conferência!`;
+    // Variantes escolhidas pela foto (determinístico): mesma foto, mesma frase; fotos seguidas, frases diferentes.
+    const variante = Math.abs(indiceFoto) % 3;
+    const ponto = detalhePonto ? ` ${detalhePonto}` : "";
+    const n = confirmaveis.length;
+    const relato = n === 1
+      ? [
+        `Notei 1 ponto de atenção${ponto} nesta foto. Já ficou marcado para a verificação.`,
+        `Achei 1 ponto de atenção${ponto}. Deixei anotado para a verificação, onde você confere no local.`,
+        `Há 1 ponto de atenção${ponto} nesta foto. Ele segue para a verificação, onde você confirma no local.`,
+      ][variante]
+      : [
+        `Notei ${n} pontos de atenção nesta foto. Já ficaram marcados para a verificação.`,
+        `Achei ${n} pontos de atenção aqui. Deixei todos anotados para a verificação, onde você confere no local.`,
+        `Há ${n} pontos de atenção nesta foto. Todos seguem para a verificação, onde você confirma no local.`,
+      ][variante];
     return relato
       + (incertos > 0 ? " Outros sinais ainda precisam de uma foto mais próxima para confirmação." : "")
       + (marcacao ? ` ${marcacao}` : "");

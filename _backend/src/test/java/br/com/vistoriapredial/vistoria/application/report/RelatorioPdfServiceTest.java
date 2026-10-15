@@ -7,6 +7,7 @@ import br.com.vistoriapredial.usuario.domain.PerfilEnum;
 import br.com.vistoriapredial.usuario.domain.Usuario;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
 import br.com.vistoriapredial.vistoria.application.analysis.PreLaudoParser;
+import br.com.vistoriapredial.vistoria.application.playbook.PlaybookVerificacao;
 import br.com.vistoriapredial.vistoria.application.review.RevisaoAchado;
 import br.com.vistoriapredial.vistoria.application.review.DecisaoRevisao;
 import br.com.vistoriapredial.vistoria.application.review.RevisaoAchadoStore;
@@ -59,7 +60,7 @@ class RelatorioPdfServiceTest {
         var objectMapper = JsonMapper.builder().findAndAddModules().build();
         VistoriaResponseMapper responseMapper = new VistoriaResponseMapper(
                 new PreLaudoParser(objectMapper), new RevisaoAchadoStore(objectMapper));
-        pdfService = new RelatorioPdfService(responseMapper, storageService);
+        pdfService = new RelatorioPdfService(responseMapper, storageService, new PlaybookVerificacao(objectMapper));
     }
 
     @Test
@@ -798,9 +799,13 @@ class RelatorioPdfServiceTest {
             // Contém a tomada (não contestado):
             assertThat(text).contains("Quarto · Tomadas e interruptores · desalinhado ou solto");
             // A recomendação livre do provider não vira pedido (AD-014, T11); ela
-            // continua no card, atribuída à análise automática.
-            assertThat(text).doesNotContain("Pedido:");
+            // continua no card, atribuída à análise automática. O pedido é texto da
+            // aplicação, vindo do playbook (ação + elemento + ambiente).
             String pedidos = text.substring(text.indexOf("O QUE PEDIR À CONSTRUTORA"), text.indexOf("COBERTURA DO IMÓVEL"));
+            assertThat(pedidos).doesNotContain("Preencher furo.");
+            assertThat(pedidos).contains("Pedido: Solicitar à construtora o reparo ou a troca da folha da porta do ambiente Quarto antes do aceite.");
+            assertThat(pedidos).contains("Pedido: Solicitar à construtora a fixação e o alinhamento da tomada ou do interruptor do ambiente Quarto antes do aceite.");
+            assertThat(pedidos).doesNotContain("Pedido: Solicitar à construtora a avaliação da fissura");
             // NÃO contém o apontamento contestado (Parede):
             assertThat(pedidos).doesNotContain("Parede");
 

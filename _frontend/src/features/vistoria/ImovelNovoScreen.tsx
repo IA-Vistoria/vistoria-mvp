@@ -5,6 +5,8 @@ import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 
 import { ApiError } from "@/lib/api";
+import { isoDoHorarioDaVistoria } from "@/lib/date-time";
+import { AgendaVistoria } from "./AgendaVistoria";
 import { buildRoomPlan } from "./room-plan";
 import { TIPO_IMOVEL_LABEL, type AmbienteRoteiro, type TipoImovel } from "./types";
 import { criarVistoria } from "./vistoria-service";
@@ -34,7 +36,7 @@ export function ImovelNovoScreen() {
     setBusy(true);
     setError("");
     try {
-      const dataIso = dataVistoria ? new Date(dataVistoria).toISOString() : null;
+      const dataIso = isoDoHorarioDaVistoria(dataVistoria);
       const vistoria = await criarVistoria({
         endereco: endereco.trim(),
         tipoImovel,
@@ -73,15 +75,7 @@ export function ImovelNovoScreen() {
           </select>
         </div>
 
-        <div className="field new-inspection__datetime">
-          <label htmlFor="imovel-data-vistoria">Data e hora agendadas para a vistoria (opcional)</label>
-          <input
-            id="imovel-data-vistoria"
-            type="datetime-local"
-            value={dataVistoria}
-            onChange={(event) => setDataVistoria(event.target.value)}
-          />
-        </div>
+        <AgendaVistoria idCampo="imovel-data-vistoria" valor={dataVistoria} onChange={setDataVistoria} />
         {error ? <div className="form-alert" role="alert">{error}</div> : null}
       </div>
 

@@ -86,6 +86,15 @@ class GeminiComparacaoTest {
     }
 
     @Test
+    void comparacaoTambemUsaTemperaturaBaixa() throws Exception {
+        server.expect(requestTo(GeminiConfiguration.API_URL + "/models/gemini-3.8-flash:generateContent"))
+                .andExpect(jsonPath("$.generationConfig.temperature").value(org.hamcrest.Matchers.lessThanOrEqualTo(0.2)))
+                .andRespond(withSuccess(resposta(reforca()), MediaType.APPLICATION_JSON));
+        service.comparar(pedido());
+        server.verify();
+    }
+
+    @Test
     void suportaComparacaoEEnviaUmaUnicaRequisicaoComDuasImagensRotuladas() throws Exception {
         server.expect(requestTo(GeminiConfiguration.API_URL + "/models/gemini-3.8-flash:generateContent"))
                 .andExpect(header("x-goog-api-key", "chave-ficticia"))

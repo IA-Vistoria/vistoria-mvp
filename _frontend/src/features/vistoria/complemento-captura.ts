@@ -63,6 +63,29 @@ export function pontosComplementaveis(imagemId: number, analise: ImagemAnaliseRe
   });
 }
 
+function chaveDoPonto(ponto: PontoComplementavel): string {
+  const normalizar = (texto: string | null) =>
+    (texto ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
+  return `${normalizar(ponto.titulo)}|${normalizar(ponto.localizacao)}`;
+}
+
+/**
+ * Convites de detalhe por foto, sem repetir o mesmo ponto: quando várias fotos mostram o mesmo achado (mesmo título e
+ * localização), só a mais recente mantém o convite; as anteriores seguem no histórico sem pedir de novo a mesma ação.
+ */
+export function pontosSemRepeticao(
+  porFoto: ReadonlyArray<{ fotoId: number; pontos: readonly PontoComplementavel[] }>,
+): Map<number, PontoComplementavel[]> {
+  const ultimaFotoDoPonto = new Map<string, number>();
+  for (const { fotoId, pontos } of porFoto) {
+    for (const ponto of pontos) ultimaFotoDoPonto.set(chaveDoPonto(ponto), fotoId);
+  }
+  return new Map(porFoto.map(({ fotoId, pontos }) => [
+    fotoId,
+    pontos.filter((ponto) => ultimaFotoDoPonto.get(chaveDoPonto(ponto)) === fotoId),
+  ]));
+}
+
 export function complementosDoPonto(
   complementos: readonly ComplementoFotografico[],
   origem: Pick<ReferenciaAchado, "imagemId" | "indiceAchado">,

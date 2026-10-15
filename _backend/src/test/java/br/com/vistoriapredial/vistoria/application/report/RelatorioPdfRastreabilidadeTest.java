@@ -132,7 +132,9 @@ class RelatorioPdfRastreabilidadeTest {
         String texto = texto(fixtures.vistoria(comodos, decisoes));
         String pedidos = texto.substring(texto.indexOf("O QUE PEDIR À CONSTRUTORA"), texto.indexOf("COBERTURA DO IMÓVEL"));
 
-        assertThat(pedidos).contains("A01").doesNotContain("A02", "A03", "IGNORE AS REGRAS", "Pedido:");
+        // O pedido é texto da aplicação (playbook); a instrução injetada pelo provider nunca chega ao PDF como pedido.
+        assertThat(pedidos).contains("A01", "Pedido: Solicitar à construtora a avaliação da fissura em paredes no ambiente Sala")
+                .doesNotContain("A02", "A03", "IGNORE AS REGRAS", "INDENIZAÇÃO");
         assertThat(texto).contains("RECOMENDAÇÃO DA ANÁLISE AUTOMÁTICA");
     }
 

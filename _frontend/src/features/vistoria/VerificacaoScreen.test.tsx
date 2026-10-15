@@ -15,6 +15,12 @@ async function fotoCarregada() {
   return fotos[fotos.length - 1];
 }
 
+const { playbookMock } = vi.hoisted(() => ({ playbookMock: { valor: null as unknown } }));
+vi.mock("./playbook", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./playbook")>()),
+  buscarPlaybook: vi.fn(async () => playbookMock.valor),
+}));
+
 const push = vi.fn();
 const router = { push, replace: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -93,7 +99,104 @@ function vistoriaComAchado(tipo = "OUTRO"): VistoriaResponse {
 describe("VerificacaoScreen", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    playbookMock.valor = null;
     vi.mocked(buscarVistoria).mockResolvedValue(vistoria());
+  });
+
+  describe("playbook de verificação", () => {
+    const opcao = (rotulo: string, decisao: string, contexto: string) => ({ rotulo, decisao, contexto });
+    const manchaPlaybook = {
+      versao: "pb-1",
+      entradas: [
+        {
+          defeito: "MANCHA", elemento: null, pergunta: "Olhe a mancha marcada{em_elemento}: ela sai ao passar um pano?",
+          comoConferir: "Passe um pano levemente úmido na borda da mancha.",
+          opcoes: [
+            opcao("Não sai, continua", "CONCORDO", "A mancha não saiu ao limpar."),
+            opcao("Sai só em parte", "CONTEXTO_ADICIONAL", "A mancha saiu só em parte."),
+            opcao("Saiu ao limpar", "CONTESTO", "Era sujeira e saiu ao limpar."),
+          ],
+          pedido: "Solicitar à construtora a remoção da mancha no ambiente {ambiente}.", porQueImporta: "Mancha que não sai pode ser do material.",
+        },
+        { defeito: null, elemento: null, pergunta: "Global?", comoConferir: "Olhe.", opcoes: [opcao("Sim", "CONCORDO", "Sim."), opcao("Parte", "CONTEXTO_ADICIONAL", "Parte."), opcao("Não", "CONTESTO", "Não.")], pedido: "Solicitar x no ambiente {ambiente}.", porQueImporta: "Importa." },
+      ],
+    };
+
+    function comMancha() {
+      const result = vistoriaComAchado("Mancha");
+      const ap = listarApontamentos(result)[0];
+      result.apontamentos = [{ ...ap, defeito: "MANCHA", elemento: "PAREDES" }];
+      vi.mocked(buscarVistoria).mockResolvedValue(result);
+      vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+      return result;
+    }
+
+    it("pergunta, como conferir e opções vêm do playbook para defeitos que antes eram genéricos", async () => {
+      playbookMock.valor = manchaPlaybook;
+      comMancha();
+      render(<VerificacaoScreen vistoriaId={10} />);
+      expect(await screen.findByText("Olhe a mancha marcada em paredes: ela sai ao passar um pano?")).toBeDefined();
+      expect(screen.getByText(/Passe um pano levemente úmido na borda da mancha\./)).toBeDefined();
+      expect(screen.getByText("Como conferir:")).toBeDefined();
+      for (const rotulo of ["Não sai, continua", "Sai só em parte", "Saiu ao limpar", "Contestar com motivo", "Outra observação", "Não consigo avaliar agora"]) {
+        expect(screen.getByRole("button", { name: rotulo })).toBeDefined();
+      }
+      expect(screen.queryByText(/Confira no local o ponto/)).toBeNull();
+      await fotoCarregada();
+      await userEvent.setup().click(screen.getByText("Por que isso importa"));
+      expect(screen.getByText("Mancha que não sai pode ser do material.")).toBeDefined();
+    });
+
+    it("oferece dúvidas prontas do ponto e responde com o pedido do playbook", async () => {
+      playbookMock.valor = manchaPlaybook;
+      comMancha();
+      const user = userEvent.setup();
+      render(<VerificacaoScreen vistoriaId={10} />);
+      await screen.findByText(/Olhe a mancha marcada/);
+      await fotoCarregada();
+      await user.click(screen.getByText("Dúvidas sobre este ponto"));
+      await user.click(screen.getByRole("button", { name: "O que peço à construtora?" }));
+      expect(screen.getByText(/Solicitar à construtora a remoção da mancha no ambiente Sala\./)).toBeDefined();
+    });
+
+    it("escolher uma opção do playbook registra a decisão e o contexto dela", async () => {
+      playbookMock.valor = manchaPlaybook;
+      comMancha();
+      vi.mocked(revisarLote).mockResolvedValue(vistoria());
+      const user = userEvent.setup();
+      render(<VerificacaoScreen vistoriaId={10} />);
+      await screen.findByText(/Olhe a mancha marcada/);
+      await fotoCarregada();
+      await user.click(screen.getByRole("button", { name: "Saiu ao limpar" }));
+      await waitFor(() => expect(revisarLote).toHaveBeenCalledWith(10, {
+        membros: [{ imagemId: 8, indiceAchado: 0 }], decisao: "CONTESTO", contexto: "Era sujeira e saiu ao limpar.",
+      }));
+    });
+
+    it("apontamento sem código de defeito (texto livre do achado) ainda recebe a pergunta de umidade", async () => {
+      playbookMock.valor = {
+        versao: "pb-1",
+        entradas: [
+          { defeito: "UMIDADE_MOFO", elemento: null, pergunta: "Encoste a mão na área marcada{em_elemento}: está úmida ou só escurecida?", comoConferir: "Passe a palma da mão.", opcoes: [opcao("Está úmida", "CONCORDO", "Está úmida ao toque."), opcao("Só escurecida", "CONTEXTO_ADICIONAL", "Escurecida."), opcao("Não é mancha", "CONTESTO", "Não é mancha.")], pedido: "Solicitar x no ambiente {ambiente}.", porQueImporta: "Importa." },
+          { defeito: null, elemento: null, pergunta: "Global?", comoConferir: "Olhe.", opcoes: [opcao("Sim", "CONCORDO", "Sim."), opcao("Parte", "CONTEXTO_ADICIONAL", "Parte."), opcao("Não", "CONTESTO", "Não.")], pedido: "Solicitar x no ambiente {ambiente}.", porQueImporta: "Importa." },
+        ],
+      };
+      // Sem `apontamentos` consolidados: o front monta o ponto a partir do achado, com `tipo` em texto livre.
+      vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado("Infiltração"));
+      vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+      render(<VerificacaoScreen vistoriaId={10} />);
+      expect(await screen.findByText("Encoste a mão na área marcada: está úmida ou só escurecida?")).toBeDefined();
+      expect(screen.queryByText("Global?")).toBeNull();
+    });
+
+    it("sem playbook (rede falhou) mantém a pergunta e as opções locais", async () => {
+      playbookMock.valor = null;
+      comMancha();
+      render(<VerificacaoScreen vistoriaId={10} />);
+      expect(await screen.findByText(/Confira no local o ponto/)).toBeDefined();
+      expect(screen.getByRole("button", { name: "Confirmo" })).toBeDefined();
+      expect(screen.queryByText("Como conferir:")).toBeNull();
+    });
   });
 
   it("retry da segunda foto integral invalida o blob falho e busca novos bytes", async () => {
@@ -455,25 +558,41 @@ describe("VerificacaoScreen", () => {
     expect(foto.parentElement!.style.minHeight).toBe("");
   });
 
-  it("rola a conversa até o fim quando a foto termina de carregar", async () => {
+  it("mantém o início do item visível quando a foto carrega, sem rolar até o fim nem avisar de mensagem nova", async () => {
     vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado());
     vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
     const { container } = render(<VerificacaoScreen vistoriaId={10} />);
     const foto = await screen.findByRole("img", { name: /foto do achado/i });
     const chat = container.querySelector<HTMLElement>(".verification-chat")!;
+    const divisor = container.querySelector<HTMLElement>(".verification-chat__divider")!;
+    Object.defineProperty(divisor, "offsetTop", { configurable: true, get: () => 140 });
     let scrollTop = 0;
     Object.defineProperty(chat, "scrollHeight", { configurable: true, get: () => 900 });
-    Object.defineProperty(chat, "scrollTop", {
-      configurable: true,
-      get: () => scrollTop,
-      set: (valor: number) => {
-        scrollTop = valor;
-      },
-    });
+    Object.defineProperty(chat, "clientHeight", { configurable: true, get: () => 400 });
+    Object.defineProperty(chat, "scrollTop", { configurable: true, get: () => scrollTop, set: (valor: number) => { scrollTop = valor; } });
 
-    fireEvent.load(foto);
+    fireEvent.load(foto); // a foto cresce o conteúdo, mas o item continua começando no topo da área visível
 
-    expect(scrollTop).toBe(900);
+    expect(scrollTop).not.toBe(900);
+    expect(screen.queryByRole("button", { name: /Novas mensagens/ })).toBeNull();
+  });
+
+  it("depois de responder, a conversa volta a acompanhar o fim", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado());
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+    vi.mocked(revisarLote).mockResolvedValue(vistoria());
+    const user = userEvent.setup();
+    const { container } = render(<VerificacaoScreen vistoriaId={10} />);
+    await fotoCarregada();
+    const chat = container.querySelector<HTMLElement>(".verification-chat")!;
+    let scrollTop = 0;
+    Object.defineProperty(chat, "scrollHeight", { configurable: true, get: () => 900 });
+    Object.defineProperty(chat, "clientHeight", { configurable: true, get: () => 400 });
+    Object.defineProperty(chat, "scrollTop", { configurable: true, get: () => scrollTop, set: (valor: number) => { scrollTop = valor; } });
+
+    await user.click(screen.getByRole("button", { name: "Confirmo" }));
+
+    await waitFor(() => expect(scrollTop).toBe(900));
   });
 
   it("baixa uma única vez a foto compartilhada por dois apontamentos", async () => {
@@ -564,6 +683,8 @@ describe("VerificacaoScreen", () => {
     expect(await screen.findByText("Achado crítico.")).toBeDefined();
     expect(screen.queryByText("Achado leve.")).toBeNull();
     expect(screen.getByText("Gravidade crítica")).toBeDefined();
+    // V3-8: a cor do selo é a da gravidade (Atenção), não o azul informativo.
+    expect(screen.getByText("Gravidade crítica").className).toContain("badge--bad");
     expect(screen.getByText("Por que isso importa")).toBeDefined();
     expect(screen.getByText("Pode haver infiltração ativa.")).toBeDefined();
     expect(screen.getByText("Recomendação: Pedir avaliação presencial.")).toBeDefined();

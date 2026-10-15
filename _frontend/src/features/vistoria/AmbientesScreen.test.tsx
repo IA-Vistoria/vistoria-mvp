@@ -140,6 +140,9 @@ describe("AmbientesScreen", () => {
     expect(screen.getByText("Fotografar")).toBeDefined();
     expect(screen.getByRole("button", { name: "Fotografar Sala" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Fotografar Quarto 2" })).toBeDefined();
+    // V3-3: cada cartão traz o ícone com o tom do ambiente (identidade, não estado).
+    expect(screen.getByRole("button", { name: "Fotografar Sala" }).querySelector(".ambiente-icone--sala")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Fotografar Quarto 2" }).querySelector(".ambiente-icone--quarto")).not.toBeNull();
   });
 
   it("distingue próximo ambiente, análise pendente e concluído sem bloquear revisita", async () => {

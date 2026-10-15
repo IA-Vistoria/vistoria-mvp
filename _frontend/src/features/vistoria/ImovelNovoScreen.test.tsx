@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -75,7 +75,7 @@ describe("ImovelNovoScreen", () => {
     });
   });
 
-  it("envia data e hora da vistoria convertida para ISO quando preenchida", async () => {
+  it("envia data e hora da vistoria convertida para ISO no horário de São Paulo", async () => {
     const user = userEvent.setup();
     render(<ImovelNovoScreen />);
     await user.type(screen.getByLabelText("Imóvel"), "Apto 202");
@@ -88,8 +88,22 @@ describe("ImovelNovoScreen", () => {
     expect(criarVistoria).toHaveBeenCalledWith(
       expect.objectContaining({
         endereco: "Apto 202",
-        dataVistoria: new Date("2026-10-15T10:30").toISOString(),
+        // 10:30 em São Paulo (UTC-3), seja qual for o fuso do aparelho: é como o app exibe depois.
+        dataVistoria: "2026-10-15T13:30:00.000Z",
       }),
     );
+  });
+
+  it("agenda pela faixa de dias e horários", async () => {
+    const user = userEvent.setup();
+    render(<ImovelNovoScreen />);
+    await user.type(screen.getByLabelText("Imóvel"), "Apto 303");
+    const dias = within(screen.getByRole("group", { name: "Dia da vistoria" })).getAllByRole("button");
+    await user.click(dias[1]);
+    await user.click(screen.getByRole("button", { name: "14:00" }));
+    await user.click(screen.getByRole("button", { name: "Montar plano da vistoria" }));
+
+    const enviado = vi.mocked(criarVistoria).mock.calls.at(-1)?.[0];
+    expect(enviado?.dataVistoria).toMatch(/T17:00:00\.000Z$/);
   });
 });

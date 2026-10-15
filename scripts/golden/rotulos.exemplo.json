@@ -1,0 +1,8 @@
+[
+  { "id": "sala-001", "arquivo": "sala-001.jpg", "tipoAmbiente": "SALA", "categoria": "VISAO_GERAL",
+    "expected": [{ "category": "UMIDADE_INFILTRACAO" }], "nota": "mancha no canto do teto, tinta estufada" },
+  { "id": "sala-002", "arquivo": "sala-002.jpg", "tipoAmbiente": "SALA", "categoria": "VISAO_GERAL",
+    "expected": [], "nota": "FOTO LIMPA com sombra de janela (armadilha de falso positivo)" },
+  { "id": "banheiro-001", "arquivo": "banheiro-001.jpg", "tipoAmbiente": "BANHEIRO", "categoria": "DETALHE", "elementoAlvo": "REJUNTE_REVESTIMENTO",
+    "expected": [{ "category": "REJUNTE" }] }
+]

@@ -54,4 +54,12 @@ describe("OnboardingScreen — promessas e limites (U04)", () => {
     expect(textos).toMatch(/registre outro ângulo/i);
     expect(textos).not.toMatch(/\bassin(e|ar)\b|antes de assinar|diagnóstic|laudo|garant/i);
   });
+
+  it("expõe o progresso com papel válido e deixa a região rolável alcançável pelo teclado", () => {
+    render(<OnboardingScreen />);
+
+    expect(screen.getByRole("img", { name: "Passo 1 de 3" })).toBeDefined();
+    const regiao = screen.getByRole("region", { name: "Conteúdo da etapa" });
+    expect(regiao.getAttribute("tabindex")).toBe("0");
+  });
 });

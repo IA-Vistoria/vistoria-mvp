@@ -37,7 +37,7 @@ export function OnboardingScreen({ destinoFinal = "/" }: OnboardingScreenProps) 
         <button className="onboarding__skip" onClick={skip}>Pular</button>
       </header>
 
-      <section className="onboarding__content" aria-live="polite">
+      <section className="onboarding__content" aria-live="polite" aria-label="Conteúdo da etapa" tabIndex={0}>
         <OnboardingArtwork step={step} />
         <div className="onboarding__copy">
           <h1>{slide.title}</h1>
@@ -47,7 +47,7 @@ export function OnboardingScreen({ destinoFinal = "/" }: OnboardingScreenProps) 
       </section>
 
       <footer className="onboarding__footer">
-        <div className="onboarding__progress" aria-label={`Passo ${step + 1} de ${ONBOARDING_SLIDES.length}`}>
+        <div className="onboarding__progress" role="img" aria-label={`Passo ${step + 1} de ${ONBOARDING_SLIDES.length}`}>
           {ONBOARDING_SLIDES.map((item, index) => (
             <span key={item.title} className={index === step ? "onboarding__dot onboarding__dot--active" : "onboarding__dot"} />
           ))}

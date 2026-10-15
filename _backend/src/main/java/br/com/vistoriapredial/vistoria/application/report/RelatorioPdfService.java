@@ -2,6 +2,7 @@ package br.com.vistoriapredial.vistoria.application.report;
 
 import br.com.vistoriapredial.vistoria.application.ImageDimensionGuard;
 import br.com.vistoriapredial.storage.StorageService;
+import br.com.vistoriapredial.vistoria.application.playbook.PlaybookVerificacao;
 import br.com.vistoriapredial.storage.ImagemOrientada;
 import br.com.vistoriapredial.storage.StoredFile;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
@@ -60,10 +61,13 @@ public class RelatorioPdfService {
 
     private final VistoriaResponseMapper responseMapper;
     private final StorageService storageService;
+    private final PlaybookVerificacao playbook;
 
-    public RelatorioPdfService(VistoriaResponseMapper responseMapper, StorageService storageService) {
+    public RelatorioPdfService(VistoriaResponseMapper responseMapper, StorageService storageService,
+                               PlaybookVerificacao playbook) {
         this.responseMapper = responseMapper;
         this.storageService = storageService;
+        this.playbook = playbook;
     }
 
     public byte[] gerar(Vistoria vistoria) {
@@ -246,6 +250,7 @@ public class RelatorioPdfService {
         // ocupar uma página sozinho (A07).
         html.append("<p class=\"aviso\">").append(AVISO_RELATORIO).append("</p>");
 
+        html.append(blocoResumo(rastro));
         html.append(blocoOQuePedirAConstrutora(rastro));
         html.append(blocoCobertura(rastro));
 
@@ -362,6 +367,45 @@ public class RelatorioPdfService {
      * recomendação livre do provider não vira pedido (AD-014); contestados e
      * não avaliados ficam fora.
      */
+    /**
+     * Resumo da primeira página (AC-P1): contagens por gravidade e por ambiente, tiradas da mesma lista que numera
+     * os apontamentos do corpo (A01, A02…), para o resumo nunca discordar do documento. As faixas usam os mesmos
+     * rótulos dos selos dos cartões. Sem apontamentos, diz isso sem sugerir imóvel aprovado.
+     */
+    private String blocoResumo(RastreabilidadeRelatorio rastro) {
+        List<ApontamentoResponseDto> apontamentos = rastro.apontamentosOrdenados();
+        StringBuilder sb = new StringBuilder("<div class=\"resumo-apontamentos\">")
+                .append("<p class=\"pedidos-titulo\">Resumo dos apontamentos</p>");
+        if (apontamentos.isEmpty()) {
+            return sb.append("<p class=\"valor\">Nenhum apontamento da IA nas fotos analisadas. Isso não significa que ")
+                    .append("o imóvel está sem problemas: veja abaixo a cobertura de cada ambiente.</p></div>")
+                    .toString();
+        }
+
+        Map<String, Long> porGravidade = new LinkedHashMap<>();
+        for (var faixa : List.of(AnaliseVistoria.GravidadeAchado.ALTA, AnaliseVistoria.GravidadeAchado.MEDIA,
+                AnaliseVistoria.GravidadeAchado.BAIXA)) {
+            porGravidade.put(labelGravidade(faixa), 0L);
+        }
+        apontamentos.forEach(ap -> porGravidade.merge(labelGravidade(ap.gravidade()), 1L, Long::sum));
+        Map<String, Long> porAmbiente = apontamentos.stream().collect(Collectors.groupingBy(
+                ap -> ap.ambienteNome() == null ? "Sem ambiente" : ap.ambienteNome(),
+                LinkedHashMap::new, Collectors.counting()));
+
+        sb.append("<table class=\"resumo-tabela\"><tr><td class=\"resumo-coluna\">")
+                .append("<p class=\"resumo-subtitulo\">Por gravidade</p><table class=\"resumo-linhas\">");
+        porGravidade.forEach((rotulo, quantidade) -> sb.append("<tr><td>").append(escape(rotulo))
+                .append("</td><td class=\"resumo-qtde\">").append(quantidade).append("</td></tr>"));
+        sb.append("</table></td><td class=\"resumo-coluna\">")
+                .append("<p class=\"resumo-subtitulo\">Por ambiente</p><table class=\"resumo-linhas\">");
+        porAmbiente.forEach((ambiente, quantidade) -> sb.append("<tr><td>").append(escape(ambiente))
+                .append("</td><td class=\"resumo-qtde\">").append(quantidade).append("</td></tr>"));
+        sb.append("</table></td></tr></table>")
+                .append("<p class=\"resumo-total\">Total: ").append(apontamentos.size())
+                .append(apontamentos.size() == 1 ? " apontamento" : " apontamentos").append("</p></div>");
+        return sb.toString();
+    }
+
     private String blocoOQuePedirAConstrutora(RastreabilidadeRelatorio rastro) {
         List<ApontamentoResponseDto> pedidos = rastro.apontamentosOrdenados().stream()
                 .filter(ap -> {
@@ -378,10 +422,20 @@ public class RelatorioPdfService {
         for (ApontamentoResponseDto ap : pedidos) {
             sb.append("<p class=\"pedido-linha\"><strong>").append(rastro.idApontamento(ap)).append(" · ")
                     .append(escape(ap.ambienteNome())).append(" · ").append(escape(ap.titulo())).append("</strong>")
-                    .append(" (fotos ").append(String.join(", ", rastro.fotosDoApontamento(ap))).append(")</p>");
+                    .append(" (fotos ").append(String.join(", ", rastro.fotosDoApontamento(ap))).append(")</p>")
+                    .append("<p class=\"pedido-recomendacao\">Pedido: ").append(escape(textoDoPedido(ap))).append("</p>");
         }
         sb.append("</div></div>");
         return sb.toString();
+    }
+
+    /**
+     * Pedido redigido pela aplicação a partir do playbook (ação + elemento + ambiente). Nunca usa a recomendação
+     * livre do provider (AD-014); sem tipo de defeito reconhecido cai na entrada global do playbook.
+     */
+    private String textoDoPedido(ApontamentoResponseDto ap) {
+        return PlaybookVerificacao.resolverTexto(
+                playbook.resolver(ap.defeito(), ap.elemento()).pedido(), ap.ambienteNome(), ap.elemento());
     }
 
     /** Cobertura do imóvel e respostas: lacunas visíveis antes dos detalhes. */
@@ -1176,12 +1230,20 @@ public class RelatorioPdfService {
               .valor { font-size: 11.5px; line-height: 1.5; }
               .visto-fotos { font-size: 10px; font-weight: bold; color: #5A6072; background: #F1F3F5; padding: 2px 6px; border-radius: 4px; margin-left: 6px; }
               .manifestacao { background: #F9FAFB; border-left: 3px solid #0F766E; padding: 6px 10px; margin-top: 8px; font-size: 11px; }
+              .resumo-apontamentos { border: 1px solid #CBD5E1; border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; page-break-inside: avoid; }
+              .resumo-tabela { width: 100%; border-collapse: collapse; }
+              .resumo-coluna { width: 50%; vertical-align: top; padding-right: 16px; }
+              .resumo-subtitulo { font-size: 10.5px; font-weight: bold; color: #5A6072; margin: 0 0 4px; }
+              .resumo-linhas { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+              .resumo-linhas td { padding: 3px 0; border-bottom: 1px solid #E2E8F0; }
+              .resumo-qtde { text-align: right; font-weight: bold; width: 40px; }
+              .resumo-total { font-size: 11.5px; font-weight: bold; margin: 8px 0 0; }
               .pedidos-construtora { background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; page-break-inside: avoid; }
               .pedidos-titulo { font-size: 13px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: #0F766E; margin: 0 0 10px; }
               .pedidos-lista { font-size: 11.5px; line-height: 1.5; }
               .pedido-item { margin-bottom: 8px; }
               .pedido-linha { margin: 0 0 2px; }
-              .pedido-recomendacao { margin: 0; color: #334155; }
+              .pedido-recomendacao { margin: 0 0 9px; color: #334155; }
               .limpeza-pendente { background: #FEF3C7; border: 1px solid #FDE68A; border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; font-size: 11.5px; color: #92400E; }
               .aviso { margin: 0 0 18px; padding: 8px 12px; border-left: 3px solid #9AA1B4; background: #F9FAFB; font-size: 9.5px; line-height: 1.5; color: #5A6072; }
               .ambiente-inicio { page-break-inside: avoid; }

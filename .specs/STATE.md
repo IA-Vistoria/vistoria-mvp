@@ -1,5 +1,48 @@
 # STATE
 
+## Plano final de melhoria — chat, IA, checklist e PDF (15/10/2026)
+
+- Pedido do dono: vistoria bem guiada e assertiva, chat orgânico, checklist/PDF reais,
+  melhor front-end sem quebrar o existente. Modo: auditoria + plano + correções provadas.
+- Artefatos: `GUIA-FINAL-MELHORIAS-2026-10-15.md` (visão e decisões),
+  `GUIA-MELHORIAS-UX-2026-10-15.md` (diagnóstico de tela) e
+  `features/melhoria-final-ia-checklist-pdf-2026-10-15/` (`spec`/`design`/`tasks`/`validation`).
+- **Onda 0 executada** (artigo no chat, inferência com palavra inteira e negação,
+  temperatura do Gemini, contraste/ARIA/ícone/manifest). Backend 1038 testes/0 falhas;
+  frontend 614/615 por base (1 falha preexistente de `Blob` Node22×jsdom, reproduzida na
+  árvore limpa); E2E 141 pass; axe 0 em 10 rotas×2 viewports. Ver `validation.md`.
+- **Ondas 1–6 planejadas, não executadas.** Ordem: medir (golden set) → playbook →
+  catálogo/conferências → PDF → UX → encerramento. Não declarar precisão de IA: nada foi medido.
+- Decisões abertas do dono: D1 (texto do modelo no chat; recomendado **não**), D2 (provedor
+  de produção), D3 (ativar complemento), D4 (conferências no PDF), D5 (telemetria de
+  decisões), D6 (assistente livre; fora do MVP). Detalhes no guia final.
+- **Decisões do dono (15/10):** D2 — produção roda **Gemini `gemini-3.8-flash`** (o prompt
+  `gemini-visual-v2` é o que importa melhorar primeiro; temperatura já fixada em 0,1). D7 —
+  **o PDF não mostra provedor/modelo/prompt** (informação estratégica); T4.4 descartada.
+- Executado depois da Onda 0: playbook (Onda 2), pedidos do playbook no PDF (T4.2), resumo na
+  1ª página do PDF (T4.1), rolagem pelo começo da resposta nova na captura (T2.5), kit golden
+  (T1.1, sem fotos reais). Evidências em `validation.md`.
+- **15/10 (tarde):** D5 = não (T1.4 cancelada). D3 = ligar o complemento fotográfico,
+  validado ponta a ponta (tela de retorno focada corrigida) e repassado pelo deploy
+  (`APP_CAPTURA_COMPLEMENTO_ENABLED`, padrão `false`; o dono cria a variável no GitHub).
+  **AD-018 — Interface premium (direção A, aprovada pelo dono):** o lilás sai, entra a família
+  sálvia (`--tint*`), títulos em Fraunces (OFL, local), sombras em camadas e raios 12–20 px;
+  tokens oficiais do v1 (`--ink`, `--canvas`, `--border`, `--primary`) mantidos. A referência
+  `prototipo/v1/` passa a valer para estrutura e fluxo, não para o acabamento visual.
+  Ver `features/interface-premium-2026-10-15/`.
+- **AD-019 — Alto padrão v2 (pedido do dono):** superfícies de prestígio em verde-tinta com grão,
+  champanhe como realce raro, fundo papel com aurora, Perfil em lista agrupada, agendamento em
+  faixa de dias + horários; horário agendado lido/escrito sempre no fuso de São Paulo (corrige
+  deslocamento fora de UTC-3). Spec `interface-premium-2026-10-15/spec-v2-alto-padrao.md`.
+- **AD-020 — Painel do imóvel v3 (decisão delegada pelo dono):** após pesquisa com 37 apps, o
+  verde fica como marca/ação e ganha camada de significado: cores de gravidade, tom e ícone por
+  ambiente, herói do relatório com número dominante e frase-resumo derivada das contagens, Início
+  com cabeçalho claro e blocos-filtro numéricos. Spec `interface-premium-2026-10-15/spec-v3-painel.md`.
+- Atenção (não alterado): a Política de Privacidade cita "OCI Generative AI" e "Google Gemini";
+  remover nomes é decisão jurídica (LGPD, transparência sobre compartilhamento).
+- Preservação: sem push de PR/deploy/DDL; `graphify-out/` fora do commit (regenerado:
+  7332 nós/20953 arestas/354 comunidades, AST local).
+
 ## Entrega local atual — complemento fotográfico e clareza (14/10/2026)
 
 - Usuário inicialmente autorizou finalizar localmente. Depois, nesta retomada,
