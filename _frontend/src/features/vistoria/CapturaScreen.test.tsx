@@ -9,7 +9,7 @@ import {
 } from "./vistoria-service";
 import type { AchadoAnaliseImagem, ComplementoFotografico, ImagemAnaliseResponse, ImagemVistoria, VistoriaResponse } from "./types";
 import { ApiError } from "@/lib/api";
-import { TEXTOS_FOTO } from "./conversa-textos";
+import { TEXTOS_FOTO, textoSemAchados } from "./conversa-textos";
 
 const push = vi.fn();
 const replace = vi.fn();
@@ -340,7 +340,7 @@ describe("CapturaScreen", () => {
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
     await waitFor(() => expect(screen.getByTestId("resposta-100").textContent)
-      .toBe("Foto registrada. Não identifiquei apontamentos visuais na área mostrada."));
+      .toBe(textoSemAchados(100)));
     expect(screen.queryByTestId("resposta-101")).toBeNull();
     expect(screen.getByText("Analisando 1 foto, pode continuar.")).toBeDefined();
   });
@@ -376,7 +376,7 @@ describe("CapturaScreen", () => {
 
     await waitFor(() => expect(reanalisarImagem).toHaveBeenCalledWith(10, 100));
     await waitFor(() => expect(screen.getByTestId("resposta-100").textContent)
-      .toBe("Foto registrada. Não identifiquei apontamentos visuais na área mostrada."));
+      .toBe(textoSemAchados(100)));
     expect(buscarAnaliseImagem).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("button", { name: "Tentar analisar de novo" })).toBeNull();
   });
@@ -399,7 +399,7 @@ describe("CapturaScreen", () => {
     });
 
     await waitFor(() => expect(screen.getByTestId("resposta-100").textContent)
-      .toBe("Foto registrada. Não identifiquei apontamentos visuais na área mostrada."));
+      .toBe(textoSemAchados(100)));
     expect(buscarAnaliseImagem).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("button", { name: "Tentar analisar de novo" })).toBeNull();
   });

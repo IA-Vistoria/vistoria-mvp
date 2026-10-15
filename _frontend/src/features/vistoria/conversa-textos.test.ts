@@ -2,11 +2,23 @@ import { describe, expect, it } from "vitest";
 import { TEXTOS_FOTO, aberturaCaptura, artigoDoAmbiente, aberturaVerificacao, formatarElementosVisiveis, saudacao, textoAnalisesEmAndamento, textoSemAchados } from "./conversa-textos";
 
 describe("textos da conversa guiada", () => {
-  it.each([0, 1])("foto suficiente sem achado não aprova o imóvel na variação %i", (indice) => {
+  it.each([0, 1, 2])("foto suficiente sem achado não aprova o imóvel na variação %i", (indice) => {
     const texto = textoSemAchados(indice, "as paredes");
     expect(texto).not.toMatch(/tudo em ordem|aprovado|íntegro/i);
     expect(texto).toMatch(/foto|imagem/i);
     expect(texto.toLowerCase()).toContain("as paredes");
+  });
+
+  it("duas fotos seguidas sem achado nunca recebem a mesma fala", () => {
+    for (const elementos of [null, "as paredes", "o piso e o teto"]) {
+      for (let indice = 0; indice < 200; indice += 1) {
+        expect(textoSemAchados(indice + 1, elementos)).not.toBe(textoSemAchados(indice, elementos));
+      }
+    }
+  });
+
+  it("a mesma foto sempre recebe a mesma fala", () => {
+    expect(textoSemAchados(7, "as paredes")).toBe(textoSemAchados(7, "as paredes"));
   });
 
   it("códigos desconhecidos de elementos não viram fala do provider", () => {

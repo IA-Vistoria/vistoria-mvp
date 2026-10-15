@@ -63,3 +63,41 @@ tela; zoom 200%; câmera física; HEIC; rede ruim; axe na rota de relatório; E2
 
 Sem push/PR/deploy/DDL. `graphify-out/` fora do commit. Nenhuma migration criada.
 Contratos públicos inalterados (campo novo só em configuração: `gemini.temperature`).
+
+---
+
+# Validação — Ondas 1.1 (golden), 2 e partes de 4/5 (15/10/2026)
+
+Escopo: o que foi **efetivamente entregue e executado** depois da Onda 0. Ainda **não**
+executados: T1.2, T1.3, T1.4, Onda 3, T4.1/T4.3/T4.4, T5.3 (restante), T5.4–T5.7 e a Onda 6.
+
+| Entrega | Evidência executada |
+|---|---|
+| Playbook (29 entradas) + `GET /api/catalogo/verificacao` | `PlaybookVerificacaoTest` (19) e `PlaybookControllerIntegrationTest` (3) verdes; fail-fast no start |
+| Verificação com pergunta/“Como conferir”/opções/dúvidas do playbook | Vitest da feature `vistoria`; E2E `jornada-cliente`, `complemento-fotografico`, `captura`, `v1-*` (189 passaram, 1 pulado, 0 falhas na stack local com IA mock) |
+| Captura sem repetição, artigos, variantes de “sem achados” | `conversa-textos.test.ts` (propriedade: 200 índices × 3 formas), `photo-reply.test.ts`, `CapturaScreen.test.tsx` |
+| Âncora de rolagem da verificação | testes unitários da âncora + E2E acima |
+| Relatório (ambiente no cartão, título, rodapé) | Vitest + E2E |
+| PDF: “Pedido:” do playbook sob cada A-item | `RelatorioPdfServiceTest`, `RelatorioPdfRastreabilidadeTest` (pedido do playbook presente; texto injetado do provedor ausente) |
+| Kit golden (`scripts/golden/*`) | `node --test scripts/golden/*.test.mjs`: **19 passaram**; execução ponta a ponta com o mock (4 fotos, baseline gravado e recomparado, exit 0; baseline vazio/falho é recusado) |
+
+## Gates reexecutados no estado final desta rodada
+
+| Comando | Resultado |
+|---|---|
+| `env -u JWT_SECRET ./mvnw -q test` (backend completo) | exit 0 — **1060 testes, 0 falhas, 0 erros, 1 pulado** (soma dos relatórios surefire) |
+| `npm run lint`; `npx tsc --noEmit` | exit 0 |
+| `NEXT_PUBLIC_API_URL=/api` e `=http://localhost:8080/api` `npm test` | 654/655 em cada base — a única falha é a **preexistente** `api.test.ts › devolve blob autenticado com Bearer` |
+| `npx vitest run src/features/vistoria` nas duas bases (após as variantes de fala) | 522/522 |
+
+## Defeitos achados rodando as coisas (e corrigidos)
+
+- Harness golden gravava baseline vazio e assumia `image/jpeg` (PNG com extensão `.jpg` ⇒ 422): `podeFixarBaseline` e `detectarMime`.
+- Pedido do PDF dizia “da Quarto” (gênero): texto neutro “no/do ambiente {nome}”, com teste que proíbe artigos.
+- Mudar o número de variantes quebrou 3 testes que fixavam a frase: agora esperam `textoSemAchados(<id da foto>)` — mesma regra de escolha do código, sem relaxar a asserção.
+
+## Continua **não verificado**
+
+Precisão real da IA (nenhuma foto rotulada, nenhum provedor real chamado); gate canônico
+com Docker (`check-quality.sh`, `check-browser.sh`); Oracle real; CI remota; leitor de tela,
+zoom 200%, câmera física, HEIC, rede ruim; axe na rota de relatório.

@@ -59,15 +59,22 @@ export function formatarElementosVisiveis(elementos?: (string | null | undefined
 const SEM_ACHADOS = [
   "Foto registrada. Não identifiquei apontamentos visuais na área mostrada.",
   "Foto registrada. Não encontrei indícios visuais de problemas nesta imagem.",
+  "Foto registrada. Nada chamou atenção na área que aparece aqui.",
 ] as const;
 
+function comPrimeiraMaiuscula(texto: string): string {
+  return `${texto.charAt(0).toUpperCase()}${texto.slice(1)}`;
+}
+
+/** A variante vem do índice da foto, então duas fotos seguidas nunca recebem a mesma fala. */
 export function textoSemAchados(indiceFoto = 0, elementosFormatados?: string | null): string {
+  const variante = Math.abs(indiceFoto) % 3;
   if (elementosFormatados) {
-    return Math.abs(indiceFoto) % 2 === 0
-      ? `Foto registrada. Consegui ver ${elementosFormatados}; não identifiquei apontamentos nesta imagem.`
-      : `Foto registrada. ${elementosFormatados.charAt(0).toUpperCase()}${elementosFormatados.slice(1)} estão visíveis; não encontrei indícios de problemas nesta foto.`;
+    if (variante === 0) return `Foto registrada. Consegui ver ${elementosFormatados}; não identifiquei apontamentos nesta imagem.`;
+    if (variante === 1) return `Foto registrada. ${comPrimeiraMaiuscula(elementosFormatados)} estão visíveis; não encontrei indícios de problemas nesta foto.`;
+    return `Foto registrada. Vi ${elementosFormatados} e nada chamou atenção por aqui.`;
   }
-  return SEM_ACHADOS[Math.abs(indiceFoto) % SEM_ACHADOS.length];
+  return SEM_ACHADOS[variante];
 }
 
 export function saudacao(nome: string | null, indiceMensagem: number, frase: string): string {

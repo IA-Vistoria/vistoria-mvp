@@ -114,6 +114,7 @@ Playwright, PDFBox.
 - [ ] Gate: `npx vitest run` (582 testes × 2 bases de API) + `npx tsc --noEmit` + lint.
 
 ### T2.4 · Gerador de falas sem repetição (E9, AC-C3/C4) — 🟡 parcial: bolha duplicada resolvida (papéis separados), relato de pontos em 3 variantes por foto e vocabulário oficial; **pendente**: variantes das demais falas (saudação, sem achados) e a propriedade global 'nenhuma bolha repetida'
+> Atualização 15/10: variantes de "sem achados" passaram a 3 (por índice da foto) com teste de propriedade (200 índices × 3 formas: duas fotos seguidas nunca repetem a fala; mesma foto, mesma fala). A saudação com nome só é usada na abertura (índice 0), então não repete. **Pendente**: rolar ao início da resposta (T2.5).
 **Files:** **novo** `features/vistoria/falas.ts`; modify `photo-reply.ts`, `conversa-textos.ts`, `roteiro-captura.ts:182`; tests.
 **Interface:** `falar(kind: KindFala, ctx: ContextoFala, semente: number): string` com ≥ 3 variantes por `kind`; `deduplicar(bolhas: string[]): string[]`.
 - [ ] RED (propriedade): para 200 sementes e todos os `kind`, duas bolhas consecutivas nunca são iguais nem têm o mesmo prefixo de 40 caracteres; foto insuficiente gera **1** bolha; a mesma semente dá o mesmo texto.
