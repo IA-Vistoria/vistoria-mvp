@@ -2310,16 +2310,46 @@ button.room-checklist-chip:focus-visible {
 
 .environments-screen__header {
   min-height: 64px;
+  /* Com endereço, calendário, contador e menu a linha passava de 390 px: quebra em duas linhas, sem rolagem horizontal. */
+  flex-wrap: wrap;
+  row-gap: 8px;
 }
 
 .environments-screen__stage {
-  margin-left: auto;
-  margin-right: 12px;
+  flex: 1 1 auto;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: .08em;
   text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.environments-screen__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.environments-screen__action {
+  width: auto;
+  min-height: 44px;
+  padding: 4px 12px;
+  font-size: 13px;
+  gap: 4px;
+}
+
+.environments-screen__menu-wrap {
+  position: relative;
+}
+
+.environments-screen__menu-button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
 }
 
 .environments-screen__body {
@@ -2443,8 +2473,27 @@ button.room-checklist-chip:focus-visible {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
+  /* Com a tela estreita o link e o contador passam para a linha de baixo em vez de grudar no título. */
+  flex-wrap: wrap;
+  gap: 4px 12px;
   width: min(100%, 680px);
   margin-inline: auto;
+}
+.environments-screen__title-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+.environments-screen__title-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--teal);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  white-space: nowrap;
 }
 
 .environments-screen__title h2 {
@@ -3721,7 +3770,7 @@ button.room-checklist-chip:focus-visible {
 .prazos-gerais ul { display: flex; flex-direction: column; gap: 6px; margin: 0 0 10px; padding-left: 16px; font-size: 12.5px; line-height: 1.5; color: var(--text, var(--ink)); }
 .prazos-gerais__fontes { margin: 0 0 6px; font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
 .prazos-gerais__fontes a { color: var(--teal, var(--primary)); text-decoration: underline; overflow-wrap: anywhere; }
-.prazos-gerais__aviso { margin: 0; font-size: 11px; font-style: italic; color: var(--text-secondary); }
+.prazos-gerais__aviso { margin: 0; font-size: 12px; font-style: italic; color: var(--text-secondary); }
 
 /* Preparar envio (T13) */
 .export-sheet { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgb(0 0 0 / 0.45); }
@@ -4502,7 +4551,7 @@ h1,
 }
 
 .agenda__dia-semana {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--muted-strong);
 }
@@ -4516,7 +4565,7 @@ h1,
 }
 
 .agenda__dia-mes {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -4545,11 +4594,31 @@ h1,
   gap: 8px;
 }
 
+/* Hoje sem horário restante: o dia some das opções e a instrução diz o que fazer. */
+.agenda__dia:disabled {
+  background: var(--pedra);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.agenda__dia:disabled .agenda__dia-semana,
+.agenda__dia:disabled .agenda__dia-numero,
+.agenda__dia:disabled .agenda__dia-mes {
+  color: var(--muted-strong);
+}
+
+.agenda__aviso {
+  margin: 0;
+  color: var(--muted-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .agenda__periodo-nome {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -4587,6 +4656,10 @@ h1,
   color: var(--muted-strong);
   text-decoration: line-through;
   cursor: not-allowed;
+}
+
+.agenda__outra .field label {
+  font-size: 12px;
 }
 
 .agenda__outra summary {
@@ -5085,7 +5158,7 @@ h1,
    ===================================================================== */
 
 /* Selos: 10,5 px era pequeno demais para leitura em obra. */
-.badge { font-size: 11.5px; }
+.badge { font-size: 12px; }
 
 .badge--neutral {
   color: var(--muted-strong);
