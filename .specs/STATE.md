@@ -30,6 +30,10 @@
   tokens oficiais do v1 (`--ink`, `--canvas`, `--border`, `--primary`) mantidos. A referência
   `prototipo/v1/` passa a valer para estrutura e fluxo, não para o acabamento visual.
   Ver `features/interface-premium-2026-10-15/`.
+- **AD-019 — Alto padrão v2 (pedido do dono):** superfícies de prestígio em verde-tinta com grão,
+  champanhe como realce raro, fundo papel com aurora, Perfil em lista agrupada, agendamento em
+  faixa de dias + horários; horário agendado lido/escrito sempre no fuso de São Paulo (corrige
+  deslocamento fora de UTC-3). Spec `interface-premium-2026-10-15/spec-v2-alto-padrao.md`.
 - Atenção (não alterado): a Política de Privacidade cita "OCI Generative AI" e "Google Gemini";
   remover nomes é decisão jurídica (LGPD, transparência sobre compartilhamento).
 - Preservação: sem push de PR/deploy/DDL; `graphify-out/` fora do commit (regenerado:

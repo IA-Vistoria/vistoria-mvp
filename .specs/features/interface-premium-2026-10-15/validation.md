@@ -34,3 +34,35 @@ Stack local (jar + `next start`, IA mock), celular Pixel 5 e desktop 1280×800.
 
 Leitor de tela real, zoom 200%, iPhone/Safari físico (renderização da serifa variável) e
 modo escuro do sistema (o app não tem tema escuro).
+
+---
+
+# Validação — v2 "alto padrão" + agendamento (15/10/2026)
+
+| AC | Estado | Evidência |
+|---|---|---|
+| AC-V1 horário no fuso da vistoria | ✅ | `date-time.test.ts` (8) verde com `TZ` = UTC, America/Manaus e Asia/Tokyo; roteiro no navegador em UTC: agendado 10:00 → cartão "às 10:00" (antes: 10:30 virava 07:30) |
+| AC-V2 campo nativo e "sem data" | ✅ | `AgendaVistoria.test.tsx` (7): mesmo rótulo, "Sem data por enquanto" envia `""` → `null` |
+| AC-V3 saudação coerente | ✅ | `resumo-home.test.ts` (2): "2 em andamento · 1 agendada." |
+| AC-V4 contraste | ✅ | `globals.test.ts` 27/27: branco, `--tinta-texto` e `--champanhe` sobre verde-tinta; `--champanhe-texto` sobre branco/papel/champanhe suave ≥ 4,5:1 |
+| AC-V5 restrições | ✅ | sem `backdrop-filter`, tokens do v1 intactos, nenhuma dependência nova (grão é SVG inline) |
+| AC-V6 sem regressão | ✅ | ver gates |
+
+## Gates (saída lida)
+
+| Comando | Resultado |
+|---|---|
+| `npm test` nas bases `/api` e `http://localhost:8080/api` | 684/685 em cada — só a falha preexistente de `Blob` |
+| `npm run lint`, `npx tsc --noEmit`, build | exit 0 / compilou |
+| Playwright — 13 arquivos (auth, captura-downloads, captura, complemento-fotografico, fontes, jornada-cliente, mobile, paginas, relatorio, smoke, v1-authenticated-layout, v1-responsive, verificacao-visibilidade) × chromium + mobile | **221 passaram, 1 pulado, 0 falhas** |
+| Roteiro funcional (cadastro → onboarding → agendar pela faixa → Agendadas → editar nome → trocar senha → ajuda → privacidade → sair → excluir conta) | **14/14 OK**, 0 erros de console/HTTP |
+| axe-core, 16 rotas × 2 viewports com dados reais | **0 violações** (corrigido no caminho: título da captura com `h1` exigiu o cartão em `h2`) |
+
+## Achados corrigidos durante a v2
+
+- Corpo opaco do Início escondia a curva da faixa e a sobreposição do botão.
+- Lista agrupada do Perfil encolhia na área rolável e cortava "Excluir conta".
+- Campo "Imóvel" com borda dupla e sem indicação de foco (`outline: 0` antigo) → anel no cartão.
+
+Antes/depois: `.specs/evidencias/alto-padrao-2026-10-15/`.
+Não verificado: iPhone/Safari físico, leitor de tela real, zoom 200%.
