@@ -442,3 +442,54 @@ describe("HomeScreen", () => {
     expect(screen.queryByRole("heading", { name: "Não foi possível carregar" })).toBeNull();
   });
 });
+
+describe("HomeScreen — painel v3 (cor com significado)", () => {
+  function apontamento(id: string, gravidade: "ALTA" | "MEDIA" | "BAIXA") {
+    return {
+      id, ambienteId: 5, ambienteNome: "Sala", elemento: "PAREDE_TETO", defeito: "UMIDADE",
+      titulo: "Parede · umidade", gravidade, confianca: "ALTA" as const,
+      representante: { imagemId: 1, indiceAchado: 0 }, membros: [{ imagemId: 1, indiceAchado: 0 }],
+      fotos: [1], respondido: false, decisao: null,
+    };
+  }
+
+  it("cartão em conferência mostra etiquetas por gravidade e omite as zeradas (V3-5)", async () => {
+    mockListagem({
+      andamento: pagina([{
+        ...vistoria([]), status: "REVISAO_PENDENTE",
+        apontamentos: [apontamento("a1", "ALTA"), apontamento("a2", "MEDIA"), apontamento("a3", "MEDIA")],
+      }]),
+    });
+    render(<HomeScreen />);
+    const cartao = await screen.findByRole("button", { name: /Apto 704/ });
+    expect(cartao.querySelector(".etiqueta-gravidade--atencao")?.textContent).toBe("1 atenção");
+    expect(cartao.querySelector(".etiqueta-gravidade--checar")?.textContent).toBe("2 checar");
+    expect(cartao.querySelector(".etiqueta-gravidade--leve")).toBeNull();
+  });
+
+  it("os filtros viram blocos de número e seguem filtrando com aria-pressed (V3-4)", async () => {
+    const user = userEvent.setup();
+    mockListagem({ andamento: pagina([vistoria([])]), concluidas: pagina([], 3, 20) });
+    render(<HomeScreen />);
+    const ativas = await screen.findByRole("button", { name: "Ativas 1" });
+    expect(ativas.getAttribute("aria-pressed")).toBe("true");
+    expect(ativas.querySelector(".home-metric__numero")?.textContent).toBe("1");
+    const concluidas = screen.getByRole("button", { name: "Concluídas 3" });
+    await user.click(concluidas);
+    expect(concluidas.getAttribute("aria-pressed")).toBe("true");
+    expect(ativas.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("o selo do cartão é um anel com a fração da etapa", async () => {
+    mockListagem({
+      andamento: pagina([vistoria([{
+        id: 8, ambienteId: 5, ambienteNome: "Sala", categoria: "VISAO_GERAL", protocoloItem: null,
+        dataUpload: "2026-10-08T10:01:00", conteudoUrl: "/imagem/8", statusAnalise: "CONCLUIDA",
+      }])]),
+    });
+    render(<HomeScreen />);
+    const cartao = await screen.findByRole("button", { name: /Apto 704/ });
+    const anel = cartao.querySelector<HTMLElement>(".home-inspection-card__percent");
+    expect(anel?.style.getPropertyValue("--progresso")).toBe("50%");
+  });
+});

@@ -34,6 +34,10 @@
   champanhe como realce raro, fundo papel com aurora, Perfil em lista agrupada, agendamento em
   faixa de dias + horários; horário agendado lido/escrito sempre no fuso de São Paulo (corrige
   deslocamento fora de UTC-3). Spec `interface-premium-2026-10-15/spec-v2-alto-padrao.md`.
+- **AD-020 — Painel do imóvel v3 (decisão delegada pelo dono):** após pesquisa com 37 apps, o
+  verde fica como marca/ação e ganha camada de significado: cores de gravidade, tom e ícone por
+  ambiente, herói do relatório com número dominante e frase-resumo derivada das contagens, Início
+  com cabeçalho claro e blocos-filtro numéricos. Spec `interface-premium-2026-10-15/spec-v3-painel.md`.
 - Atenção (não alterado): a Política de Privacidade cita "OCI Generative AI" e "Google Gemini";
   remover nomes é decisão jurídica (LGPD, transparência sobre compartilhamento).
 - Preservação: sem push de PR/deploy/DDL; `graphify-out/` fora do commit (regenerado:

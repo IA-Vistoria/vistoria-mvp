@@ -19,6 +19,7 @@ import { PontoDuvidas } from "./PontoDuvidas";
 import { buscarPlaybook, conheceDefeito, opcoesDoPlaybook, resolverEntrada, resolverTexto, type EntradaPlaybook } from "./playbook";
 import { apontamentoDaOrigem, respostaDoSnapshot, type PontoComplementavel } from "./complemento-captura";
 import { EsclarecerPorFoto } from "./EsclarecerPorFoto";
+import { SEVERITY_BADGE_CLASS, severityVariant } from "./severity";
 
 interface VerificacaoScreenProps {
   vistoriaId: number;
@@ -514,7 +515,7 @@ export function VerificacaoScreen({ vistoriaId, apontamentoId = null, origem = n
             <div className="verification-finding" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
                 {atual.apontamento.gravidade ? (
-                  <span className="badge badge--info" style={{ alignSelf: "flex-start" }}>
+                  <span className={SEVERITY_BADGE_CLASS[severityVariant(atual.apontamento.gravidade)]} style={{ alignSelf: "flex-start" }}>
                     Gravidade {ROTULO_GRAVIDADE[atual.apontamento.gravidade] ?? atual.apontamento.gravidade.toLowerCase()}
                   </span>
                 ) : null}

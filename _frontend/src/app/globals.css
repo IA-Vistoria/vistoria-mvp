@@ -77,6 +77,26 @@
   --hairline: rgba(20, 33, 31, 0.08);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   /* Alto padrão (v2): verde-tinta para superfícies de prestígio e champanhe como realce raro. */
+  /* Painel v3: gravidade (texto/fundo para selos, barra sobre claro, claro sobre verde-tinta). */
+  --atencao-texto: #A3271C;
+  --atencao-fundo: #FDECEA;
+  --atencao-barra: #C0362C;
+  --atencao-claro: #FF9A8C;
+  --checar-texto: #7A5000;
+  --checar-fundo: #FFF3D6;
+  --checar-barra: #E0A21A;
+  --checar-claro: #F2C14E;
+  --leve-texto: #24604D;
+  --leve-fundo: #E3F0EA;
+  --leve-barra: #4F9A7E;
+  --leve-claro: #8FD6B6;
+  /* Tom por ambiente: identidade para escanear listas (ícone branco sobre o tom). */
+  --amb-sala: #94640C;
+  --amb-cozinha: #A84A22;
+  --amb-banheiro: #3A6383;
+  --amb-quarto: #744A78;
+  --amb-area: #357260;
+  --amb-neutro: #5E6B67;
   --tinta-900: #0F2A26;
   --tinta-800: #163B35;
   --tinta-700: #1D4A43;
@@ -4208,8 +4228,9 @@ h1,
 .report-screen {
   background-color: var(--canvas);
   background-image: var(--grao), var(--aurora);
-  background-repeat: repeat, no-repeat;
-  background-size: 160px 160px, 100% 520px;
+  /* --aurora tem duas camadas: uma entrada por camada, senão a última herda o ladrilho do grão. */
+  background-repeat: repeat, no-repeat, no-repeat;
+  background-size: 160px 160px, 100% 520px, 100% 520px;
 }
 
 /* ---------- Início: faixa verde-tinta com a saudação ---------- */
@@ -4663,3 +4684,407 @@ h1,
 .new-inspection__field:focus-within {
   box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.14);
 }
+
+/* =====================================================================
+   Painel do imóvel v3 — cor com significado (15/10/2026)
+   Verde continua como marca e ação; gravidade e ambientes ganham cor própria.
+   Spec: .specs/features/interface-premium-2026-10-15/spec-v3-painel.md
+   ===================================================================== */
+
+/* ---------- Ícone por ambiente ---------- */
+.ambiente-icone {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: #fff;
+  background: var(--amb-neutro);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.ambiente-icone--sm {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+}
+
+.ambiente-icone--sala { background: var(--amb-sala); }
+.ambiente-icone--cozinha { background: var(--amb-cozinha); }
+.ambiente-icone--banheiro { background: var(--amb-banheiro); }
+.ambiente-icone--quarto { background: var(--amb-quarto); }
+.ambiente-icone--area { background: var(--amb-area); }
+
+/* ---------- Etiquetas de gravidade ---------- */
+.etiquetas-gravidade {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.etiqueta-gravidade,
+.report-finding__gravidade {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.etiqueta-gravidade--atencao,
+.report-finding__gravidade.gravidade--atencao { color: var(--atencao-texto); background: var(--atencao-fundo); }
+.etiqueta-gravidade--checar,
+.report-finding__gravidade.gravidade--checar { color: var(--checar-texto); background: var(--checar-fundo); }
+.etiqueta-gravidade--leve,
+.report-finding__gravidade.gravidade--leve { color: var(--leve-texto); background: var(--leve-fundo); }
+
+/* ---------- Início: cabeçalho claro com atmosfera ---------- */
+.home-header {
+  padding-bottom: 8px;
+  border-radius: 0;
+  background-color: transparent;
+  background-image:
+    radial-gradient(120% 95% at 100% 0%, #D3E8DF 0%, rgba(211, 232, 223, 0) 62%),
+    radial-gradient(95% 85% at 0% 0%, #F3E6CC 0%, rgba(243, 230, 204, 0) 60%);
+  color: var(--ink);
+  box-shadow: none;
+}
+
+.home-header__greeting h1 { color: var(--ink); }
+.home-header__greeting p { color: var(--muted-strong); }
+
+.home-header__avatar {
+  background: var(--tinta-900);
+  color: #fff;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.7);
+}
+
+.home-screen__body { margin-top: 0; }
+
+.home-new-button {
+  background: linear-gradient(180deg, #14857B 0%, #0E6B62 58%, #0B5B54 100%);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), var(--shadow-3);
+}
+
+.home-new-button svg { color: #fff; }
+
+/* Filtros como blocos de número (o número domina; o rótulo explica). */
+.home-filters.home-metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 0;
+  background: transparent;
+}
+
+.home-filters .home-metric {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 108px;
+  padding: 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-1);
+  text-align: left;
+  white-space: normal;
+}
+
+.home-metric__icone {
+  order: 1;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-bottom: 4px;
+  border-radius: 10px;
+}
+
+.home-metric--ativas .home-metric__icone { color: #0B5E57; background: #DDEFE8; }
+.home-metric--agendadas .home-metric__icone { color: #2F5470; background: #E1EAF3; }
+.home-metric--concluidas .home-metric__icone { color: var(--champanhe-texto); background: var(--champanhe-suave); }
+
+.home-metric__numero {
+  order: 2;
+  font-family: inherit;
+  font-variation-settings: "opsz" 32;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-metric__rotulo {
+  order: 3;
+  color: var(--muted-strong);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.home-filters .home-metric.is-active {
+  border-color: transparent;
+  background-color: var(--tinta-900);
+  background-image: var(--grao), var(--superficie-tinta);
+  color: #fff;
+  box-shadow: 0 16px 30px -18px rgba(15, 42, 38, 0.7);
+}
+
+.home-metric.is-active .home-metric__rotulo { color: var(--tinta-texto); }
+.home-metric.is-active .home-metric__icone { color: var(--champanhe); background: rgba(255, 255, 255, 0.1); }
+
+/* Selo do cartão como anel de progresso da etapa. */
+.home-inspection-card__percent,
+.home-inspection-card.is-featured .home-inspection-card__percent {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: conic-gradient(var(--primary) var(--progresso, 0%), var(--track) 0);
+  color: var(--ink);
+  font-size: 17px;
+}
+
+.home-inspection-card__percent::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.home-inspection-card__percent > * { position: relative; }
+
+.home-inspection-card__percent small {
+  color: var(--muted-strong);
+  font-size: 10px;
+}
+
+/* ---------- Ambientes: nome com o ícone do cômodo ---------- */
+.environment-card__nome {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  min-width: 0;
+}
+
+.environment-card__nome strong { margin-top: 0; }
+
+/* ---------- Relatório: herói verde-tinta com número dominante ---------- */
+.report-hero {
+  display: block;
+  padding: 22px 20px 18px;
+  border: 1px solid rgba(217, 185, 127, 0.16);
+  border-radius: 28px;
+  background-color: var(--tinta-900);
+  background-image: var(--grao),
+    radial-gradient(110% 70% at 100% 0%, rgba(47, 138, 122, 0.32) 0%, rgba(47, 138, 122, 0) 55%),
+    var(--superficie-tinta);
+  color: #fff;
+  box-shadow: 0 2px 4px rgba(15, 42, 38, 0.12), 0 26px 48px -26px rgba(15, 42, 38, 0.6);
+}
+
+.report-hero h1 {
+  color: #fff;
+  font-size: clamp(26px, 7vw, 32px);
+}
+
+.report-hero > p,
+.report-hero > span {
+  display: block;
+  margin-top: 4px;
+  color: var(--tinta-texto);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.report-hero > p { margin-top: 8px; }
+
+.report-hero__total {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.report-hero__total > strong {
+  font-family: inherit;
+  font-variation-settings: "opsz" 32;
+  font-size: 72px;
+  font-weight: 700;
+  line-height: 0.85;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-hero__total > span { padding-bottom: 6px; }
+
+.report-hero__total small {
+  display: block;
+  color: var(--champanhe);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.report-hero__total > span > span {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.report-hero .report-hero__frase {
+  margin-top: 12px;
+  color: #fff;
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size: 19px;
+  font-weight: 450;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+
+.report-hero__barra {
+  display: flex;
+  gap: 4px;
+  height: 8px;
+  margin-top: 16px;
+}
+
+.report-hero__barra i {
+  min-width: 10px;
+  border-radius: 4px;
+}
+
+.report-hero__barra .gravidade--atencao { background: var(--atencao-claro); }
+.report-hero__barra .gravidade--checar { background: var(--checar-claro); }
+.report-hero__barra .gravidade--leve { background: var(--leve-claro); }
+
+/* Seletor reforçado: ".report-hero > span" (linhas de data) não pode virar a legenda em bloco. */
+.report-hero > .report-hero__legenda { display: flex; margin-top: 10px; gap: 8px; }
+
+.report-hero__legenda .etiqueta-gravidade {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.report-hero__legenda .etiqueta-gravidade::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.report-hero__legenda .etiqueta-gravidade--atencao::before { background: var(--atencao-claro); }
+.report-hero__legenda .etiqueta-gravidade--checar::before { background: var(--checar-claro); }
+.report-hero__legenda .etiqueta-gravidade--leve::before { background: var(--leve-claro); }
+
+.report-hero .report-stats {
+  display: flex;
+  gap: 18px;
+  width: auto;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.report-hero .report-stats div {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.report-hero .report-stats strong,
+.report-hero .report-stats div:nth-child(2) strong {
+  color: #fff;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.report-hero .report-stats span {
+  margin-top: 0;
+  color: var(--tinta-texto);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Blocos por ambiente. */
+.report-ambientes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  width: min(100%, 680px);
+  margin-inline: auto;
+}
+
+.report-ambiente {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.report-ambiente > span { min-width: 0; }
+
+.report-ambiente strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.report-ambiente small {
+  display: block;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+/* Cartão de apontamento: ambiente com ícone + gravidade antes do título. */
+.report-finding__content > .report-finding__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.report-finding__topo .report-finding__ambiente {
+  color: var(--muted-strong);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.report-finding__gravidade { padding: 2px 7px; font-size: 11.5px; }
+
+@media (max-width: 420px) {
+  .report-hero { padding: 20px 16px 16px; }
+  .report-hero__total > strong { font-size: 64px; }
+  .home-filters .home-metric { min-height: 100px; padding: 10px; }
+  .home-metric__numero { font-size: 26px; }
+}
+

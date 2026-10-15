@@ -114,6 +114,38 @@ describe("RelatorioScreen — apontamentos identificam o ambiente", () => {
     }
   });
 
+  it("herói resume por gravidade com frase derivada das contagens (V3-6)", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(comDoisAmbientes());
+    render(<RelatorioScreen vistoriaId={10} />);
+    await screen.findByRole("heading", { name: "Relatório pronto" });
+    const heroi = document.querySelector(".report-hero")!;
+    expect(heroi.querySelector(".report-hero__total strong")?.textContent).toBe("2");
+    expect(heroi.querySelector(".report-hero__frase")?.textContent).toBe("Os 2 apontamentos são para checar.");
+    expect(heroi.querySelector(".etiqueta-gravidade--checar")?.textContent).toBe("2 checar");
+    expect(heroi.querySelector(".etiqueta-gravidade--atencao")).toBeNull();
+  });
+
+  it("cada apontamento traz a etiqueta de gravidade e mantém o selo de leitura (V3-6)", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(comDoisAmbientes());
+    render(<RelatorioScreen vistoriaId={10} />);
+    await screen.findByRole("heading", { name: "Relatório pronto" });
+    for (const cartao of Array.from(document.querySelectorAll(".report-finding"))) {
+      expect(cartao.querySelector(".report-finding__gravidade.gravidade--checar")?.textContent).toBe("Checar");
+      expect(cartao.querySelector(".badge")?.textContent).toBe("Registrado");
+    }
+  });
+
+  it("bloco por ambiente com a contagem de apontamentos (V3-7)", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(comDoisAmbientes());
+    render(<RelatorioScreen vistoriaId={10} />);
+    await screen.findByRole("heading", { name: "Relatório pronto" });
+    const blocos = Array.from(document.querySelectorAll(".report-ambiente"));
+    expect(blocos.map((b) => b.querySelector("strong")?.textContent)).toEqual(["Sala", "Cozinha"]);
+    expect(blocos[0].textContent).toContain("1 apontamento");
+    expect(blocos[0].querySelector(".ambiente-icone--sala")).not.toBeNull();
+    expect(blocos[1].querySelector(".ambiente-icone--cozinha")).not.toBeNull();
+  });
+
   it("não repete o nome do ambiente como localização", async () => {
     const result = comDoisAmbientes();
     result.analiseIa!.imagens = []; // sem achado representante: antes o ambiente virava a "localização"
@@ -163,6 +195,13 @@ describe("RelatorioScreen", () => {
     await user.click(await screen.findByRole("button", { name: "Revisar antes de finalizar" }));
     expect(concluirRelatorio).not.toHaveBeenCalled();
     expect(router.push).toHaveBeenCalledWith("/imovel/10/checklist");
+  });
+
+  it("ambiente sem apontamentos aparece como tal, sem afirmar que está livre de problemas (V3-7)", async () => {
+    render(<RelatorioScreen vistoriaId={10} />);
+    await screen.findByRole("heading", { name: "Relatório pronto" });
+    expect(document.querySelector(".report-ambiente")?.textContent).toContain("Sem apontamentos");
+    expect(document.querySelector(".report-hero__frase")?.textContent).toBe("A IA não registrou apontamentos nas fotos enviadas.");
   });
 
   it("apresenta o relatório pronto no card editorial do v1", async () => {

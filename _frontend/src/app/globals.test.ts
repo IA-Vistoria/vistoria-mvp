@@ -29,6 +29,16 @@ describe("fundações visuais", () => {
     }
   });
 
+  it("fundo com grão e aurora declara tamanho e repetição para cada camada", () => {
+    const css = readFileSync("src/app/globals.css", "utf8");
+    const aurora = css.match(/--aurora:([^;]*);/)?.[1] ?? "";
+    const camadas = 1 + (aurora.match(/radial-gradient\(/g) ?? []).length;
+    const regra = css.match(/background-image:\s*var\(--grao\),\s*var\(--aurora\);([^}]*)\}/)?.[1] ?? "";
+    const lista = (prop: string) => (regra.match(new RegExp(`${prop}:([^;]*);`))?.[1] ?? "").split(",").length;
+    expect(lista("background-repeat")).toBe(camadas);
+    expect(lista("background-size")).toBe(camadas);
+  });
+
   it("não usa vidro decorativo (backdrop-filter)", () => {
     const css = readFileSync("src/app/globals.css", "utf8");
     expect(css).not.toMatch(/backdrop-filter:\s*blur/i);
@@ -94,11 +104,30 @@ describe("fundações visuais", () => {
       expect(razao(token("muted"), "#FFFFFF")).toBeGreaterThanOrEqual(4.5);
     });
 
-    it("texto do herói do relatório é legível sobre a superfície sálvia", () => {
-      const cor = regra(".report-hero p").match(/color:\s*var\(--([a-z-]+)\)/)?.[1] ?? "";
-      expect(cor).toBe("muted-strong");
-      expect(razao(token("muted-strong"), token("tint"))).toBeGreaterThanOrEqual(4.5);
-      expect(razao(token("tintt"), token("tint"))).toBeGreaterThanOrEqual(4.5);
+    it("texto do herói do relatório (painel v3, verde-tinta) é legível", () => {
+      const cor = regra(".report-hero > p,\n.report-hero > span").match(/color:\s*var\(--([a-z-]+)\)/)?.[1] ?? "";
+      expect(cor).toBe("tinta-texto");
+      for (const fundo of ["tinta-900", "tinta-800", "tinta-700"]) {
+        expect(razao(token("tinta-texto"), token(fundo))).toBeGreaterThanOrEqual(4.5);
+        expect(razao("#FFFFFF", token(fundo))).toBeGreaterThanOrEqual(4.5);
+      }
+      // Rótulo "Análise da IA" em champanhe sobre o herói.
+      expect(razao(token("champanhe"), token("tinta-700"))).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it("selos de gravidade do painel v3 passam no AA sobre o próprio fundo e sobre branco", () => {
+      for (const faixa of ["atencao", "checar", "leve"]) {
+        expect(razao(token(`${faixa}-texto`), token(`${faixa}-fundo`))).toBeGreaterThanOrEqual(4.5);
+        expect(razao(token(`${faixa}-texto`), "#FFFFFF")).toBeGreaterThanOrEqual(4.5);
+        // Barras e pontos sobre o verde-tinta são gráficos: mínimo 3:1.
+        expect(razao(token(`${faixa}-claro`), token("tinta-700"))).toBeGreaterThanOrEqual(3);
+      }
+    });
+
+    it("ícone branco sobre o tom de cada ambiente é legível", () => {
+      for (const tom of ["sala", "cozinha", "banheiro", "quarto", "area", "neutro"]) {
+        expect(razao("#FFFFFF", token(`amb-${tom}`))).toBeGreaterThanOrEqual(4.5);
+      }
     });
 
     it("filtros do Início e respostas secundárias são legíveis sobre o trilho", () => {

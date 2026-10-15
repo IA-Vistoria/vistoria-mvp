@@ -683,6 +683,8 @@ describe("VerificacaoScreen", () => {
     expect(await screen.findByText("Achado crítico.")).toBeDefined();
     expect(screen.queryByText("Achado leve.")).toBeNull();
     expect(screen.getByText("Gravidade crítica")).toBeDefined();
+    // V3-8: a cor do selo é a da gravidade (Atenção), não o azul informativo.
+    expect(screen.getByText("Gravidade crítica").className).toContain("badge--bad");
     expect(screen.getByText("Por que isso importa")).toBeDefined();
     expect(screen.getByText("Pode haver infiltração ativa.")).toBeDefined();
     expect(screen.getByText("Recomendação: Pedir avaliação presencial.")).toBeDefined();
