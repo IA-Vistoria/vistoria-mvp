@@ -9,6 +9,7 @@ como esta árvore (`docs/`) está organizada.
 | [../spec/joao/](../spec/joao/) | Specs do João |
 | [../spec/vini/](../spec/vini/) | Specs do Vini |
 | [../spec/cleivin/](../spec/cleivin/) | Specs do Cleivin |
+| [../screenshots/](../screenshots/) | Imagens usadas nos READMEs |
 
 `../spec/` guarda trabalho ainda não implementado ou em andamento — uma
 subpasta por pessoa, pra cada um propor uma spec diferente sem conflitar

@@ -10,7 +10,8 @@ Ler validation.md e `../complemento-fotografico-guiado/{handoff,execution,valida
 
 Não reimplementar U01–U04. U05 conserva item manual parcialmente aberto para
 leitor de tela, zoom200%, dispositivo físico e casos restantes listados na validação.
-Próximo passo: combinar essa homologação e executar publicação/CI/deploy autorizados
-pelo pedido posterior do usuário. Estado real da publicação fica em
-`../complemento-fotografico-guiado/publication.md`. Sem provider pago novo.
+PR31 integrado, CI PR/main e deploy aprovados; produçãoad883cc confirmada por
+readiness e smoke4/4. Evidência em `../complemento-fotografico-guiado/publication.md`.
+Próximo passo: combinar homologação restante. Não repetir deploy já concluído.
+Sem nova inferência paga; complemento instalado, mas não ativado.
 Não remover aviso de política em rascunho nem afirmar precisão da IA com base em mock.

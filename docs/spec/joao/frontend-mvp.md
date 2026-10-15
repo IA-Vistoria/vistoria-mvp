@@ -20,7 +20,7 @@ trabalho é feito em `_frontend/` (já contém o código extraído de
 
 **Decisão de visual (confirmada com o usuário)**: segue o visual do
 `prototipo/` original (claro). A direção "Lente Operacional" (escura,
-proposta depois pelo Vini em `../vini/interface-lente-operacional/`) **não
+proposta depois pelo Vini em `../vini/interface-lente-operacional/`, removida em 15/10/2026 e disponível no histórico do git) **não
 é usada** — ignorar essa referência de visual, mesmo que o fluxo/estrutura
 descrito lá ainda sirva de leitura complementar.
 

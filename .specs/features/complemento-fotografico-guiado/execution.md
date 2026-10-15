@@ -82,3 +82,11 @@ Plano associado: .specs/features/clareza-jornada-cliente/tasks.md.
   existente após gates, mantendo flag default false. Ver publication.md.
 - Stack manual vistoria-codex-ux e seu volume descartável de fixtures removidos;
   só dados fictícios desta validação. Stacks alheias intactas; worktree preservado.
+- Publicação autorizada concluída: docs54f9070, merge equivalente750110e,
+  push/PR31. CI38663651842 success25m42s; squashad883cc, árvore idêntica.
+  CI main38666084413 success23m21s. Deploy38668178391 success2m28s,
+  readinessad883cc, provider Gemini preservado. Smoke pós-deploy4/4 HTTP200 e
+  contratos válidos em2026-10-15T01:57:39.176Z. Evidência em publication.md.
+- Não ativada a comparação; não confundir release de código com homologação de
+  precisão/câmera/acessibilidade. Política segue rascunho. Evidência posterior em
+  commit documental separado, sem novo deploy/main push.
