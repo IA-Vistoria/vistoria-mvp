@@ -66,3 +66,43 @@ modo escuro do sistema (o app não tem tema escuro).
 
 Antes/depois: `.specs/evidencias/alto-padrao-2026-10-15/`.
 Não verificado: iPhone/Safari físico, leitor de tela real, zoom 200%.
+
+# Validação — v3 "Painel do imóvel" (15/10/2026)
+
+Spec: `spec-v3-painel.md`. Decisão AD-020 (delegada pelo dono).
+
+| Critério | Estado | Evidência |
+|---|---|---|
+| V3-1 contagem por gravidade | ✅ | `resumo-gravidade.test.ts` (RED: módulo inexistente → GREEN) |
+| V3-2 frase-resumo sem dado inventado | ✅ | mesmo arquivo: 0, 1, uma gravidade, mistas; "sem problemas" nunca aparece |
+| V3-3 tom do ambiente | ✅ | `ambiente-visual.test.ts` (21 casos) + `AmbientesScreen.test.tsx` (ícone por cartão) |
+| V3-4 blocos-filtro acessíveis | ✅ | `HomeScreen.test.tsx`: nomes "Ativas N"/"Concluídas N", `aria-pressed` alterna |
+| V3-5 etiquetas no cartão | ✅ | `HomeScreen.test.tsx`: "1 atenção", "2 checar", leve omitida |
+| V3-6 herói + etiqueta por apontamento | ✅ | `RelatorioScreen.test.tsx`: total, frase, legenda; selo "Registrado" preservado |
+| V3-7 blocos por ambiente | ✅ | `RelatorioScreen.test.tsx`: Sala/Cozinha com contagem; "Sem apontamentos" |
+| V3-8 selo de gravidade colorido | ✅ | `VerificacaoScreen.test.tsx`: "Gravidade crítica" com `badge--bad` |
+| V3-9 contraste e restrições | ✅ | `globals.test.ts` 21/21: gravidade texto/fundo ≥ 4,5:1, barras ≥ 3:1 no verde-tinta, ícone branco sobre cada tom ≥ 4,5:1, herói `--tinta-texto`; sem `backdrop-filter` |
+| V3-10 gates | ✅ | abaixo |
+
+## Gates (saída lida)
+
+| Comando | Resultado |
+|---|---|
+| Vitest nas bases `/api` e `http://localhost:8080/api` | 720/721 em cada — só a falha preexistente `api.test.ts › Blob` |
+| `npm run lint`, `npx tsc --noEmit`, `next build` | exit 0 |
+| Playwright, todos os arquivos × chromium + mobile | **225 passaram, 1 pulado**; 12 falhas só em `auth-google` (sem servidor na 8182), `password-recovery` (sem servidor de e-mail) e `relatorio-falha` (exige backend com falha forçada) — suítes que `scripts/check-browser.sh` roda em pilhas próprias via Docker, indisponível aqui |
+| Playwright de layout no build final (v1-authenticated-layout, v1-responsive, mobile, relatorio, paginas) | **132/132** |
+| axe-core, 16 rotas × 2 viewports com dados reais | **0 violações**, sem rolagem horizontal |
+| Roteiro visual (12 telas) | 0 erros de console/HTTP |
+
+## Achados corrigidos durante a v3
+
+- Ladrilhos bege no fundo das telas principais (vinham da v2): `--aurora` tem duas camadas e só uma
+  recebia tamanho/repetição; a última herdava o ladrilho de 160 px do grão. Teste de regressão em
+  `globals.test.ts`.
+- Legenda do herói em bloco (regra `.report-hero > span` das datas) → seletor reforçado.
+- Numerais grandes em Fraunces (o "4" aberto) → Inter com eixo óptico; Fraunces fica nos títulos e
+  na frase-resumo.
+
+Antes/depois: `../../evidencias/painel-v3-2026-10-15/`.
+Não verificado: iPhone/Safari físico, leitor de tela real, zoom 200%.
