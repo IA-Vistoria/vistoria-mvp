@@ -4,10 +4,10 @@ export const TEXTOS_FOTO = {
   falha: "Não consegui analisar esta foto agora.",
   neutra: "Analisei esta foto.",
   insuficiente: "Essa foto ficou um pouco difícil de avaliar com precisão. Consegue acender a luz ou aproximar um pouco mais e tentar novamente?",
-  /** Visão geral precisa de foto ampla: pedir aproximação aqui atrapalharia o enquadramento. */
-  insuficienteGeral: "Essa foto ficou difícil de avaliar. Tente de novo mostrando o ambiente inteiro, com a luz acesa e sem cortar paredes, piso e teto.",
+  /** Só explica o que houve; a ordem de refazer vem da instrução viva (`novaVisaoGeral`), sem repetir na bolha anterior. */
+  insuficienteGeral: "Essa foto ficou difícil de avaliar: não deu para ver o ambiente inteiro com clareza.",
   incerta: "Há sinais incertos nesta foto. Envie uma foto mais próxima e bem iluminada para confirmar.",
-  novaVisaoGeral: "A visão geral não ficou suficiente. Refaça mostrando o ambiente inteiro, com boa iluminação.",
+  novaVisaoGeral: "Refaça a visão geral com a luz acesa, mostrando o ambiente inteiro e sem cortar paredes, piso e teto.",
   detalheAchado: "Há um ponto indicado para conferir. Fotografe-o em detalhe, com boa iluminação.",
 } as const;
 

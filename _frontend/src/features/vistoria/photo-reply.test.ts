@@ -73,7 +73,37 @@ describe("respostaDaFoto", () => {
     expect(res).toContain("ponto de atenção");
     expect(res).toContain("Parede lateral");
     expect(res).toContain("fissura aparente");
-    expect(res).toContain("conferência");
+    expect(res).toContain("verificação");
+  });
+
+  describe("relato de pontos de atenção", () => {
+    const um = analise({ achados: [{ indice: 0, tipo: "Fissura", descricao: "x", gravidade: "MEDIA", confianca: "ALTA", localizacao: "Parede lateral", mensagemGuiada: null, areaMarcada: null } as AchadoAnaliseImagem] });
+    const dois = analise({ achados: [achado("ALTA"), achado("MEDIA")] });
+
+    it("varia a formulação entre fotos, de forma determinística por foto", () => {
+      const textos = [0, 1, 2].map((semente) => respostaDaFoto("CONCLUIDA", um, semente));
+      expect(new Set(textos).size).toBe(3);
+      expect(respostaDaFoto("CONCLUIDA", um, 4)).toBe(respostaDaFoto("CONCLUIDA", um, 4));
+      expect(respostaDaFoto("CONCLUIDA", um, 3)).toBe(respostaDaFoto("CONCLUIDA", um, 0));
+    });
+
+    it.each([0, 1, 2])("usa o vocabulário oficial e nunca promete certeza (semente %i)", (semente) => {
+      for (const analiseFoto of [um, dois]) {
+        const res = respostaDaFoto("CONCLUIDA", analiseFoto, semente);
+        expect(res).toContain("ponto");
+        expect(res).toContain("verificação");
+        expect(res).not.toMatch(/conferência|etapa de conferência|!/);
+        expect(res).not.toMatch(/confirmad|comprovad|certeza/i);
+      }
+    });
+
+    it("nomeia o tipo e a região quando há um só ponto", () => {
+      for (const semente of [0, 1, 2]) {
+        const res = respostaDaFoto("CONCLUIDA", um, semente);
+        expect(res).toContain("fissura aparente");
+        expect(res).toContain("Parede lateral");
+      }
+    });
   });
 
   it("orienta nova foto de forma colaborativa quando a qualidade é insuficiente", () => {

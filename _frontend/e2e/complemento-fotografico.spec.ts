@@ -168,7 +168,7 @@ test.describe("esclarecimento por foto complementar", () => {
       const total = await cartoes.count();
       const rotuloPrimario = await page.getByTestId("btn-captura-primario").textContent();
       // adiar: só aquele cartão some e nada é enviado
-      await cartoes.first().getByRole("button", { name: "Continuar sem detalhe" }).click();
+      await cartoes.first().getByRole("button", { name: "Não detalhar agora" }).click();
       await expect(cartoes).toHaveCount(total - 1);
       expect(envios).toBe(0);
       await page.reload();

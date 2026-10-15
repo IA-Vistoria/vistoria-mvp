@@ -72,7 +72,7 @@ async function selecionarFoto() {
 }
 
 function abrirRemocao(card: HTMLElement) {
-  fireEvent.click(within(card).getByRole("button", { name: "Mais ações" }));
+  fireEvent.click(within(card).getByRole("button", { name: /^Mais ações da foto \d+$/ }));
   fireEvent.click(within(card).getByRole("button", { name: "Remover foto" }));
 }
 
@@ -251,7 +251,7 @@ describe("CapturaScreen", () => {
     expect(await within(await screen.findByTestId("foto-100")).findByText("Análise concluída")).toBeDefined();
     expect(await within(screen.getByTestId("foto-101")).findByText("Análise falhou")).toBeDefined();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Pular para os detalhes" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Ir para os detalhes" }));
 
     expect(await screen.findByText(TEXTOS_FOTO.detalheAchado)).toBeDefined();
     expect(screen.getByRole("button", { name: "Fotografar ponto indicado" })).toBeDefined();
@@ -264,7 +264,7 @@ describe("CapturaScreen", () => {
 
     expect(await within(await screen.findByTestId("foto-100")).findByText("Processando análise")).toBeDefined();
     expect((screen.getByRole("button", { name: "Continuar fotografando" }) as HTMLButtonElement).disabled).toBe(false);
-    fireEvent.click(await screen.findByRole("button", { name: "Pular para os detalhes" }, { timeout: POLL_INTERVAL_MS + 1500 }));
+    fireEvent.click(await screen.findByRole("button", { name: "Ir para os detalhes" }, { timeout: POLL_INTERVAL_MS + 1500 }));
     expect(await screen.findByText(TEXTOS_FOTO.detalheAchado)).toBeDefined();
   });
 
@@ -275,7 +275,7 @@ describe("CapturaScreen", () => {
     ]));
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Pular para os detalhes" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Ir para os detalhes" }));
 
     expect(await screen.findByText(TEXTOS_FOTO.detalheAchado)).toBeDefined();
     expect(screen.getByText("Análise concluída")).toBeDefined();
@@ -475,7 +475,7 @@ describe("CapturaScreen", () => {
     vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Pular para os detalhes" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Ir para os detalhes" }));
 
     expect(await screen.findByText(
       "Agora fotografe os detalhes do banheiro: box e vedação, ralo e caimento do piso, rejunte e revestimento, louças e metais, bancada e cuba, teto e porta.",
@@ -545,7 +545,7 @@ describe("CapturaScreen", () => {
     vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA", [achado]));
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
     const foto = await within(await screen.findByTestId("foto-100")).findByRole("img");
-    fireEvent.click(await screen.findByRole("button", { name: "Pular para os detalhes" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Ir para os detalhes" }));
     await screen.findByText(TEXTOS_FOTO.detalheAchado);
     const chat = foto.closest(".chat") as HTMLDivElement;
     Object.defineProperty(chat, "scrollHeight", { configurable: true, value: 800 });
@@ -675,7 +675,7 @@ describe("CapturaScreen", () => {
 
       render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
-      fireEvent.click(await screen.findByRole("button", { name: "Pular para os detalhes" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Ir para os detalhes" }));
 
       expect(await screen.findByText("Agora fotografe paredes. Fotografe a parede de frente, com luz uniforme.")).toBeDefined();
     });
@@ -690,7 +690,7 @@ describe("CapturaScreen", () => {
 
       render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
-      fireEvent.click(await screen.findByRole("button", { name: "Pular para os detalhes" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Ir para os detalhes" }));
 
       expect(await screen.findByText("Checklist coberto. Você pode concluir o ambiente ou registrar mais fotos.")).toBeDefined();
     });
@@ -723,7 +723,7 @@ describe("CapturaScreen", () => {
 
       render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
-      fireEvent.click(await screen.findByRole("button", { name: "Pular para os detalhes" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Ir para os detalhes" }));
 
       expect(await screen.findByText(/Agora fotografe os detalhes da sala/)).toBeDefined();
     });
@@ -869,7 +869,7 @@ describe("CapturaScreen", () => {
       expect(await screen.findByTestId("resposta-100")).toBeDefined();
       expect(screen.queryByTestId("citacao-100")).toBeNull();
       expect(screen.queryByText("Próximo passo")).toBeNull();
-      fireEvent.click(await screen.findByRole("button", { name: "Pular para os detalhes" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Ir para os detalhes" }));
       expect(await screen.findByText(TEXTOS_FOTO.detalheAchado)).toBeDefined();
     });
 
@@ -927,7 +927,7 @@ describe("CapturaScreen", () => {
       });
 
       fireEvent.click(screen.getByRole("button", { name: "Voltar à captura" }));
-      fireEvent.click(await screen.findByRole("button", { name: "Pular para os detalhes" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Ir para os detalhes" }));
       fireEvent.click(screen.getByRole("button", { name: "Ver checklist" }));
 
       // TETO_FORRO é o primeiro pendente -> alvo ativo
@@ -972,7 +972,7 @@ describe("CapturaScreen", () => {
 
       render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
-      fireEvent.click(await screen.findByRole("button", { name: "Pular para os detalhes" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Ir para os detalhes" }));
 
       expect(await screen.findByRole("button", { name: "Fotografar paredes" })).toBeDefined();
       expect(window.localStorage.getItem("vistoria.captura.pulou-detalhes:10:5")).toBe("1");
@@ -990,7 +990,7 @@ describe("CapturaScreen", () => {
       vi.mocked(enviarImagem).mockResolvedValue(resposta);
       render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
-      fireEvent.click(await screen.findByRole("button", { name: "Pular para os detalhes" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Ir para os detalhes" }));
       const camera = document.querySelector('input[data-testid="camera-input"]') as HTMLInputElement;
       fireEvent.change(camera, { target: { files: [new File(["foto"], "parede.jpg", { type: "image/jpeg" })] } });
 
@@ -1015,7 +1015,7 @@ describe("CapturaScreen", () => {
       vi.mocked(enviarImagem).mockResolvedValueOnce(respostaPrimeira).mockResolvedValueOnce(respostaSegunda);
       render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
-      fireEvent.click(await screen.findByRole("button", { name: "Pular para os detalhes" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Ir para os detalhes" }));
       const galeria = document.querySelector('input[data-testid="gallery-input"]') as HTMLInputElement;
       fireEvent.change(galeria, {
         target: {
@@ -1093,7 +1093,7 @@ describe("CapturaScreen", () => {
       expect(await within(card).findByRole("button", { name: "Substituir foto" })).toBeDefined();
       expect(within(card).queryByRole("button", { name: "Remover foto" })).toBeNull();
 
-      fireEvent.click(within(card).getByRole("button", { name: "Mais ações" }));
+      fireEvent.click(within(card).getByRole("button", { name: /^Mais ações da foto \d+$/ }));
       fireEvent.click(within(card).getByRole("button", { name: "Remover foto" }));
 
       expect(await screen.findByRole("dialog", { name: "Remover foto?" })).toBeDefined();
@@ -1108,7 +1108,7 @@ describe("CapturaScreen", () => {
       const card = await screen.findByTestId("foto-100");
       await within(card).findByText("Análise concluída");
       expect(within(card).queryByRole("button", { name: "Remover foto" })).toBeNull();
-      fireEvent.click(within(card).getByRole("button", { name: "Mais ações" }));
+      fireEvent.click(within(card).getByRole("button", { name: /^Mais ações da foto \d+$/ }));
       expect(within(card).getByRole("button", { name: "Remover foto" })).toBeDefined();
     });
 
@@ -1121,7 +1121,7 @@ describe("CapturaScreen", () => {
       expect(await within(card).findByRole("button", { name: "Tentar analisar de novo" })).toBeDefined();
       expect(within(card).queryByRole("button", { name: "Remover foto" })).toBeNull();
 
-      fireEvent.click(within(card).getByRole("button", { name: "Mais ações" }));
+      fireEvent.click(within(card).getByRole("button", { name: /^Mais ações da foto \d+$/ }));
       expect(within(card).getByRole("button", { name: "Remover foto" })).toBeDefined();
     });
 
@@ -1131,7 +1131,7 @@ describe("CapturaScreen", () => {
       render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
       const card = await screen.findByTestId("foto-100");
-      const gatilho = await within(card).findByRole("button", { name: "Mais ações" });
+      const gatilho = await within(card).findByRole("button", { name: /^Mais ações da foto \d+$/ });
       expect(gatilho.getAttribute("aria-haspopup")).toBeNull();
       fireEvent.click(gatilho);
       const painel = within(card).getByRole("group", { name: "Ações da foto 1" });
@@ -1313,7 +1313,7 @@ describe("CapturaScreen — foto complementar de um ponto", () => {
     await screen.findByTestId("resposta-100");
 
     expect(screen.queryByRole("button", { name: /Detalhar/ })).toBeNull();
-    expect(screen.queryByText(/Continuar sem detalhe/)).toBeNull();
+    expect(screen.queryByText(/Não detalhar agora/)).toBeNull();
   });
 
   it("lista cada ponto com título e localização; coberto com suspeita continua selecionável", async () => {
@@ -1326,6 +1326,23 @@ describe("CapturaScreen — foto complementar de um ponto", () => {
     expect(within(card).getByText(/Umidade ou mofo aparente/)).toBeDefined();
     expect(within(card).getByText(/Canto do teto/)).toBeDefined();
     expect(within(card).getAllByRole("button", { name: /Detalhar/ })).toHaveLength(2);
+  });
+
+  it("o mesmo ponto visto em duas fotos pergunta só uma vez, na foto mais recente", async () => {
+    prepararCenario({ imagens: [imagem(100, "CONCLUIDA"), imagem(101, "CONCLUIDA")] });
+    vi.mocked(buscarAnaliseImagem).mockImplementation(async (_vistoria, imagemId) => analise("CONCLUIDA", [{
+      ...achadoComReferencia(0, "Parede da janela"),
+      referenciaComplemento: { imagemId, indiceAchado: 0, analiseHash: "0".repeat(64) },
+    }], { elementosVisiveis: ["PAREDES"] }));
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    await screen.findByTestId("resposta-101");
+
+    const cartoes = await screen.findAllByRole("region", { name: "Detalhar um ponto" });
+    expect(cartoes).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /^Detalhar fissura aparente/ })).toHaveLength(1);
+    // O convite fica logo depois da resposta da foto mais recente, não da antiga.
+    const resposta101 = screen.getByTestId("resposta-101");
+    expect(resposta101.compareDocumentPosition(cartoes[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("escolher o segundo de dois pontos envia só essa referência, com um único arquivo", async () => {

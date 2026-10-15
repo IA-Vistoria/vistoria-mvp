@@ -27,7 +27,7 @@ import {
 } from "./vistoria-service";
 import {
   complementosDoPonto, esclarecimentoEmAndamento, formatarOrigem, iniciarComplemento, podeNovoDetalhe,
-  pontosComplementaveis, respostaDoComplemento, type PontoComplementavel, type RetornoComplemento,
+  pontosComplementaveis, pontosSemRepeticao, respostaDoComplemento, type PontoComplementavel, type RetornoComplemento,
 } from "./complemento-captura";
 import { ComplementoCaptureSheet } from "./ComplementoCaptureSheet";
 import { useEnvioComplemento } from "./use-envio-complemento";
@@ -779,6 +779,14 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
     fotosRoteiro,
     analises,
   );
+  // Um convite de detalhe por ponto: se várias fotos mostram o mesmo achado, só a mais recente pergunta de novo.
+  const cartoesPorFoto = pontosSemRepeticao(fotos.map((foto) => ({
+    fotoId: foto.id,
+    pontos: capacidadeComplemento && !cartoesDispensados.has(foto.id)
+      ? pontosComplementaveis(foto.id, analises[foto.id])
+        .filter((ponto) => podeNovoDetalhe(complementosDoPonto(complementos, ponto.origem)))
+      : [],
+  })));
   const elementoAlvo = proximoAlvo(itensRoteiro, elementoSelecionado);
   const checklistCompleto = etapa === "DETALHE" && itensRoteiro.length > 0 && roteiroCompleto(itensRoteiro);
   const podePularParaDetalhes = etapa === "VISAO_GERAL" && !refazerVisaoGeral && concluidas.length > 0;
@@ -902,6 +910,7 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
                     type="button"
                     className="button button--ghost"
                     disabled={busy}
+                    aria-label={`Mais ações da foto ${index + 1}`}
                     aria-expanded={menuAcoesAberto === foto.id}
                     aria-controls={menuAcoesAberto === foto.id ? painelAcoesId : undefined}
                     onKeyDown={(event) => {
@@ -974,9 +983,7 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
                 );
               }
               if (consultas[foto.id] === "erro" || !["CONCLUIDA", "FALHOU"].includes(analise?.statusAnalise ?? foto.statusAnalise)) return null;
-              const pontosCard = capacidadeComplemento && !cartoesDispensados.has(foto.id)
-                ? pontosComplementaveis(foto.id, analise).filter((ponto) => podeNovoDetalhe(complementosDoPonto(complementos, ponto.origem)))
-                : [];
+              const pontosCard = cartoesPorFoto.get(foto.id) ?? [];
               return (
                 <>
                   <div data-testid={`resposta-${foto.id}`} className="chat-bubble chat-bubble--ai">
@@ -1009,7 +1016,7 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
                         className="button button--ghost"
                         onClick={() => setCartoesDispensados((atual) => new Set(atual).add(foto.id))}
                       >
-                        Continuar sem detalhe
+                        Não detalhar agora
                       </button>
                     </section>
                   ) : null}
@@ -1045,7 +1052,7 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
               setPulouParaDetalhes(true);
             }}
           >
-            Pular para os detalhes
+            Ir para os detalhes
           </button>
         ) : null}
       </div>

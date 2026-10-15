@@ -89,7 +89,7 @@ test("retoma a etapa de detalhes a partir das fotos persistidas sem preferência
   await page.goto(`/imovel/${vistoria.id}/captura/${ambienteId}`);
   await expect(page.getByTestId(`foto-${foto.id}`)).toBeVisible();
   await expect(page.getByTestId("btn-captura-primario")).toHaveText(/^Fotografar /);
-  await expect(page.getByRole("button", { name: "Pular para os detalhes", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Ir para os detalhes", exact: true })).toHaveCount(0);
   await page.reload();
   await expect(page.getByTestId("btn-captura-primario")).toHaveText(/^Fotografar /);
   await expect(page.getByRole("button", { name: /Tirar visão geral/ })).toHaveCount(0);

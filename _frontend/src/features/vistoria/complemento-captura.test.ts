@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  pontosSemRepeticao,
   apontamentoDaOrigem,
   formatarOrigem,
   lerOrigem,
@@ -304,5 +305,41 @@ describe("origem de retorno", () => {
     const semReferencia = apontamento("a-7-0", null, [{ imagemId: 7, indiceAchado: 0 }]);
     expect(apontamentoDaOrigem([outro, semReferencia], origem)?.id).toBe("a-7-0");
     expect(apontamentoDaOrigem([outro], origem)).toBeUndefined();
+  });
+});
+
+describe("pontosSemRepeticao", () => {
+  const ponto = (imagemId: number, titulo: string, localizacao: string | null) => ({
+    origem: { imagemId, indiceAchado: 0, analiseHash: "h" }, titulo, localizacao, area: null,
+  });
+
+  it("o mesmo ponto visto em várias fotos mantém o convite só na foto mais recente", () => {
+    const porFoto = [
+      { fotoId: 1, pontos: [ponto(1, "Fissura aparente", "Encontro entre parede e teto")] },
+      { fotoId: 2, pontos: [] },
+      { fotoId: 3, pontos: [ponto(3, "Fissura aparente", "Encontro entre parede e teto")] },
+    ];
+    const resultado = pontosSemRepeticao(porFoto);
+    expect(resultado.get(1)).toEqual([]);
+    expect(resultado.get(3)).toHaveLength(1);
+  });
+
+  it("ignora caixa, acento e espaços ao comparar; pontos diferentes continuam todos", () => {
+    const porFoto = [
+      { fotoId: 1, pontos: [ponto(1, "Umidade ou infiltração aparente", "Parede da JANELA "), ponto(1, "Fissura aparente", "Teto")] },
+      { fotoId: 2, pontos: [ponto(2, "Umidade ou infiltracao aparente", "parede da janela")] },
+    ];
+    const resultado = pontosSemRepeticao(porFoto);
+    expect(resultado.get(1)?.map((p) => p.titulo)).toEqual(["Fissura aparente"]);
+    expect(resultado.get(2)?.map((p) => p.titulo)).toEqual(["Umidade ou infiltracao aparente"]);
+  });
+
+  it("sem localização, o título sozinho identifica o ponto", () => {
+    const resultado = pontosSemRepeticao([
+      { fotoId: 1, pontos: [ponto(1, "Ponto de atenção", null)] },
+      { fotoId: 2, pontos: [ponto(2, "Ponto de atenção", null)] },
+    ]);
+    expect(resultado.get(1)).toEqual([]);
+    expect(resultado.get(2)).toHaveLength(1);
   });
 });
