@@ -22,6 +22,14 @@
 - Executado depois da Onda 0: playbook (Onda 2), pedidos do playbook no PDF (T4.2), resumo na
   1ª página do PDF (T4.1), rolagem pelo começo da resposta nova na captura (T2.5), kit golden
   (T1.1, sem fotos reais). Evidências em `validation.md`.
+- **15/10 (tarde):** D5 = não (T1.4 cancelada). D3 = ligar o complemento fotográfico,
+  validado ponta a ponta (tela de retorno focada corrigida) e repassado pelo deploy
+  (`APP_CAPTURA_COMPLEMENTO_ENABLED`, padrão `false`; o dono cria a variável no GitHub).
+  **AD-018 — Interface premium (direção A, aprovada pelo dono):** o lilás sai, entra a família
+  sálvia (`--tint*`), títulos em Fraunces (OFL, local), sombras em camadas e raios 12–20 px;
+  tokens oficiais do v1 (`--ink`, `--canvas`, `--border`, `--primary`) mantidos. A referência
+  `prototipo/v1/` passa a valer para estrutura e fluxo, não para o acabamento visual.
+  Ver `features/interface-premium-2026-10-15/`.
 - Atenção (não alterado): a Política de Privacidade cita "OCI Generative AI" e "Google Gemini";
   remover nomes é decisão jurídica (LGPD, transparência sobre compartilhamento).
 - Preservação: sem push de PR/deploy/DDL; `graphify-out/` fora do commit (regenerado:
