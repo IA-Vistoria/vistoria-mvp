@@ -1816,6 +1816,11 @@ button.room-checklist-chip:focus-visible {
   line-height: 1.35;
 }
 
+/* O cartão da próxima vistoria é --tint: --muted ali dava 4,31:1, abaixo do AA. */
+.home-inspection-card--next .home-inspection-card__details small {
+  color: var(--muted-strong);
+}
+
 .home-inspection-card .progress-bar {
   display: block;
   width: 100%;

@@ -142,6 +142,13 @@ describe("fundações visuais", () => {
       expect(razao(token("muted-strong"), token("track"))).toBeGreaterThanOrEqual(4.5);
     });
 
+    it("detalhe do cartão da próxima vistoria (texto pequeno sobre --tint) passa no AA", () => {
+      // O cartão "próxima" usa --tint de fundo; --muted dava 4,31:1 e só o axe com uma vistoria agendada pegava.
+      const cor = regra(".home-inspection-card--next .home-inspection-card__details small").match(/color:\s*var\(--([a-z-]+)\)/)?.[1];
+      expect(cor, "o detalhe usa um token de texto próprio sobre --tint").toBeTruthy();
+      expect(razao(token(cor!), token("tint"))).toBeGreaterThanOrEqual(4.5);
+    });
+
     it("superfícies verde-tinta (alto padrão) mantêm texto e realces legíveis", () => {
       for (const fundo of ["tinta-900", "tinta-800"]) {
         expect(razao("#FFFFFF", token(fundo))).toBeGreaterThanOrEqual(4.5);
