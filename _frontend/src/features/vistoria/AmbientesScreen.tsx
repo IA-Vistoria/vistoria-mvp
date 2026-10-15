@@ -141,7 +141,9 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
 
   const done = vistoria.ambientes.filter((ambiente) => fotosVisaoGeral(ambiente.id) > 0);
   const pending = vistoria.ambientes.filter((ambiente) => fotosVisaoGeral(ambiente.id) === 0);
-  const pct = vistoria.ambientes.length ? Math.round((done.length / vistoria.ambientes.length) * 100) : 0;
+  // O anel só desenha a fração de ambientes com foto; o texto é sempre a contagem (nada de "100%").
+  const fracaoVisual = vistoria.ambientes.length ? Math.round((done.length / vistoria.ambientes.length) * 100) : 0;
+  const contagem = `${done.length}/${vistoria.ambientes.length}`;
   const allDone = pending.length === 0;
   const temDataFutura = Boolean(
     vistoria.dataVistoria && new Date(vistoria.dataVistoria).getTime() > mountedAt,
@@ -230,7 +232,7 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
           >
             Editar
           </button>
-          <span className="badge badge--info">{pct}%</span>
+          <span className="badge badge--info" aria-label={`${done.length} de ${vistoria.ambientes.length} ambientes com foto`}>{contagem}</span>
           <div style={{ position: "relative" }}>
             <button
               type="button"
@@ -314,8 +316,8 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
                     : "Todos os ambientes fotografados"}
               </strong>
             </div>
-            <div className="environment-hero__ring" style={{ "--progress": `${pct}%` } as CSSProperties}>
-              <span>{pct}%</span>
+            <div className="environment-hero__ring" style={{ "--progress": `${fracaoVisual}%` } as CSSProperties}>
+              <span>{contagem}</span>
             </div>
           </div>
           <div className="environment-hero__tabs" aria-label="Etapas da vistoria">

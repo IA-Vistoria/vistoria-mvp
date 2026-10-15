@@ -129,11 +129,13 @@ describe("AmbientesScreen", () => {
     expect(screen.queryByText("Fotos prontas para análise")).toBeNull();
   });
 
-  it("mostra o painel v1 com percentual, etapas e grade de ambientes", async () => {
+  it("mostra o painel v1 com contagem, etapas e grade de ambientes, sem percentual", async () => {
     render(<AmbientesScreen vistoriaId={10} />);
 
     expect(await screen.findByRole("heading", { name: "Ambientes" })).toBeDefined();
     expect(screen.getByText("0 de 2")).toBeDefined();
+    expect(screen.getAllByText("0/2").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/%/)).toBeNull();
     expect(screen.getByText("Etapa 1 de 4")).toBeDefined();
     expect(screen.getByText("Fotografar")).toBeDefined();
     expect(screen.getByRole("button", { name: "Fotografar Sala" })).toBeDefined();

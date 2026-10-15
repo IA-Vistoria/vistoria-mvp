@@ -752,9 +752,9 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
     return <main className="screen"><AsyncState title="Carregando" description="Preparando a captura deste ambiente…" /></main>;
   }
 
-  const pct = vistoria.ambientes.length
-    ? Math.round((vistoria.ambientes.filter((a) => vistoria.imagens.some((img) => img.ambienteId === a.id && img.categoria === "VISAO_GERAL")).length / vistoria.ambientes.length) * 100)
-    : 0;
+  // O selo conta ambientes com foto de visão geral; cobertura completa é outra coisa (ver checklist do ambiente).
+  const ambientesComFoto = vistoria.ambientes
+    .filter((a) => vistoria.imagens.some((img) => img.ambienteId === a.id && img.categoria === "VISAO_GERAL")).length;
   const concluidas = fotosVisaoGeral
     .map((img) => analises[img.id])
     .filter((a): a is ImagemAnaliseResponse => a?.statusAnalise === "CONCLUIDA" && a.qualidade === "SUFICIENTE");
@@ -817,7 +817,7 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
           <strong>{ambiente.nome}</strong>
           <span>Fotografar · {fotos.length} {fotos.length === 1 ? "foto enviada" : "fotos enviadas"}</span>
         </div>
-        <span className="badge badge--info">{pct}%</span>
+        <span className="badge badge--info" aria-label={`${ambientesComFoto} de ${vistoria.ambientes.length} ambientes com foto`}>{ambientesComFoto}/{vistoria.ambientes.length}</span>
       </header>
 
       <RoomChecklistBar

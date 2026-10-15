@@ -15,6 +15,7 @@ import { baixarIcs } from "@/features/vistoria/calendario";
 import { listarMinhasVistorias } from "@/features/vistoria/vistoria-service";
 import { resumoVerificacao } from "@/features/vistoria/apontamentos";
 import { resumirEvidencias } from "@/features/vistoria/resumo-evidencias";
+import { resumirProgressoJornada } from "@/features/vistoria/progresso-jornada";
 import { formatarCartaoProxima } from "./classificacao";
 import type { VistoriaResponse } from "@/features/vistoria/types";
 
@@ -61,24 +62,24 @@ function progressoDe(vistoria: VistoriaResponse): { linha: string; rota: string 
   }
 }
 
-function percentualReal(vistoria: VistoriaResponse): number {
-  const fotosGerais = new Set(
-    vistoria.imagens
-      .filter((img) => img.categoria === "VISAO_GERAL")
-      .map((img) => img.ambienteId),
-  ).size;
-  const percentualFotos = vistoria.ambientes.length ? fotosGerais / vistoria.ambientes.length : 0;
-  if (vistoria.status === "EM_RASCUNHO") return Math.round(percentualFotos * 25);
-  const analisadas = vistoria.imagens.filter((img) => img.statusAnalise === "CONCLUIDA").length;
-  const percentualAnalise = vistoria.imagens.length ? analisadas / vistoria.imagens.length : 0;
-  if (vistoria.status === "AGUARDANDO_IA" || vistoria.status === "FALHA_IA") {
-    return Math.round(25 + percentualAnalise * 25);
+/**
+ * Selo do cartão: contagens da etapa atual, nunca um percentual "geral" (que misturava etapas de pesos
+ * diferentes). Cada selo diz o que está sendo contado.
+ */
+function seloDaEtapa(vistoria: VistoriaResponse): { principal: string; legenda: string } {
+  const progresso = resumirProgressoJornada(vistoria);
+  switch (progresso.etapa) {
+    case "FOTOGRAFAR":
+      return { principal: `${progresso.ambientesComFoto}/${progresso.ambientesTotal}`, legenda: "com foto" };
+    case "ANALISAR":
+      return { principal: "IA", legenda: "analisando" };
+    case "VERIFICAR":
+      return progresso.pontosParaConferir === 0
+        ? { principal: "—", legenda: "sem pontos" }
+        : { principal: `${progresso.respostasRegistradas}/${progresso.pontosParaConferir}`, legenda: "respostas" };
+    default:
+      return { principal: "PDF", legenda: "pronto" };
   }
-  if (vistoria.status === "REVISAO_PENDENTE") {
-    const { total, respondidos } = resumoVerificacao(vistoria);
-    return Math.round(50 + (total ? Math.min(respondidos / total, 1) : 1) * 25);
-  }
-  return 100;
 }
 
 const TAMANHO_PAGINA_ATIVAS = 50;
@@ -365,7 +366,7 @@ export function HomeScreen() {
               <div className="home-inspections">
                 {ativas.map((vistoria, index) => {
                   const progresso = progressoDe(vistoria);
-                  const pct = percentualReal(vistoria);
+                  const selo = seloDaEtapa(vistoria);
                   const detalheLinha =
                     vistoria.status === "EM_RASCUNHO"
                       ? (() => {
@@ -387,13 +388,13 @@ export function HomeScreen() {
                       className={`home-inspection-card${index === 0 ? " is-featured" : ""}`}
                       onClick={() => router.push(progresso.rota)}
                     >
-                      <span className="home-inspection-card__percent">{pct}%</span>
+                      <span className="home-inspection-card__percent">
+                        <span>{selo.principal}</span>
+                        <small>{selo.legenda}</small>
+                      </span>
                       <span className="home-inspection-card__details">
                         <strong>{vistoria.endereco}</strong>
                         <small>{detalheLinha}</small>
-                        <span className="progress-bar">
-                          <span className="progress-bar__fill" style={{ width: `${pct}%` }} />
-                        </span>
                       </span>
                     </button>
                   );

@@ -167,7 +167,7 @@ for (const viewport of widths) {
     test("início com vistoria usa progresso medido e não percentual fixo", async ({ page }) => {
       await openHome(page, true);
       await expect(page.getByText("Apto 704 · Ed. Alvorada")).toBeVisible();
-      await expect(page.getByText("13%")).toBeVisible();
+      await expect(page.getByText("1/2", { exact: true }).first()).toBeVisible();
       await expect(page.getByText("próximo: Cozinha")).toBeVisible();
       await expect(page.getByRole("navigation", { name: "Navegação principal" })).toBeInViewport();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
@@ -268,7 +268,7 @@ for (const viewport of widths) {
       await openGuidedState(page, "gerando");
       await expect(page.getByRole("heading", { name: "Analisando" })).toBeVisible();
       await expect(page.getByText("0 de 1 fotos analisadas")).toBeVisible();
-      await expect(page.getByText("0%")).toBeVisible();
+      await expect(page.locator(".capture-screen__header .badge")).toHaveText(/^\d+\/\d+$/);
       await expect(page.locator(".analysis-hero__ring")).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
       await captureQa(page, "13-analisar", viewport.width);
@@ -277,7 +277,7 @@ for (const viewport of widths) {
     test("checklist mostra pendência real antes da revisão", async ({ page }) => {
       await openGuidedState(page, "checklist");
       await expect(page.getByRole("heading", { name: "Checklist da vistoria" })).toBeVisible();
-      await expect(page.getByText("0 de 1 conferidos")).toBeVisible();
+      await expect(page.getByText("0 de 1 respostas registradas")).toBeVisible();
       await expect(page.getByRole("button", { name: "Continuar verificação", exact: true })).toBeVisible();
       await expect(page.locator(".checklist-hero__ring")).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
@@ -311,7 +311,7 @@ for (const viewport of widths) {
     test("checklist conferido reflete a contestação antes de formalizar", async ({ page }) => {
       await openGuidedState(page, "checklist", true);
       await expect(page.getByText("Respostas registradas")).toBeVisible();
-      await expect(page.getByText("1 de 1 conferidos")).toBeVisible();
+      await expect(page.getByText("1 de 1 respostas registradas")).toBeVisible();
       await expect(page.getByText("Contestado")).toBeVisible();
       await expect(page.getByRole("button", { name: "Finalizar vistoria" })).toBeVisible();
       await expect(page.locator(".checklist-hero__ring svg")).toBeVisible();

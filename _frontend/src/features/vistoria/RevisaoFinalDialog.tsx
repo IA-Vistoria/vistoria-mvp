@@ -58,7 +58,7 @@ export function RevisaoFinalDialog({ resumo, finalizando, onConfirmar, onCancela
         <h2 id="final-review-title">Revisar antes de finalizar</h2>
         <ul className="final-review__list">
           <li>
-            {resumo.ambientesComEvidencia} de {plural(resumo.ambientesTotal, "ambiente", "ambientes")} com evidência suficiente
+            {resumo.ambientesComEvidencia} de {plural(resumo.ambientesTotal, "ambiente", "ambientes")} com fotos aproveitáveis
           </li>
           {resumo.lacunas.map((lacuna) => (
             <li key={lacuna.ambienteNome} className="final-review__lacuna">{lacuna.ambienteNome} {lacuna.motivo}</li>

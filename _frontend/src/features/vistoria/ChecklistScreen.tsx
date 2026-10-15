@@ -265,7 +265,12 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
         </section>
 
         <div className="checklist-summary">
-          <span>{conferidos} de {totalApontamentos} conferidos</span>
+          <span>{conferidos} de {totalApontamentos} respostas registradas</span>
+          {contar("NAO_AVALIADO") > 0 ? (
+            <span className="badge badge--warn">
+              {contar("NAO_AVALIADO")} {contar("NAO_AVALIADO") === 1 ? "não avaliado" : "não avaliados"}
+            </span>
+          ) : null}
           {atencoes > 0 ? <span className="badge badge--warn">{atencoes} atenções</span> : null}
           {lacunas > 0 ? (
             <span className="badge badge--warn">{lacunas} {lacunas === 1 ? "ambiente com lacuna" : "ambientes com lacunas"}</span>

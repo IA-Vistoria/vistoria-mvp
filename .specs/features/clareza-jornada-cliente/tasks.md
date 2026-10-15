@@ -42,20 +42,27 @@ F/AmbientesScreen.tsx, AmbientesScreen.test.tsx; CapturaScreen.tsx, CapturaScree
 ChecklistScreen.tsx, ChecklistScreen.test.tsx; RoomChecklistBar.tsx, RoomChecklistBar.test.tsx;
 RevisaoFinalDialog.tsx, RevisaoFinalDialog.test.tsx.
 
-- [ ] RED: uma foto insuficiente, zero cômodos, 5/6 itens, item dispensado,
+- [x] RED: uma foto insuficiente, zero cômodos, 5/6 itens, item dispensado,
   Não avaliado, parcial/formalizado: contagens corretas, nenhuma “aprovação100%”.
   ~~~typescript
   expect(resumirProgressoJornada(caso).resumo).toBe("1 de 5 ambientes com foto");
   expect(resumirProgressoJornada(naoAvaliado).naoAvaliados).toBe(1);
   expect(screen.queryByText("100%")).not.toBeInTheDocument();
   ~~~
-- [ ] RED: npm test -- src/features/vistoria/progresso-jornada.test.ts src/features/home/HomeScreen.test.tsx src/features/vistoria/AmbientesScreen.test.tsx src/features/vistoria/CapturaScreen.test.tsx src/features/vistoria/ChecklistScreen.test.tsx src/features/vistoria/RoomChecklistBar.test.tsx src/features/vistoria/RevisaoFinalDialog.test.tsx.
-- [ ] GREEN: remover ponderação percentualReal como “progresso geral”; usar
+- [x] RED: npm test -- src/features/vistoria/progresso-jornada.test.ts src/features/home/HomeScreen.test.tsx src/features/vistoria/AmbientesScreen.test.tsx src/features/vistoria/CapturaScreen.test.tsx src/features/vistoria/ChecklistScreen.test.tsx src/features/vistoria/RoomChecklistBar.test.tsx src/features/vistoria/RevisaoFinalDialog.test.tsx.
+- [x] GREEN: remover ponderação percentualReal como “progresso geral”; usar
   contagens/etapa no módulo puro. Header captura conta fotos, não completa cobertura;
   “respostas registradas” separado de confirmados/não avaliados.
   Dialog “ambientes com fotos aproveitáveis”, mantendo lacunas/consentimento.
-- [ ] GREEN: comando RED; npm run lint; npx next typegen; npx tsc --noEmit.
-- [ ] Stage próprio e commit proposto: fix: tornar progresso e parcialidade explicitos.
+- [x] GREEN: comando RED; npm run lint; npx next typegen; npx tsc --noEmit.
+- [x] Stage próprio e commit proposto: fix: tornar progresso e parcialidade explicitos.
+
+> Nota de execução U01: `progresso-jornada.ts` (módulo puro, 7 testes). Home usa selo de contagem por etapa
+> (`0/2 com foto`, `IA analisando`, `3/5 respostas`, `PDF pronto`) e perdeu a barra/percentual (`percentualReal` removido);
+> Ambientes e Captura mostram `N/M` ambientes com foto (anel de Ambientes só desenha a fração); `RoomChecklistBar`
+> expõe `aria-valuenow/max/text` em contagens; Checklist diz "N de M respostas registradas" e separa "não avaliados";
+> o diálogo final diz "ambientes com fotos aproveitáveis". `GerandoScreen` manteve o % porque conta fotos analisadas
+> (não é progresso geral) — fora do escopo listado. E2E `v1-authenticated-layout` ajustado aos novos textos.
 
 ### U02 — Consultar/galeria sem exigir câmera
 

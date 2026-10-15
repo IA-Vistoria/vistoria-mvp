@@ -1725,6 +1725,19 @@ button.room-checklist-chip:focus-visible {
   font-weight: 800;
 }
 
+.home-inspection-card__percent {
+  align-content: center;
+  gap: 2px;
+  line-height: 1;
+  text-align: center;
+}
+
+.home-inspection-card__percent small {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
 .home-inspection-card.is-featured .home-inspection-card__percent {
   background: var(--g);
   color: white;
