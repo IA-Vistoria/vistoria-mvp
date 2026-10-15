@@ -106,3 +106,42 @@ Spec: `spec-v3-painel.md`. Decisão AD-020 (delegada pelo dono).
 
 Antes/depois: `../../evidencias/painel-v3-2026-10-15/`.
 Não verificado: iPhone/Safari físico, leitor de tela real, zoom 200%.
+
+# Validação — revisão final de ponta a ponta (15/10/2026)
+
+Spec: `spec-revisao-final.md`. Decisão AD-021. Auditoria antes/depois:
+`../../evidencias/revisao-final-2026-10-15/` (21 telas com dados reais + PDF).
+
+| Critério | Estado | Evidência |
+|---|---|---|
+| RF-1 checklist por gravidade | ✅ | `ChecklistScreen.test.tsx` ("1 atenção", "2 checar", sem "atenções"); tela: "2 atenção · 3 checar" (antes "5 atenções") |
+| RF-2 estado × gravidade no item | ✅ | mesmo arquivo: etiquetas Atenção/Checar/Checar e "Pendente" em `badge--neutral` |
+| RF-3 vocabulário da verificação | ✅ | `VerificacaoScreen.test.tsx`: "Atenção · gravidade crítica" com `badge--bad` |
+| RF-4 detalhe do cartão do Início | ✅ | `HomeScreen.test.tsx`: "Conferir 1 apontamento", "Faltam 2 apontamentos", "Próximo: Sala" |
+| RF-5 Ajuda em 4 etapas | ✅ | `AjudaScreen.test.tsx`: lista ordenada com as 4 etapas, sem "1." no título |
+| RF-6 listas e concordância | ✅ | `conversa-textos.test.ts`: "o piso, os rodapés, as tomadas e os interruptores"; "O tanque está visível" |
+| RF-7 preposição contraída | ✅ | `playbook.test.ts` e `PlaybookVerificacaoTest` (paridade: todo elemento vira no/na/nos/nas; nenhum "em <elemento>" escrito à mão no playbook); PDF real: 0 ocorrências de "em paredes" |
+| RF-8 troca de ambiente e retorno | ✅ | `conversa-textos.test.ts` + `VerificacaoScreen.test.tsx`: "Agora vamos para o quarto."; "Estas são as fotos que você já enviou da sala." |
+| RF-9 resposta no PDF | ✅ | `RelatorioPdfComplementoTest`: "Resposta do cliente: confirmou o apontamento — Vi de perto, é fissura."; PDF real com "Formalizada em" |
+| RF-10 data das fotos | ✅ | `RelatorioScreen.test.tsx`: "Fotos registradas em 08/10/2026" mantendo "Data da vistoria não informada" (U03) |
+| RF-11 prompt do Gemini | ✅ | `GeminiVisualContractTest`: todos os códigos de `ElementoInspecao`/`TipoDefeito`, sem `%s`, versão `gemini-visual-v3` |
+| RF-12 interface | ✅ | antes/depois; `globals.test.ts` 20/20 (inclui especificidade das etiquetas, achado do axe) |
+| RF-13 features | ✅ | `campo-senha.test.tsx` (mostrar/ocultar sem enviar o formulário), `ReportsScreen.test.tsx` e `HomeScreen.test.tsx` (etiquetas nos relatórios), `resumo-home.test.ts` (saudação) |
+| RF-14 gates | ✅ | abaixo |
+
+## Gates (saída lida)
+
+| Comando | Resultado |
+|---|---|
+| Vitest (`/api`) | 736/737 — só a falha preexistente `api.test.ts › Blob` |
+| `npm run lint`, `npx tsc --noEmit`, `next build` | exit 0 |
+| Backend `./mvnw -o test` (suíte inteira) | **1066 testes, 0 falhas, 1 pulado** — BUILD SUCCESS |
+| Playwright, todos os arquivos × chromium + mobile (build final) | **225 passaram, 1 pulado**; as 12 restantes dependem de infraestrutura e foram rodadas à parte, reproduzindo o `scripts/check-browser.sh`: |
+| ↳ `password-recovery` (backend com caixa de e-mail local) | **8/8** |
+| ↳ `auth-google` (jar com `src/e2e`, como o `Dockerfile.e2e`) | **6/6** |
+| ↳ `relatorio-falha` (`APP_IA_MOCK_FAIL_ALL=true`) | **2/2** |
+| axe-core, 16 rotas × 2 viewports | **0 violações** (a primeira rodada achou contraste nas etiquetas da lista de Relatórios; corrigido e coberto por teste) |
+| PDF real (`pdftotext`) | "Resposta do cliente: confirmou o apontamento", "Formalizada em", "nas paredes"; 0 "em paredes" |
+
+Não verificado: iPhone/Safari físico, leitor de tela real, zoom 200%; acerto do prompt v3 com o Gemini real
+(o ambiente usa o provedor simulado; a mudança é só de instrução, com parser e inferência inalterados).
