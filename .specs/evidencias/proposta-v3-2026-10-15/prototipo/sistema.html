@@ -1,0 +1,49 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+body { background: var(--papel); padding: 36px; width: 1240px; }
+h1 { font: 600 34px Fraunces; margin-bottom: 4px; } .sub { color: var(--sec); font: 500 15px Inter; margin-bottom: 26px; }
+.grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 24px; }
+.bloco { background: #fff; border-radius: 22px; padding: 22px; box-shadow: var(--s2); border: 1px solid var(--linha); }
+.bloco h2 { font: 600 21px Fraunces; margin-bottom: 14px; }
+.proporcao { display: flex; height: 64px; border-radius: 14px; overflow: hidden; margin-bottom: 10px; }
+.proporcao div { display: flex; align-items: flex-end; padding: 8px 10px; font: 700 12px Inter; }
+.sw { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-top: 14px; }
+.sw div { border-radius: 14px; padding: 12px; font: 700 12px/1.3 Inter; min-height: 76px; display: flex; flex-direction: column; justify-content: space-between; }
+.sw small { font: 500 11px Inter; opacity: .85; }
+.escala div { display: flex; align-items: baseline; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--linha); }
+.escala code { width: 150px; flex: 0 0 auto; font: 600 11.5px Inter; color: var(--ter); }
+.legenda { font: 500 13px/1.5 Inter; color: var(--sec); margin-top: 10px; }
+</style></head><body>
+<h1>Proposta: sistema visual "verde-tinta, terracota e papel"</h1>
+<p class="sub">Escala tipográfica fechada (23 tamanhos → 7 papéis), regra 60-30-10 com a cor de destaque que falta hoje (terracota) e uma camada de cores com significado.</p>
+<div class="grid">
+<div class="bloco"><h2>Cor: 60 · 30 · 10 (+ significado)</h2>
+  <div class="proporcao"><div style="flex:60;background:#F6F3EE;color:#566560">60% papel e branco</div><div style="flex:30;background-color:#0F2A26;background-image:var(--sup-tinta);color:#CFE3DC">30% verde-tinta</div><div style="flex:10;background:#B4532A;color:#fff">10%</div></div>
+  <p class="legenda">Hoje: 68,5% branco/papel · 23,7% verde · 4,7% outras cores (quase só fotos). Falta o destaque de 10%: <b style="color:#A8471F">terracota</b> para o que exige atenção (pontos a conferir, próximo passo, contadores).</p>
+  <div class="sw">
+    <div style="background:#9E3622;color:#fff">Atenção<small>gravidade alta</small></div>
+    <div style="background:#C99A3B;color:#2A1C00">Checar<small>gravidade média</small></div>
+    <div style="background:#5C9A84;color:#0D2B22">Leve<small>gravidade baixa</small></div>
+    <div style="background:#2F5470;color:#fff">Informação<small>dicas, "como conferir"</small></div>
+  </div>
+  <div class="sw">
+    <div style="background:#F4E6CC;color:#6E4A12">Sala<small>ocre</small></div>
+    <div style="background:#F6DED3;color:#8A3B1B">Cozinha<small>terracota</small></div>
+    <div style="background:#DCE7F0;color:#2F5470">Banheiro<small>ardósia</small></div>
+    <div style="background:#EADFE6;color:#62395A">Quarto<small>ameixa</small></div>
+  </div>
+  <p class="legenda">Cada ambiente ganha um tom discreto (chip/ícone) para escanear listas; todos os pares de texto testados ≥ 4,5:1.</p>
+</div>
+<div class="bloco"><h2>Tipografia: 7 papéis</h2>
+  <div class="escala">
+    <div><code>Exibição · Fraunces 34</code><span class="display">Relatório pronto</span></div>
+    <div><code>Título 1 · Fraunces 28</code><span class="titulo1">Verificação</span></div>
+    <div><code>Título 2 · Fraunces 22</code><span class="titulo2">Apontamentos</span></div>
+    <div><code>Destaque · Inter 17/650</code><span class="destaque">Av. Paulista, 900, ap 81</span></div>
+    <div><code>Corpo · Inter 16/1,5</code><span class="corpo">Passe a palma da mão na área.</span></div>
+    <div><code>Apoio · Inter 14/500</code><span class="apoio">1 de 2 ambientes · Etapa 1</span></div>
+    <div><code>Rótulo · Inter 12/700</code><span class="rotulo" style="color:#7E5A27">Ponto 1 de 4 · Sala</span></div>
+    <div><code>Números · Fraunces</code><span class="num" style="font-size:30px">8 · 4 · 2</span></div>
+  </div>
+  <p class="legenda">Hoje: 62% do texto visível abaixo de 14 px e 7 pesos. Proposta: corpo em 16 px (Apple usa 17 pt), 4 pesos, 4 cores de texto, títulos com quebra equilibrada.</p>
+</div>
+</div></body></html>

@@ -1,0 +1,27 @@
+@font-face { font-family: "Inter"; src: url("InterVariable.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Fraunces"; src: url("FrauncesVariable.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --papel: #F6F3EE; --branco: #FFFFFF; --tinta: #14211F; --sec: #566560; --ter: #64746F; --linha: rgba(20,33,31,.08);
+  --t900: #0F2A26; --t800: #163B35; --t700: #1D4A43; --t-texto: #CFE3DC;
+  --terra: #B4532A; --terra-texto: #A8471F; --terra-clara: #E8946B; --terra-suave: #F8E6DC;
+  --champ: #D9B97F; --champ-texto: #7E5A27; --champ-suave: #F6EEDF;
+  --atn: #9E3622; --atn-bg: #FBE7E1; --chk: #7A5000; --chk-bg: #FBEFD5; --lev: #2B6553; --lev-bg: #E3F0EA; --inf: #2F5470; --inf-bg: #E6EEF4;
+  --grao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='.09'/%3E%3C/svg%3E");
+  --sup-tinta: radial-gradient(120% 90% at 100% 0%, rgba(232,148,107,.22) 0%, rgba(232,148,107,0) 55%), linear-gradient(160deg, var(--t700), var(--t800) 45%, var(--t900));
+  --s1: 0 1px 2px rgba(20,33,31,.05), 0 1px 1px rgba(20,33,31,.03);
+  --s2: 0 1px 2px rgba(20,33,31,.05), 0 10px 26px -14px rgba(20,33,31,.22);
+}
+* { box-sizing: border-box; margin: 0; }
+body { font-family: Inter, sans-serif; color: var(--tinta); -webkit-font-smoothing: antialiased; background: #E4E1DA; }
+/* Escala tipográfica proposta (7 papéis) */
+.display { font: 600 34px/1.05 Fraunces; letter-spacing: -.02em; font-optical-sizing: auto; }
+.titulo1 { font: 600 28px/1.1 Fraunces; letter-spacing: -.015em; font-optical-sizing: auto; }
+.titulo2 { font: 600 22px/1.2 Fraunces; letter-spacing: -.01em; font-optical-sizing: auto; }
+.destaque { font: 650 17px/1.3 Inter; letter-spacing: -.01em; }
+.corpo { font: 400 16px/1.5 Inter; }
+.apoio { font: 500 14px/1.45 Inter; color: var(--sec); }
+.rotulo { font: 700 12px/1.2 Inter; letter-spacing: .07em; text-transform: uppercase; }
+.num { font-family: Fraunces; font-weight: 600; font-variant-numeric: tabular-nums; font-optical-sizing: auto; }
+.tela { width: 393px; height: 852px; overflow: hidden; position: relative; background: var(--papel); border-radius: 44px; box-shadow: 0 30px 60px -30px rgba(0,0,0,.45), 0 0 0 10px #1B1F1E; }
+.pilula { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font: 700 12px/1 Inter; letter-spacing: .02em; }
+.ponto { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }

@@ -1,0 +1,31 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+.cab { padding: 54px 20px 14px; background: #fff; border-bottom: 1px solid var(--linha); }
+.cab .l { display: flex; align-items: center; justify-content: space-between; }
+.passos { display: grid; grid-template-columns: repeat(4,1fr); gap: 5px; margin-top: 12px; }
+.passos i { height: 4px; border-radius: 9px; background: #ECE8E1; } .passos i.on { background: var(--terra); }
+.conteudo { padding: 16px 18px; }
+.ponto-card { background: #fff; border-radius: 22px; padding: 18px; box-shadow: var(--s2); border: 1px solid var(--linha); }
+.chips { display: flex; gap: 6px; margin-bottom: 12px; }
+.pergunta { margin: 6px 0 14px; }
+.como { display: flex; gap: 10px; padding: 12px; border-radius: 14px; background: var(--inf-bg); color: var(--inf); font: 500 14px/1.45 Inter; }
+.como b { display: block; font: 700 12px Inter; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 2px; }
+.foto { position: relative; margin-top: 14px; border-radius: 16px; overflow: hidden; height: 190px; background: url(foto.png) center/cover; }
+.foto span { position: absolute; left: 34%; top: 30%; width: 38%; height: 52%; border: 2px dashed #F2C94C; border-radius: 8px; background: rgba(242,201,76,.16); }
+.rodape { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 16px 30px; background: #fff; border-top: 1px solid var(--linha); }
+.resp { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+.resp b { display: grid; place-items: center; height: 54px; border-radius: 14px; background: #fff; border: 1.5px solid rgba(15,42,38,.16); font: 650 15px Inter; color: var(--t900); box-shadow: var(--s1); }
+.resp b.um { background: var(--t900); color: #fff; border-color: transparent; }
+.outras { display: flex; gap: 8px; margin-top: 8px; } .outras span { flex: 1; text-align: center; padding: 11px 4px; border-radius: 12px; background: #F0ECE5; font: 650 12.5px/1.2 Inter; color: var(--sec); }
+</style></head><body><div class="tela">
+<div class="cab"><div class="l"><span style="font-size:22px;color:var(--sec)">←</span><span class="rotulo" style="color:var(--sec)">Ponto 1 de 4 · Sala</span><span class="num" style="font-size:17px">1/4</span></div>
+<div class="passos"><i class="on"></i><i></i><i></i><i></i></div></div>
+<div class="conteudo"><div class="ponto-card">
+  <div class="chips"><span class="pilula" style="background:var(--atn-bg);color:var(--atn)"><i class="ponto" style="background:var(--atn)"></i>Atenção</span><span class="pilula" style="background:#F4E6CC;color:#6E4A12">Sala</span><span class="pilula" style="background:#F0ECE5;color:var(--sec)">Visto em 2 fotos</span></div>
+  <p class="apoio">Paredes · possível umidade ou mofo</p>
+  <h2 class="titulo2 pergunta">Encoste a mão na área marcada: está úmida ou só escurecida?</h2>
+  <div class="como"><span>ⓘ</span><div><b>Como conferir</b>Passe a palma da mão: fria ou úmida sugere umidade. Veja se há mancha do outro lado da parede.</div></div>
+  <div class="foto"><span></span></div>
+</div></div>
+<div class="rodape"><div class="resp"><b>Está úmida</b><b>Só escurecida</b><b>Não é mancha</b></div>
+<div class="outras"><span>Contestar com motivo</span><span>Outra observação</span><span>Não consigo avaliar</span></div></div>
+</div></body></html>
