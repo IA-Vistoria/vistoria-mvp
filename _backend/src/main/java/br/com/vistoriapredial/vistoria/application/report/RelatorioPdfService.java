@@ -1195,7 +1195,7 @@ public class RelatorioPdfService {
               .pedidos-lista { font-size: 11.5px; line-height: 1.5; }
               .pedido-item { margin-bottom: 8px; }
               .pedido-linha { margin: 0 0 2px; }
-              .pedido-recomendacao { margin: 0; color: #334155; }
+              .pedido-recomendacao { margin: 0 0 9px; color: #334155; }
               .limpeza-pendente { background: #FEF3C7; border: 1px solid #FDE68A; border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; font-size: 11.5px; color: #92400E; }
               .aviso { margin: 0 0 18px; padding: 8px 12px; border-left: 3px solid #9AA1B4; background: #F9FAFB; font-size: 9.5px; line-height: 1.5; color: #5A6072; }
               .ambiente-inicio { page-break-inside: avoid; }
