@@ -43,6 +43,14 @@
   concordância e preposição contraída por elemento (front e back iguais); prompt do Gemini com listas
   fechadas de `elementCode`/`defectCode` (`gemini-visual-v3`); mostrar/ocultar senha; data das fotos no
   relatório sem tratá-la como data da visita (mantém U03). Spec `interface-premium-2026-10-15/spec-revisao-final.md`.
+- **AD-022 — Acabamento de UX pós-deploy (auditoria do dono com outro agente, reproduzida no código):**
+  "Hoje" nunca recebe horário passado; cabeçalho de Ambientes sem rolagem horizontal (era 395 px em telas
+  de 320–390 px); textos funcionais ≥ 12 px; PDF com singular no cabeçalho e selo "Relatório parcial" no
+  topo. **"Parcial" = mesma regra da tela de confirmação:** lacuna de cobertura, apontamento não avaliado,
+  esclarecimento por foto sem conclusão ou ponto dispensado após falha técnica. **Item marcado como "não
+  existe no imóvel" não torna o relatório parcial.** Selo só no PDF. Fora do escopo: PDF acessível
+  (PDF/UA, exige teste de viabilidade por causa da fonte embutida) e data passada no campo nativo
+  "Outra data e hora". Spec e validação em `features/acabamento-ux-2026-10-15/`.
 - Atenção (não alterado): a Política de Privacidade cita "OCI Generative AI" e "Google Gemini";
   remover nomes é decisão jurídica (LGPD, transparência sobre compartilhamento).
 - Preservação: sem push de PR/deploy/DDL; `graphify-out/` fora do commit (regenerado:
