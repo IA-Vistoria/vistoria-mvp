@@ -567,7 +567,7 @@ class RelatorioPdfServiceTest {
                 + optional + "\"description\":\"Achado legado sem recomendação\",\"area\":\"parede\"}]}]}");
         try (PDDocument document = Loader.loadPDF(pdfService.gerar(vistoria))) {
             String text = new PDFTextStripper().getText(document);
-            assertThat(text).contains("Achado legado sem recomendação", "1 apontamentos").doesNotContain("RECOMENDAÇÃO", "null", "Sem apontamentos nesta área");
+            assertThat(text).contains("Achado legado sem recomendação", "1 apontamento").doesNotContain("RECOMENDAÇÃO", "null", "Sem apontamentos nesta área", "1 apontamentos");
         }
     }
 

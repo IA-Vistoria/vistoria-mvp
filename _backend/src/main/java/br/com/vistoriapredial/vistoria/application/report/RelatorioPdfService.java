@@ -225,12 +225,13 @@ public class RelatorioPdfService {
         html.append("<p class=\"meta\">")
                 .append(escape(tipoImovelLabel(vistoria.tipoImovel())))
                 .append(" · ")
-                .append(vistoria.ambientes().size())
-                .append(" ambientes · ")
-                .append(vistoria.imagens().size())
-                .append(" fotos · ")
-                .append(totalApontamentos)
-                .append(" apontamentos</p>");
+                .append(plural(vistoria.ambientes().size(), "ambiente", "ambientes"))
+                .append(" · ")
+                .append(plural(vistoria.imagens().size(), "foto", "fotos"))
+                .append(" · ")
+                .append(plural(totalApontamentos, "apontamento", "apontamentos"))
+                .append("</p>");
+        html.append(seloParcial(rastro));
 
         html.append("<div class=\"resumo\">");
         if (vistoria.dataVistoria() != null) {
@@ -436,6 +437,33 @@ public class RelatorioPdfService {
     private String textoDoPedido(ApontamentoResponseDto ap) {
         return PlaybookVerificacao.resolverTexto(
                 playbook.resolver(ap.defeito(), ap.elemento()).pedido(), ap.ambienteNome(), ap.elemento());
+    }
+
+    /** Aviso no topo quando o relatório é parcial; a cobertura detalhada continua mais abaixo. */
+    private String seloParcial(RastreabilidadeRelatorio rastro) {
+        RastreabilidadeRelatorio.Parcialidade p = rastro.parcialidade();
+        if (!p.parcial()) {
+            return "";
+        }
+        List<String> motivos = new ArrayList<>();
+        if (p.ambientesComLacuna() > 0) {
+            motivos.add(p.ambientesComLacuna() + " de " + plural(p.ambientesTotal(), "ambiente", "ambientes")
+                    + " com lacuna de cobertura");
+        }
+        if (p.naoAvaliados() > 0) {
+            motivos.add(plural(p.naoAvaliados(), "apontamento não avaliado", "apontamentos não avaliados"));
+        }
+        if (p.esclarecimentosSemConclusao() > 0) {
+            motivos.add(plural(p.esclarecimentosSemConclusao(),
+                    "esclarecimento por foto sem conclusão", "esclarecimentos por foto sem conclusão"));
+        }
+        if (p.pontosSemEsclarecimento() > 0) {
+            motivos.add(p.pontosSemEsclarecimento() == 1
+                    ? "1 ponto seguiu sem esclarecimento"
+                    : p.pontosSemEsclarecimento() + " pontos seguiram sem esclarecimento");
+        }
+        return "<div class=\"parcial\"><p class=\"parcial-titulo\">Relatório parcial</p>"
+                + "<p class=\"parcial-motivos\">" + escape(String.join(" · ", motivos)) + "</p></div>";
     }
 
     /** Cobertura do imóvel e respostas: lacunas visíveis antes dos detalhes. */
@@ -1210,6 +1238,9 @@ public class RelatorioPdfService {
               h1 { font-size: 20px; margin-bottom: 2px; }
               .eyebrow { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: #0F766E; font-weight: bold; }
               .meta { color: #5A6072; font-size: 11px; margin-bottom: 14px; }
+              .parcial { margin: 0 0 12px; padding: 8px 12px; border-left: 4px solid #B54708; background: #FFF4E5; border-radius: 4px; }
+              .parcial-titulo { margin: 0; color: #B54708; font-size: 11px; font-weight: bold; letter-spacing: 0.5px; text-transform: uppercase; }
+              .parcial-motivos { margin: 2px 0 0; color: #3F4557; font-size: 10.5px; line-height: 1.5; }
               .resumo { background: #F4FBFA; border: 1px solid #CCFBF1; border-radius: 8px; padding: 10px 14px; margin-bottom: 20px; font-size: 11.5px; }
               .ambiente-titulo { font-size: 13px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: #5A6072; margin: 22px 0 8px; border-bottom: 1px solid #E8EAF0; padding-bottom: 4px; page-break-after: avoid; }
               .achado { border: 1px solid #E8EAF0; border-radius: 8px; padding: 12px; margin-bottom: 12px; page-break-inside: avoid; }

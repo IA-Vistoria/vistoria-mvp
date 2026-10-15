@@ -1,6 +1,8 @@
 package br.com.vistoriapredial.vistoria.application.report;
 
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
+import br.com.vistoriapredial.vistoria.application.ia.CorrespondenciaRegiao;
+import br.com.vistoriapredial.vistoria.application.ia.ResultadoComparacao;
 import br.com.vistoriapredial.vistoria.application.review.RevisaoAchado;
 import br.com.vistoriapredial.vistoria.domain.ElementoInspecao;
 import br.com.vistoriapredial.vistoria.web.AmbienteVistoriaResponseDto;
@@ -181,6 +183,50 @@ final class RastreabilidadeRelatorio {
         } catch (IllegalArgumentException e) {
             return codigo;
         }
+    }
+
+    /**
+     * O que torna o relatório parcial. Mesma regra de RevisaoFinalDialog/ChecklistScreen (frontend), para o
+     * documento dizer o que a pessoa foi avisada ao gerar o relatório. Item marcado como inexistente não conta.
+     */
+    record Parcialidade(long ambientesComLacuna, int ambientesTotal, long naoAvaliados,
+                        long esclarecimentosSemConclusao, long pontosSemEsclarecimento) {
+        boolean parcial() {
+            return ambientesComLacuna > 0 || naoAvaliados > 0
+                    || esclarecimentosSemConclusao > 0 || pontosSemEsclarecimento > 0;
+        }
+    }
+
+    Parcialidade parcialidade() {
+        // Lacuna: ambiente sem foto, ou sem apontamento e sem pendência de limpeza e sem evidência suficiente.
+        long ambientesComLacuna = cobertura.stream().filter(c -> {
+            Long id = c.ambiente().id();
+            boolean temApontamento = apontamentosOrdenados.stream().anyMatch(ap -> id.equals(ap.ambienteId()));
+            boolean temLimpeza = vistoria.limpezaPendente() != null
+                    && vistoria.limpezaPendente().stream().anyMatch(l -> id.equals(l.ambienteId()));
+            return c.situacao() == SituacaoCobertura.SEM_FOTOS
+                    || (!temApontamento && !temLimpeza && c.situacao() != SituacaoCobertura.SUFICIENTE);
+        }).count();
+
+        // Só o esclarecimento mais recente de cada ponto conta (como resumoEsclarecimentos, no frontend).
+        Map<String, AnaliseVistoria.ComplementoAnalise> ultimoPorPonto = new LinkedHashMap<>();
+        if (vistoria.analiseIa() != null) {
+            for (AnaliseVistoria.ComplementoAnalise c : vistoria.analiseIa().complementos()) {
+                ultimoPorPonto.put(c.origem().imagemId() + ":" + c.origem().indiceAchado(), c);
+            }
+        }
+        long semConclusao = 0;
+        long dispensados = 0;
+        for (AnaliseVistoria.ComplementoAnalise c : ultimoPorPonto.values()) {
+            if (c.dispensado()) {
+                dispensados++;
+            } else if (c.resultado() == ResultadoComparacao.INCONCLUSIVO
+                    || (c.correspondencia() != null && c.correspondencia() != CorrespondenciaRegiao.MESMA_REGIAO)) {
+                semConclusao++;
+            }
+        }
+        return new Parcialidade(ambientesComLacuna, cobertura.size(),
+                contagemLeituras().get(LeituraDecisao.NAO_AVALIADO), semConclusao, dispensados);
     }
 
     /** Contagem de leituras para o resumo de respostas. */
