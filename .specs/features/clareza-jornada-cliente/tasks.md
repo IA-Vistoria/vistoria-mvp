@@ -5,7 +5,8 @@
 **Goal:** Explicar progresso, liberar acesso às fotos e melhorar exportação/fechamento com linguagem honesta.
 **Architecture:** Reutilizar módulos de evidências/revisão; pequeno módulo puro de apresentação; navegação independente de câmera; exportação por dados existentes.
 **Tech Stack:** Next.js 16.3.8 / React 19 / TypeScript / Vitest / Testing Library / Playwright.
-**Spec:** spec.md. **Design:** design.md. **Estado:** 5 tarefas planejadas; nenhuma executada.
+**Spec:** spec.md. **Design:** design.md. **Estado:** U01–U04 implementadas;
+gates e documentação de U05 concluídos, revisão manual ampliada parcialmente pendente.
 
 ## Global Constraints
 
@@ -157,15 +158,18 @@ AmbientesScreen.tsx/test somente rótulo “Continuar: [nome]”.
 **Arquivos:** .specs/features/clareza-jornada-cliente/validation.md e handoff.md;
 .specs/STATE.md. Sem RED artificial: tarefa de verificação/documentação.
 
-- [ ] Rodar env -u JWT_SECRET bash scripts/check-quality.sh na raiz.
-- [ ] Rodar bash scripts/check-browser.sh na raiz com ambiente/portas compatíveis;
+- [x] Rodar env -u JWT_SECRET bash scripts/check-quality.sh na raiz.
+- [x] Rodar bash scripts/check-browser.sh na raiz com ambiente/portas compatíveis;
   não derrubar stacks alheias para liberar porta. Limitação fica explícita.
 - [ ] Navegar manualmente onboarding→Home→Plano→Ambientes→Captura→Checklist→
   Verificação→Relatório e Ajuda; casos sem foto, insuficiente, sem pedidos, parcial,
   não avaliado, cancelamento/recusa, retorno de foco, leitor de tela e zoom200%.
   Capturas atuais em celular390×844/desktop1280×720; sem alterar produção.
-- [ ] Conferir UX01–UX12; nenhuma afirmação de acurácia/compatibilidade física
+  Parcial: jornada local, insuficiente, detalhe, foco, não avaliado e fechamento
+  parcial conferidos. Leitor de tela, zoom200% e câmera física não homologados;
+  casos restantes têm testes automatizados, que não substituem inspeção humana.
+- [x] Conferir UX01–UX12; nenhuma afirmação de acurácia/compatibilidade física
   sustentada somente por mock/E2E. Registrar política pendente.
-- [ ] Revisar diffs/stage somente docs próprios e commit local proposto após gate:
+- [x] Revisar diffs/stage somente docs próprios e commit local proposto após gate:
   docs: registrar validacao da clareza da jornada cliente.
 

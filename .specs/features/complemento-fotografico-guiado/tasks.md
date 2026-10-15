@@ -5,7 +5,9 @@
 **Goal:** Permitir esclarecer um ponto com uma segunda foto vinculada, comparar o par e apresentar o que mudou sem perder evidências ou respostas.
 **Architecture:** Registro persistido de complemento + referência/hash da origem, porta comparativa e worker assíncrono; módulos puros separados do roteiro; revisão e PDF usam o mesmo snapshot versionado.
 **Tech Stack:** Java 21 / Spring Boot 3 / JPA / Flyway H2 e Oracle / JUnit + Mockito; Next.js 16.3.8 / React 19 / TypeScript / Vitest / Playwright.
-**Spec:** spec.md. **Design:** design.md. **Estado:** 13 tarefas planejadas; nenhuma executada.
+**Spec:** spec.md. **Design:** design.md. **Estado:** C01–C12 implementadas;
+C13 encerramento local registrado, com homologações externas/manuais explicitamente
+pendentes em validation.md. Sem autorização de publicação/ativação.
 
 ## Global Constraints
 
@@ -489,25 +491,25 @@ fixtures de provider mock nos testes backend correspondentes, sem foto pessoal.
 com resultado real e pendências; nenhum deploy.
 
 **Arquivos:** esta feature/validation.md e handoff.md; .specs/STATE.md.
-- [ ] Não é tarefa de comportamento, portanto não possui RED artificial.
+- [x] Não é tarefa de comportamento, portanto não possui RED artificial.
   Revalidar AC01–AC25 contra evidências/arquivos/tests, não somente diff.
-- [ ] Rodar env -u JWT_SECRET bash scripts/check-quality.sh na raiz.
+- [x] Rodar env -u JWT_SECRET bash scripts/check-quality.sh na raiz.
   Não suprimir JWT_SECRET apenas em comando direcionado e esquecê-lo no gate.
-- [ ] Rodar env -u JWT_SECRET ./mvnw -Poracle-it verify em _backend para suite
+- [x] Rodar env -u JWT_SECRET ./mvnw -Poracle-it verify em _backend para suite
   Oracle local; bash scripts/check-browser.sh para gate browser canônico, respeitando
   portas/stacks existentes. Registre limitações de host/containers/build separadas;
   gate incompleto continua incompleto, sem mascarar timeout ou falhas.
-- [ ] Conferir diff/status, migrations novas, ausência de secrets/wallets/handoffs
+- [x] Conferir diff/status, migrations novas, ausência de secrets/wallets/handoffs
   alheios. Atualizar graphify AST se houver divergência, conforme skill, sem LLM/API.
-- [ ] Criar matriz de homologação real pendente: pares de ângulos diferentes,
+- [x] Criar matriz de homologação real pendente: pares de ângulos diferentes,
   mesmo elemento com defeitos distintos, detalhe de outra região, iluminação ruim,
   sem defeito e inconclusivo; anotação humana independente; medir vínculo correto,
   falsa confirmação, falso descarte, abstenção, latência e custo por comparação.
   Mock não mede esses índices. Definir limites de aprovação com o usuário antes de
   rodar/usar provider pago; sem resultado real não afirmar ganho de precisão.
-- [ ] Registrar sequência de rollout com flag desligada; pedir autorização específica
+- [x] Registrar sequência de rollout com flag desligada; pedir autorização específica
   para provider real/publicação/ativação quando pertinente. Preservar revisão
   operacional/jurídica pendente; não chamar a política de aprovada.
-- [ ] Commit local documental proposto somente após gates:
+- [x] Commit local documental proposto somente após gates:
   docs: registrar validacao e handoff do complemento fotografico.
 

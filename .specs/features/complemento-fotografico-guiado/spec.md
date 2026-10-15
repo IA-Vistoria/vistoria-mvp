@@ -1,6 +1,7 @@
 # Complemento fotográfico guiado — spec
 
-Data: 14/10/2026. Estado: proposta de implementação, não executada.
+Data: 14/10/2026. Estado: implementação local e gates concluídos; homologação
+física/acessível e de precisão real pendente. Ver validation.md e handoff.md.
 Pedido atual autoriza gerar o plano; não autoriza execução, publicação, deploy ou IA paga.
 Fonte de experiência: ../revisao-ux-complemento-fotografico-2026-10-14/audit.md e 34 capturas em evidencias/.
 Base inspecionada: f0d9153259393d5e38c272806cb3e759ba90daf5; origin/main d4e55e0 tem árvore idêntica.

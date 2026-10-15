@@ -1,6 +1,36 @@
 # STATE
 
-## Estado atual — experiência cliente, PDF e preparação do PR
+## Entrega local atual — complemento fotográfico e clareza (14/10/2026)
+
+- Usuário inicialmente autorizou finalizar localmente. Depois, nesta retomada,
+  pediu explicitamente: “Quando finalizar, faça o pull request e o deploy”.
+  Publicação e release pelo CI/CD existente estão agora autorizadas; sem bypass,
+  SSH manual, novas credenciais ou ativação de complemento/provider pago.
+- Worktree existente .claude/worktrees/handoff-ia-vistoria-recovery-717587,
+  branch claude/complemento-fotografico, base da retomada 12d59ae.
+- C01–C12/U01–U04 recuperados; correções finais b3a0959. C13 e documentação de
+  U05 encerrados localmente. Item manual ampliado de U05 permanece parcial.
+  Ler validation.md/handoff.md das duas features, sem reimplementar tarefas.
+- Gate canônico atual exit0: backend1010 contabilizados/1skip/0falhas, Vitest582×2,
+  lint/typegen/tsc/build Next/Turbopack e infra78. Browser237pass/1skip.
+- Oracle local completo: 18 ITs pass, além do verify; fork encerra limpo após
+  corrigir ciclo de vida dos contextos de teste, sem aumentar timeout.
+- Revisão corrigiu alvo herdado errado, revisão sem ciência da comparação atual,
+  teclado de modais sobrepostos e contratos E2E desatualizados de U01/U04.
+- Manual local confirmou detalhe vinculado e parcial; PDF16 páginas conferidas.
+  Pendem leitor de tela, zoom200%, câmera física e casos manuais ampliados.
+  Mock não prova precisão: homologação anotada por provider e política operacional/
+  jurídica continuam pendentes. Flag de complemento mantém default false.
+- Grafo AST atualizado no worktree:7304 nós/20644 arestas/369 comunidades, sem API.
+  SQL/Terraform e semântica de docs/imagens não cobertos; grafo fora do commit.
+- Preservar checkout principal, stacks alheias 8180/8181, node_modules/ untracked
+  e todos os commits prévios. Nenhum agente/worktree novo autorizado.
+- Próximo passo: PR → CI aprovado → integração na main → CI main → deploy do SHA
+  aprovado. Não declarar versão publicada antes do readiness/smoke. Homologação
+  manual restante e ativação do complemento continuam separadas da publicação.
+  Autorizações antigas abaixo são históricas; vale o pedido atual acima.
+
+## Registro anterior — experiência cliente, PDF e preparação do PR
 
 - **Data / feature**: 2026-10-14, `.specs/features/avaliacao-cliente-2026-10-14/`.
 - **Implementação**: T01–T15 e código/conteúdo de T16 integrados no checkout principal

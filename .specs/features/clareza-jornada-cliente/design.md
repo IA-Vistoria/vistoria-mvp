@@ -1,6 +1,6 @@
 # Clareza da jornada cliente — desenho
 
-Estado: proposta. Sem implementação nesta etapa.
+Estado: implementado localmente; evidências e limites em validation.md.
 
 ## 1. Medidas explícitas, não um percentual de “aprovação”
 

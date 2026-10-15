@@ -1,6 +1,7 @@
 # Clareza da jornada cliente — spec
 
-Data: 14/10/2026. Proposta, não executada.
+Data: 14/10/2026. Implementação local e gates concluídos; revisão manual ampliada
+de acessibilidade/dispositivos pendente. Evidências em validation.md.
 Base e auditoria: ../revisao-ux-complemento-fotografico-2026-10-14/audit.md.
 Plano independente do backend comparativo. Pode ser entregue primeiro, mas não substitui
 a prioridade P1 do complemento fotográfico. Nenhuma nova biblioteca ou redesign global.

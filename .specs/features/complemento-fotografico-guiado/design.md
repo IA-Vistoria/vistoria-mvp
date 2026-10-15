@@ -1,7 +1,7 @@
-# Complemento fotográfico guiado — desenho proposto
+# Complemento fotográfico guiado — desenho
 
-Estado: proposta. Ler spec.md antes de executar. Interfaces abaixo são os contratos
-novos planejados, não recursos já disponíveis.
+Estado: implementado localmente. Ler spec.md e validation.md para contratos,
+evidências e limites; não confundir implementação com ativação em produção.
 
 ## Alternativas e escolha
 
