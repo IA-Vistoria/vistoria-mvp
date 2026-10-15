@@ -23,7 +23,7 @@
           "contexto": "Não é uma mancha."
         }
       ],
-      "pedido": "Solicitar à construtora a identificação da origem da umidade{em_elemento} na {ambiente} e o reparo com tratamento, antes do aceite.",
+      "pedido": "Solicitar à construtora a identificação da origem da umidade{em_elemento} no ambiente {ambiente} e o reparo com tratamento, antes do aceite.",
       "porQueImporta": "Umidade costuma ter origem fora da superfície e tende a voltar; registrar agora, no recebimento, facilita cobrar o reparo."
     },
     {
@@ -48,7 +48,7 @@
           "contexto": "A vedação está íntegra."
         }
       ],
-      "pedido": "Solicitar à construtora a refação da vedação do box na {ambiente} e a verificação de infiltração no entorno, antes do aceite.",
+      "pedido": "Solicitar à construtora a refação da vedação do box no ambiente {ambiente} e a verificação de infiltração no entorno, antes do aceite.",
       "porQueImporta": "Vedação falha no box deixa a água chegar à parede e ao piso; é mais barato corrigir antes de usar."
     },
     {
@@ -73,7 +73,7 @@
           "contexto": "Não vejo mancha no teto."
         }
       ],
-      "pedido": "Solicitar à construtora a verificação da origem da mancha no teto da {ambiente} (laje ou tubulação acima) e o reparo, antes do aceite.",
+      "pedido": "Solicitar à construtora a verificação da origem da mancha no teto do ambiente {ambiente} (laje ou tubulação acima) e o reparo, antes do aceite.",
       "porQueImporta": "Mancha no teto pode vir de vazamento acima; confirmar a origem evita que o reparo de pintura esconda o problema."
     },
     {
@@ -98,7 +98,7 @@
           "contexto": "O rejunte e o revestimento estão em ordem."
         }
       ],
-      "pedido": "Solicitar à construtora a refação do rejunte e a fixação das peças soltas no revestimento da {ambiente}, antes do aceite.",
+      "pedido": "Solicitar à construtora a refação do rejunte e a fixação das peças soltas no revestimento do ambiente {ambiente}, antes do aceite.",
       "porQueImporta": "Rejunte falho deixa a água passar para trás do revestimento e solta as peças com o tempo."
     },
     {
@@ -123,7 +123,7 @@
           "contexto": "Não é uma mancha."
         }
       ],
-      "pedido": "Solicitar à construtora a identificação da origem da umidade na parede da {ambiente} e o reparo com tratamento, antes do aceite.",
+      "pedido": "Solicitar à construtora a identificação da origem da umidade na parede do ambiente {ambiente} e o reparo com tratamento, antes do aceite.",
       "porQueImporta": "Umidade na parede costuma vir de infiltração ou vazamento e tende a voltar; registre agora para cobrar o reparo."
     },
     {
@@ -148,7 +148,7 @@
           "contexto": "A fissura parece estar só na pintura."
         }
       ],
-      "pedido": "Solicitar à construtora a avaliação da fissura{em_elemento} na {ambiente} e o reparo adequado, aceitando o item somente após a correção.",
+      "pedido": "Solicitar à construtora a avaliação da fissura{em_elemento} no ambiente {ambiente} e o reparo adequado, aceitando o item somente após a correção.",
       "porQueImporta": "Fissura que abre ou cresce pode indicar movimentação; registrar a largura hoje permite comparar depois."
     },
     {
@@ -173,7 +173,7 @@
           "contexto": "A peça e o rodapé estão íntegros."
         }
       ],
-      "pedido": "Solicitar à construtora a troca da peça ou do rodapé danificado na {ambiente}, com rejunte compatível, antes do aceite.",
+      "pedido": "Solicitar à construtora a troca da peça ou do rodapé danificado no ambiente {ambiente}, com rejunte compatível, antes do aceite.",
       "porQueImporta": "Peça trincada ou oca tende a soltar com o uso; a troca é mais simples antes da mudança."
     },
     {
@@ -198,7 +198,7 @@
           "contexto": "Não vejo fissura no teto."
         }
       ],
-      "pedido": "Solicitar à construtora a avaliação e o reparo da fissura no teto da {ambiente} antes do aceite.",
+      "pedido": "Solicitar à construtora a avaliação e o reparo da fissura no teto do ambiente {ambiente} antes do aceite.",
       "porQueImporta": "Emenda de gesso é comum; abertura ou desnível pode indicar movimentação e vale a avaliação."
     },
     {
@@ -223,7 +223,7 @@
           "contexto": "Não vejo dano nesse ponto."
         }
       ],
-      "pedido": "Solicitar à construtora o reparo ou a troca da peça danificada{em_elemento} na {ambiente} antes do aceite.",
+      "pedido": "Solicitar à construtora o reparo ou a troca da peça danificada{em_elemento} no ambiente {ambiente} antes do aceite.",
       "porQueImporta": "Dano de obra é mais fácil de cobrar no recebimento do que depois da mudança."
     },
     {
@@ -248,7 +248,7 @@
           "contexto": "Não vejo dano na porta."
         }
       ],
-      "pedido": "Solicitar à construtora o reparo ou a troca da folha da porta da {ambiente} antes do aceite.",
+      "pedido": "Solicitar à construtora o reparo ou a troca da folha da porta do ambiente {ambiente} antes do aceite.",
       "porQueImporta": "Dano na folha costuma aparecer na hora de pintar ou mudar; registre antes de assinar o termo."
     },
     {
@@ -273,7 +273,7 @@
           "contexto": "A bancada e a cuba estão íntegras."
         }
       ],
-      "pedido": "Solicitar à construtora o reparo ou a troca da bancada ou da cuba da {ambiente} antes do aceite.",
+      "pedido": "Solicitar à construtora o reparo ou a troca da bancada ou da cuba do ambiente {ambiente} antes do aceite.",
       "porQueImporta": "Lasca em bancada não se conserta bem depois de instalada e usada; o melhor momento é agora."
     },
     {
@@ -298,7 +298,7 @@
           "contexto": "A louça e o metal estão íntegros."
         }
       ],
-      "pedido": "Solicitar à construtora a troca da peça danificada de louça ou metal na {ambiente} antes do aceite.",
+      "pedido": "Solicitar à construtora a troca da peça danificada de louça ou metal no ambiente {ambiente} antes do aceite.",
       "porQueImporta": "Lasca em louça acumula sujeira e pode ampliar; a troca é simples antes do uso."
     },
     {
@@ -323,7 +323,7 @@
           "contexto": "O piso e o rodapé estão íntegros."
         }
       ],
-      "pedido": "Solicitar à construtora a troca da peça lascada do piso ou do rodapé na {ambiente} antes do aceite.",
+      "pedido": "Solicitar à construtora a troca da peça lascada do piso ou do rodapé no ambiente {ambiente} antes do aceite.",
       "porQueImporta": "Peça lascada pega sujeira e pode soltar; a troca é mais fácil com a obra recente."
     },
     {
@@ -348,7 +348,7 @@
           "contexto": "É reflexo ou sujeira, não um risco."
         }
       ],
-      "pedido": "Solicitar à construtora a troca ou o polimento da peça riscada{em_elemento} na {ambiente}, quando couber, antes do aceite.",
+      "pedido": "Solicitar à construtora a troca ou o polimento da peça riscada{em_elemento} no ambiente {ambiente}, quando couber, antes do aceite.",
       "porQueImporta": "Risco fundo não sai com limpeza; no recebimento a construtora ainda responde por ele."
     },
     {
@@ -373,7 +373,7 @@
           "contexto": "É sujeira ou reflexo, não um risco."
         }
       ],
-      "pedido": "Solicitar à construtora a troca do vidro ou o reparo da esquadria riscada na {ambiente} antes do aceite.",
+      "pedido": "Solicitar à construtora a troca do vidro ou o reparo da esquadria riscada no ambiente {ambiente} antes do aceite.",
       "porQueImporta": "Risco em vidro não tem conserto fino; vale registrar antes de aceitar."
     },
     {
@@ -398,7 +398,7 @@
           "contexto": "É sujeira, não um arranhão."
         }
       ],
-      "pedido": "Solicitar à construtora a troca da peça arranhada de louça ou metal na {ambiente} antes do aceite.",
+      "pedido": "Solicitar à construtora a troca da peça arranhada de louça ou metal no ambiente {ambiente} antes do aceite.",
       "porQueImporta": "Arranhão em metal cromado descasca com o uso; melhor registrar agora."
     },
     {
@@ -423,7 +423,7 @@
           "contexto": "Está firme e alinhado."
         }
       ],
-      "pedido": "Solicitar à construtora o ajuste ou a fixação{em_elemento} na {ambiente}, com teste de uso, antes do aceite.",
+      "pedido": "Solicitar à construtora o ajuste ou a fixação{em_elemento} no ambiente {ambiente}, com teste de uso, antes do aceite.",
       "porQueImporta": "Desalinhamento costuma piorar com o uso; o ajuste é simples com a obra recente."
     },
     {
@@ -448,7 +448,7 @@
           "contexto": "A porta abre, fecha e tranca bem."
         }
       ],
-      "pedido": "Solicitar à construtora o ajuste da porta da {ambiente}, com teste de abertura, fechamento e fechadura, antes do aceite.",
+      "pedido": "Solicitar à construtora o ajuste da porta do ambiente {ambiente}, com teste de abertura, fechamento e fechadura, antes do aceite.",
       "porQueImporta": "Porta que raspa marca o piso e a pintura; o ajuste é rápido antes da mudança."
     },
     {
@@ -473,7 +473,7 @@
           "contexto": "A janela abre, fecha e veda bem."
         }
       ],
-      "pedido": "Solicitar à construtora a regulagem da janela da {ambiente} e a vedação das frestas, com teste de abertura, antes do aceite.",
+      "pedido": "Solicitar à construtora a regulagem da janela do ambiente {ambiente} e a vedação das frestas, com teste de abertura, antes do aceite.",
       "porQueImporta": "Fresta em janela deixa entrar água e barulho; a regulagem é simples agora."
     },
     {
@@ -498,7 +498,7 @@
           "contexto": "O espelho está firme e alinhado."
         }
       ],
-      "pedido": "Solicitar à construtora a fixação e o alinhamento da tomada ou do interruptor da {ambiente} antes do aceite.",
+      "pedido": "Solicitar à construtora a fixação e o alinhamento da tomada ou do interruptor do ambiente {ambiente} antes do aceite.",
       "porQueImporta": "Espelho solto pode indicar caixa mal fixada atrás da parede; vale registrar."
     },
     {
@@ -523,7 +523,7 @@
           "contexto": "As peças estão niveladas e firmes."
         }
       ],
-      "pedido": "Solicitar à construtora o reassentamento das peças desniveladas ou soltas e a regularização do rejunte na {ambiente} antes do aceite.",
+      "pedido": "Solicitar à construtora o reassentamento das peças desniveladas ou soltas e a regularização do rejunte no ambiente {ambiente} antes do aceite.",
       "porQueImporta": "Peça solta ou desnivelada quebra com o uso e pode causar tropeço."
     },
     {
@@ -548,7 +548,7 @@
           "contexto": "O item está completo."
         }
       ],
-      "pedido": "Solicitar à construtora a instalação ou a troca da peça faltante ou quebrada{em_elemento} na {ambiente} antes do aceite.",
+      "pedido": "Solicitar à construtora a instalação ou a troca da peça faltante ou quebrada{em_elemento} no ambiente {ambiente} antes do aceite.",
       "porQueImporta": "Peça faltante pode deixar parte da instalação exposta; registre antes de aceitar."
     },
     {
@@ -573,7 +573,7 @@
           "contexto": "A tomada ou o interruptor está completo."
         }
       ],
-      "pedido": "Solicitar à construtora a instalação ou a troca do espelho da tomada ou do interruptor da {ambiente} antes do aceite.",
+      "pedido": "Solicitar à construtora a instalação ou a troca do espelho da tomada ou do interruptor do ambiente {ambiente} antes do aceite.",
       "porQueImporta": "Espelho faltando deixa a fiação exposta; é questão de segurança, não só de acabamento."
     },
     {
@@ -598,7 +598,7 @@
           "contexto": "A louça e o metal estão completos."
         }
       ],
-      "pedido": "Solicitar à construtora a instalação das peças faltantes de louça ou metal na {ambiente} antes do aceite.",
+      "pedido": "Solicitar à construtora a instalação das peças faltantes de louça ou metal no ambiente {ambiente} antes do aceite.",
       "porQueImporta": "Peça de acabamento faltando costuma ser esquecida na entrega; registre agora."
     },
     {
@@ -623,7 +623,7 @@
           "contexto": "O acabamento está bom."
         }
       ],
-      "pedido": "Solicitar à construtora o retoque ou a refação do acabamento{em_elemento} na {ambiente} antes do aceite.",
+      "pedido": "Solicitar à construtora o retoque ou a refação do acabamento{em_elemento} no ambiente {ambiente} antes do aceite.",
       "porQueImporta": "Falha de pintura é a mais fácil de corrigir agora e a mais cara de provar depois da mudança."
     },
     {
@@ -648,7 +648,7 @@
           "contexto": "Era sujeira e saiu ao limpar."
         }
       ],
-      "pedido": "Solicitar à construtora a remoção ou o tratamento da mancha{em_elemento} na {ambiente} antes do aceite.",
+      "pedido": "Solicitar à construtora a remoção ou o tratamento da mancha{em_elemento} no ambiente {ambiente} antes do aceite.",
       "porQueImporta": "Mancha que não sai pode ser do material; saber isso agora define quem paga o reparo."
     },
     {
@@ -673,7 +673,7 @@
           "contexto": "O ponto já está limpo."
         }
       ],
-      "pedido": "Solicitar à construtora a limpeza final da {ambiente} antes do aceite.",
+      "pedido": "Solicitar à construtora a limpeza final do ambiente {ambiente} antes do aceite.",
       "porQueImporta": "A limpeza final é parte da entrega; registre para não ser cobrado depois."
     },
     {
@@ -698,7 +698,7 @@
           "contexto": "Não vejo isso no local."
         }
       ],
-      "pedido": "Solicitar à construtora a verificação do ponto indicado{em_elemento} na {ambiente} e a correção, se confirmada, antes do aceite.",
+      "pedido": "Solicitar à construtora a verificação do ponto indicado{em_elemento} no ambiente {ambiente} e a correção, se confirmada, antes do aceite.",
       "porQueImporta": "Quanto mais claro o registro no recebimento, mais fácil o acerto com a construtora."
     },
     {
@@ -723,7 +723,7 @@
           "contexto": "Não vejo isso no local."
         }
       ],
-      "pedido": "Solicitar à construtora a verificação do ponto indicado{em_elemento} na {ambiente} e a correção, se confirmada, antes do aceite.",
+      "pedido": "Solicitar à construtora a verificação do ponto indicado{em_elemento} no ambiente {ambiente} e a correção, se confirmada, antes do aceite.",
       "porQueImporta": "Quanto mais claro o registro no recebimento, mais fácil o acerto com a construtora."
     }
   ]

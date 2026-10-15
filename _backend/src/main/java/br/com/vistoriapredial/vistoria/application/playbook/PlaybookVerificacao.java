@@ -94,7 +94,7 @@ public class PlaybookVerificacao {
 
     /**
      * Substitui {@code {ambiente}}, {@code {elemento}} (rótulo em minúsculas) e {@code {em_elemento}} (" em paredes",
-     * ou vazio quando o elemento é desconhecido). Sem ambiente, usa "no ambiente".
+     * ou vazio quando o elemento é desconhecido). O modelo traz "no ambiente {ambiente}" (neutro quanto ao gênero do nome); sem ambiente, some o nome.
      */
     public static String resolverTexto(String modelo, String ambiente, ElementoInspecao elemento) {
         boolean conhecido = elemento != null && elemento != ElementoInspecao.OUTRO;
@@ -103,7 +103,7 @@ public class PlaybookVerificacao {
                 .replace("{em_elemento}", conhecido ? " em " + rotulo : "")
                 .replace("{elemento}", conhecido ? rotulo : "o ponto");
         if (ambiente == null || ambiente.isBlank()) {
-            return texto.replace("na {ambiente}", "no ambiente").replace("{ambiente}", "ambiente");
+            return texto.replace(" {ambiente}", "").replace("{ambiente}", "ambiente");
         }
         return texto.replace("{ambiente}", ambiente.strip());
     }

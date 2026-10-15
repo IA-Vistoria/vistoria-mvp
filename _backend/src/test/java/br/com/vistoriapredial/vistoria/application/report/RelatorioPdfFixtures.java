@@ -99,7 +99,7 @@ final class RelatorioPdfFixtures {
 
     RelatorioPdfService servico() {
         return new RelatorioPdfService(
-                new VistoriaResponseMapper(new PreLaudoParser(mapper), new RevisaoAchadoStore(mapper)), storage);
+                new VistoriaResponseMapper(new PreLaudoParser(mapper), new RevisaoAchadoStore(mapper)), storage, new br.com.vistoriapredial.vistoria.application.playbook.PlaybookVerificacao(mapper));
     }
 
     StorageService storage() {

@@ -102,14 +102,24 @@ class PlaybookVerificacaoTest {
     @Test
     @DisplayName("Substitui {ambiente}, {elemento} e {em_elemento}; elemento desconhecido some sem sobrar chave")
     void resolveTextoSubstituiTokens() {
-        assertThat(PlaybookVerificacao.resolverTexto("Reparar{em_elemento} na {ambiente}.", "Sala", ElementoInspecao.PAREDES))
-                .isEqualTo("Reparar em paredes na Sala.");
-        assertThat(PlaybookVerificacao.resolverTexto("Reparar{em_elemento} na {ambiente}.", "Sala", ElementoInspecao.OUTRO))
-                .isEqualTo("Reparar na Sala.");
-        assertThat(PlaybookVerificacao.resolverTexto("Reparar{em_elemento} na {ambiente}.", null, null))
+        assertThat(PlaybookVerificacao.resolverTexto("Reparar{em_elemento} no ambiente {ambiente}.", "Sala", ElementoInspecao.PAREDES))
+                .isEqualTo("Reparar em paredes no ambiente Sala.");
+        assertThat(PlaybookVerificacao.resolverTexto("Reparar{em_elemento} no ambiente {ambiente}.", "Sala", ElementoInspecao.OUTRO))
+                .isEqualTo("Reparar no ambiente Sala.");
+        assertThat(PlaybookVerificacao.resolverTexto("Reparar{em_elemento} no ambiente {ambiente}.", null, null))
                 .isEqualTo("Reparar no ambiente.");
         assertThat(PlaybookVerificacao.resolverTexto("Trocar {elemento}.", "Sala", ElementoInspecao.JANELA_ESQUADRIA))
                 .isEqualTo("Trocar janela.");
+    }
+
+    @Test
+    @DisplayName("Os pedidos não escolhem artigo para o nome do ambiente (gênero desconhecido)")
+    void pedidosNaoUsamArtigoComONomeDoAmbiente() {
+        for (EntradaPlaybook e : playbook.entradas()) {
+            assertThat(e.pedido()).as("pedido " + e.defeito() + "/" + e.elemento())
+                    .doesNotContainPattern("\\b(na|da|a|o|no|do) \\{ambiente\\}")
+                    .contains("ambiente {ambiente}");
+        }
     }
 
     @Test

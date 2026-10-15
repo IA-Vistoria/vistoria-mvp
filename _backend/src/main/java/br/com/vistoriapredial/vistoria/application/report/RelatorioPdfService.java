@@ -2,6 +2,7 @@ package br.com.vistoriapredial.vistoria.application.report;
 
 import br.com.vistoriapredial.vistoria.application.ImageDimensionGuard;
 import br.com.vistoriapredial.storage.StorageService;
+import br.com.vistoriapredial.vistoria.application.playbook.PlaybookVerificacao;
 import br.com.vistoriapredial.storage.ImagemOrientada;
 import br.com.vistoriapredial.storage.StoredFile;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
@@ -60,10 +61,13 @@ public class RelatorioPdfService {
 
     private final VistoriaResponseMapper responseMapper;
     private final StorageService storageService;
+    private final PlaybookVerificacao playbook;
 
-    public RelatorioPdfService(VistoriaResponseMapper responseMapper, StorageService storageService) {
+    public RelatorioPdfService(VistoriaResponseMapper responseMapper, StorageService storageService,
+                               PlaybookVerificacao playbook) {
         this.responseMapper = responseMapper;
         this.storageService = storageService;
+        this.playbook = playbook;
     }
 
     public byte[] gerar(Vistoria vistoria) {
@@ -378,10 +382,20 @@ public class RelatorioPdfService {
         for (ApontamentoResponseDto ap : pedidos) {
             sb.append("<p class=\"pedido-linha\"><strong>").append(rastro.idApontamento(ap)).append(" · ")
                     .append(escape(ap.ambienteNome())).append(" · ").append(escape(ap.titulo())).append("</strong>")
-                    .append(" (fotos ").append(String.join(", ", rastro.fotosDoApontamento(ap))).append(")</p>");
+                    .append(" (fotos ").append(String.join(", ", rastro.fotosDoApontamento(ap))).append(")</p>")
+                    .append("<p class=\"pedido-recomendacao\">Pedido: ").append(escape(textoDoPedido(ap))).append("</p>");
         }
         sb.append("</div></div>");
         return sb.toString();
+    }
+
+    /**
+     * Pedido redigido pela aplicação a partir do playbook (ação + elemento + ambiente). Nunca usa a recomendação
+     * livre do provider (AD-014); sem tipo de defeito reconhecido cai na entrada global do playbook.
+     */
+    private String textoDoPedido(ApontamentoResponseDto ap) {
+        return PlaybookVerificacao.resolverTexto(
+                playbook.resolver(ap.defeito(), ap.elemento()).pedido(), ap.ambienteNome(), ap.elemento());
     }
 
     /** Cobertura do imóvel e respostas: lacunas visíveis antes dos detalhes. */
