@@ -1,6 +1,5 @@
 package br.com.vistoriapredial.vistoria.domain;
 
-import java.text.Normalizer;
 import java.util.List;
 import java.util.Locale;
 
@@ -55,7 +54,7 @@ public enum TipoDefeito {
         }
 
         if (categoriaCodigo != null && !categoriaCodigo.isBlank()) {
-            String cat = normalizarTexto(categoriaCodigo);
+            String cat = TextoNormalizado.normalizar(categoriaCodigo);
             if ("fissura".equals(cat) || "trinca".equals(cat)) {
                 return TRINCA_FISSURA;
             }
@@ -69,13 +68,13 @@ public enum TipoDefeito {
         }
 
         if (descricao != null && !descricao.isBlank()) {
-            String descNorm = normalizarTexto(descricao);
+            String descNorm = TextoNormalizado.normalizar(descricao);
             for (TipoDefeito tipo : values()) {
                 if (tipo == OUTRO) {
                     continue;
                 }
                 for (String chave : tipo.palavrasChave) {
-                    if (descNorm.contains(chave)) {
+                    if (TextoNormalizado.contemSemNegacao(descNorm, chave)) {
                         return tipo;
                     }
                 }
@@ -83,14 +82,5 @@ public enum TipoDefeito {
         }
 
         return OUTRO;
-    }
-
-    private static String normalizarTexto(String texto) {
-        if (texto == null) {
-            return "";
-        }
-        return Normalizer.normalize(texto, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "")
-                .toLowerCase(Locale.ROOT);
     }
 }

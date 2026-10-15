@@ -1,6 +1,5 @@
 package br.com.vistoriapredial.vistoria.domain;
 
-import java.text.Normalizer;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -149,36 +148,27 @@ public enum ElementoInspecao {
             }
         }
 
-        String descNorm = normalizarTexto(descricao);
+        String descNorm = TextoNormalizado.normalizar(descricao);
         for (ParElemento par : ESPECIFICOS_NA_DESCRICAO) {
-            if (descNorm.contains(par.chave)) {
+            if (TextoNormalizado.contemPalavra(descNorm, par.chave)) {
                 return par.elemento;
             }
         }
 
-        String areaNorm = normalizarTexto(area);
+        String areaNorm = TextoNormalizado.normalizar(area);
         for (ParElemento par : ELEMENTOS_GERAIS) {
-            if (areaNorm.contains(par.chave)) {
+            if (TextoNormalizado.contemPalavra(areaNorm, par.chave)) {
                 return par.elemento;
             }
         }
 
         for (ParElemento par : ELEMENTOS_GERAIS) {
-            if (descNorm.contains(par.chave)) {
+            if (TextoNormalizado.contemPalavra(descNorm, par.chave)) {
                 return par.elemento;
             }
         }
 
         return OUTRO;
-    }
-
-    private static String normalizarTexto(String texto) {
-        if (texto == null) {
-            return "";
-        }
-        return Normalizer.normalize(texto, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "")
-                .toLowerCase(Locale.ROOT);
     }
 
     private record ParElemento(String chave, ElementoInspecao elemento) {}
