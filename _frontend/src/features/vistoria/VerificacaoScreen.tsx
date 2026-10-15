@@ -12,14 +12,14 @@ import type { AchadoIa, Apontamento, AreaMarcada, VistoriaResponse } from "./typ
 import { DEFAULT_OPTIONS, OPCAO_NAO_AVALIAR_AGORA, opcoesParaAchado, type GuidedOption } from "./verification-options";
 import { listarApontamentos, respostaMaisRecenteDosMembros, respostaRegistrada } from "./apontamentos";
 import { useAutoScroll } from "./use-auto-scroll";
-import { aberturaVerificacao } from "./conversa-textos";
+import { aberturaVerificacao, trocaDeAmbiente } from "./conversa-textos";
 import { EvidenceViewer, type FotoEvidencia } from "./EvidenceViewer";
 import { defeitoDoAchado, observacaoDaAnalise, perguntaVerificacao } from "./verification-question";
 import { PontoDuvidas } from "./PontoDuvidas";
 import { buscarPlaybook, conheceDefeito, opcoesDoPlaybook, resolverEntrada, resolverTexto, type EntradaPlaybook } from "./playbook";
 import { apontamentoDaOrigem, respostaDoSnapshot, type PontoComplementavel } from "./complemento-captura";
 import { EsclarecerPorFoto } from "./EsclarecerPorFoto";
-import { SEVERITY_BADGE_CLASS, severityVariant } from "./severity";
+import { SEVERITY_BADGE_CLASS, SEVERITY_LABEL, severityVariant } from "./severity";
 
 interface VerificacaoScreenProps {
   vistoriaId: number;
@@ -387,9 +387,10 @@ export function VerificacaoScreen({ vistoriaId, apontamentoId = null, origem = n
       } else {
         const proximoAmbiente = pendentes[proximo].ambienteNome;
         if (proximoAmbiente !== atual.ambienteNome) {
+          const troca = trocaDeAmbiente(atual.ambienteNome, proximoAmbiente);
           setMessages((current) => [...current,
-            { k: "divider", text: `${atual.ambienteNome} verificado` },
-            { k: "ai", text: `Agora vamos para ${proximoAmbiente}.` }]);
+            { k: "divider", text: troca.fechamento },
+            { k: "ai", text: troca.proximo }]);
         }
         loadFinding(pendentes[proximo]);
       }
@@ -516,7 +517,7 @@ export function VerificacaoScreen({ vistoriaId, apontamentoId = null, origem = n
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
                 {atual.apontamento.gravidade ? (
                   <span className={SEVERITY_BADGE_CLASS[severityVariant(atual.apontamento.gravidade)]} style={{ alignSelf: "flex-start" }}>
-                    Gravidade {ROTULO_GRAVIDADE[atual.apontamento.gravidade] ?? atual.apontamento.gravidade.toLowerCase()}
+                    {SEVERITY_LABEL[severityVariant(atual.apontamento.gravidade)]} · gravidade {ROTULO_GRAVIDADE[atual.apontamento.gravidade] ?? atual.apontamento.gravidade.toLowerCase()}
                   </span>
                 ) : null}
                 {atual.totalFotos > 1 ? (

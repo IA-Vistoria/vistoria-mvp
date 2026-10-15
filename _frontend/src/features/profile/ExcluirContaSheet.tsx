@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ApiError } from "@/lib/api";
 import { excluirConta } from "./profile-service";
+import { CampoSenha } from "@/components/ui/campo-senha";
 
 interface ExcluirContaSheetProps {
   isLocal: boolean;
@@ -95,9 +96,8 @@ export function ExcluirContaSheet({
           {isLocal ? (
             <div className="field" style={{ marginTop: 12 }}>
               <label htmlFor="senha-exclusao-input">Senha atual</label>
-              <input
+              <CampoSenha
                 id="senha-exclusao-input"
-                type="password"
                 value={senhaAtual}
                 onChange={(e) => setSenhaAtual(e.target.value)}
                 placeholder="Sua senha para confirmar"

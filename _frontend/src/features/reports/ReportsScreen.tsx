@@ -10,6 +10,9 @@ import { ApiError } from "@/lib/api";
 import { formatarDataVistoria } from "@/lib/date-time";
 import { listarMinhasVistorias } from "@/features/vistoria/vistoria-service";
 import type { VistoriaResponse } from "@/features/vistoria/types";
+import { listarApontamentos } from "@/features/vistoria/apontamentos";
+import { EtiquetasGravidade } from "@/features/vistoria/EtiquetasGravidade";
+import { contarPorGravidade } from "@/features/vistoria/resumo-gravidade";
 
 const TAMANHO_PAGINA = 20;
 
@@ -100,6 +103,7 @@ export function ReportsScreen() {
                     ? `Formalizado em ${formatarDataVistoria(vistoria.dataConclusao)}`
                     : "Relatório formalizado"}
                 </span>
+                <EtiquetasGravidade contagem={contarPorGravidade(listarApontamentos(vistoria))} />
               </div>
               <ChevronRight size={18} aria-hidden="true" />
             </button>

@@ -204,6 +204,6 @@ class RelatorioPdfComplementoTest {
         String texto = texto(servico.gerar(vistoria));
 
         assertThat(texto).contains("Resposta anterior", "Achei que era sombra.");
-        assertThat(texto).contains("Manifestação do cliente", "Vi de perto, é fissura.");
+        assertThat(texto).contains("Resposta do cliente: confirmou o apontamento — Vi de perto, é fissura.");
     }
 }

@@ -15,6 +15,26 @@ import {
 import { getPublicConfig } from "@/features/auth/auth-service";
 import { PrazosGerais } from "@/features/vistoria/PrazosGerais";
 
+/** As mesmas 4 etapas do "Etapa X de 4" das telas; a lista ordenada numera, o título não repete o número. */
+const PASSOS = [
+  {
+    titulo: "Fotografar os ambientes",
+    texto: "Cadastre o imóvel e fotografe cada cômodo: primeiro a visão geral, depois os detalhes que o app pedir.",
+  },
+  {
+    titulo: "Análise da IA",
+    texto: "A IA examina cada foto e aponta o que merece atenção, como manchas, fissuras, riscos e desalinhamentos, para você conferir.",
+  },
+  {
+    titulo: "Verificar no local",
+    texto: "Responda cada apontamento no imóvel: confirme, corrija ou fotografe o detalhe para esclarecer.",
+  },
+  {
+    titulo: "Relatório em PDF",
+    texto: "Finalize para gerar o PDF com fotos, respostas e o que pedir à construtora.",
+  },
+] as const;
+
 export function AjudaScreen() {
   const router = useRouter();
   const [emailSuporte, setEmailSuporte] = useState("");
@@ -61,85 +81,17 @@ export function AjudaScreen() {
             <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Como funciona</h2>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-              <span
-                style={{
-                  background: "var(--primary-subtle)",
-                  color: "var(--primary)",
-                  borderRadius: "50%",
-                  width: 24,
-                  height: 24,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: 12,
-                  fontWeight: 700,
-                  flexShrink: 0,
-                }}
-              >
-                1
-              </span>
-              <div>
-                <strong style={{ fontSize: 14 }}>1. Fotografe os ambientes</strong>
-                <p style={{ fontSize: 13, color: "var(--text-secondary)", margin: "2px 0 0", lineHeight: 1.5 }}>
-                  Cadastre seu imóvel e registre fotos claras de cada cômodo: sala, quartos, cozinha e banheiros.
-                </p>
-              </div>
-            </div>
-
-            <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-              <span
-                style={{
-                  background: "var(--primary-subtle)",
-                  color: "var(--primary)",
-                  borderRadius: "50%",
-                  width: 24,
-                  height: 24,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: 12,
-                  fontWeight: 700,
-                  flexShrink: 0,
-                }}
-              >
-                2
-              </span>
-              <div>
-                <strong style={{ fontSize: 14 }}>2. Análise assistida por IA</strong>
-                <p style={{ fontSize: 13, color: "var(--text-secondary)", margin: "2px 0 0", lineHeight: 1.5 }}>
-                  A inteligência artificial examina cada foto em busca de defeitos visuais aparentes, riscos, manchas e desalinhamentos.
-                </p>
-              </div>
-            </div>
-
-            <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-              <span
-                style={{
-                  background: "var(--primary-subtle)",
-                  color: "var(--primary)",
-                  borderRadius: "50%",
-                  width: 24,
-                  height: 24,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: 12,
-                  fontWeight: 700,
-                  flexShrink: 0,
-                }}
-              >
-                3
-              </span>
-              <div>
-                <strong style={{ fontSize: 14 }}>3. Revise e gere o relatório</strong>
-                <p style={{ fontSize: 13, color: "var(--text-secondary)", margin: "2px 0 0", lineHeight: 1.5 }}>
-                  Confirme ou ajuste as observações geradas e emita o PDF consolidado com o resumo pronto para notificar a construtora.
-                </p>
-              </div>
-            </div>
-          </div>
+          <ol className="help-steps" aria-label="Etapas da vistoria">
+            {PASSOS.map((passo, indice) => (
+              <li key={passo.titulo}>
+                <span className="help-steps__numero" aria-hidden="true">{indice + 1}</span>
+                <div>
+                  <strong>{passo.titulo}</strong>
+                  <p>{passo.texto}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </section>
 
         {/* Dicas de foto */}

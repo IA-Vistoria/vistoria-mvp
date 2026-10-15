@@ -23,37 +23,47 @@ export const TEXTOS_COMPLEMENTO = {
   dispensado: "Este ponto segue sem este esclarecimento; a foto continua registrada no relatório.",
 } as const;
 
-export const NOMES_ELEMENTOS_FALA: Record<string, string> = {
-  PAREDES: "as paredes",
-  TETO_FORRO: "o forro do teto",
-  PISO_RODAPE: "o piso e os rodapés",
-  JANELA_ESQUADRIA: "as janelas e esquadrias",
-  PORTA: "as portas",
-  TOMADAS_INTERRUPTORES: "os pontos elétricos e tomadas",
-  BANCADA_CUBA: "a bancada e cuba",
-  REJUNTE_REVESTIMENTO: "o revestimento e rejunte",
-  PONTOS_AGUA_GAS: "os pontos de água e gás",
-  BOX_VEDACAO: "o box e vedação",
-  RALO_CAIMENTO: "o ralo e caimento",
-  LOUCAS_METAIS: "as louças e metais",
-  TANQUE: "o tanque",
-  GUARDA_CORPO: "o guarda-corpo",
-  QUADRO_ELETRICO: "o quadro elétrico",
-  INTERFONE: "o interfone",
+/**
+ * Partes faladas de cada elemento. Elementos compostos ("piso e rodapé") viram duas partes para a lista
+ * sair com vírgulas e um "e" só no fim, sem "o piso e os rodapés e as tomadas e…".
+ */
+export const NOMES_ELEMENTOS_FALA: Record<string, readonly string[]> = {
+  PAREDES: ["as paredes"],
+  TETO_FORRO: ["o forro do teto"],
+  PISO_RODAPE: ["o piso", "os rodapés"],
+  JANELA_ESQUADRIA: ["as janelas", "as esquadrias"],
+  PORTA: ["as portas"],
+  TOMADAS_INTERRUPTORES: ["as tomadas", "os interruptores"],
+  BANCADA_CUBA: ["a bancada", "a cuba"],
+  REJUNTE_REVESTIMENTO: ["o revestimento", "o rejunte"],
+  PONTOS_AGUA_GAS: ["os pontos de água e gás"],
+  BOX_VEDACAO: ["o box", "a vedação"],
+  RALO_CAIMENTO: ["o ralo", "o caimento do piso"],
+  LOUCAS_METAIS: ["as louças", "os metais"],
+  TANQUE: ["o tanque"],
+  GUARDA_CORPO: ["o guarda-corpo"],
+  QUADRO_ELETRICO: ["o quadro elétrico"],
+  INTERFONE: ["o interfone"],
 };
+
+function listaFalada(partes: readonly string[]): string {
+  if (partes.length <= 1) return partes[0] ?? "";
+  return `${partes.slice(0, -1).join(", ")} e ${partes[partes.length - 1]}`;
+}
 
 export function formatarElementosVisiveis(elementos?: (string | null | undefined)[]): string | null {
   if (!elementos || elementos.length === 0) return null;
-  const nomes = Array.from(new Set(
+  const partes = Array.from(new Set(
     elementos
       .filter((e): e is string => Boolean(e && e.trim()))
-      .map((e) => NOMES_ELEMENTOS_FALA[e.trim().toUpperCase()])
-      .filter((nome): nome is string => typeof nome === "string")
+      .flatMap((e) => NOMES_ELEMENTOS_FALA[e.trim().toUpperCase()] ?? []),
   ));
-  if (nomes.length === 0) return null;
-  if (nomes.length === 1) return nomes[0];
-  if (nomes.length === 2) return `${nomes[0]} e ${nomes[1]}`;
-  return `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}`;
+  return partes.length === 0 ? null : listaFalada(partes);
+}
+
+/** "o tanque" é singular; lista ("x e y") ou artigo plural ("as paredes") pede "estão". */
+function ehPlural(texto: string): boolean {
+  return /^(os|as)\s/i.test(texto.trim()) || /,| e /.test(texto);
 }
 
 const SEM_ACHADOS = [
@@ -71,7 +81,10 @@ export function textoSemAchados(indiceFoto = 0, elementosFormatados?: string | n
   const variante = Math.abs(indiceFoto) % 3;
   if (elementosFormatados) {
     if (variante === 0) return `Foto registrada. Consegui ver ${elementosFormatados}; não identifiquei apontamentos nesta imagem.`;
-    if (variante === 1) return `Foto registrada. ${comPrimeiraMaiuscula(elementosFormatados)} estão visíveis; não encontrei indícios de problemas nesta foto.`;
+    if (variante === 1) {
+      const verbo = ehPlural(elementosFormatados) ? "estão visíveis" : "está visível";
+      return `Foto registrada. ${comPrimeiraMaiuscula(elementosFormatados)} ${verbo}; não encontrei indícios de problemas nesta foto.`;
+    }
     return `Foto registrada. Vi ${elementosFormatados} e nada chamou atenção por aqui.`;
   }
   return SEM_ACHADOS[variante];
@@ -109,12 +122,31 @@ export function artigoDoAmbiente(nome: string): "o" | "a" | null {
   return null;
 }
 
+/** Nome no meio da frase: só a primeira palavra (substantivo comum) vai para minúscula; "Pedro" e "1" ficam. */
+function nomeNaFrase(ambiente: string): string {
+  const nome = ambiente.trim();
+  const [primeira, ...resto] = nome.split(/\s+/);
+  return [primeira.toLowerCase(), ...resto].join(" ");
+}
+
 export function aberturaCaptura(ambiente: string, jaTemFotos: boolean): string {
   const artigo = artigoDoAmbiente(ambiente);
-  const alvo = artigo ? ` ${artigo} ${ambiente.trim().toLowerCase()}` : `: ${ambiente.trim()}`;
-  return jaTemFotos
-    ? `Você pode continuar fotografando${alvo} enquanto as análises são consultadas.`
-    : `Vamos fotografar${alvo}. Comece pela visão geral: fotografe cada parede inteira, o piso e o teto.`;
+  if (jaTemFotos) {
+    const de = artigo ? `d${artigo} ${nomeNaFrase(ambiente)}` : `de ${ambiente.trim()}`;
+    return `Estas são as fotos que você já enviou ${de}. Continue de onde parou.`;
+  }
+  // A instrução de visão geral vem logo a seguir (roteiro vivo); aqui entra só a dica que mais melhora a análise.
+  const alvo = artigo ? ` ${artigo} ${nomeNaFrase(ambiente)}` : `: ${ambiente.trim()}`;
+  return `Vamos fotografar${alvo}. Comece pela visão geral, com as luzes acesas e as cortinas abertas.`;
+}
+
+/** Fechamento de um ambiente e convite ao próximo, na verificação guiada. */
+export function trocaDeAmbiente(atual: string, proximo: string): { fechamento: string; proximo: string } {
+  const artigo = artigoDoAmbiente(proximo);
+  return {
+    fechamento: `${atual.trim()}: conferência concluída`,
+    proximo: artigo ? `Agora vamos para ${artigo} ${nomeNaFrase(proximo)}.` : `Agora vamos para: ${proximo.trim()}.`,
+  };
 }
 
 export function aberturaVerificacao(respondidos: number, total: number): string {

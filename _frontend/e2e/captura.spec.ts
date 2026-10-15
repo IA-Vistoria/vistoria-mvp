@@ -149,7 +149,7 @@ test("interface cadastra imóvel e envia foto pelo controle de arquivo", async (
   await page.goto("/login");
   await page.evaluate((value) => localStorage.setItem("vistoria.session", JSON.stringify(value)), session);
   await page.goto("/imovel/novo");
-  await page.getByRole("textbox", { name: "Imóvel" }).fill("Rua da Interface, 45");
+  await page.getByRole("textbox", { name: "Endereço do imóvel" }).fill("Rua da Interface, 45");
   await expect(page.getByText("Planta", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Montar plano da vistoria" }).click();
   await expect(page).toHaveURL(/\/imovel\/\d+\/plano$/);
@@ -253,7 +253,7 @@ test("imóvel comercial escolhe os tipos de ambiente apenas no plano", async ({ 
   await page.goto("/login");
   await page.evaluate((value) => localStorage.setItem("vistoria.session", JSON.stringify(value)), session);
   await page.goto("/imovel/novo");
-  await page.getByRole("textbox", { name: "Imóvel" }).fill("Loja da Rua Central");
+  await page.getByRole("textbox", { name: "Endereço do imóvel" }).fill("Loja da Rua Central");
   await page.getByLabel("Tipo de imóvel").selectOption("COMERCIAL");
   await expect(page.getByRole("button", { name: "Adicionar Escritório" })).toHaveCount(0);
   await page.getByRole("button", { name: "Montar plano da vistoria" }).click();

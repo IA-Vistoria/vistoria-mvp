@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -26,16 +26,18 @@ describe("AjudaScreen", () => {
     });
   });
 
-  it("renderiza como funciona em 3 passos, dicas de foto e limites da IA", async () => {
+  it("renderiza como funciona nas 4 etapas do app, dicas de foto e limites da IA", async () => {
     render(<AjudaScreen />);
 
     expect(screen.getByRole("heading", { name: /ajuda/i })).toBeDefined();
 
-    // 3 passos
+    // As mesmas 4 etapas do "Etapa X de 4", numeradas uma vez só (lista ordenada).
     expect(screen.getByRole("heading", { name: /como funciona/i })).toBeDefined();
-    expect(screen.getByText(/1\. fotografe os ambientes/i)).toBeDefined();
-    expect(screen.getByText(/2\. análise assistida por ia/i)).toBeDefined();
-    expect(screen.getByText(/3\. revise e gere o relatório/i)).toBeDefined();
+    const passos = within(screen.getByRole("list", { name: "Etapas da vistoria" })).getAllByRole("listitem");
+    expect(passos.map((p) => p.querySelector("strong")?.textContent)).toEqual([
+      "Fotografar os ambientes", "Análise da IA", "Verificar no local", "Relatório em PDF",
+    ]);
+    expect(screen.queryByText(/^1\. /)).toBeNull();
 
     // Dicas de foto
     expect(screen.getByRole("heading", { name: /dicas para fotografar/i })).toBeDefined();

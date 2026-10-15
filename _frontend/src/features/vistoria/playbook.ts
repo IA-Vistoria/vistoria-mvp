@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { apiFetch } from "@/lib/api";
-import { ROTULOS_ELEMENTO } from "./room-checklist";
+import { EM_ELEMENTO, ROTULOS_ELEMENTO } from "./room-checklist";
 import type { DecisaoRevisao } from "./types";
 import { OPCAO_NAO_AVALIAR_AGORA, type GuidedOption } from "./verification-options";
 
@@ -56,7 +56,7 @@ export function conheceDefeito(playbook: Playbook | null, defeito: string | null
   return Boolean(d && playbook?.entradas.some((e) => codigo(e.defeito) === d));
 }
 
-/** Mesmos tokens do backend: `{ambiente}`, `{elemento}` e `{em_elemento}` (" em paredes" ou vazio). */
+/** Mesmos tokens do backend: `{ambiente}`, `{elemento}` e `{em_elemento}` (" nas paredes" ou vazio). */
 export function resolverTexto(
   modelo: string,
   contexto: { ambiente?: string | null; elemento?: string | null },
@@ -65,7 +65,7 @@ export function resolverTexto(
   const rotulo = cod && cod !== "OUTRO" && Object.hasOwn(ROTULOS_ELEMENTO, cod) ? ROTULOS_ELEMENTO[cod] : null;
   const ambiente = contexto.ambiente?.trim();
   const texto = modelo
-    .replaceAll("{em_elemento}", rotulo ? ` em ${rotulo}` : "")
+    .replaceAll("{em_elemento}", rotulo && cod && EM_ELEMENTO[cod] ? ` ${EM_ELEMENTO[cod]}` : "")
     .replaceAll("{elemento}", rotulo ?? "o ponto");
   return ambiente
     ? texto.replaceAll("{ambiente}", ambiente)

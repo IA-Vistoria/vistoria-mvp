@@ -451,3 +451,55 @@ describe("ChecklistScreen — respostas registradas e não avaliados (U01)", () 
     expect(screen.queryByText(/não avaliado/)).toBeNull();
   });
 });
+
+describe("ChecklistScreen — gravidade com o mesmo vocabulário do relatório (RF-1, RF-2)", () => {
+  function comTresGravidades(): VistoriaResponse {
+    const result = vistoria();
+    const base = result.analiseIa!.imagens[0].achados[0];
+    result.analiseIa!.imagens[0].achados = [
+      { ...base, indice: 0, gravidade: "ALTA", gravidadeNormalizada: "ALTA" },
+      { ...base, indice: 1, area: "Fissura", gravidade: "MEDIA", gravidadeNormalizada: "MEDIA" },
+      { ...base, indice: 2, area: "Risco", gravidade: "MEDIA", gravidadeNormalizada: "MEDIA" },
+    ];
+    return result;
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("resumo separa atenção de checar em vez de somar tudo como 'atenções'", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(comTresGravidades());
+    render(<ChecklistScreen vistoriaId={10} />);
+    await screen.findByRole("heading", { name: "Checklist da vistoria" });
+    const resumo = document.querySelector(".checklist-summary")!;
+    expect(resumo.querySelector(".etiqueta-gravidade--atencao")?.textContent).toBe("1 atenção");
+    expect(resumo.querySelector(".etiqueta-gravidade--checar")?.textContent).toBe("2 checar");
+    expect(resumo.textContent).not.toMatch(/atenções/);
+  });
+
+  it("cada item mostra a gravidade à parte e o estado em selo neutro", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(comTresGravidades());
+    render(<ChecklistScreen vistoriaId={10} />);
+    await screen.findByRole("heading", { name: "Checklist da vistoria" });
+    const itens = Array.from(document.querySelectorAll(".checklist-item"));
+    expect(itens.map((i) => i.querySelector(".report-finding__gravidade")?.textContent)).toEqual(["Atenção", "Checar", "Checar"]);
+    const pendente = within(itens[0] as HTMLElement).getByText("Pendente");
+    expect(pendente.className).toContain("badge--neutral");
+  });
+
+  it("herói mostra o progresso das respostas em anel, não um ícone de rádio", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaParcial());
+    render(<ChecklistScreen vistoriaId={10} />);
+    const anel = await screen.findByRole("img", { name: "1 de 2 respostas registradas" });
+    expect(anel.textContent).toBe("1/2");
+    expect(document.querySelector(".checklist-hero__dot")).toBeNull();
+  });
+
+  it("título de cada ambiente traz o ícone do cômodo", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria());
+    render(<ChecklistScreen vistoriaId={10} />);
+    await screen.findByRole("heading", { name: "Checklist da vistoria" });
+    expect(document.querySelector(".checklist-group__title .ambiente-icone--sala")).not.toBeNull();
+  });
+});

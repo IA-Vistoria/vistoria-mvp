@@ -103,7 +103,7 @@ class PlaybookVerificacaoTest {
     @DisplayName("Substitui {ambiente}, {elemento} e {em_elemento}; elemento desconhecido some sem sobrar chave")
     void resolveTextoSubstituiTokens() {
         assertThat(PlaybookVerificacao.resolverTexto("Reparar{em_elemento} no ambiente {ambiente}.", "Sala", ElementoInspecao.PAREDES))
-                .isEqualTo("Reparar em paredes no ambiente Sala.");
+                .isEqualTo("Reparar nas paredes no ambiente Sala.");
         assertThat(PlaybookVerificacao.resolverTexto("Reparar{em_elemento} no ambiente {ambiente}.", "Sala", ElementoInspecao.OUTRO))
                 .isEqualTo("Reparar no ambiente Sala.");
         assertThat(PlaybookVerificacao.resolverTexto("Reparar{em_elemento} no ambiente {ambiente}.", null, null))
@@ -135,5 +135,36 @@ class PlaybookVerificacaoTest {
     @DisplayName("Expõe versão do playbook para rodapé e rastreabilidade")
     void expoeVersao() {
         assertThat(playbook.versao()).isEqualTo("pb-1");
+    }
+
+    @Test
+    @DisplayName("todo elemento conhecido usa a preposição contraída, sem \"em\" solto")
+    void todoElementoConhecidoTemPreposicaoContraidaSemEmSolto() {
+        for (var elemento : ElementoInspecao.values()) {
+            String frase = PlaybookVerificacao.resolverTexto("Olhe{em_elemento}.", "Sala", elemento);
+            if (elemento == ElementoInspecao.OUTRO) {
+                assertThat(frase).isEqualTo("Olhe.");
+            } else {
+                assertThat(frase).matches("Olhe (no|na|nos|nas) .+\\.").doesNotContain(" em ");
+            }
+        }
+        assertThat(PlaybookVerificacao.resolverTexto("Olhe{em_elemento}.", "Sala",
+                ElementoInspecao.PISO_RODAPE)).isEqualTo("Olhe no piso e no rodapé.");
+    }
+
+    @Test
+    @DisplayName("perguntas e pedidos não trazem \"em <elemento>\" sem artigo escrito à mão")
+    void perguntasEPedidosSemPreposicaoSolta() {
+        for (EntradaPlaybook entrada : playbook.entradas()) {
+            for (String texto : List.of(entrada.pergunta(), entrada.pedido())) {
+                for (ElementoInspecao elemento : ElementoInspecao.values()) {
+                    if (elemento == ElementoInspecao.OUTRO) {
+                        continue;
+                    }
+                    assertThat(texto).as(entrada.defeito() + "/" + entrada.elemento())
+                            .doesNotContain(" em " + elemento.rotulo().toLowerCase(java.util.Locale.ROOT));
+                }
+            }
+        }
     }
 }

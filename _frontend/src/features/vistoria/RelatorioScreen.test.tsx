@@ -444,6 +444,12 @@ describe("RelatorioScreen", () => {
       expect(screen.queryByText(/Vistoria em/)).toBeNull();
     });
 
+    it("sem data agendada, informa quando as fotos foram registradas (RF-10, sem chamar isso de visita)", async () => {
+      render(<RelatorioScreen vistoriaId={10} />);
+      expect(await screen.findByText("Fotos registradas em 08/10/2026")).toBeDefined();
+      expect(screen.queryByText(/Vistoria em/)).toBeNull();
+    });
+
     it("prioriza Baixar PDF e mantém Excluir fora do rodapé principal", async () => {
       render(<RelatorioScreen vistoriaId={10} />);
       await screen.findByRole("heading", { name: "Relatório pronto" });

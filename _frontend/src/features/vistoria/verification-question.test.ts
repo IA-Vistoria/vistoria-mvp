@@ -21,14 +21,14 @@ describe("perguntaVerificacao", () => {
 
   it("umidade pergunta pelo toque, alinhada às opções de umidade", () => {
     expect(perguntaVerificacao({ tipo: "x", categoriaCodigo: "UMIDADE_INFILTRACAO" }, "PAREDES"))
-      .toBe("Encoste a mão na área marcada em paredes: está úmida ou só escurecida?");
+      .toBe("Encoste a mão na área marcada nas paredes: está úmida ou só escurecida?");
     expect(perguntaVerificacao({ tipo: "Infiltração", categoriaCodigo: null }, null))
       .toBe("Encoste a mão na área marcada: está úmida ou só escurecida?");
   });
 
   it("fissura pede conferência de perto", () => {
     expect(perguntaVerificacao({ tipo: "x", categoriaCodigo: "FISSURA" }, "TETO_FORRO"))
-      .toBe("Olhe de perto a área marcada em teto: a fissura está como aparece na foto?");
+      .toBe("Olhe de perto a área marcada no teto: a fissura está como aparece na foto?");
   });
 
   it("categoria conhecida usa rótulo local; elemento desconhecido não entra no texto", () => {

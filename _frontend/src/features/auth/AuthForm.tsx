@@ -9,6 +9,7 @@ import { setSession } from "@/lib/auth";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { GoogleSignInButton } from "./GoogleSignInButton";
 import { getPublicConfig, login, loginDemo, loginGoogle, register } from "./auth-service";
+import { CampoSenha } from "@/components/ui/campo-senha";
 
 interface AuthFormProps {
   mode: "login" | "register";
@@ -195,9 +196,8 @@ export function AuthForm({ mode }: AuthFormProps) {
 
           <div className="field">
             <label htmlFor="auth-senha">Senha</label>
-            <input
+            <CampoSenha
               id="auth-senha"
-              type="password"
               autoComplete={isRegister ? "new-password" : "current-password"}
               minLength={8}
               required

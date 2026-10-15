@@ -30,7 +30,7 @@ describe("ImovelNovoScreen", () => {
 
     expect(screen.getByRole("main").classList.contains("new-inspection")).toBe(true);
     expect(screen.getByRole("heading", { name: "Nova vistoria" })).toBeDefined();
-    expect(screen.getByLabelText("Imóvel")).toBeDefined();
+    expect(screen.getByLabelText("Endereço do imóvel")).toBeDefined();
     expect(screen.queryByText("Cliente")).toBeNull();
     expect(screen.queryByText(/memorial/i)).toBeNull();
     expect(screen.queryByText(/em breve/i)).toBeNull();
@@ -45,7 +45,7 @@ describe("ImovelNovoScreen", () => {
     const user = userEvent.setup();
     render(<ImovelNovoScreen />);
 
-    await user.type(screen.getByLabelText("Imóvel"), "Rua A, 10");
+    await user.type(screen.getByLabelText("Endereço do imóvel"), "Rua A, 10");
     await user.click(screen.getByRole("button", { name: "Montar plano da vistoria" }));
     expect(criarVistoria).toHaveBeenCalledWith({
       endereco: "Rua A, 10", tipoImovel: "APARTAMENTO",
@@ -64,7 +64,7 @@ describe("ImovelNovoScreen", () => {
   it("não impõe quartos e cozinha a um imóvel comercial", async () => {
     const user = userEvent.setup();
     render(<ImovelNovoScreen />);
-    await user.type(screen.getByLabelText("Imóvel"), "Loja Central");
+    await user.type(screen.getByLabelText("Endereço do imóvel"), "Loja Central");
     await user.selectOptions(screen.getByLabelText("Tipo de imóvel"), "COMERCIAL");
     await user.click(screen.getByRole("button", { name: "Montar plano da vistoria" }));
 
@@ -78,7 +78,7 @@ describe("ImovelNovoScreen", () => {
   it("envia data e hora da vistoria convertida para ISO no horário de São Paulo", async () => {
     const user = userEvent.setup();
     render(<ImovelNovoScreen />);
-    await user.type(screen.getByLabelText("Imóvel"), "Apto 202");
+    await user.type(screen.getByLabelText("Endereço do imóvel"), "Apto 202");
     await user.type(
       screen.getByLabelText("Data e hora agendadas para a vistoria (opcional)"),
       "2026-10-15T10:30",
@@ -97,7 +97,7 @@ describe("ImovelNovoScreen", () => {
   it("agenda pela faixa de dias e horários", async () => {
     const user = userEvent.setup();
     render(<ImovelNovoScreen />);
-    await user.type(screen.getByLabelText("Imóvel"), "Apto 303");
+    await user.type(screen.getByLabelText("Endereço do imóvel"), "Apto 303");
     const dias = within(screen.getByRole("group", { name: "Dia da vistoria" })).getAllByRole("button");
     await user.click(dias[1]);
     await user.click(screen.getByRole("button", { name: "14:00" }));

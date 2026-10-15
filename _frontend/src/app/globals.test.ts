@@ -124,6 +124,13 @@ describe("fundações visuais", () => {
       }
     });
 
+    it("cor das etiquetas de gravidade não é apagada por regras genéricas de lista", () => {
+      // Achado do axe: ".report-list__copy span" (0,1,1) vencia ".etiqueta-gravidade--atencao" (0,1,0).
+      for (const faixa of ["atencao", "checar", "leve"]) {
+        expect(css).toMatch(new RegExp(`\\.etiquetas-gravidade \\.etiqueta-gravidade--${faixa}[^{]*\\{[^}]*color:\\s*var\\(--${faixa}-texto\\)`));
+      }
+    });
+
     it("ícone branco sobre o tom de cada ambiente é legível", () => {
       for (const tom of ["sala", "cozinha", "banheiro", "quarto", "area", "neutro"]) {
         expect(razao("#FFFFFF", token(`amb-${tom}`))).toBeGreaterThanOrEqual(4.5);

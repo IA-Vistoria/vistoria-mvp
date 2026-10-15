@@ -49,7 +49,7 @@ describe("PontoDuvidas", () => {
     await user.click(screen.getByText("Dúvidas sobre este ponto"));
     await user.click(screen.getByRole("button", { name: "O que peço à construtora?" }));
     const resposta = screen.getByRole("status").textContent ?? "";
-    expect(resposta).toContain("Solicitar à construtora a identificação da origem da umidade em paredes no ambiente Sala, antes do aceite.");
+    expect(resposta).toContain("Solicitar à construtora a identificação da origem da umidade nas paredes no ambiente Sala, antes do aceite.");
     expect(resposta).toMatch(/se você confirmar/i);
   });
 

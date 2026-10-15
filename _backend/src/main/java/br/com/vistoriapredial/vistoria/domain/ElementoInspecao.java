@@ -12,33 +12,40 @@ import static java.util.Map.entry;
  * consolidação de achados (Q2).
  */
 public enum ElementoInspecao {
-    BOX_VEDACAO("Box e vedação"),
-    RALO_CAIMENTO("Ralo e caimento do piso"),
-    REJUNTE_REVESTIMENTO("Rejunte e revestimento"),
-    LOUCAS_METAIS("Louças e metais"),
-    BANCADA_CUBA("Bancada e cuba"),
-    TETO_FORRO("Teto"),
-    PORTA("Porta"),
-    PONTOS_AGUA_GAS("Pontos de água e gás"),
-    TOMADAS_INTERRUPTORES("Tomadas e interruptores"),
-    PISO_RODAPE("Piso e rodapé"),
-    JANELA_ESQUADRIA("Janela"),
-    TANQUE("Tanque"),
-    PAREDES("Paredes"),
-    GUARDA_CORPO("Guarda-corpo"),
-    QUADRO_ELETRICO("Quadro elétrico"),
-    INTERFONE("Interfone"),
-    PORTAO("Portão"),
-    OUTRO("Outro");
+    BOX_VEDACAO("Box e vedação", "no box e na vedação"),
+    RALO_CAIMENTO("Ralo e caimento do piso", "no ralo e no caimento do piso"),
+    REJUNTE_REVESTIMENTO("Rejunte e revestimento", "no rejunte e no revestimento"),
+    LOUCAS_METAIS("Louças e metais", "nas louças e nos metais"),
+    BANCADA_CUBA("Bancada e cuba", "na bancada e na cuba"),
+    TETO_FORRO("Teto", "no teto"),
+    PORTA("Porta", "na porta"),
+    PONTOS_AGUA_GAS("Pontos de água e gás", "nos pontos de água e gás"),
+    TOMADAS_INTERRUPTORES("Tomadas e interruptores", "nas tomadas e nos interruptores"),
+    PISO_RODAPE("Piso e rodapé", "no piso e no rodapé"),
+    JANELA_ESQUADRIA("Janela", "na janela"),
+    TANQUE("Tanque", "no tanque"),
+    PAREDES("Paredes", "nas paredes"),
+    GUARDA_CORPO("Guarda-corpo", "no guarda-corpo"),
+    QUADRO_ELETRICO("Quadro elétrico", "no quadro elétrico"),
+    INTERFONE("Interfone", "no interfone"),
+    PORTAO("Portão", "no portão"),
+    OUTRO("Outro", "");
 
     private final String rotulo;
+    private final String comPreposicao;
 
-    ElementoInspecao(String rotulo) {
+    ElementoInspecao(String rotulo, String comPreposicao) {
         this.rotulo = rotulo;
+        this.comPreposicao = comPreposicao;
     }
 
     public String rotulo() {
         return rotulo;
+    }
+
+    /** Elemento depois de "em", com a preposição contraída ("nas paredes"); vazio para {@link #OUTRO}. */
+    public String comPreposicao() {
+        return comPreposicao;
     }
 
     private static final Map<TipoAmbiente, List<ElementoInspecao>> CATALOGO = Map.ofEntries(

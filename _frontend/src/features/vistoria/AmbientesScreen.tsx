@@ -368,13 +368,14 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
                 className={`environment-card ${cardClass}`}
                 aria-label={`${visual.acao} ${ambiente.nome}`}
               >
-                <span className="environment-card__status">
-                  <IconeStatus size={20} strokeWidth={2.5} aria-hidden="true" />
+                {/* Identidade do cômodo em destaque; o estado (feito, próximo, pendente) vira um selo no canto. */}
+                <span className="environment-card__topo">
+                  <AmbienteIcone nome={ambiente.nome} />
+                  <span className="environment-card__status">
+                    <IconeStatus size={15} strokeWidth={2.6} aria-hidden="true" />
+                  </span>
                 </span>
-                <span className="environment-card__nome">
-                  <AmbienteIcone nome={ambiente.nome} tamanho="sm" />
-                  <strong>{ambiente.nome}</strong>
-                </span>
+                <strong>{ambiente.nome}</strong>
                 {visual.legenda ? <small>{visual.legenda}</small> : null}
                 {status === "SUFICIENTE" && itensAplicaveis > 0 ? (
                   <small>{itens!.cobertos} de {itensAplicaveis} itens registrados</small>

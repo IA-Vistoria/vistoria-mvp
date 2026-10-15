@@ -93,14 +93,14 @@ public class PlaybookVerificacao {
     }
 
     /**
-     * Substitui {@code {ambiente}}, {@code {elemento}} (rótulo em minúsculas) e {@code {em_elemento}} (" em paredes",
+     * Substitui {@code {ambiente}}, {@code {elemento}} (rótulo em minúsculas) e {@code {em_elemento}} (" nas paredes",
      * ou vazio quando o elemento é desconhecido). O modelo traz "no ambiente {ambiente}" (neutro quanto ao gênero do nome); sem ambiente, some o nome.
      */
     public static String resolverTexto(String modelo, String ambiente, ElementoInspecao elemento) {
         boolean conhecido = elemento != null && elemento != ElementoInspecao.OUTRO;
         String rotulo = conhecido ? elemento.rotulo().toLowerCase(Locale.ROOT) : "";
         String texto = modelo
-                .replace("{em_elemento}", conhecido ? " em " + rotulo : "")
+                .replace("{em_elemento}", conhecido ? " " + elemento.comPreposicao() : "")
                 .replace("{elemento}", conhecido ? rotulo : "o ponto");
         if (ambiente == null || ambiente.isBlank()) {
             return texto.replace(" {ambiente}", "").replace("{ambiente}", "ambiente");
