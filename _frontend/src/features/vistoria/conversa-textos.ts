@@ -81,12 +81,33 @@ export function textoAnalisesEmAndamento(quantidade: number): string {
   return `Analisando ${quantidade} ${quantidade === 1 ? "foto" : "fotos"}, pode continuar.`;
 }
 
+const AMBIENTES_FEMININOS = new Set([
+  "sala", "cozinha", "suite", "varanda", "lavanderia", "despensa", "entrada", "piscina", "churrasqueira", "edicula",
+  "copa", "area", "sacada", "garagem", "adega", "academia", "biblioteca", "brinquedoteca", "quadra", "cobertura",
+  "recepcao", "rua", "calcada", "fachada", "escada",
+]);
+const AMBIENTES_MASCULINOS = new Set([
+  "quarto", "banheiro", "hall", "escritorio", "lavabo", "closet", "jardim", "terraco", "corredor", "deposito",
+  "salao", "living", "quintal", "pavimento", "mezanino", "porao", "sotao", "elevador", "estacionamento",
+]);
+
+/**
+ * Artigo do nome do ambiente pela primeira palavra (sem acento nem caixa). Nome desconhecido devolve `null`:
+ * a fala fica neutra em vez de arriscar "o varanda".
+ */
+export function artigoDoAmbiente(nome: string): "o" | "a" | null {
+  const primeira = nome.trim().normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().split(/\s+/)[0] ?? "";
+  if (AMBIENTES_FEMININOS.has(primeira)) return "a";
+  if (AMBIENTES_MASCULINOS.has(primeira)) return "o";
+  return null;
+}
+
 export function aberturaCaptura(ambiente: string, jaTemFotos: boolean): string {
-  const artigo = /^(Sala|Cozinha|Su|Área|Sacada|Garagem)/.test(ambiente) ? "a" : "o";
-  const nome = ambiente.toLowerCase();
+  const artigo = artigoDoAmbiente(ambiente);
+  const alvo = artigo ? ` ${artigo} ${ambiente.trim().toLowerCase()}` : `: ${ambiente.trim()}`;
   return jaTemFotos
-    ? `Você pode continuar fotografando ${artigo} ${nome} enquanto as análises são consultadas.`
-    : `Vamos fotografar ${artigo} ${nome}. Comece pela visão geral: fotografe cada parede inteira, o piso e o teto.`;
+    ? `Você pode continuar fotografando${alvo} enquanto as análises são consultadas.`
+    : `Vamos fotografar${alvo}. Comece pela visão geral: fotografe cada parede inteira, o piso e o teto.`;
 }
 
 export function aberturaVerificacao(respondidos: number, total: number): string {

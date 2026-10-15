@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aberturaCaptura, aberturaVerificacao, formatarElementosVisiveis, saudacao, textoAnalisesEmAndamento, textoSemAchados } from "./conversa-textos";
+import { aberturaCaptura, artigoDoAmbiente, aberturaVerificacao, formatarElementosVisiveis, saudacao, textoAnalisesEmAndamento, textoSemAchados } from "./conversa-textos";
 
 describe("textos da conversa guiada", () => {
   it.each([0, 1])("foto suficiente sem achado não aprova o imóvel na variação %i", (indice) => {
@@ -36,5 +36,29 @@ describe("textos da conversa guiada", () => {
     expect(formatarElementosVisiveis(["PAREDES", "PISO_RODAPE"])).toBe("as paredes e o piso e os rodapés");
     expect(formatarElementosVisiveis(["PAREDES", "PISO_RODAPE", "TETO_FORRO"])).toBe("as paredes, o piso e os rodapés e o forro do teto");
     expect(formatarElementosVisiveis([])).toBeNull();
+  });
+
+  describe("artigo do ambiente (nomes padrão e personalizados)", () => {
+    it.each([
+      "Sala", "Cozinha", "Suíte", "Suíte master", "Varanda", "Lavanderia", "Despensa", "Entrada", "Piscina",
+      "Churrasqueira", "Edícula", "Copa", "Área de serviço", "Sacada", "Garagem", "Cozinha gourmet", "Sala de estar",
+    ])("usa artigo feminino em %s", (nome) => expect(artigoDoAmbiente(nome)).toBe("a"));
+
+    it.each([
+      "Quarto", "Banheiro", "Hall de entrada", "Escritório", "Lavabo", "Closet", "Jardim", "Quarto do Pedro", "Terraço",
+    ])("usa artigo masculino em %s", (nome) => expect(artigoDoAmbiente(nome)).toBe("o"));
+
+    it("não chuta o gênero de nome desconhecido", () => {
+      expect(artigoDoAmbiente("Espaço gourmet")).toBeNull();
+      expect(artigoDoAmbiente("")).toBeNull();
+    });
+
+    it("abre a captura sem artigo errado", () => {
+      expect(aberturaCaptura("Varanda", false)).toContain("Vamos fotografar a varanda.");
+      expect(aberturaCaptura("Lavanderia", true)).toContain("fotografando a lavanderia");
+      expect(aberturaCaptura("Quarto do Pedro", false)).toContain("Vamos fotografar o quarto do pedro.");
+      expect(aberturaCaptura("Espaço gourmet", false)).toContain("Vamos fotografar: Espaço gourmet.");
+      expect(aberturaCaptura("Espaço gourmet", true)).toContain("continuar fotografando: Espaço gourmet");
+    });
   });
 });
