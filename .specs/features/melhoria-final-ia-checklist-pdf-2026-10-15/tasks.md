@@ -83,7 +83,7 @@ Playwright, PDFBox.
 - [ ] GREEN: recorte com margem 15% via `ImagemOrientada`; flag `app.ia.segunda-opiniao.enabled=false` até medir.
 - [ ] Gate: testes do serviço + `VistoriaAnalysisProcessorTest` verdes.
 
-### T1.4 · Qualidade por decisão do usuário (E13, AC-Q3)
+### T1.4 · Qualidade por decisão do usuário (E13, AC-Q3) — ❌ **cancelada pelo dono (D5 = não)**
 **Files:** modify `VistoriaService` (registro de manifestação); **novo** `ia/QualidadeIaLog.java`; **novo** `scripts/sql/qualidade-ia-h2.sql` e `…-oracle.sql` (somente leitura); test.
 **Interface:** log `ia.decisao defeito=… elemento=… provider=… prompt=… decisao=…` (sem dado pessoal).
 - [ ] RED: ao registrar manifestação, uma linha de log estruturada é emitida com os 5 campos e **sem** `usuarioId`/e-mail.

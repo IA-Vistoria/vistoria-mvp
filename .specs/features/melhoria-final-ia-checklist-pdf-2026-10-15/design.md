@@ -148,7 +148,7 @@ Formalizados continuam imutáveis (B2).
 | D2 | Qual é o provedor de produção e o modelo-alvo? | **Decidido pelo dono (15/10): Gemini, modelo `gemini-3.8-flash`** (igual ao padrão de `gemini.model-id`). Melhorias de prompt e golden set miram o contrato do Gemini primeiro |
 | D3 | Ativar o complemento fotográfico (`APP_CAPTURA_COMPLEMENTO_ENABLED`)? | Só após medir "falsa confirmação" no golden set |
 | D4 | Conferências no local entram no PDF como "declarado pelo cliente"? | Sim, separadas dos achados da IA |
-| D5 | Telemetria de decisões (agregada, sem dado pessoal) | Sim; atualizar a política de privacidade |
+| D5 | Telemetria de decisões (agregada, sem dado pessoal) | **Decidido pelo dono (15/10): não.** O dono não vai acompanhar métricas de acerto e assume como premissa que o prompt atual + `gemini-3.8-flash` produzem achados concretos e úteis. T1.4 cancelada; o kit golden (T1.1) fica disponível caso surjam queixas de achados errados |
 | D6 | Assistente de dúvidas com LLM livre | **Fora do MVP**; os 3 chips do playbook cobrem 80% |
 | D7 | Rodapé do PDF com provedor/modelo/prompt (T4.4)? | **Decidido pelo dono (15/10): não.** Expor a IA usada entrega informação a concorrentes. O PDF não cita provedor nem modelo; rastreabilidade de versão, se vier, fica interna (banco/log), nunca no documento do cliente |
 
