@@ -48,7 +48,7 @@
 - Preservação: sem push de PR/deploy/DDL; `graphify-out/` fora do commit (regenerado:
   7332 nós/20953 arestas/354 comunidades, AST local).
 
-## Entrega local atual — complemento fotográfico e clareza (14/10/2026)
+## Entrega publicada — complemento fotográfico e clareza (14/10/2026)
 
 - Usuário inicialmente autorizou finalizar localmente. Depois, nesta retomada,
   pediu explicitamente: “Quando finalizar, faça o pull request e o deploy”.
@@ -73,10 +73,16 @@
   SQL/Terraform e semântica de docs/imagens não cobertos; grafo fora do commit.
 - Preservar checkout principal, stacks alheias 8180/8181, node_modules/ untracked
   e todos os commits prévios. Nenhum agente/worktree novo autorizado.
-- Próximo passo: PR → CI aprovado → integração na main → CI main → deploy do SHA
-  aprovado. Não declarar versão publicada antes do readiness/smoke. Homologação
-  manual restante e ativação do complemento continuam separadas da publicação.
-  Autorizações antigas abaixo são históricas; vale o pedido atual acima.
+- Publicação: PR31 integrado sem bypass. Candidato750110e, CI38663651842 success;
+  mainad883ccb7be2667a52a95234ced3630d707ddbbd, árvore idêntica ao candidato,
+  CI38666084413 success. Deploy38668178391 success e readiness do mesmo SHA.
+- Smoke pós-deploy2026-10-15T01:57:39.176Z: login/config apex eWWW,4/4 HTTP200 e
+  contratos válidos, TLS normal. Ver publication.md da feature para evidência.
+- Clareza publicada; comparação fotográfica instalada, NÃO ativada. Nenhuma
+  flag/provider alterado. Homologações reais/manuais e política seguem pendentes;
+  próximo passo é combinar esses aceites antes da ativação explícita.
+- Evidência pós-publicação em commit documental separado na branch do PR já
+  integrado; não causar novo deploy só para atualizar esse registro.
 
 ## Registro anterior — experiência cliente, PDF e preparação do PR
 
