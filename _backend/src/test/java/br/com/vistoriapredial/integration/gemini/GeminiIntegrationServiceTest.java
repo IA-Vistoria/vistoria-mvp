@@ -28,6 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.lessThanOrEqualTo;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
@@ -90,6 +91,24 @@ class GeminiIntegrationServiceTest {
         service.analisarImagem(3L, evidenciaComAlvo);
 
         server.verify();
+    }
+
+    @Test
+    void observacaoUsaTemperaturaBaixaParaReanalisesReprodutiveis() throws Exception {
+        server.expect(anything())
+                .andExpect(jsonPath("$.generationConfig.temperature").value(lessThanOrEqualTo(0.2)))
+                .andRespond(withSuccess(resposta("STOP", valido()), MediaType.APPLICATION_JSON));
+        service.analisarImagem(3L, evidencia);
+        server.verify();
+    }
+
+    @Test
+    void temperaturaForaDoIntervaloSeguroEhRejeitada() {
+        assertThatThrownBy(() -> new GeminiProperties("segredo", "gemini-3.8-flash", 5000, 30000, 2, 0, 0.9))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("temperatura");
+        assertThatThrownBy(() -> new GeminiProperties("segredo", "gemini-3.8-flash", 5000, 30000, 2, 0, -0.1))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(new GeminiProperties("segredo", "gemini-3.8-flash", 5000, 30000, 2, 0).temperature()).isEqualTo(0.1);
     }
 
     @Test

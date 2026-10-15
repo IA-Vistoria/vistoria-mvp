@@ -77,7 +77,8 @@ public class GeminiIntegrationService implements IaIntegrationService {
                             Map.of("inlineData", carregar(solicitacao.original())),
                             Map.of("text", "IMAGEM 2 — papel " + ComparacaoVisualContract.PAPEL_DETALHE),
                             Map.of("inlineData", carregar(solicitacao.detalhe()))))),
-                    "generationConfig", Map.of("responseMimeType", "application/json", "maxOutputTokens", 8192));
+                    "generationConfig", Map.of("responseMimeType", "application/json", "maxOutputTokens", 8192,
+                            "temperature", properties.temperature()));
             JsonNode envelope = mapper.readTree(enviar(payload));
             JsonNode candidates = envelope.path("candidates");
             if (!candidates.isArray() || candidates.size() != 1
@@ -120,7 +121,8 @@ public class GeminiIntegrationService implements IaIntegrationService {
                     "contents", List.of(Map.of("role", "user", "parts", List.of(
                             Map.of("text", mapper.writeValueAsString(contexto)),
                             Map.of("inlineData", carregar(evidencia))))),
-                    "generationConfig", Map.of("responseMimeType", "application/json", "maxOutputTokens", 8192));
+                    "generationConfig", Map.of("responseMimeType", "application/json", "maxOutputTokens", 8192,
+                            "temperature", properties.temperature()));
             JsonNode envelope = mapper.readTree(enviar(payload));
             JsonNode candidates = envelope.path("candidates");
             if (!candidates.isArray() || candidates.size() != 1
