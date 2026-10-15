@@ -97,4 +97,12 @@ describe("fundações visuais", () => {
       expect(perfil).not.toMatch(/#dc2626/i);
     });
   });
+
+  it("rodapé do relatório pronto ocupa duas linhas e respeita a largura de leitura", () => {
+    const css = readFileSync("src/app/globals.css", "utf8");
+    const regra = css.match(/\.report-footer\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(regra).toMatch(/display:\s*grid/);
+    expect(regra).toMatch(/grid-template-columns:\s*1fr 1fr/);
+    expect(regra).toMatch(/padding-inline:\s*max\(16px/);
+  });
 });

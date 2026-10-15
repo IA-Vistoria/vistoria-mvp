@@ -217,17 +217,19 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
                 const frase = FRASE_LEITURA[leitura];
                 const imgRep = vistoria.analiseIa?.imagens?.find((i) => i.imagemId === apontamento.representante.imagemId);
                 const achadoRep = imgRep?.achados?.find((a) => a.indice === apontamento.representante.indiceAchado);
-                const descricao = achadoRep?.descricao || apontamento.titulo;
+                const descricao = achadoRep?.descricao || null;
                 const localizacao = achadoRep
                   ? [achadoRep.area, achadoRep.localizacao].filter((text, index, texts) => text && texts.indexOf(text) === index).join(" · ")
-                  : apontamento.ambienteNome;
+                  : null;
                 const revisao = vistoria.manifestacoes.find(
                   (m) => m.imagemId === apontamento.representante.imagemId && m.indiceAchado === apontamento.representante.indiceAchado,
                 );
                 return (
                   <div key={apontamento.id} className="report-finding">
                     <div className="report-finding__content">
-                      <strong>{descricao}</strong>
+                      <span className="report-finding__ambiente">{apontamento.ambienteNome}</span>
+                      <strong>{apontamento.titulo}</strong>
+                      {descricao && descricao !== apontamento.titulo ? <span>{descricao}</span> : null}
                       {localizacao ? <span>{localizacao}</span> : null}
                       {frase ? (
                         <p>
@@ -286,7 +288,7 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
         ) : null}
       </div>
 
-      <div className="screen__footer">
+      <div className={pronto ? "screen__footer report-footer" : "screen__footer"}>
         {pronto ? (
           <>
             <button

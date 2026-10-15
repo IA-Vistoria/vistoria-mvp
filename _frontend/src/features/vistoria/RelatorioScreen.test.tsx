@@ -43,6 +43,88 @@ function comNaoAvaliado(): VistoriaResponse {
   };
 }
 
+describe("RelatorioScreen — rodapé de ações enxuto", () => {
+  beforeEach(() => { vi.mocked(baixarRelatorioPdf).mockResolvedValue(new Blob(["pdf"])); });
+
+  it("com o relatório pronto, as ações do rodapé usam a disposição compacta em duas linhas", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(comNaoAvaliado());
+    render(<RelatorioScreen vistoriaId={10} />);
+    await screen.findByRole("heading", { name: "Relatório pronto" });
+    const rodape = document.querySelector(".screen__footer")!;
+    expect(rodape.classList.contains("report-footer")).toBe(true);
+    const nomes = Array.from(rodape.querySelectorAll("button")).map((b) => b.textContent?.trim());
+    expect(nomes).toEqual(["Baixar PDF", "Preparar envio", "Voltar ao início", "Mais opções"]);
+  });
+
+  it("sem relatório pronto o rodapé mantém a disposição em coluna", async () => {
+    const pendente = comNaoAvaliado();
+    pendente.status = "REVISAO_PENDENTE";
+    vi.mocked(buscarVistoria).mockResolvedValue(pendente);
+    render(<RelatorioScreen vistoriaId={10} />);
+    await screen.findByRole("button", { name: "Voltar ao início" });
+    expect(document.querySelector(".screen__footer")!.classList.contains("report-footer")).toBe(false);
+  });
+});
+
+describe("RelatorioScreen — apontamentos identificam o ambiente", () => {
+  function comDoisAmbientes(): VistoriaResponse {
+    const base = vistoria();
+    const achado = (indice: number, descricao: string) => ({
+      indice, criterio: null, area: "Parede", tipo: "UMIDADE", descricao, evidencia: "Foto", impacto: null,
+      gravidade: "MEDIA", gravidadeNormalizada: "MEDIA" as const, confianca: "ALTA", confiancaNormalizada: "ALTA" as const,
+      recomendacao: "Conferir", localizacao: "Parede da janela", mensagemGuiada: null, areaMarcada: null,
+    });
+    const apontamento = (id: string, ambienteId: number, ambienteNome: string, imagemId: number) => ({
+      id, ambienteId, ambienteNome, elemento: "PAREDES", defeito: "UMIDADE_MOFO", titulo: "Paredes · umidade ou mofo",
+      gravidade: "MEDIA" as const, confianca: "ALTA" as const, representante: { imagemId, indiceAchado: 0 },
+      membros: [{ imagemId, indiceAchado: 0 }], fotos: [imagemId], respondido: true, decisao: "CONCORDO",
+    });
+    return {
+      ...base,
+      ambientes: [{ id: 5, tipo: "SALA", nome: "Sala", ordem: 0 }, { id: 6, tipo: "COZINHA", nome: "Cozinha", ordem: 1 }],
+      apontamentos: [apontamento("a-8-0", 5, "Sala", 8), apontamento("a-9-0", 6, "Cozinha", 9)],
+      analiseIa: {
+        ...base.analiseIa!,
+        imagens: [8, 9].map((imagemId) => ({
+          imagemId, storagePath: null, identificadorAnalise: null, ambiente: { id: imagemId === 8 ? 5 : 6, nome: imagemId === 8 ? "Sala" : "Cozinha", categoria: "VISAO_GERAL" as const },
+          resumoGeral: null, limitacoes: [], orientacaoNovaCaptura: null, qualidade: null, achados: [achado(0, "Foram simuladas manchas escuras.")],
+        })),
+      },
+      manifestacoes: [
+        { imagemId: 8, indiceAchado: 0, decisao: "CONCORDO", contexto: null, tipoCorrigido: null, revisadoEm: "2026-10-08T10:05:00" },
+        { imagemId: 9, indiceAchado: 0, decisao: "CONCORDO", contexto: null, tipoCorrigido: null, revisadoEm: "2026-10-08T10:06:00" },
+      ],
+    };
+  }
+
+  beforeEach(() => { vi.mocked(baixarRelatorioPdf).mockResolvedValue(new Blob(["pdf"])); });
+
+  it("cada cartão diz em qual ambiente está, com o título curto em destaque", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(comDoisAmbientes());
+    render(<RelatorioScreen vistoriaId={10} />);
+    await screen.findByRole("heading", { name: "Relatório pronto" });
+
+    const cartoes = document.querySelectorAll(".report-finding");
+    expect(cartoes).toHaveLength(2);
+    expect(cartoes[0].querySelector(".report-finding__ambiente")?.textContent).toBe("Sala");
+    expect(cartoes[1].querySelector(".report-finding__ambiente")?.textContent).toBe("Cozinha");
+    for (const cartao of Array.from(cartoes)) {
+      expect(cartao.querySelector("strong")?.textContent).toBe("Paredes · umidade ou mofo");
+      expect(cartao.textContent).toContain("Foram simuladas manchas escuras.");
+    }
+  });
+
+  it("não repete o nome do ambiente como localização", async () => {
+    const result = comDoisAmbientes();
+    result.analiseIa!.imagens = []; // sem achado representante: antes o ambiente virava a "localização"
+    vi.mocked(buscarVistoria).mockResolvedValue(result);
+    render(<RelatorioScreen vistoriaId={10} />);
+    await screen.findByRole("heading", { name: "Relatório pronto" });
+    const cartao = document.querySelector(".report-finding")!;
+    expect(cartao.textContent?.match(/Sala/g)).toHaveLength(1);
+  });
+});
+
 describe("RelatorioScreen — leitura das decisões (T09)", () => {
   beforeEach(() => {
     vi.mocked(baixarRelatorioPdf).mockResolvedValue(new Blob(["pdf"]));
