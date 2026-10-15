@@ -2,6 +2,8 @@ package br.com.vistoriapredial.vistoria.web;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 
 import java.util.List;
@@ -16,6 +18,34 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** C06 ponta a ponta: snapshot v3, apontamento com origem estável, ciência da comparação atual e formalização. */
 class ComplementoRevisaoIntegrationTest extends ComplementoIntegrationSupport {
+
+    @ParameterizedTest
+    @ValueSource(strings = {"revisao", "revisao/lote"})
+    void respostaSemCienciaDaComparacaoAtualRetorna409SemAlterarManifestacao(String endpoint) throws Exception {
+        Cenario c = cenario();
+        mvc.perform(put("/api/vistorias/" + c.vistoriaId() + "/revisao")
+                .header("Authorization", bearer(c.dono())).contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsBytes(Map.of("imagemId", c.origem().imagemId(), "indiceAchado", 0,
+                        "decisao", "CONTESTO", "contexto", "Pode ser sombra"))))
+                .andExpect(status().isOk());
+        JsonNode criado = criarComplemento(c, detalhe(320));
+        await(() -> complementoRepository.findById(criado.get("id").asText()).orElseThrow().getStatus()
+                == br.com.vistoriapredial.vistoria.domain.StatusAnaliseImagem.CONCLUIDA);
+        JsonNode vistoria = reenviarEAguardarRevisao(c);
+        String respostaAnterior = inspections.findById(c.vistoriaId()).orElseThrow().getRevisaoUsuario();
+        Map<String, Object> semCiencia = endpoint.endsWith("/lote")
+                ? Map.of("membros", membros(vistoria.get("apontamentos").get(0)), "decisao", "CONCORDO")
+                : Map.of("imagemId", c.origem().imagemId(), "indiceAchado", 0, "decisao", "CONCORDO");
+
+        mvc.perform(put("/api/vistorias/" + c.vistoriaId() + "/" + endpoint)
+                .header("Authorization", bearer(c.dono())).contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsBytes(semCiencia)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value("urn:vistoria:problem:complemento-conflict"));
+
+        assertThat(inspections.findById(c.vistoriaId()).orElseThrow().getRevisaoUsuario())
+                .isEqualTo(respostaAnterior);
+    }
 
     JsonNode reenviarEAguardarRevisao(Cenario c) throws Exception {
         submit(c.dono(), c.vistoriaId(), true).andExpect(status().isAccepted());

@@ -18,6 +18,7 @@ import br.com.vistoriapredial.vistoria.application.exception.VistoriaAccessDenie
 import br.com.vistoriapredial.vistoria.application.exception.VistoriaNotFoundException;
 import br.com.vistoriapredial.vistoria.domain.AmbienteVistoria;
 import br.com.vistoriapredial.vistoria.domain.CategoriaEvidencia;
+import br.com.vistoriapredial.vistoria.domain.ElementoInspecao;
 import br.com.vistoriapredial.vistoria.domain.ComplementoFotografico;
 import br.com.vistoriapredial.vistoria.domain.ImagemVistoria;
 import br.com.vistoriapredial.vistoria.domain.StatusAnaliseImagem;
@@ -170,7 +171,14 @@ public class ComplementoFotograficoService {
         try {
             ImagemVistoria detalhe = new ImagemVistoria(
                     vistoria, ambiente, CategoriaEvidencia.DETALHE, caminho, LocalDateTime.now(clock));
-            detalhe.setElementoAlvo(imagemOrigem.getElementoAlvo());
+            var achadoOrigem = observacaoOrigem.achados().get(origem.indiceAchado());
+            ElementoInspecao alvo = ElementoInspecao.inferir(
+                    achadoOrigem.elementCode(), achadoOrigem.area(), achadoOrigem.descricao());
+            // A foto original pode ter sido pedida para outro item. O detalhe
+            // pertence ao achado escolhido, não ao alvo anterior da câmera.
+            if (alvo != ElementoInspecao.OUTRO && ElementoInspecao.elementosPara(ambiente.getTipo()).contains(alvo)) {
+                detalhe.setElementoAlvo(alvo);
+            }
             vistoria.getImagens().add(detalhe);
             if (vistoria.getStatus() == VistoriaStatus.REVISAO_PENDENTE) {
                 // Mesmo commit da foto e do complemento; respostas e snapshot ficam guardados acima.

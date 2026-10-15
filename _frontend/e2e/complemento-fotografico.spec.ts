@@ -13,6 +13,26 @@ async function abrirVerificacao(page: Page, vistoriaId: number, apontamentoId: s
 }
 
 test.describe("esclarecimento por foto complementar", () => {
+  test("Escape recusa só o aviso de câmera e preserva o ponto e o foco", async ({ page, request }) => {
+    const { session, headers, vistoria } = await prepararRevisaoParaEsclarecer(request);
+    await entrarNaJornada(page, session);
+    await abrirVerificacao(page, vistoria.id, vistoria.apontamentos![0].id);
+    await page.getByRole("button", { name: "Fotografar o detalhe deste ponto" }).click();
+    const detalhe = page.getByRole("dialog", { name: "Detalhe do ponto" });
+    const fotografar = detalhe.getByRole("button", { name: "Tirar foto do detalhe" });
+    await fotografar.click();
+    await expect(page.getByRole("dialog", { name: "Antes de abrir a câmera" })).toBeVisible();
+
+    await page.keyboard.press("Escape");
+
+    await expect(page.getByRole("dialog", { name: "Antes de abrir a câmera" })).toHaveCount(0);
+    await expect(detalhe).toBeVisible();
+    await expect(fotografar).toBeFocused();
+    expect((await buscarVistoriaAudit(request, headers, vistoria.id)).status).toBe("REVISAO_PENDENTE");
+    await page.keyboard.press("Escape");
+    await expect(detalhe).toHaveCount(0);
+  });
+
   test("jornada integrada: esclarece pela verificação, recarrega, mantém a resposta anterior, responde e formaliza parcial", async ({ page, request }) => {
     const { session, headers, vistoria } = await prepararRevisaoParaEsclarecer(request);
     const ponto = vistoria.apontamentos![0];

@@ -5,6 +5,7 @@ import br.com.vistoriapredial.vistoria.application.analysis.ReferenciaAchado;
 import br.com.vistoriapredial.vistoria.application.analysis.ReferenciaAchadoFactory;
 import br.com.vistoriapredial.vistoria.domain.CategoriaEvidencia;
 import br.com.vistoriapredial.vistoria.domain.ImagemVistoria;
+import br.com.vistoriapredial.vistoria.domain.ElementoInspecao;
 import br.com.vistoriapredial.vistoria.domain.StatusAnaliseImagem;
 import br.com.vistoriapredial.vistoria.domain.VistoriaStatus;
 import br.com.vistoriapredial.vistoria.persistence.ComplementoFotograficoRepository;
@@ -12,6 +13,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
@@ -41,6 +43,24 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** C02: envio, replay, leitura e segurança do complemento fotográfico ligado a um achado. */
 class ComplementoFotograficoIntegrationTest extends ComplementoIntegrationSupport {
+
+    @ParameterizedTest
+    @NullSource
+    @EnumSource(value = ElementoInspecao.class, names = {"PISO_RODAPE", "PORTA"})
+    void detalheUsaElementoDoAchadoEJamaisHerdaOutroAlvoDaFotoOriginal(ElementoInspecao alvoAnterior) throws Exception {
+        Cenario c = cenario();
+        mutate(c.vistoriaId(), v -> v.getImagens().stream()
+                .filter(i -> i.getId().equals(c.origem().imagemId())).findFirst().orElseThrow()
+                .setElementoAlvo(alvoAnterior));
+
+        JsonNode criado = criarComplemento(c, detalhe(320));
+
+        JsonNode vistoria = json(read(c.dono(), c.vistoriaId()).andExpect(status().isOk()));
+        JsonNode foto = java.util.stream.StreamSupport.stream(vistoria.get("imagens").spliterator(), false)
+                .filter(i -> i.get("id").longValue() == criado.get("imagemDetalheId").longValue())
+                .findFirst().orElseThrow();
+        assertThat(foto.get("elementoAlvo").asText()).isEqualTo("PAREDES");
+    }
 
     @Test
     void envioEmRevisaoReabreNoMesmoCommitEPreservaRespostasEOriginal() throws Exception {

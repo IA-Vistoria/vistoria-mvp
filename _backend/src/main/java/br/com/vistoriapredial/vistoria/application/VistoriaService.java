@@ -715,17 +715,16 @@ public class VistoriaService {
      */
     private void exigirComparacaoAtual(
             Vistoria vistoria, UUID complementoId, List<ConsolidadorAchados.MembroApontamento> membros) {
-        if (complementoId == null) {
-            return;
-        }
         ConsolidadorAchados.Consolidacao consolidacao = consolidar(vistoria);
         for (ConsolidadorAchados.MembroApontamento membro : membros) {
-            boolean atual = consolidacao != null && consolidacao.apontamentos().stream()
+            UUID comparacaoAtual = consolidacao == null ? null : consolidacao.apontamentos().stream()
                     .filter(ap -> ap.membros().contains(membro))
-                    .anyMatch(ap -> complementoId.equals(ap.complementoAtualId()));
-            if (!atual) {
+                    .map(ConsolidadorAchados.Apontamento::complementoAtualId)
+                    .filter(java.util.Objects::nonNull)
+                    .findFirst().orElse(null);
+            if (!java.util.Objects.equals(complementoId, comparacaoAtual)) {
                 throw new br.com.vistoriapredial.vistoria.application.exception.ComplementoConflictException(
-                        "Esta comparação foi substituída por uma mais recente. Reabra o ponto e responda de novo.");
+                        "A resposta precisa considerar a comparação atual. Reabra o ponto e responda de novo.");
             }
         }
     }

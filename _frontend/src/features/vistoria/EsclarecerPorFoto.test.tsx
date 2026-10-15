@@ -39,6 +39,7 @@ describe("EsclarecerPorFoto", () => {
     vi.mocked(reabrirParaNovasFotos).mockReset();
     vi.mocked(buscarEvidenciaUrl).mockReset().mockResolvedValue("blob:original");
     window.localStorage.clear();
+    window.sessionStorage.clear();
   });
 
   it("abrir e fechar o sheet não chama a API nem reabre a vistoria", async () => {
@@ -112,6 +113,39 @@ describe("EsclarecerPorFoto", () => {
     } finally {
       HTMLInputElement.prototype.click = original;
     }
+  });
+
+  it("Escape fecha apenas o aviso de câmera e mantém o detalhe e o foco", async () => {
+    montar();
+    fireEvent.click(screen.getByRole("button", { name: "Fotografar o detalhe deste ponto" }));
+    const detalhe = await screen.findByRole("dialog", { name: "Detalhe do ponto" });
+    const fotografar = within(detalhe).getByRole("button", { name: "Tirar foto do detalhe" });
+    fireEvent.click(fotografar);
+    await screen.findByRole("dialog", { name: "Antes de abrir a câmera" });
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(screen.queryByRole("dialog", { name: "Antes de abrir a câmera" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Detalhe do ponto" })).toBe(detalhe);
+    await waitFor(() => expect(document.activeElement).toBe(fotografar));
+    expect(enviarComplemento).not.toHaveBeenCalled();
+    expect(reabrirParaNovasFotos).not.toHaveBeenCalled();
+  });
+
+  it("Tab no aviso de câmera não devolve o foco ao modal de detalhe", async () => {
+    montar();
+    fireEvent.click(screen.getByRole("button", { name: "Fotografar o detalhe deste ponto" }));
+    await screen.findByRole("dialog", { name: "Detalhe do ponto" });
+    fireEvent.click(screen.getByRole("button", { name: "Tirar foto do detalhe" }));
+    const aviso = screen.getByRole("dialog", { name: "Antes de abrir a câmera" });
+    const primeiro = within(aviso).getByRole("button", { name: "Continuar para a câmera" });
+    const ultimo = within(aviso).getByRole("button", { name: "Agora não" });
+
+    primeiro.focus();
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(ultimo);
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(document.activeElement).toBe(primeiro);
   });
 
   it("desabilitado não abre o sheet", () => {

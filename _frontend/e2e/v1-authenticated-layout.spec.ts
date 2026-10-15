@@ -235,7 +235,7 @@ for (const viewport of widths) {
       const hero = page.locator(".environment-hero");
       await expect(hero).toBeVisible();
       expect(await hero.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
-      const action = hero.getByRole("button", { name: /Continuar no/ });
+      const action = hero.getByRole("button", { name: /^Continuar: / });
       await action.scrollIntoViewIfNeeded();
       await expect(action).toBeInViewport();
       const contained = await hero.evaluate((element) => {
@@ -268,7 +268,8 @@ for (const viewport of widths) {
       await openGuidedState(page, "gerando");
       await expect(page.getByRole("heading", { name: "Analisando" })).toBeVisible();
       await expect(page.getByText("0 de 1 fotos analisadas")).toBeVisible();
-      await expect(page.locator(".capture-screen__header .badge")).toHaveText(/^\d+\/\d+$/);
+      await expect(page.locator(".analysis-screen__header .badge")).toHaveText("0%");
+      await expect(page.getByRole("img", { name: "0% das fotos analisadas" })).toBeVisible();
       await expect(page.locator(".analysis-hero__ring")).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
       await captureQa(page, "13-analisar", viewport.width);
@@ -310,7 +311,7 @@ for (const viewport of widths) {
 
     test("checklist conferido reflete a contestação antes de formalizar", async ({ page }) => {
       await openGuidedState(page, "checklist", true);
-      await expect(page.getByText("Respostas registradas")).toBeVisible();
+      await expect(page.getByText("Respostas registradas", { exact: true })).toBeVisible();
       await expect(page.getByText("1 de 1 respostas registradas")).toBeVisible();
       await expect(page.getByText("Contestado")).toBeVisible();
       await expect(page.getByRole("button", { name: "Finalizar vistoria" })).toBeVisible();
