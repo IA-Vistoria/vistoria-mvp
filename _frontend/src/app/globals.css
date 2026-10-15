@@ -10,7 +10,7 @@
      visual usada pelos componentes existentes durante a migração. */
   --ink: #14211F;
   --muted: #64746F;
-  /* Texto secundário sobre superfícies tingidas (lavanda): 5,1:1 sobre --lav. */
+  /* Texto secundário sobre superfícies tingidas (sálvia): ≥ 4,5:1 sobre --tint. */
   --muted-strong: #566560;
   --danger: #B91C1C;
   --line: #E8E8E3;
@@ -24,10 +24,12 @@
   --sandt: #9A5B1E;
   --coral: #FBE0DA;
   --coralt: #B04332;
-  --lav: #ECE9FB;
-  --lav2: #DCD6FA;
-  --lavt: #4B3FA8;
-  --lavm: #7B6FE0;
+  /* Família sálvia (interface premium, 15/10/2026): substitui o lilás como superfície tingida,
+     deixando o verde como único destaque. */
+  --tint: #EAF2EE;
+  --tint2: #D2E4DA;
+  --tintt: #0B5B54;
+  --tintm: #2F8A7A;
   --g: linear-gradient(140deg, #1E9A88, #0B5B54);
 
   --text-secondary: #64746F;
@@ -66,6 +68,18 @@
   --shadow-sheet: 0 -16px 48px rgba(15, 23, 41, 0.18);
 
   --font-sans: var(--font-inter), "Segoe UI", Arial, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+
+  /* Profundidade em camadas: contato curto + difusão longa (acabamento premium). */
+  --shadow-1: 0 1px 2px rgba(20, 33, 31, 0.05), 0 1px 1px rgba(20, 33, 31, 0.03);
+  --shadow-2: 0 1px 2px rgba(20, 33, 31, 0.05), 0 8px 24px -12px rgba(20, 33, 31, 0.16);
+  --shadow-3: 0 2px 4px rgba(20, 33, 31, 0.06), 0 18px 40px -18px rgba(11, 91, 84, 0.32);
+  --hairline: rgba(20, 33, 31, 0.08);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Trilho de controles segmentados e ações secundárias. */
+  --track: #ECEBE5;
+  --radius-control: 14px;
+  --radius-card: 20px;
 }
 
 @theme inline {
@@ -830,7 +844,8 @@ button.room-checklist-chip:focus-visible {
   gap: 3px;
 }
 
-.capture-screen__title strong {
+.capture-screen__title h1 {
+  margin: 0;
   overflow: hidden;
   color: var(--ink);
   font-size: 18px;
@@ -1310,10 +1325,10 @@ button.room-checklist-chip:focus-visible {
 
 .profile-screen__notice {
   padding: 12px 14px;
-  border: 1px solid var(--lav2);
+  border: 1px solid var(--tint2);
   border-radius: var(--radius-md);
-  background: var(--lav);
-  color: var(--lavt);
+  background: var(--tint);
+  color: var(--tintt);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -1338,7 +1353,7 @@ button.room-checklist-chip:focus-visible {
   gap: 10px;
   padding: 24px;
   text-align: center;
-  color: var(--lavt);
+  color: var(--tintt);
 }
 
 .reports-empty p {
@@ -1588,7 +1603,7 @@ button.room-checklist-chip:focus-visible {
   min-height: 370px;
   padding: 34px 24px 26px;
   border-radius: 32px;
-  background: var(--lav);
+  background: var(--tint);
   text-align: center;
 }
 
@@ -1651,8 +1666,8 @@ button.room-checklist-chip:focus-visible {
 }
 
 .home-filters button.is-active {
-  background: var(--lav);
-  color: var(--lavt);
+  background: var(--tint);
+  color: var(--tintt);
 }
 
 .home-inspections {
@@ -1679,7 +1694,7 @@ button.room-checklist-chip:focus-visible {
 }
 
 .home-inspection-card--next {
-  background: var(--lav);
+  background: var(--tint);
 }
 
 .home-inspection-card__date-badge {
@@ -1704,7 +1719,7 @@ button.room-checklist-chip:focus-visible {
 .home-inspection-card__date-month {
   font-size: 12px;
   line-height: 1;
-  color: var(--lavt);
+  color: var(--tintt);
   text-transform: lowercase;
 }
 
@@ -1938,8 +1953,8 @@ button.room-checklist-chip:focus-visible {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  color: var(--lavt);
-  background: var(--lav);
+  color: var(--tintt);
+  background: var(--tint);
 }
 
 .new-inspection__memorial strong {
@@ -2072,7 +2087,7 @@ button.room-checklist-chip:focus-visible {
 }
 
 .is-added .room-editor__dot {
-  background: var(--lavm);
+  background: var(--tintm);
 }
 
 .room-editor__name {
@@ -2107,9 +2122,9 @@ button.room-checklist-chip:focus-visible {
   min-height: 64px;
   margin-top: 9px;
   padding: 10px 16px;
-  border: 2px dashed var(--lav2);
+  border: 2px dashed var(--tint2);
   border-radius: 20px;
-  color: var(--lavt);
+  color: var(--tintt);
   background: transparent;
   font-weight: 800;
   text-align: left;
@@ -2121,7 +2136,7 @@ button.room-checklist-chip:focus-visible {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: var(--lav);
+  background: var(--tint);
 }
 
 .room-editor__add:disabled {
@@ -3005,7 +3020,7 @@ button.room-checklist-chip:focus-visible {
 .report-screen__stage {
   margin-left: auto;
   margin-right: 10px;
-  color: var(--lavt);
+  color: var(--tintt);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: .08em;
@@ -3042,7 +3057,7 @@ button.room-checklist-chip:focus-visible {
   margin-inline: auto;
   padding: 28px 22px;
   border-radius: 32px;
-  background: var(--lav);
+  background: var(--tint);
   box-shadow: 0 14px 30px rgba(75, 63, 168, .1);
 }
 
@@ -3305,7 +3320,7 @@ button.room-checklist-chip:focus-visible {
 
 /* ---------- Onboarding v1 ---------- */
 .onboarding {
-  background: linear-gradient(180deg, var(--lav) 0, var(--bg) 58%);
+  background: linear-gradient(180deg, var(--tint) 0, var(--bg) 58%);
   color: var(--ink);
 }
 
@@ -3365,7 +3380,7 @@ button.room-checklist-chip:focus-visible {
   top: 50%;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: var(--lav2);
+  background: var(--tint2);
   opacity: 0.8;
 }
 
@@ -3633,7 +3648,7 @@ button.room-checklist-chip:focus-visible {
 
 /* Verificação: observação do provider atribuída e visualizador de evidências (T07) */
 .verification-finding__observacao { margin: 0; padding: 10px 12px; border-left: 3px solid var(--line); border-radius: 8px; background: var(--surface-muted, #f4f4f1); }
-.verification-finding__observacao figcaption { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.verification-finding__observacao figcaption { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted-strong); }
 .verification-finding__observacao blockquote { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink); }
 .verification-finding__ver-fotos { align-self: flex-start; width: auto; min-height: 44px; }
 .evidence-viewer { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgb(0 0 0 / 0.72); }
@@ -3785,3 +3800,372 @@ button.room-checklist-chip:focus-visible {
 .report-footer > .report-more > .button--ghost { min-height: 44px; font-size: 14px; }
 .report-footer > .report-more { min-width: 0; }
 .report-footer > .report-more > .button { width: 100%; }
+
+/* =====================================================================
+   Acabamento premium — "caderno técnico refinado" (15/10/2026)
+   Camada final e reversível: muda acabamento (tipografia, profundidade,
+   raios, ritmo, movimento), nunca estrutura, rótulos ou fluxo.
+   Spec: .specs/features/interface-premium-2026-10-15/spec.md
+   ===================================================================== */
+
+/* ---------- Tipografia de exibição ---------- */
+h1,
+.screen__header h1,
+.home-header__greeting h1,
+.report-hero h1,
+.onboarding h1 {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.home-header__greeting h1 {
+  font-size: clamp(34px, 9vw, 42px);
+  line-height: 1.04;
+}
+
+.screen__header h1 {
+  font-size: 19px;
+  line-height: 1.2;
+}
+
+.capture-screen__title h1 {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-weight: 600;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+
+.report-findings h2,
+.home-next-section h2 {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.badge,
+.report-stats strong,
+.home-inspection-card__percent,
+.verification-screen__progress {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Botões ---------- */
+.button {
+  transition: transform 120ms var(--ease-out), box-shadow 160ms var(--ease-out), background-color 160ms ease;
+}
+
+.button:not(:disabled):active {
+  transform: translateY(1px) scale(0.99);
+}
+
+.button--primary,
+.home-new-button,
+.new-inspection__footer .button,
+.capture-screen__footer .button--primary {
+  border-radius: var(--radius-control);
+  background: linear-gradient(180deg, #14857B 0%, #0E6B62 58%, #0B5B54 100%);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), var(--shadow-3);
+  letter-spacing: 0.005em;
+}
+
+.button--primary:disabled,
+.capture-screen__footer .button--primary:disabled {
+  box-shadow: none;
+}
+
+.button--secondary {
+  border-radius: var(--radius-control);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-1);
+}
+
+.button--secondary:not(:disabled):hover {
+  background: #FAFAF8;
+}
+
+.button--dashed {
+  border-radius: var(--radius-control);
+}
+
+/* ---------- Superfícies ---------- */
+.card {
+  border-radius: var(--radius-card);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-2);
+}
+
+.home-inspection-card {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-2);
+  transition: transform 140ms var(--ease-out), box-shadow 180ms var(--ease-out);
+}
+
+.home-inspection-card.is-featured {
+  border-color: rgba(15, 118, 110, 0.38);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.08), var(--shadow-2);
+}
+
+.home-inspection-card:active {
+  transform: scale(0.99);
+}
+
+.home-inspection-card__percent,
+.home-inspection-card__report-icon {
+  border-radius: 16px;
+}
+
+.home-inspection-card__details strong {
+  letter-spacing: -0.01em;
+}
+
+/* ---------- Início: filtros como controle segmentado ---------- */
+.home-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-control);
+  background: var(--track);
+}
+
+.home-filters button {
+  min-height: 44px;
+  padding: 8px 6px;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--muted-strong);
+  font-size: 13.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+.home-filters button.is-active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-1);
+}
+
+/* ---------- Cabeçalhos de tela ---------- */
+.screen__header {
+  border-bottom: 1px solid var(--hairline);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+/* ---------- Chat ---------- */
+.chat-bubble--ai {
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-1);
+}
+
+.capture-screen .chat-bubble--ai {
+  border: 1px solid var(--hairline);
+  border-radius: 20px 20px 20px 6px;
+  box-shadow: var(--shadow-1);
+}
+
+.capture-screen .chat-bubble--me,
+.chat-bubble--me {
+  background: linear-gradient(180deg, #11786F 0%, #0B5B54 100%);
+  box-shadow: var(--shadow-2);
+}
+
+.capture-screen .chat-bubble--ai::before,
+.verification-chat .chat-bubble--ai::before {
+  width: 30px;
+  height: 30px;
+  background-image: url("/v1/assistente-vistoria.svg");
+  filter: drop-shadow(0 2px 4px rgba(11, 91, 84, 0.22));
+}
+
+/* Só as bolhas entram com movimento: transform em contêineres de ação deixaria os alvos de toque com
+   altura subpixel (43,99 px) durante a animação. */
+.chat .chat-bubble {
+  animation: entrada-mensagem 260ms var(--ease-out) both;
+}
+
+@keyframes entrada-mensagem {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.complemento-card {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-2);
+}
+
+/* ---------- Chips ---------- */
+.chip {
+  border-radius: 12px;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms var(--ease-out);
+}
+
+.chip:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+/* ---------- Verificação: respostas diretas em destaque, o resto discreto ---------- */
+.verification-screen__choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.verification-screen__respostas,
+.verification-screen__outras {
+  display: flex;
+  gap: 8px;
+}
+
+.verification-screen__respostas:empty {
+  display: none;
+}
+
+.verification-screen__respostas .chip,
+.verification-screen__outras .chip {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 8px 6px;
+  line-height: 1.2;
+}
+
+.verification-screen__choices .chip--resposta {
+  min-height: 50px;
+  border: 1px solid rgba(15, 118, 110, 0.32);
+  background: var(--surface);
+  color: var(--deep);
+  font-size: 14.5px;
+  font-weight: 650;
+  box-shadow: var(--shadow-1);
+}
+
+.verification-screen__choices .chip--resposta:not(:disabled):hover {
+  background: var(--tint);
+}
+
+.verification-screen__choices .chip--secundaria {
+  min-height: 44px;
+  border: 0;
+  background: var(--track);
+  color: var(--muted-strong);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.verification-finding__comparacao {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--tintt);
+}
+
+.verification-finding__comparacao strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ponto-duvidas summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.ponto-duvidas summary::-webkit-details-marker {
+  display: none;
+}
+
+.ponto-duvidas summary::after {
+  content: "›";
+  display: inline-block;
+  margin-left: 8px;
+  color: var(--muted);
+  transition: transform 160ms var(--ease-out);
+}
+
+.ponto-duvidas[open] summary::after {
+  transform: rotate(90deg);
+}
+
+/* ---------- Relatório ---------- */
+.report-hero {
+  background: linear-gradient(160deg, var(--tint) 0%, #F6FAF8 72%);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-2);
+}
+
+.report-hero h1 {
+  font-size: clamp(28px, 7.5vw, 36px);
+  line-height: 1.05;
+}
+
+.report-hero__document {
+  box-shadow: var(--shadow-3);
+}
+
+.report-stats div {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-1);
+}
+
+.report-stats strong {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.report-finding {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-1);
+}
+
+/* ---------- Navegação inferior ---------- */
+.tab-bar {
+  border-radius: 22px;
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-2);
+}
+
+.tab-bar__item--active {
+  border-radius: 16px;
+  background: var(--tint);
+  color: var(--deep);
+}
+
+/* ---------- Selos ---------- */
+.badge {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+/* ---------- Sheets ---------- */
+.complemento-sheet__panel {
+  border-radius: 24px 24px 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat .chat-bubble,
+  .button,
+  .chip,
+  .home-inspection-card {
+    animation: none !important;
+    transition: none !important;
+  }
+}

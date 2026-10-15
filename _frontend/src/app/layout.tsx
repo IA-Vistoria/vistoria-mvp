@@ -9,6 +9,14 @@ const inter = localFont({
   display: "swap",
 });
 
+// Títulos de tela: serifa óptica (OFL, ver fonts/Fraunces-OFL.txt). O corpo segue na Inter.
+const fraunces = localFont({
+  src: "./fonts/FrauncesVariable.woff2",
+  variable: "--font-fraunces",
+  weight: "300 800",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "Vistoria | Relatório de vistoria por IA",
   description:
@@ -21,7 +29,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${inter.variable} h-full antialiased`}>
+    <html lang="pt-BR" className={`${inter.variable} ${fraunces.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

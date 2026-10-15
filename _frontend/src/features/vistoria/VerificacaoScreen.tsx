@@ -9,7 +9,7 @@ import { ApiError } from "@/lib/api";
 import { getSession, primeiroNome } from "@/lib/auth";
 import { buscarCapacidadesCaptura, buscarEvidenciaUrl, buscarVistoria, revisarLote } from "./vistoria-service";
 import type { AchadoIa, Apontamento, AreaMarcada, VistoriaResponse } from "./types";
-import { DEFAULT_OPTIONS, opcoesParaAchado, type GuidedOption } from "./verification-options";
+import { DEFAULT_OPTIONS, OPCAO_NAO_AVALIAR_AGORA, opcoesParaAchado, type GuidedOption } from "./verification-options";
 import { listarApontamentos, respostaMaisRecenteDosMembros, respostaRegistrada } from "./apontamentos";
 import { useAutoScroll } from "./use-auto-scroll";
 import { aberturaVerificacao } from "./conversa-textos";
@@ -50,6 +50,10 @@ type ChatMessage =
   | { k: "photo"; id: string; url: string; localizacao: string | null; areaMarcada: AreaMarcada | null };
 
 const ROTULO_GRAVIDADE: Record<string, string> = { CRITICA: "crítica", ALTA: "alta", MEDIA: "média", BAIXA: "baixa" };
+
+function opcaoSecundaria(option: GuidedOption): boolean {
+  return Boolean(option.requiresContext) || option.label === OPCAO_NAO_AVALIAR_AGORA.label;
+}
 
 export function VerificacaoScreen({ vistoriaId, apontamentoId = null, origem = null }: VerificacaoScreenProps) {
   const router = useRouter();
@@ -351,6 +355,14 @@ export function VerificacaoScreen({ vistoriaId, apontamentoId = null, origem = n
     : [];
 
   // O contexto pré-definido vai para a API, mas a bolha mostra só o que a pessoa escolheu ou escreveu.
+  function escolherOpcao(option: GuidedOption) {
+    if (option.requiresContext) {
+      setAwaitingContext(option);
+    } else {
+      void enviarDecisao(option);
+    }
+  }
+
   async function enviarDecisao(opcao: GuidedOption, textoDigitado?: string) {
     if (!atual || busy || photoStatus !== "ready") return;
     setBusy(true);
@@ -590,19 +602,24 @@ export function VerificacaoScreen({ vistoriaId, apontamentoId = null, origem = n
         ) : null}
         {!concluido && !relatorioFinalizado && !somenteLeitura && !busy && !awaitingContext ? (
           <div className="verification-screen__choices">
-            {opcoes.map((option) => (
-              <button key={option.label} type="button" className="chip" disabled={photoStatus !== "ready"}
-                onClick={() => {
-                  if (option.requiresContext) {
-                    setAwaitingContext(option);
-                  } else {
-                    void enviarDecisao(option);
-                  }
-                }}>
-                {option.label}
-              </button>
-            ))}
-            {index > 0 ? <button type="button" className="chip" onClick={desfazerUltimaResposta}>Rever última resposta</button> : null}
+            {/* Respostas diretas em destaque; as que pedem texto ou adiam a conferência ficam numa faixa discreta. */}
+            <div className="verification-screen__respostas">
+              {opcoes.filter((option) => !opcaoSecundaria(option)).map((option) => (
+                <button key={option.label} type="button" className="chip chip--resposta" disabled={photoStatus !== "ready"}
+                  onClick={() => escolherOpcao(option)}>
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <div className="verification-screen__outras">
+              {opcoes.filter(opcaoSecundaria).map((option) => (
+                <button key={option.label} type="button" className="chip chip--secundaria" disabled={photoStatus !== "ready"}
+                  onClick={() => escolherOpcao(option)}>
+                  {option.label}
+                </button>
+              ))}
+              {index > 0 ? <button type="button" className="chip chip--secundaria" onClick={desfazerUltimaResposta}>Rever última resposta</button> : null}
+            </div>
           </div>
         ) : null}
         {awaitingContext ? (

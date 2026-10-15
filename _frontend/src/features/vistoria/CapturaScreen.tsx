@@ -733,7 +733,7 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
             <ArrowLeft size={20} aria-hidden="true" />
           </button>
           <div className="capture-screen__title">
-            <strong>Ambiente</strong>
+            <h1>Ambiente</h1>
             <span>Erro de carregamento</span>
           </div>
         </header>
@@ -847,7 +847,7 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
           <ArrowLeft size={20} aria-hidden="true" />
         </button>
         <div className="capture-screen__title">
-          <strong>{ambiente.nome}</strong>
+          <h1>{ambiente.nome}</h1>
           <span>Fotografar · {fotos.length} {fotos.length === 1 ? "foto enviada" : "fotos enviadas"}</span>
         </div>
         <span className="badge badge--info" aria-label={`${ambientesComFoto} de ${vistoria.ambientes.length} ambientes com foto`}>{ambientesComFoto}/{vistoria.ambientes.length}</span>
