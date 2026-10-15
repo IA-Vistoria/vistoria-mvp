@@ -3711,6 +3711,10 @@ button.room-checklist-chip:focus-visible {
 .complemento-entry__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: 52px; }
 .complemento-entry__actions .button { min-height: 44px; }
 .complemento-retorno { flex: 0 0 auto; position: relative; z-index: 2; align-self: stretch; width: auto; min-height: 44px; margin: 8px 16px 4px; }
+.complemento-retorno-aviso {
+  display: flex; align-items: center; padding: 10px 14px; border-radius: var(--radius-md);
+  background: var(--menta); color: var(--deep); font-size: 14px; font-weight: 600; line-height: 1.4;
+}
 
 .complemento-sheet {
   position: fixed;

@@ -788,10 +788,13 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
     fotosRoteiro,
     analises,
   );
+  // Veio da conferência/checklist só para esclarecer um ponto: a tela fica focada nele e o retorno vira a ação
+  // principal, sem convidar a seguir o roteiro de fotos do ambiente nem a detalhar outros pontos.
+  const modoRetorno = Boolean(complementoInicial && destinoRetorno(vistoriaId, complementoInicial.retorno));
   // Um convite de detalhe por ponto: se várias fotos mostram o mesmo achado, só a mais recente pergunta de novo.
   const cartoesPorFoto = pontosSemRepeticao(fotos.map((foto) => ({
     fotoId: foto.id,
-    pontos: capacidadeComplemento && !cartoesDispensados.has(foto.id)
+    pontos: capacidadeComplemento && !modoRetorno && !cartoesDispensados.has(foto.id)
       ? pontosComplementaveis(foto.id, analises[foto.id])
         .filter((ponto) => podeNovoDetalhe(complementosDoPonto(complementos, ponto.origem)))
       : [],
@@ -799,6 +802,19 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
   const elementoAlvo = proximoAlvo(itensRoteiro, elementoSelecionado);
   const checklistCompleto = etapa === "DETALHE" && itensRoteiro.length > 0 && roteiroCompleto(itensRoteiro);
   const podePularParaDetalhes = etapa === "VISAO_GERAL" && !refazerVisaoGeral && concluidas.length > 0;
+  const complementoRetomado = modoRetorno
+    ? complementos.find((item) => item.id === complementoInicial?.complementoId)
+    : undefined;
+  // Só volta com a comparação terminada: concluída ou com falha que a pessoa escolheu dispensar.
+  const retornoPronto = Boolean(complementoRetomado && (complementoRetomado.statusAnalise === "CONCLUIDA"
+    || (complementoRetomado.statusAnalise === "FALHOU" && complementoRetomado.dispensadoEm)));
+  const avisoRetorno = retornoPronto
+    ? complementoRetomado?.statusAnalise === "FALHOU"
+      ? "Seguimos sem este esclarecimento. Volte à conferência para responder este ponto."
+      : "Detalhe comparado. Volte à conferência para responder este ponto."
+    : complementoRetomado?.statusAnalise === "FALHOU"
+      ? "A comparação não terminou. Logo abaixo, compare de novo ou siga sem este esclarecimento."
+      : "Comparando o detalhe com a foto original…";
   const ultimaFoto = fotos.reduce<ImagemVistoria | undefined>((ultima, foto) => !ultima || foto.id > ultima.id ? foto : ultima, undefined);
   const statusUltimaFoto = ultimaFoto ? analises[ultimaFoto.id]?.statusAnalise ?? ultimaFoto.statusAnalise : undefined;
   const aguardandoFoto = statusUltimaFoto === "PENDENTE" || statusUltimaFoto === "PROCESSANDO";
@@ -845,22 +861,11 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
         onOpenChecklist={setChecklistAcionador}
       />
 
-      {complementoInicial && destinoRetorno(vistoriaId, complementoInicial.retorno) ? (() => {
-        const retomado = complementos.find((item) => item.id === complementoInicial.complementoId);
-        // Só volta com a comparação terminada: concluída ou com falha que a pessoa escolheu dispensar.
-        const pronto = Boolean(retomado && (retomado.statusAnalise === "CONCLUIDA"
-          || (retomado.statusAnalise === "FALHOU" && retomado.dispensadoEm)));
-        return (
-          <button
-            type="button"
-            className="button button--secondary complemento-retorno"
-            disabled={!pronto || voltandoParaRevisao}
-            onClick={() => { if (retomado) void voltarParaRevisao(retomado); }}
-          >
-            {voltandoParaRevisao ? "Voltando…" : ROTULO_RETORNO[complementoInicial.retorno]}
-          </button>
-        );
-      })() : null}
+      {modoRetorno ? (
+        <p className="complemento-retorno complemento-retorno-aviso" role="status" aria-label="Esclarecimento do ponto">
+          {avisoRetorno}
+        </p>
+      ) : null}
 
       <div className="chat-region">
       <div ref={containerRef} onScroll={onScroll} className="chat">
@@ -1047,8 +1052,8 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
             {enviando.length === 1 ? "Recebi a foto. Estou enviando…" : `Recebi ${enviando.length} fotos. Estou enviando…`}
           </div>
         ) : null}
-        <div className="chat-bubble chat-bubble--ai" aria-live="polite">{instrucao}</div>
-        {podePularParaDetalhes ? (
+        {modoRetorno ? null : <div className="chat-bubble chat-bubble--ai" aria-live="polite">{instrucao}</div>}
+        {podePularParaDetalhes && !modoRetorno ? (
           <button
             type="button"
             className="button button--secondary"
@@ -1072,7 +1077,16 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
 
       <div className="screen__footer capture-screen__footer">
         {error ? <div className="form-alert" role="alert">{error}</div> : null}
-        {busy ? <p className="capture-screen__busy">Enviando fotos…</p> : (
+        {modoRetorno && complementoInicial ? (
+          <button
+            type="button"
+            className="button button--primary"
+            disabled={!retornoPronto || voltandoParaRevisao}
+            onClick={() => { if (complementoRetomado) void voltarParaRevisao(complementoRetomado); }}
+          >
+            {voltandoParaRevisao ? "Voltando…" : ROTULO_RETORNO[complementoInicial.retorno]}
+          </button>
+        ) : busy ? <p className="capture-screen__busy">Enviando fotos…</p> : (
           <>
             {checklistCompleto ? (
               <button

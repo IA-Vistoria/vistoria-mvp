@@ -1617,6 +1617,29 @@ describe("CapturaScreen — foto complementar de um ponto", () => {
       expect(submeterVistoria).not.toHaveBeenCalled();
     });
 
+    it("tela focada no ponto: sem convite para seguir o roteiro e com o retorno como ação principal", async () => {
+      renderRetomada();
+      const voltar = await screen.findByRole("button", { name: "Voltar à conferência" });
+      await waitFor(() => expect((voltar as HTMLButtonElement).disabled).toBe(false));
+
+      expect(voltar.className).toContain("button--primary");
+      expect(screen.queryByTestId("btn-captura-primario")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Escolher da galeria" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Ir para os detalhes" })).toBeNull();
+      expect(screen.queryByRole("region", { name: "Detalhar um ponto" })).toBeNull();
+      expect(screen.getByRole("status", { name: "Esclarecimento do ponto" }).textContent)
+        .toBe("Detalhe comparado. Volte à conferência para responder este ponto.");
+    });
+
+    it("enquanto compara, avisa que está comparando e o retorno espera", async () => {
+      renderRetomada(complementoDto({ id: retomado.id, statusAnalise: "PROCESSANDO", resultadoComparacao: null }));
+      const voltar = await screen.findByRole("button", { name: "Voltar à conferência" });
+
+      expect((voltar as HTMLButtonElement).disabled).toBe(true);
+      expect(screen.getByRole("status", { name: "Esclarecimento do ponto" }).textContent)
+        .toBe("Comparando o detalhe com a foto original…");
+    });
+
     it("falha do envio mostra o motivo e não navega", async () => {
       renderRetomada();
       vi.mocked(submeterVistoria).mockRejectedValue(new ApiError({
