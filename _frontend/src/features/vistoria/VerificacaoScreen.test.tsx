@@ -558,25 +558,41 @@ describe("VerificacaoScreen", () => {
     expect(foto.parentElement!.style.minHeight).toBe("");
   });
 
-  it("rola a conversa até o fim quando a foto termina de carregar", async () => {
+  it("mantém o início do item visível quando a foto carrega, sem rolar até o fim nem avisar de mensagem nova", async () => {
     vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado());
     vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
     const { container } = render(<VerificacaoScreen vistoriaId={10} />);
     const foto = await screen.findByRole("img", { name: /foto do achado/i });
     const chat = container.querySelector<HTMLElement>(".verification-chat")!;
+    const divisor = container.querySelector<HTMLElement>(".verification-chat__divider")!;
+    Object.defineProperty(divisor, "offsetTop", { configurable: true, get: () => 140 });
     let scrollTop = 0;
     Object.defineProperty(chat, "scrollHeight", { configurable: true, get: () => 900 });
-    Object.defineProperty(chat, "scrollTop", {
-      configurable: true,
-      get: () => scrollTop,
-      set: (valor: number) => {
-        scrollTop = valor;
-      },
-    });
+    Object.defineProperty(chat, "clientHeight", { configurable: true, get: () => 400 });
+    Object.defineProperty(chat, "scrollTop", { configurable: true, get: () => scrollTop, set: (valor: number) => { scrollTop = valor; } });
 
-    fireEvent.load(foto);
+    fireEvent.load(foto); // a foto cresce o conteúdo, mas o item continua começando no topo da área visível
 
-    expect(scrollTop).toBe(900);
+    expect(scrollTop).not.toBe(900);
+    expect(screen.queryByRole("button", { name: /Novas mensagens/ })).toBeNull();
+  });
+
+  it("depois de responder, a conversa volta a acompanhar o fim", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComAchado());
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto-8");
+    vi.mocked(revisarLote).mockResolvedValue(vistoria());
+    const user = userEvent.setup();
+    const { container } = render(<VerificacaoScreen vistoriaId={10} />);
+    await fotoCarregada();
+    const chat = container.querySelector<HTMLElement>(".verification-chat")!;
+    let scrollTop = 0;
+    Object.defineProperty(chat, "scrollHeight", { configurable: true, get: () => 900 });
+    Object.defineProperty(chat, "clientHeight", { configurable: true, get: () => 400 });
+    Object.defineProperty(chat, "scrollTop", { configurable: true, get: () => scrollTop, set: (valor: number) => { scrollTop = valor; } });
+
+    await user.click(screen.getByRole("button", { name: "Confirmo" }));
+
+    await waitFor(() => expect(scrollTop).toBe(900));
   });
 
   it("baixa uma única vez a foto compartilhada por dois apontamentos", async () => {

@@ -53,7 +53,9 @@ const ROTULO_GRAVIDADE: Record<string, string> = { CRITICA: "crítica", ALTA: "a
 
 export function VerificacaoScreen({ vistoriaId, apontamentoId = null, origem = null }: VerificacaoScreenProps) {
   const router = useRouter();
-  const { containerRef, onScroll, onContentChange, scrollToLatest, hasNewMessages } = useAutoScroll();
+  const { containerRef, onScroll, onContentChange, scrollToLatest, hasNewMessages, ancorarNoInicio, soltarAncora } = useAutoScroll();
+  // Item novo: mostrar o começo dele (título, pergunta, foto) em vez do fim do conteúdo, que ainda vai crescer.
+  const ancorarProximoItemRef = useRef(false);
 
   const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
   const [pendentes, setPendentes] = useState<PendingApontamento[]>([]);
@@ -165,6 +167,7 @@ export function VerificacaoScreen({ vistoriaId, apontamentoId = null, origem = n
     const fala = entrada
       ? { k: "ai" as const, text: resolverTexto(entrada.pergunta, contextoTexto), dica: resolverTexto(entrada.comoConferir, contextoTexto) }
       : { k: "ai" as const, text: perguntaVerificacao(finding.achado, finding.apontamento.elemento) };
+    ancorarProximoItemRef.current = true;
     setMessages((current) => [...current,
       { k: "divider", text: `Item ${finding.ordemGlobal + 1} de ${finding.totalGlobal} · ${finding.ambienteNome}` },
       fala]);
@@ -260,8 +263,16 @@ export function VerificacaoScreen({ vistoriaId, apontamentoId = null, origem = n
   }, [awaitingContext]);
 
   // O pin é guardado em ref; somente o histórico aciona o efeito.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(rolarConversaAteOFim, [messages]);
+  useEffect(() => {
+    if (ancorarProximoItemRef.current) {
+      ancorarProximoItemRef.current = false;
+      const divisores = containerRef.current?.querySelectorAll<HTMLElement>(".verification-chat__divider");
+      ancorarNoInicio(divisores?.[divisores.length - 1] ?? null);
+      return;
+    }
+    rolarConversaAteOFim();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages]);
 
   // Só a fala mais recente da IA é região viva. A chave fixa mantém o mesmo nó
   // no DOM quando surge uma fala nova, então o leitor anuncia a troca de texto
@@ -345,6 +356,7 @@ export function VerificacaoScreen({ vistoriaId, apontamentoId = null, origem = n
     setBusy(true);
     setError("");
     const bolha = textoDigitado ? `${opcao.label}: ${textoDigitado}` : opcao.label;
+    soltarAncora();
     setMessages((current) => [...current, { k: "me", text: bolha }, { k: "typing" }]);
     try {
       await revisarLote(vistoriaId, {

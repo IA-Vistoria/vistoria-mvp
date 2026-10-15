@@ -34,4 +34,56 @@ describe("useAutoScroll", () => {
     expect(element.scrollTop).toBe(500);
     expect(result.current.hasNewMessages).toBe(false);
   });
+
+  describe("âncora no início do item", () => {
+    function alvoEm(topo: number): HTMLElement {
+      const alvo = document.createElement("div");
+      Object.defineProperty(alvo, "offsetTop", { value: topo });
+      return alvo;
+    }
+
+    it("posiciona no começo do item e não rola até o fim nem mostra o aviso quando o conteúdo cresce", () => {
+      const { result } = renderHook(() => useAutoScroll());
+      const element = container();
+      result.current.containerRef.current = element;
+      act(() => result.current.ancorarNoInicio(alvoEm(200)));
+      expect(element.scrollTop).toBe(192); // 8px de respiro acima do título do item
+      act(() => result.current.onContentChange()); // foto carregou, card cresceu
+      expect(element.scrollTop).toBe(192);
+      expect(result.current.hasNewMessages).toBe(false);
+    });
+
+    it("o evento de rolagem causado pela própria âncora não solta a âncora", () => {
+      const { result } = renderHook(() => useAutoScroll());
+      const element = container();
+      result.current.containerRef.current = element;
+      act(() => result.current.ancorarNoInicio(alvoEm(200)));
+      act(() => result.current.onScroll());
+      act(() => result.current.onContentChange());
+      expect(element.scrollTop).toBe(192);
+    });
+
+    it("quando a pessoa rola, volta ao comportamento normal", () => {
+      const { result } = renderHook(() => useAutoScroll());
+      const element = container();
+      result.current.containerRef.current = element;
+      act(() => result.current.ancorarNoInicio(alvoEm(200)));
+      element.scrollTop = 120; // arrastou para cima
+      act(() => result.current.onScroll());
+      act(() => result.current.onContentChange());
+      expect(element.scrollTop).toBe(120);
+      expect(result.current.hasNewMessages).toBe(true);
+    });
+
+    it("ao responder, soltarAncora devolve o acompanhamento do fim da conversa", () => {
+      const { result } = renderHook(() => useAutoScroll());
+      const element = container();
+      result.current.containerRef.current = element;
+      act(() => result.current.ancorarNoInicio(alvoEm(200)));
+      act(() => result.current.soltarAncora());
+      act(() => result.current.onContentChange());
+      expect(element.scrollTop).toBe(500);
+      expect(result.current.hasNewMessages).toBe(false);
+    });
+  });
 });
