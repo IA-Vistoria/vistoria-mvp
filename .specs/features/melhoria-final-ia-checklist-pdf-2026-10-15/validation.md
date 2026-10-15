@@ -124,3 +124,31 @@ Decisões registradas no `design.md` §6: **D2** = Gemini `gemini-3.8-flash` em 
 Achado durante a revisão (não alterado, decisão do dono/jurídico): a Política de Privacidade
 (`PoliticaPrivacidadeScreen.tsx`) nomeia "OCI Generative AI" e "Google Gemini". PDF, telas e
 `/api/config` não citam provedor; `/api/health/ia` só existe com OCI e exige login.
+
+---
+
+# Validação — complemento fotográfico (D3) ponta a ponta (15/10/2026)
+
+Stack local (jar + `next start`, IA **mock** com comparação `REFORCA_INDICIO`), celular (Pixel 5):
+
+| Passo | Evidência |
+|---|---|
+| Captura: convite "Quer reforçar algum ponto com uma foto de perto?" após a análise | 2 cartões na Sala; screenshot `01-captura-convite` |
+| Sheet "Detalhe do ponto" com a foto original marcada e instrução de enquadramento | `02-sheet-detalhe` |
+| Envio do detalhe → "O detalhe reforça o indício nas fotos. A conferência continua sendo sua." | `03-captura-resultado` |
+| Conferência mostra "Resultado do detalhe" no ponto | `04`/`11` |
+| Conferência → "Fotografar o detalhe deste ponto" → comparação → "Voltar à conferência" → mesmo ponto | `09-retorno-pronto`, `10-de-volta-verificacao`; status EM_RASCUNHO durante, REVISAO_PENDENTE depois |
+| PDF: bloco "Evidências deste ponto" (F04 original × F05 detalhe), "Comparação das fotos", limitações e foto no atlas | `relatorio.pdf` página 2 renderizada |
+| Console/HTTP/pageerror no navegador | 0 / 0 / 0 |
+
+Defeito encontrado e corrigido: ao esclarecer pela conferência, a captura mostrava "Fotografar
+janela" como ação principal e convites para outros pontos. Agora: aviso de estado da
+comparação, convites ocultos e "Voltar à conferência" como único botão principal
+(`CapturaScreen.test.tsx`: 2 testes novos, um provado discriminante por sabotagem).
+
+Gates: `CapturaScreen` 88/88; Playwright `complemento-fotografico` + `captura` + `jornada-cliente`
+**49 passaram, 1 pulado**; `_infra/tests/test_complemento_deploy.py` 6/6 (RED 5 falhas antes);
+suíte `_infra/tests` com 19 falhas **idênticas antes e depois**, todas por falta de Docker.
+
+Limite honesto: o mock sempre "reforça"; a qualidade real da comparação depende do Gemini e
+não foi medida (D5 = sem medição, premissa do dono). Cada detalhe custa 1 chamada extra ao provedor.

@@ -83,6 +83,7 @@ jobs:
           APP_IA_PROVIDER: ${{ vars.APP_IA_PROVIDER }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL_ID: ${{ vars.GEMINI_MODEL_ID }}
+          APP_CAPTURA_COMPLEMENTO_ENABLED: ${{ vars.APP_CAPTURA_COMPLEMENTO_ENABLED }}
           CORS_ALLOWED_ORIGINS: ${{ vars.CORS_ALLOWED_ORIGINS }}
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
           DB_URL: ${{ vars.DB_URL }}

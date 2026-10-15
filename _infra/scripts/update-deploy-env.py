@@ -9,6 +9,8 @@ import tempfile
 KEYS = ('GOOGLE_CLIENT_ID', 'DB_URL', 'DB_USERNAME', 'DB_PASSWORD', 'DB_DRIVER',
         'JPA_PLATFORM', 'FLYWAY_LOCATIONS', 'CORS_ALLOWED_ORIGINS')
 GEMINI_KEYS = ('APP_IA_PROVIDER', 'GEMINI_API_KEY', 'GEMINI_MODEL_ID')
+# Chaves de funcionalidade: liga/desliga explícito por variável pública do GitHub.
+FEATURE_KEYS = ('APP_CAPTURA_COMPLEMENTO_ENABLED',)
 RECOVERY_KEYS = ('PASSWORD_RECOVERY_PUBLIC_URL', 'PASSWORD_RECOVERY_SMTP_ENABLED',
                  'PASSWORD_RECOVERY_SMTP_HOST', 'PASSWORD_RECOVERY_SMTP_PORT',
                  'PASSWORD_RECOVERY_SMTP_USERNAME', 'PASSWORD_RECOVERY_SMTP_PASSWORD',
@@ -41,6 +43,12 @@ def validate_gemini(values):
         raise ValueError('Identificador do modelo Gemini inválido')
 
 
+def validate_features(values):
+    for key in FEATURE_KEYS:
+        if key in values and values[key].strip().lower() not in ('true', 'false'):
+            raise ValueError(f'{key} deve ser true ou false')
+
+
 def env_value(value):
     if re.fullmatch(r'[A-Za-z0-9_:/.,@?=+%-]*', value):
         return value
@@ -54,7 +62,7 @@ def update(target, check_only=False):
     # GitHub vars/secrets ausentes chegam como strings vazias. Não apagar o
     # SMTP/Gemini configurados manualmente; desativação é explícita.
     if not check_only:
-        values.update({key: os.environ[key] for key in (*RECOVERY_KEYS, *GEMINI_KEYS)
+        values.update({key: os.environ[key] for key in (*RECOVERY_KEYS, *GEMINI_KEYS, *FEATURE_KEYS)
                        if os.environ.get(key)})
         values['CORS_ALLOWED_ORIGINS'] = values.get('CORS_ALLOWED_ORIGINS') or 'https://vistoria-app.com,https://www.vistoria-app.com'
     for value in values.values():
@@ -64,13 +72,14 @@ def update(target, check_only=False):
     existing = {}
     for line in lines:
         key, separator, value = line.partition('=')
-        if separator and key in (*RECOVERY_KEYS, *GEMINI_KEYS):
+        if separator and key in (*RECOVERY_KEYS, *GEMINI_KEYS, *FEATURE_KEYS):
             value = value.strip()
             if value[:1] in ("'", '"') and (len(value) < 2 or value[-1] != value[0]):
                 raise ValueError('Variável privada de deploy deve ocupar uma única linha')
             existing[key] = value.strip().strip("'\"")
     validate_recovery({**existing, **values})
     validate_gemini({**existing, **values})
+    validate_features({**existing, **values})
     if check_only:
         return
     result = []
