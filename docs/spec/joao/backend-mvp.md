@@ -191,7 +191,7 @@ com uma vistoria real de ponta a ponta na VM.
 - [ ] Decidir e documentar o destino do papel de engenheiro
       (`Vistoria.engenheiro`, `parecerEngenheiro`, `PerfilEnum`): remover
       de vez do domínio, ou manter só como campo legado sem novo código
-      dependendo dele (conforme `../vini/interface-lente-operacional/spec.md`:
+      dependendo dele (conforme a antiga `../vini/interface-lente-operacional/spec.md`, removida em 15/10/2026 e disponível no histórico do git:
       "compatibilidade histórica não faz parte da jornada principal")
 - [x] Implementar geração de relatório em PDF no servidor — feito em
       2026-10-05, ver seção acima.
