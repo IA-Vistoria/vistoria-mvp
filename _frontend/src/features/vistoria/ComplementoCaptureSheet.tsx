@@ -53,7 +53,9 @@ export function ComplementoCaptureSheet({
         </p>
         <div className="complemento-sheet__original">
           {miniaturaOriginal ? (
-            <>
+            // A marcação é ancorada na própria imagem (não no container): com a foto menor que a caixa,
+            // percentuais do container apontariam para fora dela.
+            <div className="complemento-sheet__imagem">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={miniaturaOriginal} alt={`Foto original do ponto: ${ponto.titulo}`} />
               {area ? (
@@ -68,7 +70,7 @@ export function ComplementoCaptureSheet({
                   }}
                 />
               ) : null}
-            </>
+            </div>
           ) : (
             <span>{miniaturaOriginal === null ? "Foto original indisponível" : "Carregando a foto original…"}</span>
           )}

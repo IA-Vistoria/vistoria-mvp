@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { semComplementoFotografico } from "./fixtures/sem-complemento";
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
@@ -16,6 +17,7 @@ function vistoria(imagens: ReturnType<typeof imagem>[]) {
 }
 
 async function abrirCapturaComTresFotos(page: Page) {
+  await semComplementoFotografico(page);
   const foto = await readFile(resolve(process.cwd(), "../docs/spec/vini/design/prototype/assets/evidencia-sala-visao-geral.png"));
   const imagens = [201, 202, 203].map((id) => imagem(id, "VISAO_GERAL"));
   const requisicoes = { conteudo: 0, analise: 0 };
@@ -109,6 +111,7 @@ function extrairDimensoesJpeg(buffer: Buffer): { largura: number; altura: number
 }
 
 test("reduz foto grande para jpeg com lado maior de no máximo 2048px antes do envio", async ({ page }) => {
+  await semComplementoFotografico(page);
   let corpoEnviado: Buffer | null = null;
   const imagens = [imagem(201, "VISAO_GERAL")];
 

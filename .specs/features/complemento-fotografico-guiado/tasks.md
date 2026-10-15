@@ -448,7 +448,7 @@ RelatorioPdfFormalizadoIntegrationTest.java.
 alterar _frontend/e2e/fixtures/vistoria-audit.ts para casos comparativos;
 fixtures de provider mock nos testes backend correspondentes, sem foto pessoal.
 
-- [ ] RED: jornada escolhe segundo ponto, envia detalhe único, recarrega, resultado
+- [x] RED: jornada escolhe segundo ponto, envia detalhe único, recarrega, resultado
   comparativo, conserva resposta anterior, responde novo estado e formaliza parcial.
   Outros caminhos: adiar, cancelar, outra região, retry/falha dispensada, dois cliques,
   duas abas e formalizado409. Não usar mesma imagem placeholder para alegar par real.
@@ -457,17 +457,31 @@ fixtures de provider mock nos testes backend correspondentes, sem foto pessoal.
   await expect(page.getByText("Pontos a esclarecer")).toBeVisible();
   await expect(page.getByRole("button", { name: "Fotografar detalhe deste ponto" })).toBeEnabled();
   ~~~
-- [ ] RED: E2E_BASE_URL=http://127.0.0.1:8180 npm run test:e2e -- e2e/complemento-fotografico.spec.ts
+- [x] RED: E2E_BASE_URL=http://127.0.0.1:8180 npm run test:e2e -- e2e/complemento-fotografico.spec.ts
   com stack mock compatível e capacidade explicitamente ativada. Conferir porta
   antes; não substituir/desligar stack de outro executor.
-- [ ] GREEN: corrigir implementação, não relaxar evidência; rodar ambos projetos
+- [x] GREEN: corrigir implementação, não relaxar evidência; rodar ambos projetos
   chromium/mobile-chromium. Casos de contrato podem usar fixtures interceptadas;
   ao menos uma jornada integra upload/worker/mock/backend sem interceptar o resultado.
-- [ ] Validar manualmente local: 390×844 e 1280×720, teclado/zoom/retorno, foto
+- [x] Validar manualmente local: 390×844 e 1280×720, teclado/zoom/retorno, foto
   carregando/erro, várias ocorrências na mesma parede, não conseguir esclarecer.
   Registrar screenshot/contexto e tempo percebido; sem IA paga/câmera física
   inferida a partir de autorização passada.
-- [ ] Stage próprio e commit: test: cobrir jornada de complemento fotografico.
+- [x] Stage próprio e commit: test: cobrir jornada de complemento fotografico.
+
+> Nota de execução C12 (stack deste worktree, `vistoria-e2e-53253ff2448c`, porta 8181, sub-rede 172.31.2.0/24; a stack
+> `...12b90d200cfc` na 8180 é de outro executor e não foi tocada). `docker-compose.e2e.yml` agora liga
+> `APP_CAPTURA_COMPLEMENTO_ENABLED` e `APP_IA_MOCK_COMPARACAO` **somente na stack de teste** (produção segue desligada).
+> `e2e/complemento-fotografico.spec.ts`: 7 casos × chromium/mobile-chromium = 14/14 (jornada integrada sem interceptar
+> o resultado: upload → worker → mock → backend; adiar, cancelar, dois envios seguidos, duas abas, formalizado,
+> outra região e falha dispensada por contrato interceptado). Regressão encontrada e corrigida: specs com sessão
+> simulada (`captura-downloads`, `v1-authenticated-layout`, `verificacao-visibilidade`) passaram a chamar
+> `/capacidades` e `/complementos` no backend real com token falso (401 expirava a sessão simulada) — agora usam
+> `fixtures/sem-complemento.ts`. Validação visual 390×844 e 1280×720 (capturas atuais, mock local, sem câmera física):
+> encontrou e corrigiu (1) marcação da área no sheet ancorada no container em vez da imagem, (2) botão "Voltar à
+> conferência" sobreposto à conversa, (3) tipografia de "Resultado do detalhe". **Não feito**: zoom 200%, leitor de
+> tela real, câmera física, tempo percebido em rede móvel real. O limitador de taxa de recuperação de senha pode
+> reprovar `password-recovery` se a suíte rodar repetidas vezes na mesma stack (reiniciar o backend zera).
 
 ### C13 — Gates, handoff e critérios para habilitar
 

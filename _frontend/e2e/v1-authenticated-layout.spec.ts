@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { semComplementoFotografico } from "./fixtures/sem-complemento";
 
 const widths = [
   { width: 390, height: 844 },
@@ -47,6 +48,7 @@ async function openInspection(page: Page, path: "plano" | "ambientes", count: nu
 }
 
 async function openGuidedState(page: Page, path: "captura/1" | "gerando" | "checklist" | "verificacao" | "relatorio", reviewed = false, endereco = "Rua de teste, 21") {
+  await semComplementoFotografico(page);
   const finding = {
     indice: 0, criterio: null, area: "Parede da janela", tipo: "UMIDADE", descricao: "Mancha na parede",
     evidencia: "Foto da sala", impacto: null, gravidade: "MEDIA", gravidadeNormalizada: "MEDIA",

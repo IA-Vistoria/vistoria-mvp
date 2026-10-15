@@ -99,3 +99,29 @@ export async function entrarNaJornada(page: Page, session: AuthSession) {
   await page.goto("/login");
   await page.evaluate((value) => localStorage.setItem("vistoria.session", JSON.stringify(value)), session);
 }
+
+export { buscar as buscarVistoriaAudit, submeter as submeterAudit };
+
+/** Vistoria em revisão com os pontos do provider mock (umidade e fissura) e uma foto insuficiente. */
+export async function prepararRevisaoParaEsclarecer(request: APIRequestContext) {
+  const { session, headers } = await criarClienteAudit(request);
+  let vistoria = await criarVistoriaAudit(request, headers, [{ tipo: "SALA", nome: "Sala" }], "Rua do Esclarecimento E2E, 14");
+  for (let i = 0; i < 4; i++) vistoria = await enviarFotoAudit(request, headers, vistoria, vistoria.ambientes[0].id);
+  vistoria = await submeter(request, headers, vistoria, true);
+  expect(vistoria.apontamentos?.length ?? 0).toBeGreaterThanOrEqual(2);
+  return { session, headers, vistoria };
+}
+
+/** Responde o apontamento inteiro (todos os membros), citando a comparação atual quando existir. */
+export async function responderApontamentoAudit(
+  request: APIRequestContext, headers: Record<string, string>, vistoriaId: number,
+  apontamento: NonNullable<VistoriaResponse["apontamentos"]>[number],
+  decisao: "CONCORDO" | "CONTESTO", contexto?: string,
+) {
+  const resposta = await request.put(`/api/vistorias/${vistoriaId}/revisao/lote`, {
+    headers,
+    data: { membros: apontamento.membros, decisao, contexto, complementoId: apontamento.complementoAtualId ?? undefined },
+  });
+  expect(resposta.status()).toBe(200);
+  return resposta.json() as Promise<VistoriaResponse>;
+}

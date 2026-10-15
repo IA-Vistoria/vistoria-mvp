@@ -3685,7 +3685,7 @@ button.room-checklist-chip:focus-visible {
 .complemento-card .button { min-height: 44px; }
 .complemento-entry__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: 52px; }
 .complemento-entry__actions .button { min-height: 44px; }
-.complemento-retorno { align-self: flex-start; min-height: 44px; }
+.complemento-retorno { flex: 0 0 auto; position: relative; z-index: 2; align-self: stretch; width: auto; min-height: 44px; margin: 8px 16px 4px; }
 
 .complemento-sheet {
   position: fixed;
@@ -3715,7 +3715,8 @@ button.room-checklist-chip:focus-visible {
 .complemento-sheet__ponto { margin: 0; }
 .complemento-sheet__dica { margin: 0; color: var(--ink-muted, var(--ink)); }
 .complemento-sheet__original { position: relative; border-radius: 12px; overflow: hidden; background: var(--surface-muted, #eef2f1); min-height: 80px; display: grid; place-items: center; }
-.complemento-sheet__original img { display: block; width: 100%; max-height: 220px; object-fit: contain; }
+.complemento-sheet__imagem { position: relative; display: inline-block; max-width: 100%; line-height: 0; }
+.complemento-sheet__imagem img { display: block; width: auto; height: auto; max-width: 100%; max-height: 220px; }
 .complemento-sheet__area { position: absolute; border: 2px solid var(--warning, #c2410c); border-radius: 4px; box-shadow: 0 0 0 1px #fff; pointer-events: none; }
 .complemento-sheet__actions { display: grid; gap: 8px; }
 .complemento-sheet__actions .button { min-height: 44px; }
@@ -3723,3 +3724,5 @@ button.room-checklist-chip:focus-visible {
 .checklist-group__subtitulo { margin: 4px 0 0; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); }
 .checklist-item__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .esclarecer-por-foto__abrir { min-height: 44px; width: auto; gap: 6px; }
+.verification-finding__comparacao { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink); }
+.verification-finding__comparacao strong { font-weight: 700; }

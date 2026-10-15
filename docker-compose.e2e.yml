@@ -8,6 +8,9 @@ services:
       APP_IA_PROVIDER: mock
       DB_URL: jdbc:h2:mem:vistoriapredial;MODE=Oracle;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;OPTIMIZE_REUSE_RESULTS=FALSE
       APP_IA_MOCK_FAIL_ALL: ${APP_IA_MOCK_FAIL_ALL:-false}
+      # Esclarecimento por foto: ligado só nesta stack de teste (mock local, sem IA paga); em produção a flag nasce desligada.
+      APP_CAPTURA_COMPLEMENTO_ENABLED: ${E2E_COMPLEMENTO:-true}
+      APP_IA_MOCK_COMPARACAO: ${E2E_COMPARACAO:-REFORCA_INDICIO}
       SPRING_PROFILES_ACTIVE: ${E2E_SPRING_PROFILES:-demo,test,e2e}
       SPRING_APPLICATION_JSON: '{"app.password-recovery.mailbox":"/app/e2e-mailbox"}'
       APP_E2E_GOOGLE_STUB: ${E2E_GOOGLE_STUB:-true}
