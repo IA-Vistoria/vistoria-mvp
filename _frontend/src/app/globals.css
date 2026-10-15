@@ -4217,6 +4217,7 @@ h1,
 /* ---------- Fundo estruturado das telas principais ---------- */
 .home-screen,
 .auth-screen,
+.password-recovery-screen,
 .reports-screen,
 .profile-screen,
 .help-screen,
@@ -4737,11 +4738,12 @@ h1,
   white-space: nowrap;
 }
 
-.etiqueta-gravidade--atencao,
+/* Seletor com o contêiner: regras genéricas de lista (ex.: ".report-list__copy span") não podem apagar a cor. */
+.etiquetas-gravidade .etiqueta-gravidade--atencao,
 .report-finding__gravidade.gravidade--atencao { color: var(--atencao-texto); background: var(--atencao-fundo); }
-.etiqueta-gravidade--checar,
+.etiquetas-gravidade .etiqueta-gravidade--checar,
 .report-finding__gravidade.gravidade--checar { color: var(--checar-texto); background: var(--checar-fundo); }
-.etiqueta-gravidade--leve,
+.etiquetas-gravidade .etiqueta-gravidade--leve,
 .report-finding__gravidade.gravidade--leve { color: var(--leve-texto); background: var(--leve-fundo); }
 
 /* ---------- Início: cabeçalho claro com atmosfera ---------- */
@@ -4869,17 +4871,6 @@ h1,
   font-size: 10px;
 }
 
-/* ---------- Ambientes: nome com o ícone do cômodo ---------- */
-.environment-card__nome {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 14px;
-  min-width: 0;
-}
-
-.environment-card__nome strong { margin-top: 0; }
-
 /* ---------- Relatório: herói verde-tinta com número dominante ---------- */
 .report-hero {
   display: block;
@@ -4973,7 +4964,7 @@ h1,
 /* Seletor reforçado: ".report-hero > span" (linhas de data) não pode virar a legenda em bloco. */
 .report-hero > .report-hero__legenda { display: flex; margin-top: 10px; gap: 8px; }
 
-.report-hero__legenda .etiqueta-gravidade {
+.report-hero__legenda.etiquetas-gravidade .etiqueta-gravidade {
   color: #fff;
   background: rgba(255, 255, 255, 0.08);
 }
@@ -5086,5 +5077,276 @@ h1,
   .report-hero__total > strong { font-size: 64px; }
   .home-filters .home-metric { min-height: 100px; padding: 10px; }
   .home-metric__numero { font-size: 26px; }
+}
+
+/* =====================================================================
+   Revisão final (15/10/2026) — legibilidade, estados e disposição
+   Spec: .specs/features/interface-premium-2026-10-15/spec-revisao-final.md
+   ===================================================================== */
+
+/* Selos: 10,5 px era pequeno demais para leitura em obra. */
+.badge { font-size: 11.5px; }
+
+.badge--neutral {
+  color: var(--muted-strong);
+  background: var(--track);
+}
+
+/* ---------- Ambientes: 2 colunas no celular, cômodo em destaque, estado no canto ---------- */
+@media (max-width: 520px) {
+  .environment-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.environment-card {
+  min-height: 132px;
+  padding: 14px;
+  border-radius: var(--radius-card);
+}
+
+.environment-card__topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: auto;
+}
+
+.environment-card .environment-card__status {
+  width: 26px;
+  height: 26px;
+  margin: 0;
+}
+
+.environment-card strong {
+  margin-top: 14px;
+  font-size: 15.5px;
+  overflow-wrap: anywhere;
+}
+
+.environment-card small { font-size: 12px; }
+
+/* ---------- Etapas da jornada: indicação, não botões ---------- */
+.environment-hero__tabs,
+.analysis-hero__tabs,
+.checklist-hero__tabs {
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.environment-hero__tabs span,
+.analysis-hero__tabs span,
+.checklist-hero__tabs span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: rgba(232, 255, 250, 0.72);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.environment-hero__tabs span::before,
+.analysis-hero__tabs span::before,
+.checklist-hero__tabs span::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(232, 255, 250, 0.35);
+}
+
+.environment-hero__tabs .is-active,
+.analysis-hero__tabs .is-active,
+.checklist-hero__tabs .is-active {
+  color: #fff;
+  background: transparent;
+}
+
+.environment-hero__tabs .is-active::before,
+.analysis-hero__tabs .is-active::before,
+.checklist-hero__tabs .is-active::before {
+  background: var(--champanhe);
+  box-shadow: 0 0 0 4px rgba(217, 185, 127, 0.25);
+}
+
+/* ---------- Checklist: anel de progresso, título com cômodo, resumo que quebra linha ---------- */
+.checklist-hero__ring {
+  border: 0;
+  background: conic-gradient(var(--champanhe) var(--progresso, 0%), rgba(255, 255, 255, 0.16) 0);
+  color: #fff;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.checklist-hero__ring::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: var(--tinta-900);
+}
+
+.checklist-hero__ring > * { position: relative; }
+
+.checklist-hero__ring.is-done { background: #fff; color: var(--tinta-900); }
+.checklist-hero__ring.is-done::before { display: none; }
+
+.checklist-summary {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.checklist-summary .etiquetas-gravidade { margin-top: 0; }
+
+.checklist-group__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.checklist-group__title .ambiente-icone {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+
+.checklist-group__title .ambiente-icone svg { width: 17px; height: 17px; }
+
+/* "Responder" é a ação principal do item; "Fotografar o detalhe" vem depois. */
+.checklist-item__rever {
+  justify-content: center;
+  padding: 0 16px;
+  border-radius: var(--radius-control);
+  background: var(--primary);
+  color: #fff;
+  text-decoration: none;
+}
+
+.checklist-item__rever:focus-visible { outline: 3px solid var(--tint2); outline-offset: 2px; }
+
+/* Já respondido: rever é opcional, então perde o peso de ação principal. */
+.checklist-item__rever.is-secundaria {
+  border: 1px solid var(--hairline);
+  background: var(--surface);
+  color: var(--primary);
+}
+
+/* Exemplo do endereço não pode parecer valor já preenchido. */
+.new-inspection__field input::placeholder,
+.edit-address-sheet input::placeholder {
+  color: #8A9792;
+  font-weight: 500;
+}
+
+/* ---------- Verificação: ações secundárias com largura natural ---------- */
+.verification-screen__outras {
+  flex-wrap: wrap;
+}
+
+.verification-screen__outras .chip {
+  flex: 1 1 auto;
+  min-width: calc(50% - 4px);
+  padding: 8px 12px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+/* ---------- Início: seta nos cartões ---------- */
+.home-inspection-card__seta {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--muted);
+}
+
+/* ---------- Nova vistoria e plano ---------- */
+.new-inspection__avatar {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #14857B 0%, #0B5B54 100%);
+  color: #fff;
+  box-shadow: var(--shadow-1);
+}
+
+.room-editor__quick-add .chip {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.plan-screen__assistant-avatar {
+  background-image: url("/v1/assistente-vistoria.svg");
+}
+
+/* ---------- Campo de senha com mostrar/ocultar ---------- */
+.campo-senha {
+  position: relative;
+  display: block;
+}
+
+.campo-senha input { width: 100%; padding-right: 52px; }
+
+.campo-senha__alternar {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted-strong);
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.campo-senha__alternar:focus-visible { outline: 3px solid var(--tint2); outline-offset: 0; }
+
+/* ---------- Ajuda: etapas numeradas uma vez ---------- */
+.help-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.help-steps li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.help-steps__numero {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--tinta-900);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.help-steps strong { font-size: 15px; }
+
+.help-steps p {
+  margin: 2px 0 0;
+  color: var(--muted-strong);
+  font-size: 14px;
+  line-height: 1.5;
 }
 

@@ -135,7 +135,7 @@ describe("VerificacaoScreen", () => {
       playbookMock.valor = manchaPlaybook;
       comMancha();
       render(<VerificacaoScreen vistoriaId={10} />);
-      expect(await screen.findByText("Olhe a mancha marcada em paredes: ela sai ao passar um pano?")).toBeDefined();
+      expect(await screen.findByText("Olhe a mancha marcada nas paredes: ela sai ao passar um pano?")).toBeDefined();
       expect(screen.getByText(/Passe um pano levemente úmido na borda da mancha\./)).toBeDefined();
       expect(screen.getByText("Como conferir:")).toBeDefined();
       for (const rotulo of ["Não sai, continua", "Sai só em parte", "Saiu ao limpar", "Contestar com motivo", "Outra observação", "Não consigo avaliar agora"]) {
@@ -444,7 +444,7 @@ describe("VerificacaoScreen", () => {
     render(<VerificacaoScreen vistoriaId={10} />);
     await fotoCarregada();
     fireEvent.click(screen.getByRole("button", { name: "Confirmo" }));
-    expect(await screen.findByText("Agora vamos para Quarto.")).toBeDefined();
+    expect(await screen.findByText("Agora vamos para o quarto.")).toBeDefined();
     expect(await screen.findByText("Confira a parede do quarto.")).toBeDefined();
     expect(screen.queryByRole("button", { name: /Iniciar verificação/ })).toBeNull();
   });
@@ -682,9 +682,9 @@ describe("VerificacaoScreen", () => {
 
     expect(await screen.findByText("Achado crítico.")).toBeDefined();
     expect(screen.queryByText("Achado leve.")).toBeNull();
-    expect(screen.getByText("Gravidade crítica")).toBeDefined();
-    // V3-8: a cor do selo é a da gravidade (Atenção), não o azul informativo.
-    expect(screen.getByText("Gravidade crítica").className).toContain("badge--bad");
+    // RF-3: mesmo vocabulário do relatório (Atenção/Checar/Leve) e a gravidade original por extenso.
+    expect(screen.getByText("Atenção · gravidade crítica")).toBeDefined();
+    expect(screen.getByText("Atenção · gravidade crítica").className).toContain("badge--bad");
     expect(screen.getByText("Por que isso importa")).toBeDefined();
     expect(screen.getByText("Pode haver infiltração ativa.")).toBeDefined();
     expect(screen.getByText("Recomendação: Pedir avaliação presencial.")).toBeDefined();

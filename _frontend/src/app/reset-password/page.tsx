@@ -6,6 +6,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 
 import { BrandMark } from "@/components/brand/BrandMark";
 import { resetPassword } from "@/features/auth/auth-service";
+import { CampoSenha } from "@/components/ui/campo-senha";
 
 function Form() {
   const query = useSearchParams();
@@ -56,7 +57,7 @@ function Form() {
         <p className="password-recovery-screen__intro">Escolha uma senha com pelo menos 8 caracteres.</p>
         <form className="password-recovery-screen__form" onSubmit={submit}>
           <label htmlFor="reset-password">Nova senha</label>
-          <input id="reset-password" type="password" autoComplete="new-password" minLength={8} required value={senha} onChange={(event) => setSenha(event.target.value)} />
+          <CampoSenha id="reset-password" autoComplete="new-password" minLength={8} required value={senha} onChange={(event) => setSenha(event.target.value)} />
           {error ? <p className="form-alert" role="alert">{error}</p> : null}
           <button className="button button--primary" disabled={busy}>
             {busy ? "Salvando..." : "Salvar senha"}

@@ -104,7 +104,7 @@
     {
       "defeito": "UMIDADE_MOFO",
       "elemento": "PAREDES",
-      "pergunta": "Encoste a mão na área marcada em paredes: está úmida ou só escurecida?",
+      "pergunta": "Encoste a mão na área marcada nas paredes: está úmida ou só escurecida?",
       "comoConferir": "Passe a palma da mão: fria ou úmida sugere umidade. Cheire a área e veja se há mancha do outro lado da parede.",
       "opcoes": [
         {

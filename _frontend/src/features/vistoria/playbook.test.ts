@@ -32,7 +32,7 @@ describe("resolverEntrada", () => {
 
 describe("resolverTexto", () => {
   it("substitui os tokens como o backend", () => {
-    expect(resolverTexto("Olhe{em_elemento} no ambiente {ambiente}.", { ambiente: "Sala", elemento: "PAREDES" })).toBe("Olhe em paredes no ambiente Sala.");
+    expect(resolverTexto("Olhe{em_elemento} no ambiente {ambiente}.", { ambiente: "Sala", elemento: "PAREDES" })).toBe("Olhe nas paredes no ambiente Sala.");
     expect(resolverTexto("Olhe{em_elemento} no ambiente {ambiente}.", { ambiente: "Sala", elemento: "OUTRO" })).toBe("Olhe no ambiente Sala.");
     expect(resolverTexto("Olhe{em_elemento} no ambiente {ambiente}.", { ambiente: null, elemento: null })).toBe("Olhe no ambiente.");
     expect(resolverTexto("Trocar {elemento}.", { ambiente: "Sala", elemento: "JANELA_ESQUADRIA" })).toBe("Trocar janela.");
@@ -74,5 +74,18 @@ describe("buscarPlaybook", () => {
   it("resposta malformada vale como indisponível", async () => {
     vi.mocked(apiFetch).mockResolvedValue({ versao: "x" });
     expect(await buscarPlaybook()).toBeNull();
+  });
+});
+
+describe("preposição contraída por elemento ({em_elemento})", () => {
+  it("todo elemento com rótulo tem a forma contraída, sem 'em' solto", async () => {
+    const { ROTULOS_ELEMENTO } = await import("./room-checklist");
+    for (const codigo of Object.keys(ROTULOS_ELEMENTO)) {
+      const frase = resolverTexto("Olhe{em_elemento}.", { elemento: codigo });
+      expect(frase).toMatch(/^Olhe (no|na|nos|nas) /);
+      expect(frase).not.toMatch(/ em /);
+    }
+    expect(resolverTexto("Olhe{em_elemento}.", { elemento: "PISO_RODAPE" })).toBe("Olhe no piso e no rodapé.");
+    expect(resolverTexto("Olhe{em_elemento}.", { elemento: "OUTRO" })).toBe("Olhe.");
   });
 });

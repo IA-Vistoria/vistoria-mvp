@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Calendar, CalendarClock, Camera, FileText, Plus } from "lucide-react";
+import { Calendar, CalendarClock, Camera, ChevronRight, FileText, Plus } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import { AsyncState } from "@/components/ui/async-state";
@@ -54,12 +54,14 @@ function progressoDe(vistoria: VistoriaResponse): { linha: string; rota: string 
       if (total === 0) {
         return { linha: `Nenhum apontamento para conferir${lacuna}`, rota: `/imovel/${vistoria.id}/checklist` };
       }
+      // O anel já mostra "respondidos/total"; a linha diz a próxima ação.
+      const faltam = total - respondidos;
+      const acao = respondidos === 0
+        ? `Conferir ${total} ${total === 1 ? "apontamento" : "apontamentos"}`
+        : `${faltam === 1 ? "Falta 1 apontamento" : `Faltam ${faltam} apontamentos`}`;
       return respondidos >= total
         ? { linha: `Respostas registradas${lacuna}`, rota: `/imovel/${vistoria.id}/checklist` }
-        : {
-            linha: `${respondidos} de ${total} apontamentos conferidos${lacuna}`,
-            rota: `/imovel/${vistoria.id}/verificacao`,
-          };
+        : { linha: `${acao}${lacuna}`, rota: `/imovel/${vistoria.id}/verificacao` };
     }
     case "RELATORIO_DISPONIVEL":
       return { linha: "Relatório pronto", rota: `/imovel/${vistoria.id}/relatorio` };
@@ -257,7 +259,20 @@ export function HomeScreen() {
   const subtitle =
     ativas === null || concluidas === null
       ? "Preparando seu início…"
-      : resumoDaHome({ ativas: totalAtivas, agendadas: totalAgendadas, concluidas: totalConcluidas });
+      : resumoDaHome({
+          ativas: totalAtivas,
+          agendadas: totalAgendadas,
+          concluidas: totalConcluidas,
+          // Só com a lista inteira em mãos: com páginas pendentes a soma seria parcial e enganosa.
+          pontosParaConferir: temMaisAtivas
+            ? 0
+            : ativas
+                .filter((v) => v.status === "REVISAO_PENDENTE")
+                .reduce((soma, v) => {
+                  const { total, respondidos } = resumoVerificacao(v);
+                  return soma + (total - respondidos);
+                }, 0),
+        });
 
   const header = (
     <header className="home-header">
@@ -381,7 +396,7 @@ export function HomeScreen() {
                           const proximoItem = vistoria.ambientes.find(
                             (amb) => !fotografados.has(amb.id),
                           );
-                          return proximoItem ? `próximo: ${proximoItem.nome}` : progresso.linha;
+                          return proximoItem ? `Próximo: ${proximoItem.nome}` : progresso.linha;
                         })()
                       : progresso.linha;
                   return (
@@ -405,6 +420,7 @@ export function HomeScreen() {
                           <EtiquetasGravidade contagem={contarPorGravidade(listarApontamentos(vistoria))} />
                         ) : null}
                       </span>
+                      <ChevronRight className="home-inspection-card__seta" size={20} aria-hidden="true" />
                     </button>
                   );
                 })}
@@ -527,7 +543,9 @@ export function HomeScreen() {
                       ? `Formalizado em ${formatarDataVistoria(vistoria.dataConclusao)}`
                       : "Relatório formalizado"}
                   </small>
+                  <EtiquetasGravidade contagem={contarPorGravidade(listarApontamentos(vistoria))} />
                 </span>
+                <ChevronRight className="home-inspection-card__seta" size={20} aria-hidden="true" />
               </button>
             ))}
             {erroMaisConcluidas ? (

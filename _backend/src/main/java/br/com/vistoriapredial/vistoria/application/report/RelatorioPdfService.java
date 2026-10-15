@@ -240,7 +240,7 @@ public class RelatorioPdfService {
         }
         html.append("<strong>Criada em</strong> ").append(formatar(vistoria.dataCriacao()));
         if (vistoria.dataConclusao() != null) {
-            html.append(" · <strong>Concluída/enviada em</strong> ")
+            html.append(" · <strong>Formalizada em</strong> ")
                     .append(formatar(vistoria.dataConclusao()));
         }
         html.append("<br/><strong>Status</strong> ").append(escape(rotuloStatus(vistoria.status())));
@@ -629,16 +629,15 @@ public class RelatorioPdfService {
         if (rastro.leitura(apontamento) == RastreabilidadeRelatorio.LeituraDecisao.NAO_AVALIADO) {
             card.append("<div class=\"manifestacao\"><strong>Não avaliado pelo cliente</strong></div>");
         } else if (apontamento.decisao() != null && !apontamento.decisao().isBlank()) {
-            card.append("<div class=\"manifestacao\"><strong>Manifestação do cliente (")
-                    .append(escape(labelDecisaoStr(apontamento.decisao())))
-                    .append(")</strong>");
+            card.append("<div class=\"manifestacao\"><strong>Resposta do cliente:</strong> ")
+                    .append(escape(labelDecisaoStr(apontamento.decisao())));
 
             if (manifestacoes != null) {
                 manifestacoes.stream()
                         .filter(m -> apontamento.membros().stream().anyMatch(mb -> m.matches(mb.imagemId(), mb.indiceAchado())))
                         .filter(m -> m.contexto() != null && !m.contexto().isBlank())
                         .findFirst()
-                        .ifPresent(revisao -> card.append(": ").append(escape(revisao.contexto())));
+                        .ifPresent(revisao -> card.append(" — ").append(escape(revisao.contexto())));
             }
             card.append("</div>");
         }
@@ -787,9 +786,9 @@ public class RelatorioPdfService {
                     .filter(m -> apontamento.membros().stream().anyMatch(mb -> m.matches(mb.imagemId(), mb.indiceAchado())))
                     .max(java.util.Comparator.comparing(RevisaoAchado::revisadoEm,
                             java.util.Comparator.nullsFirst(java.util.Comparator.naturalOrder())))
-                    .map(m -> "<div class=\"manifestacao manifestacao-anterior\"><strong>Resposta anterior ao esclarecimento ("
-                            + escape(labelDecisao(m.decisao())) + ")</strong>"
-                            + (m.contexto() != null && !m.contexto().isBlank() ? ": " + escape(m.contexto()) : "")
+                    .map(m -> "<div class=\"manifestacao manifestacao-anterior\"><strong>Resposta anterior ao esclarecimento:</strong> "
+                            + escape(labelDecisao(m.decisao()))
+                            + (m.contexto() != null && !m.contexto().isBlank() ? " — " + escape(m.contexto()) : "")
                             + "</div>");
         } catch (RuntimeException ignorado) {
             // Histórico ilegível não derruba o relatório; a resposta atual continua no card.
@@ -879,11 +878,10 @@ public class RelatorioPdfService {
                 .filter(item -> item.matches(imagemId, achado.indice()))
                 .findFirst();
         manifestacao.ifPresent(revisao -> {
-            card.append("<div class=\"manifestacao\"><strong>Manifestação do cliente (")
-                    .append(escape(labelDecisao(revisao.decisao())))
-                    .append(")</strong>");
+            card.append("<div class=\"manifestacao\"><strong>Resposta do cliente:</strong> ")
+                    .append(escape(labelDecisao(revisao.decisao())));
             if (revisao.contexto() != null && !revisao.contexto().isBlank()) {
-                card.append(": ").append(escape(revisao.contexto()));
+                card.append(" — ").append(escape(revisao.contexto()));
             }
             card.append("</div>");
         });
@@ -1170,12 +1168,13 @@ public class RelatorioPdfService {
 
     private String labelDecisao(DecisaoRevisao decisao) {
         return switch (decisao) {
-            case CONCORDO -> "Registrado pelo cliente";
-            case CONTESTO -> "Contestado";
-            case CONTEXTO_ADICIONAL -> "Contexto adicional";
-            case CONFIRMADO -> "Confirmado";
-            case CORRIGIDO -> "Corrigido";
-            case REJEITADO -> "Rejeitado";
+            // Frase completa após "Resposta do cliente:" (antes: "Manifestação do cliente (Registrado pelo cliente)").
+            case CONCORDO -> "confirmou o apontamento";
+            case CONTESTO -> "contestou o apontamento";
+            case CONTEXTO_ADICIONAL -> "acrescentou uma observação";
+            case CONFIRMADO -> "confirmou o apontamento";
+            case CORRIGIDO -> "informou que foi corrigido";
+            case REJEITADO -> "rejeitou o apontamento";
         };
     }
 

@@ -1,5 +1,5 @@
 import { rotuloCategoria } from "./photo-reply";
-import { ROTULOS_ELEMENTO } from "./room-checklist";
+import { EM_ELEMENTO } from "./room-checklist";
 import type { AchadoIa } from "./types";
 import { normalizarTipo } from "./verification-options";
 
@@ -29,7 +29,7 @@ function grupo(achado: AchadoPergunta): "umidade" | "fissura" | null {
 
 function noElemento(elemento: string | null | undefined): string {
   const codigo = elemento?.trim().toUpperCase();
-  return codigo && Object.hasOwn(ROTULOS_ELEMENTO, codigo) ? ` em ${ROTULOS_ELEMENTO[codigo]}` : "";
+  return codigo && Object.hasOwn(EM_ELEMENTO, codigo) ? ` ${EM_ELEMENTO[codigo]}` : "";
 }
 
 /**

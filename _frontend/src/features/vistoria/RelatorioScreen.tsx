@@ -6,7 +6,7 @@ import { ArrowLeft, FileText, Send } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
-import { formatarDataHoraVistoria } from "@/lib/date-time";
+import { formatarDataHoraVistoria, formatarDataVistoria } from "@/lib/date-time";
 import { baixarRelatorioPdf, buscarVistoria, excluirVistoria } from "./vistoria-service";
 import { listarApontamentos } from "./apontamentos";
 import { AmbienteIcone } from "./AmbienteIcone";
@@ -115,6 +115,11 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
   const faltamRevisar = apontamentos.filter((a) => !a.respondido).length;
   const podeFormalizar = vistoria.status === "REVISAO_PENDENTE" && faltamRevisar === 0;
   const contagem = contarPorGravidade(apontamentos);
+  // Fato verificável quando não há data agendada; não é tratado como data da visita (U03).
+  const primeiraFoto = vistoria.imagens
+    .map((img) => img.dataUpload)
+    .filter((data): data is string => Boolean(data))
+    .sort()[0] ?? null;
   const porAmbiente = vistoria.ambientes.map((ambiente) => ({
     ambiente,
     apontamentos: apontamentos.filter((a) => a.ambienteId === ambiente.id).length,
@@ -203,6 +208,7 @@ export function RelatorioScreen({ vistoriaId }: RelatorioScreenProps) {
               ? `Vistoria em ${formatarDataHoraVistoria(vistoria.dataVistoria)}`
               : "Data da vistoria não informada"}
           </span>
+          {!vistoria.dataVistoria && primeiraFoto ? <span>Fotos registradas em {formatarDataVistoria(primeiraFoto)}</span> : null}
           {datas.formalizacao ? <span>Relatório formalizado em {datas.formalizacao}</span> : null}
 
           <div className="report-hero__total">

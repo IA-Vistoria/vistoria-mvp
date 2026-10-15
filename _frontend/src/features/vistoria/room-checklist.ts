@@ -3,6 +3,27 @@ import type { TipoAmbiente } from "./types";
 /**
  * Rótulos legíveis dos códigos canônicos de ElementoInspecao do backend (F1-4).
  */
+/** Elemento depois de "em", com a preposição contraída ("nas paredes", "no piso e no rodapé"). Igual ao backend. */
+export const EM_ELEMENTO: Record<string, string> = {
+  BOX_VEDACAO: "no box e na vedação",
+  RALO_CAIMENTO: "no ralo e no caimento do piso",
+  REJUNTE_REVESTIMENTO: "no rejunte e no revestimento",
+  LOUCAS_METAIS: "nas louças e nos metais",
+  BANCADA_CUBA: "na bancada e na cuba",
+  TETO_FORRO: "no teto",
+  PORTA: "na porta",
+  PONTOS_AGUA_GAS: "nos pontos de água e gás",
+  TOMADAS_INTERRUPTORES: "nas tomadas e nos interruptores",
+  PISO_RODAPE: "no piso e no rodapé",
+  JANELA_ESQUADRIA: "na janela",
+  TANQUE: "no tanque",
+  PAREDES: "nas paredes",
+  GUARDA_CORPO: "no guarda-corpo",
+  QUADRO_ELETRICO: "no quadro elétrico",
+  INTERFONE: "no interfone",
+  PORTAO: "no portão",
+};
+
 export const ROTULOS_ELEMENTO: Record<string, string> = {
   BOX_VEDACAO: "box e vedação",
   RALO_CAIMENTO: "ralo e caimento do piso",

@@ -298,7 +298,8 @@ describe("HomeScreen", () => {
       totalPaginas: 1,
     });
     render(<HomeScreen />);
-    expect(await screen.findByText(/0 de 1 apontamentos conferidos/)).toBeDefined();
+    // RF-4: o anel já mostra 0/1; a linha de detalhe diz a próxima ação.
+    expect(await screen.findByText(/^Conferir 1 apontamento/)).toBeDefined();
     expect(screen.queryByText(/4 de 4/)).toBeNull();
     expect(screen.queryByText(/5 de 5/)).toBeNull();
   });
@@ -362,7 +363,7 @@ describe("HomeScreen", () => {
     const linkPerfil = await screen.findByRole("link", { name: "Abrir perfil" });
     expect(linkPerfil.getAttribute("href")).toBe("/perfil");
 
-    expect(screen.getByText("próximo: Sala")).toBeDefined();
+    expect(screen.getByText("Próximo: Sala")).toBeDefined();
     expect(screen.queryByText(/Marcelo ·/)).toBeNull();
   });
 
@@ -493,3 +494,57 @@ describe("HomeScreen — painel v3 (cor com significado)", () => {
     expect(anel?.style.getPropertyValue("--progresso")).toBe("50%");
   });
 });
+
+describe("HomeScreen — revisão final (RF-4, F3, V7)", () => {
+  function emConferencia(respondidos: boolean[]): VistoriaResponse {
+    return {
+      ...vistoria([]), status: "REVISAO_PENDENTE",
+      apontamentos: respondidos.map((r, i) => ({
+        id: `a-${i}`, ambienteId: 5, ambienteNome: "Sala", elemento: "PAREDES", defeito: "UMIDADE",
+        titulo: "Parede · umidade", gravidade: "MEDIA" as const, confianca: "ALTA" as const,
+        representante: { imagemId: 1, indiceAchado: i }, membros: [{ imagemId: 1, indiceAchado: i }],
+        fotos: [1], respondido: r, decisao: r ? "CONCORDO" : null,
+      })),
+    };
+  }
+
+  it("conferência parcial diz quantos faltam, sem repetir a fração do anel", async () => {
+    mockListagem({ andamento: pagina([emConferencia([true, false, false])]) });
+    render(<HomeScreen />);
+    expect(await screen.findByText(/^Faltam 2 apontamentos/)).toBeDefined();
+    expect(screen.queryByText(/de 3 apontamentos conferidos/)).toBeNull();
+  });
+
+  it("saudação aponta o que falta conferir quando a lista está completa", async () => {
+    mockListagem({ andamento: pagina([emConferencia([true, false, false]), { ...emConferencia([false]), id: 11 }]) });
+    render(<HomeScreen />);
+    expect(await screen.findByText("Você tem 3 apontamentos para conferir.")).toBeDefined();
+  });
+
+  it("cartão de vistoria tem seta indicando que abre", async () => {
+    mockListagem({ andamento: pagina([vistoria([])]) });
+    render(<HomeScreen />);
+    const cartao = await screen.findByRole("button", { name: /Apto 704/ });
+    expect(cartao.querySelector(".home-inspection-card__seta")).not.toBeNull();
+  });
+});
+
+describe("HomeScreen — concluídas com gravidade (F2)", () => {
+  it("cartão de relatório concluído mostra as etiquetas de gravidade", async () => {
+    const user = userEvent.setup();
+    const concluida = {
+      ...vistoria([]), id: 30, endereco: "Casa Azul", status: "RELATORIO_DISPONIVEL" as const, dataConclusao: "2026-10-09T12:00:00",
+      apontamentos: [{
+        id: "a-1", ambienteId: 5, ambienteNome: "Sala", elemento: "PAREDES", defeito: "UMIDADE", titulo: "Parede · umidade",
+        gravidade: "ALTA" as const, confianca: "ALTA" as const, representante: { imagemId: 1, indiceAchado: 0 },
+        membros: [{ imagemId: 1, indiceAchado: 0 }], fotos: [1], respondido: true, decisao: "CONCORDO",
+      }],
+    };
+    mockListagem({ andamento: pagina([vistoria([])]), concluidas: pagina([concluida], 1, 20) });
+    render(<HomeScreen />);
+    await user.click(await screen.findByRole("button", { name: "Concluídas 1" }));
+    const cartao = screen.getByRole("button", { name: /Casa Azul/ });
+    expect(cartao.querySelector(".etiqueta-gravidade--atencao")?.textContent).toBe("1 atenção");
+  });
+});
+

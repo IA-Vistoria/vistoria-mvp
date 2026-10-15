@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ApiError } from "@/lib/api";
 import { setSession } from "@/lib/auth";
 import { trocarSenha } from "./profile-service";
+import { CampoSenha } from "@/components/ui/campo-senha";
 
 interface TrocarSenhaSheetProps {
   onClose: () => void;
@@ -73,9 +74,8 @@ export function TrocarSenhaSheet({ onClose, onSucesso }: TrocarSenhaSheetProps) 
         <form onSubmit={handleSubmit} style={{ marginTop: 16 }}>
           <div className="field">
             <label htmlFor="senha-atual-input">Senha atual</label>
-            <input
+            <CampoSenha
               id="senha-atual-input"
-              type="password"
               required
               value={senhaAtual}
               onChange={(e) => setSenhaAtual(e.target.value)}
@@ -86,9 +86,8 @@ export function TrocarSenhaSheet({ onClose, onSucesso }: TrocarSenhaSheetProps) 
 
           <div className="field" style={{ marginTop: 12 }}>
             <label htmlFor="nova-senha-input">Nova senha</label>
-            <input
+            <CampoSenha
               id="nova-senha-input"
-              type="password"
               required
               minLength={8}
               value={novaSenha}
@@ -99,9 +98,8 @@ export function TrocarSenhaSheet({ onClose, onSucesso }: TrocarSenhaSheetProps) 
 
           <div className="field" style={{ marginTop: 12 }}>
             <label htmlFor="confirmar-nova-senha-input">Confirmar nova senha</label>
-            <input
+            <CampoSenha
               id="confirmar-nova-senha-input"
-              type="password"
               required
               minLength={8}
               value={confirmarNovaSenha}

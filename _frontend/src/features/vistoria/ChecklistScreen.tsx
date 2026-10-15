@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { ArrowLeft, Check } from "lucide-react";
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
-import { SEVERITY_BADGE_CLASS, severityVariant } from "./severity";
+import { SEVERITY_LABEL, severityVariant } from "./severity";
+import { AmbienteIcone } from "./AmbienteIcone";
+import { EtiquetasGravidade } from "./EtiquetasGravidade";
+import { contarPorGravidade } from "./resumo-gravidade";
 import { buscarCapacidadesCaptura, buscarVistoria, concluirRelatorio, reabrirParaNovasFotos } from "./vistoria-service";
 import { formatarElementosLimpeza, listarApontamentos, resumoVerificacao } from "./apontamentos";
 import { resumirEvidencias, type SituacaoEvidencia } from "./resumo-evidencias";
@@ -152,10 +155,8 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
 
   const { total: totalApontamentos, respondidos: conferidos } = resumoVerificacao(vistoria);
   const tudoConferido = conferidos === totalApontamentos;
-  const atencoes = groups.reduce(
-    (sum, group) => sum + group.apontamentos.filter((item) => severityVariant(item.gravidade) !== "ok").length,
-    0,
-  );
+  // Mesmo vocabulário e mesma conta do relatório: Atenção ≠ Checar (antes "N atenções" somava as duas).
+  const contagemGravidade = contarPorGravidade(groups.flatMap((group) => group.apontamentos));
   const pendentes = groups.filter((group) => !group.fotografado);
   // Lacuna = ambiente sem foto ou sem apontamentos e sem evidência suficiente
   // (o mesmo critério do cartão de alerta exibido no grupo).
@@ -249,9 +250,10 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
           <span
             className={`checklist-hero__ring${tudoConferido && semLacunas ? " is-done" : ""}`}
             role="img"
-            aria-label={!tudoConferido ? "Pontos ainda pendentes" : semLacunas ? "Todas as respostas registradas" : "Respostas registradas, com lacunas na vistoria"}
+            style={{ "--progresso": `${totalApontamentos > 0 ? Math.round((conferidos / totalApontamentos) * 100) : 100}%` } as CSSProperties}
+            aria-label={!tudoConferido ? `${conferidos} de ${totalApontamentos} respostas registradas` : semLacunas ? "Todas as respostas registradas" : "Respostas registradas, com lacunas na vistoria"}
           >
-            {tudoConferido && semLacunas ? <Check size={32} strokeWidth={3} aria-hidden="true" /> : <span className="checklist-hero__dot" />}
+            {tudoConferido && semLacunas ? <Check size={32} strokeWidth={3} aria-hidden="true" /> : <span aria-hidden="true">{conferidos}/{totalApontamentos}</span>}
           </span>
           <div className="checklist-hero__tabs" aria-label="Etapas da vistoria">
             <span>Fotografar</span>
@@ -271,11 +273,11 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
               {contar("NAO_AVALIADO")} {contar("NAO_AVALIADO") === 1 ? "não avaliado" : "não avaliados"}
             </span>
           ) : null}
-          {atencoes > 0 ? <span className="badge badge--warn">{atencoes} atenções</span> : null}
+          <EtiquetasGravidade contagem={contagemGravidade} className="checklist-summary__gravidade" />
           {lacunas > 0 ? (
             <span className="badge badge--warn">{lacunas} {lacunas === 1 ? "ambiente com lacuna" : "ambientes com lacunas"}</span>
-          ) : atencoes === 0 ? (
-            <span className="badge badge--ok">Sem atenções</span>
+          ) : contagemGravidade.total === 0 ? (
+            <span className="badge badge--ok">Sem apontamentos</span>
           ) : null}
         </div>
 
@@ -318,7 +320,8 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
         {groups.map((group) => (
           <div key={group.ambienteId} className="checklist-group" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <p className="checklist-group__title" style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--text-secondary)", marginTop: 6 }}>
-              {group.nome}
+              <AmbienteIcone nome={group.nome} />
+              <span>{group.nome}</span>
             </p>
             {!group.fotografado ? (
               <div className="card">
@@ -380,14 +383,20 @@ export function ChecklistScreen({ vistoriaId }: ChecklistScreenProps) {
                     return (
                       <div key={apontamento.id} className="card checklist-item">
                         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
-                          <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: "-0.01em" }}>{apontamento.titulo}</span>
-                          <span className={leitura === "NAO_AVALIADO" ? "badge badge--warn" : apontamento.respondido ? "badge badge--ok" : SEVERITY_BADGE_CLASS[variant]}>{status}</span>
+                          <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
+                            <span className={`report-finding__gravidade gravidade--${variant === "bad" ? "atencao" : variant === "warn" ? "checar" : "leve"}`}>
+                              {SEVERITY_LABEL[variant]}
+                            </span>
+                            <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: "-0.01em" }}>{apontamento.titulo}</span>
+                          </span>
+                          {/* Estado (respondido ou não) em selo próprio; a cor de gravidade fica só na etiqueta acima. */}
+                          <span className={leitura === "NAO_AVALIADO" ? "badge badge--warn" : apontamento.respondido ? "badge badge--ok" : "badge badge--neutral"}>{status}</span>
                         </div>
                         <p style={{ marginTop: 6, fontSize: 12.8, lineHeight: 1.55, color: "var(--text-secondary)" }}>{descricao}</p>
                         {vistoria.status === "REVISAO_PENDENTE" ? (
                           <div className="checklist-item__acoes">
                             <Link
-                              className="checklist-item__rever"
+                              className={`checklist-item__rever${apontamento.respondido ? " is-secundaria" : ""}`}
                               href={`/imovel/${vistoriaId}/verificacao?apontamento=${encodeURIComponent(apontamento.id)}`}
                               aria-label={`${apontamento.respondido ? "Rever resposta" : "Responder"}: ${apontamento.titulo}`}
                             >

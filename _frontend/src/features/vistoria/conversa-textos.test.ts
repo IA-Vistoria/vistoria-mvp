@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TEXTOS_FOTO, aberturaCaptura, artigoDoAmbiente, aberturaVerificacao, formatarElementosVisiveis, saudacao, textoAnalisesEmAndamento, textoSemAchados } from "./conversa-textos";
+import { TEXTOS_FOTO, aberturaCaptura, artigoDoAmbiente, aberturaVerificacao, formatarElementosVisiveis, saudacao, textoAnalisesEmAndamento, textoSemAchados, trocaDeAmbiente } from "./conversa-textos";
 
 describe("textos da conversa guiada", () => {
   it.each([0, 1, 2])("foto suficiente sem achado não aprova o imóvel na variação %i", (indice) => {
@@ -40,13 +40,22 @@ describe("textos da conversa guiada", () => {
   it("distingue início e retomada da verificação com total real", () => {
     expect(aberturaVerificacao(0, 3)).toContain("um de cada vez");
     expect(aberturaVerificacao(2, 3)).toBe("Você já conferiu 2 de 3. Vamos continuar de onde parou.");
-    expect(aberturaCaptura("Sala", true)).toContain("continuar fotografando");
+    expect(aberturaCaptura("Sala", true)).toBe("Estas são as fotos que você já enviou da sala. Continue de onde parou.");
+  });
+
+  it("concorda o verbo com o que foi visto (está/estão)", () => {
+    expect(textoSemAchados(1, "o tanque")).toBe("Foto registrada. O tanque está visível; não encontrei indícios de problemas nesta foto.");
+    expect(textoSemAchados(1, "as paredes")).toBe("Foto registrada. As paredes estão visíveis; não encontrei indícios de problemas nesta foto.");
+    expect(textoSemAchados(1, "o piso e os rodapés")).toContain("O piso e os rodapés estão visíveis");
   });
 
   it("formata lista de elementos visíveis em português falado", () => {
     expect(formatarElementosVisiveis(["PAREDES"])).toBe("as paredes");
-    expect(formatarElementosVisiveis(["PAREDES", "PISO_RODAPE"])).toBe("as paredes e o piso e os rodapés");
-    expect(formatarElementosVisiveis(["PAREDES", "PISO_RODAPE", "TETO_FORRO"])).toBe("as paredes, o piso e os rodapés e o forro do teto");
+    // Uma lista só, com vírgulas e um "e" no fim (antes: "o piso e os rodapés e os pontos elétricos e tomadas").
+    expect(formatarElementosVisiveis(["PISO_RODAPE"])).toBe("o piso e os rodapés");
+    expect(formatarElementosVisiveis(["PAREDES", "PISO_RODAPE"])).toBe("as paredes, o piso e os rodapés");
+    expect(formatarElementosVisiveis(["PAREDES", "PISO_RODAPE", "TETO_FORRO"])).toBe("as paredes, o piso, os rodapés e o forro do teto");
+    expect(formatarElementosVisiveis(["PISO_RODAPE", "TOMADAS_INTERRUPTORES"])).toBe("o piso, os rodapés, as tomadas e os interruptores");
     expect(formatarElementosVisiveis([])).toBeNull();
   });
 
@@ -67,10 +76,22 @@ describe("textos da conversa guiada", () => {
 
     it("abre a captura sem artigo errado", () => {
       expect(aberturaCaptura("Varanda", false)).toContain("Vamos fotografar a varanda.");
-      expect(aberturaCaptura("Lavanderia", true)).toContain("fotografando a lavanderia");
-      expect(aberturaCaptura("Quarto do Pedro", false)).toContain("Vamos fotografar o quarto do pedro.");
+      expect(aberturaCaptura("Lavanderia", true)).toContain("já enviou da lavanderia");
+      // Só a primeira palavra (substantivo comum) vai para minúscula: nomes próprios e números ficam.
+      expect(aberturaCaptura("Quarto do Pedro", false)).toContain("Vamos fotografar o quarto do Pedro.");
       expect(aberturaCaptura("Espaço gourmet", false)).toContain("Vamos fotografar: Espaço gourmet.");
-      expect(aberturaCaptura("Espaço gourmet", true)).toContain("continuar fotografando: Espaço gourmet");
+      expect(aberturaCaptura("Espaço gourmet", true)).toBe("Estas são as fotos que você já enviou de Espaço gourmet. Continue de onde parou.");
+      expect(aberturaCaptura("Quarto 1", true)).toBe("Estas são as fotos que você já enviou do quarto 1. Continue de onde parou.");
+    });
+
+    it("abertura sem fotos traz a dica de luz e deixa o passo a passo para a instrução seguinte", () => {
+      expect(aberturaCaptura("Sala", false)).toBe("Vamos fotografar a sala. Comece pela visão geral, com as luzes acesas e as cortinas abertas.");
+    });
+
+    it("troca de ambiente na verificação concorda com o nome", () => {
+      expect(trocaDeAmbiente("Sala", "Cozinha")).toEqual({ fechamento: "Sala: conferência concluída", proximo: "Agora vamos para a cozinha." });
+      expect(trocaDeAmbiente("Cozinha", "Banheiro social")).toEqual({ fechamento: "Cozinha: conferência concluída", proximo: "Agora vamos para o banheiro social." });
+      expect(trocaDeAmbiente("Sala", "Espaço gourmet").proximo).toBe("Agora vamos para: Espaço gourmet.");
     });
   });
 

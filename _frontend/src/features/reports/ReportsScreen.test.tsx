@@ -114,3 +114,22 @@ describe("ReportsScreen", () => {
     expect(screen.getByRole("button", { name: "Carregar mais" })).toBeDefined();
   });
 });
+
+describe("ReportsScreen — resumo de gravidade por relatório (F2)", () => {
+  it("cada cartão mostra as etiquetas de gravidade do relatório", async () => {
+    const ap = (id: string, gravidade: "ALTA" | "MEDIA" | "BAIXA") => ({
+      id, ambienteId: 1, ambienteNome: "Sala", elemento: "PAREDES", defeito: "UMIDADE", titulo: "Parede · umidade",
+      gravidade, confianca: "ALTA" as const, representante: { imagemId: 1, indiceAchado: 0 },
+      membros: [{ imagemId: 1, indiceAchado: 0 }], fotos: [1], respondido: true, decisao: "CONCORDO",
+    });
+    vi.mocked(listarMinhasVistorias).mockResolvedValue({
+      content: [{ ...baseVistoria, apontamentos: [ap("a", "ALTA"), ap("b", "BAIXA"), ap("c", "BAIXA")] }],
+      pagina: 0, tamanho: 20, totalElementos: 1, totalPaginas: 1,
+    });
+    render(<ReportsScreen />);
+    const cartao = await screen.findByRole("button", { name: /Rua das Flores, 21/ });
+    expect(cartao.querySelector(".etiqueta-gravidade--atencao")?.textContent).toBe("1 atenção");
+    expect(cartao.querySelector(".etiqueta-gravidade--leve")?.textContent).toBe("2 leve");
+  });
+});
+

@@ -38,6 +38,11 @@
   verde fica como marca/ação e ganha camada de significado: cores de gravidade, tom e ícone por
   ambiente, herói do relatório com número dominante e frase-resumo derivada das contagens, Início
   com cabeçalho claro e blocos-filtro numéricos. Spec `interface-premium-2026-10-15/spec-v3-painel.md`.
+- **AD-021 — Revisão final de ponta a ponta (pedido do dono):** gravidade com um vocabulário só
+  (Atenção/Checar/Leve) em checklist, verificação, relatório e listas; textos do chat e do PDF com
+  concordância e preposição contraída por elemento (front e back iguais); prompt do Gemini com listas
+  fechadas de `elementCode`/`defectCode` (`gemini-visual-v3`); mostrar/ocultar senha; data das fotos no
+  relatório sem tratá-la como data da visita (mantém U03). Spec `interface-premium-2026-10-15/spec-revisao-final.md`.
 - Atenção (não alterado): a Política de Privacidade cita "OCI Generative AI" e "Google Gemini";
   remover nomes é decisão jurídica (LGPD, transparência sobre compartilhamento).
 - Preservação: sem push de PR/deploy/DDL; `graphify-out/` fora do commit (regenerado:

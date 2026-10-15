@@ -60,7 +60,7 @@ class ComplementoRelatorioIntegrationTest extends ComplementoIntegrationSupport 
             texto = new PDFTextStripper().getText(documento).replaceAll("\\s+", " ");
         }
         assertThat(texto).contains("Evidências deste ponto", "Comparação das fotos", "O detalhe reforça o indício nas fotos", "Limitações");
-        assertThat(texto).contains("Manifestação do cliente");
+        assertThat(texto).contains("Resposta do cliente:");
     }
 
     private String sha256(byte[] bytes) throws Exception {

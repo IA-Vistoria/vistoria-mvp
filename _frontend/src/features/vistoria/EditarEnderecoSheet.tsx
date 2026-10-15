@@ -67,7 +67,7 @@ export function EditarEnderecoSheet({
               required
               value={endereco}
               onChange={(e) => setEndereco(e.target.value)}
-              placeholder="Ex: Apto 1102 · Ed. Vila Nova"
+              placeholder="Ex.: Rua das Flores, 120, apto 42"
               autoFocus
             />
           </div>
