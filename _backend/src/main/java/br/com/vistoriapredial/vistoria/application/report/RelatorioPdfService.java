@@ -250,6 +250,7 @@ public class RelatorioPdfService {
         // ocupar uma página sozinho (A07).
         html.append("<p class=\"aviso\">").append(AVISO_RELATORIO).append("</p>");
 
+        html.append(blocoResumo(rastro));
         html.append(blocoOQuePedirAConstrutora(rastro));
         html.append(blocoCobertura(rastro));
 
@@ -366,6 +367,45 @@ public class RelatorioPdfService {
      * recomendação livre do provider não vira pedido (AD-014); contestados e
      * não avaliados ficam fora.
      */
+    /**
+     * Resumo da primeira página (AC-P1): contagens por gravidade e por ambiente, tiradas da mesma lista que numera
+     * os apontamentos do corpo (A01, A02…), para o resumo nunca discordar do documento. As faixas usam os mesmos
+     * rótulos dos selos dos cartões. Sem apontamentos, diz isso sem sugerir imóvel aprovado.
+     */
+    private String blocoResumo(RastreabilidadeRelatorio rastro) {
+        List<ApontamentoResponseDto> apontamentos = rastro.apontamentosOrdenados();
+        StringBuilder sb = new StringBuilder("<div class=\"resumo-apontamentos\">")
+                .append("<p class=\"pedidos-titulo\">Resumo dos apontamentos</p>");
+        if (apontamentos.isEmpty()) {
+            return sb.append("<p class=\"valor\">Nenhum apontamento da IA nas fotos analisadas. Isso não significa que ")
+                    .append("o imóvel está sem problemas: veja abaixo a cobertura de cada ambiente.</p></div>")
+                    .toString();
+        }
+
+        Map<String, Long> porGravidade = new LinkedHashMap<>();
+        for (var faixa : List.of(AnaliseVistoria.GravidadeAchado.ALTA, AnaliseVistoria.GravidadeAchado.MEDIA,
+                AnaliseVistoria.GravidadeAchado.BAIXA)) {
+            porGravidade.put(labelGravidade(faixa), 0L);
+        }
+        apontamentos.forEach(ap -> porGravidade.merge(labelGravidade(ap.gravidade()), 1L, Long::sum));
+        Map<String, Long> porAmbiente = apontamentos.stream().collect(Collectors.groupingBy(
+                ap -> ap.ambienteNome() == null ? "Sem ambiente" : ap.ambienteNome(),
+                LinkedHashMap::new, Collectors.counting()));
+
+        sb.append("<table class=\"resumo-tabela\"><tr><td class=\"resumo-coluna\">")
+                .append("<p class=\"resumo-subtitulo\">Por gravidade</p><table class=\"resumo-linhas\">");
+        porGravidade.forEach((rotulo, quantidade) -> sb.append("<tr><td>").append(escape(rotulo))
+                .append("</td><td class=\"resumo-qtde\">").append(quantidade).append("</td></tr>"));
+        sb.append("</table></td><td class=\"resumo-coluna\">")
+                .append("<p class=\"resumo-subtitulo\">Por ambiente</p><table class=\"resumo-linhas\">");
+        porAmbiente.forEach((ambiente, quantidade) -> sb.append("<tr><td>").append(escape(ambiente))
+                .append("</td><td class=\"resumo-qtde\">").append(quantidade).append("</td></tr>"));
+        sb.append("</table></td></tr></table>")
+                .append("<p class=\"resumo-total\">Total: ").append(apontamentos.size())
+                .append(apontamentos.size() == 1 ? " apontamento" : " apontamentos").append("</p></div>");
+        return sb.toString();
+    }
+
     private String blocoOQuePedirAConstrutora(RastreabilidadeRelatorio rastro) {
         List<ApontamentoResponseDto> pedidos = rastro.apontamentosOrdenados().stream()
                 .filter(ap -> {
@@ -1190,6 +1230,14 @@ public class RelatorioPdfService {
               .valor { font-size: 11.5px; line-height: 1.5; }
               .visto-fotos { font-size: 10px; font-weight: bold; color: #5A6072; background: #F1F3F5; padding: 2px 6px; border-radius: 4px; margin-left: 6px; }
               .manifestacao { background: #F9FAFB; border-left: 3px solid #0F766E; padding: 6px 10px; margin-top: 8px; font-size: 11px; }
+              .resumo-apontamentos { border: 1px solid #CBD5E1; border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; page-break-inside: avoid; }
+              .resumo-tabela { width: 100%; border-collapse: collapse; }
+              .resumo-coluna { width: 50%; vertical-align: top; padding-right: 16px; }
+              .resumo-subtitulo { font-size: 10.5px; font-weight: bold; color: #5A6072; margin: 0 0 4px; }
+              .resumo-linhas { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+              .resumo-linhas td { padding: 3px 0; border-bottom: 1px solid #E2E8F0; }
+              .resumo-qtde { text-align: right; font-weight: bold; width: 40px; }
+              .resumo-total { font-size: 11.5px; font-weight: bold; margin: 8px 0 0; }
               .pedidos-construtora { background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; page-break-inside: avoid; }
               .pedidos-titulo { font-size: 13px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: #0F766E; margin: 0 0 10px; }
               .pedidos-lista { font-size: 11.5px; line-height: 1.5; }
