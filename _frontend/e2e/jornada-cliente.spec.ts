@@ -180,14 +180,14 @@ test("fechamento parcial mostra lacunas, cancela sem formalizar e exige ciência
   await page.getByRole("button", { name: "Revisar antes de finalizar" }).click();
   await expect(page).toHaveURL(new RegExp(`/imovel/${parcial.id}/checklist$`));
   expect((await (await request.get(`/api/vistorias/${parcial.id}`, { headers })).json()).status).toBe("REVISAO_PENDENTE");
-  await expect(page.getByText("Respostas registradas")).toBeVisible();
+  await expect(page.getByText("Respostas registradas", { exact: true })).toBeVisible();
   await expect(page.getByText("Tudo conferido")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Finalizar vistoria" }).click();
   const dialog = page.getByRole("dialog", { name: "Revisar antes de finalizar" });
   await expect(dialog).toContainText("Cozinha sem fotos sem fotos");
   await expect(dialog).toContainText("não avaliado");
-  await expect(dialog).toContainText("Depois de finalizar, o relatório não pode ser alterado.");
+  await expect(dialog).toContainText("Depois de gerar o relatório parcial, ele não pode ser alterado.");
   await expect(dialog.getByRole("button", { name: "Voltar ao checklist" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(dialog.getByRole("checkbox")).toBeFocused();
@@ -199,7 +199,7 @@ test("fechamento parcial mostra lacunas, cancela sem formalizar e exige ciência
   expect((await (await request.get(`/api/vistorias/${parcial.id}`, { headers })).json()).status).toBe("REVISAO_PENDENTE");
 
   await page.getByRole("button", { name: "Finalizar vistoria" }).click();
-  const finalizar = dialog.getByRole("button", { name: "Finalizar mesmo assim" });
+  const finalizar = dialog.getByRole("button", { name: "Gerar relatório parcial" });
   await expect(finalizar).toBeDisabled();
   await dialog.getByRole("checkbox", { name: /Entendo que o relatório ficará parcial/ }).check();
   await finalizar.click();

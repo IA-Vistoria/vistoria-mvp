@@ -1,6 +1,9 @@
 import { apiFetch, fetchEvidenceBlob } from "@/lib/api";
 import type {
+  CapacidadesCaptura,
   CategoriaEvidencia,
+  ComplementoFotografico,
+  ReferenciaAchado,
   CriarVistoriaRequest,
   DecisaoRevisao,
   ImagemAnaliseResponse,
@@ -98,6 +101,7 @@ export interface RevisarAchadoRequest {
   indiceAchado: number;
   decisao: DecisaoRevisao;
   contexto?: string;
+  complementoId?: string | null;
 }
 
 export function revisarAchado(vistoriaId: number, request: RevisarAchadoRequest): Promise<VistoriaResponse> {
@@ -112,6 +116,7 @@ export interface RevisarLoteRequest {
   decisao: DecisaoRevisao;
   contexto?: string | null;
   tipoCorrigido?: string | null;
+  complementoId?: string | null;
 }
 
 export function revisarLote(vistoriaId: number, request: RevisarLoteRequest): Promise<VistoriaResponse> {
@@ -178,4 +183,88 @@ export function alterarDadosVistoria(
     method: "PUT",
     body: JSON.stringify(request),
   });
+}
+
+export interface EnviarComplementoCommand {
+  ambienteId: number;
+  origem: ReferenciaAchado;
+  /** Versão da vistoria vista pela pessoa; o servidor recusa se ficou desatualizada. */
+  version: number;
+  /** Chave de idempotência da tentativa; só muda quando o arquivo ou o ponto mudam. */
+  solicitacaoId: string;
+}
+
+/**
+ * Um único arquivo vinculado a um ponto. O servidor define categoria e alvo; o cliente
+ * nunca envia caminho, proprietário nem categoria.
+ */
+export function enviarComplemento(
+  vistoriaId: number,
+  command: EnviarComplementoCommand,
+  file: File | Blob,
+): Promise<ComplementoFotografico> {
+  const body = new FormData();
+  body.append("file", file, file instanceof File ? file.name : "detalhe.jpg");
+  body.append("ambienteId", String(command.ambienteId));
+  body.append("imagemOrigemId", String(command.origem.imagemId));
+  body.append("indiceAchado", String(command.origem.indiceAchado));
+  body.append("analiseHash", command.origem.analiseHash);
+  body.append("version", String(command.version));
+  body.append("solicitacaoId", command.solicitacaoId);
+  return apiFetch<ComplementoFotografico>(`/vistorias/${vistoriaId}/complementos`, { method: "POST", body });
+}
+
+function statusDoErro(erro: unknown): number | null {
+  if (typeof erro === "object" && erro !== null && "problem" in erro) {
+    const problema = (erro as { problem?: { status?: unknown } }).problem;
+    return typeof problema?.status === "number" ? problema.status : null;
+  }
+  return null;
+}
+
+/** Backend sem o recurso (404/405) devolve lista vazia; qualquer outro erro continua sendo erro. */
+export async function listarComplementos(vistoriaId: number): Promise<ComplementoFotografico[]> {
+  try {
+    const lista = await apiFetch<unknown>(`/vistorias/${vistoriaId}/complementos`);
+    return Array.isArray(lista) ? (lista as ComplementoFotografico[]) : [];
+  } catch (erro) {
+    const status = statusDoErro(erro);
+    if (status === 404 || status === 405) return [];
+    throw erro;
+  }
+}
+
+export function buscarComplemento(vistoriaId: number, id: string): Promise<ComplementoFotografico> {
+  return apiFetch<ComplementoFotografico>(`/vistorias/${vistoriaId}/complementos/${id}`);
+}
+
+/** Reconcilia uma tentativa cuja resposta se perdeu: procura pelo UUID antes de reenviar. */
+export async function buscarComplementoPorSolicitacao(
+  vistoriaId: number,
+  solicitacaoId: string,
+): Promise<ComplementoFotografico | null> {
+  const lista = await listarComplementos(vistoriaId);
+  return lista.find((item) => item.solicitacaoId === solicitacaoId) ?? null;
+}
+
+export function reanalisarComplemento(vistoriaId: number, id: string): Promise<ComplementoFotografico> {
+  return apiFetch<ComplementoFotografico>(`/vistorias/${vistoriaId}/complementos/${id}/reanalise`, { method: "POST" });
+}
+
+export function dispensarComplemento(vistoriaId: number, id: string, version: number): Promise<ComplementoFotografico> {
+  return apiFetch<ComplementoFotografico>(`/vistorias/${vistoriaId}/complementos/${id}/dispensa`, {
+    method: "PUT",
+    body: JSON.stringify({ version }),
+  });
+}
+
+/** Capacidade desconhecida (ausente, recusada, malformada) vale como indisponível: nada de upload comum no lugar. */
+export async function buscarCapacidadesCaptura(vistoriaId: number): Promise<CapacidadesCaptura> {
+  try {
+    const capacidades = await apiFetch<unknown>(`/vistorias/${vistoriaId}/capacidades`);
+    const valor = (capacidades as { complementoFotografico?: unknown } | null)?.complementoFotografico;
+    return { complementoFotografico: valor === true };
+  } catch {
+    return { complementoFotografico: false };
+  }
 }

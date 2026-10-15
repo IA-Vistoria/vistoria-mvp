@@ -23,6 +23,42 @@ function vistoria(): VistoriaResponse {
   };
 }
 
+function semPedidos(): VistoriaResponse {
+  const base = vistoria();
+  return { ...base, apontamentos: [], manifestacoes: [] };
+}
+
+describe("montarMensagemEnvio — resultado e datas (U03)", () => {
+  it("zero pedidos registra o relatório sem pedir correção dos 0 pontos", () => {
+    const texto = montarMensagemEnvio(semPedidos());
+    expect(texto).toContain("Encaminho o relatório para registro e conhecimento.");
+    expect(texto).not.toMatch(/correção|0 pontos|O que pedir/);
+    expect(texto).toContain("Código de verificação: ABCD1234.");
+  });
+
+  it("um pedido usa o singular", () => {
+    const base = vistoria();
+    const um = { ...base, apontamentos: base.apontamentos!.slice(0, 1), manifestacoes: [] };
+    expect(montarMensagemEnvio(um)).toContain("Peço a verificação e a correção do ponto listado");
+  });
+
+  it("data da vistoria vem do agendamento, com rótulo próprio", () => {
+    const comData = { ...semPedidos(), dataVistoria: "2026-10-05T13:00:00Z" };
+    expect(montarMensagemEnvio(comData)).toContain("vistoria realizada em 05/10/2026");
+  });
+
+  it("sem data da vistoria, a formalização não vira data da visita", () => {
+    const texto = montarMensagemEnvio(semPedidos());
+    expect(texto).not.toMatch(/feita em|vistoria realizada em/);
+    expect(texto).toContain("relatório formalizado em 08/10/2026");
+  });
+
+  it("sem nenhuma data conhecida não inventa data", () => {
+    const sem = { ...semPedidos(), dataConclusao: null, status: "REVISAO_PENDENTE" as const };
+    expect(montarMensagemEnvio(sem)).not.toMatch(/\d{2}\/\d{2}\/\d{4}/);
+  });
+});
+
 describe("montarMensagemEnvio", () => {
   it("pede só os pontos confirmados e explica o que ficou fora, sem destinatário inventado", () => {
     const texto = montarMensagemEnvio(vistoria());

@@ -12,7 +12,6 @@ const { router } = vi.hoisted(() => ({ router: { push: vi.fn(), replace: vi.fn()
 
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("./vistoria-service", () => ({ buscarVistoria: vi.fn(), buscarAnalisesAmbiente: vi.fn(), submeterVistoria: vi.fn(), excluirVistoria: vi.fn(), alterarDadosVistoria: vi.fn() }));
-vi.mock("./camera-permission", () => ({ hasCameraPermission: () => true, grantCameraPermission: vi.fn() }));
 vi.mock("./calendario", () => ({ baixarIcs: vi.fn() }));
 
 function vistoria(): VistoriaResponse {
@@ -55,6 +54,19 @@ describe("AmbientesScreen", () => {
       }],
     };
   }
+
+  it("entrar no ambiente nunca pede câmera: consultar e usar galeria independem do aviso", async () => {
+    window.sessionStorage.clear();
+    const user = userEvent.setup();
+    vi.mocked(buscarVistoria).mockResolvedValue(comFotoConcluida());
+    render(<AmbientesScreen vistoriaId={10} />);
+    await user.click(await screen.findByRole("button", { name: "Revisitar Sala" }));
+    expect(router.push).toHaveBeenCalledWith("/imovel/10/captura/5");
+    await user.click(screen.getByRole("button", { name: "Fotografar Quarto 2" }));
+    expect(router.push).toHaveBeenCalledWith("/imovel/10/captura/6");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByText(/Posso usar a câmera/)).toBeNull();
+  });
 
   it("ambiente com única foto insuficiente não aparece como pronto", async () => {
     vi.mocked(buscarVistoria).mockResolvedValue(comFotoConcluida());
@@ -117,11 +129,13 @@ describe("AmbientesScreen", () => {
     expect(screen.queryByText("Fotos prontas para análise")).toBeNull();
   });
 
-  it("mostra o painel v1 com percentual, etapas e grade de ambientes", async () => {
+  it("mostra o painel v1 com contagem, etapas e grade de ambientes, sem percentual", async () => {
     render(<AmbientesScreen vistoriaId={10} />);
 
     expect(await screen.findByRole("heading", { name: "Ambientes" })).toBeDefined();
     expect(screen.getByText("0 de 2")).toBeDefined();
+    expect(screen.getAllByText("0/2").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/%/)).toBeNull();
     expect(screen.getByText("Etapa 1 de 4")).toBeDefined();
     expect(screen.getByText("Fotografar")).toBeDefined();
     expect(screen.getByRole("button", { name: "Fotografar Sala" })).toBeDefined();
@@ -280,5 +294,12 @@ describe("AmbientesScreen", () => {
     vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria(), status: "REVISAO_PENDENTE" });
     render(<AmbientesScreen vistoriaId={10} />);
     await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith("/imovel/10/checklist"));
+  });
+
+  it("a ação principal diz qual ambiente continua, sem artigo nem preposição por gênero", async () => {
+    render(<AmbientesScreen vistoriaId={10} />);
+
+    expect(await screen.findByRole("button", { name: "Continuar: Sala" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: /Continuar no/ })).toBeNull();
   });
 });

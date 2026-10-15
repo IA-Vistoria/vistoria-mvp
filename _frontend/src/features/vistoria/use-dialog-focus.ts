@@ -13,6 +13,10 @@ export function useDialogFocus(
     const anterior = document.activeElement;
     initialFocusRef.current?.focus();
     function onKeyDown(event: KeyboardEvent) {
+      // Um aviso pode abrir sobre outro modal (câmera sobre detalhe). Só o
+      // último modal responde ao teclado, sem fechar ou capturar foco do anterior.
+      const modais = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+      if (modais.length > 0 && modais.item(modais.length - 1) !== dialogRef.current) return;
       if (event.key === "Escape") {
         event.preventDefault();
         closeRef.current();

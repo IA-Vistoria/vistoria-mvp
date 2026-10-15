@@ -14,7 +14,7 @@ export const ONBOARDING_SLIDES: OnboardingSlide[] = [
   {
     eyebrow: "",
     title: "Você fotografa, eu analiso.",
-    body: "Eu aponto rachadura, mofo, infiltração e falta de acabamento nas suas fotos.",
+    body: "A análise identifica indícios visíveis nas fotos, como rachadura, mofo, infiltração e falta de acabamento. Confira os pontos no local; se algo não ficar claro, registre outro ângulo ou sua dúvida.",
     foot: "",
     cta: "Continuar",
   },
@@ -28,7 +28,7 @@ export const ONBOARDING_SLIDES: OnboardingSlide[] = [
   {
     eyebrow: "",
     title: "Sua foto vira documento.",
-    body: "O relatório sai em PDF, com foto, descrição e data, pronto para enviar antes de assinar o recebimento.",
+    body: "O relatório sai em PDF, com foto, descrição e data, para você reunir seus registros e enviar quando decidir.",
     foot: "",
     cta: "Começar",
   },

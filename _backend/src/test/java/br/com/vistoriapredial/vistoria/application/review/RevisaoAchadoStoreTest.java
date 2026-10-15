@@ -62,4 +62,18 @@ class RevisaoAchadoStoreTest {
         assertThat(after21).isNull();
         assertThat(store.read(after21)).isEmpty();
     }
+
+    @Test
+    void shouldRoundTripComplementoIdAndReadLegacyDocumentsWithoutIt() {
+        java.util.UUID complemento = java.util.UUID.fromString("00000000-0000-0000-0000-0000000000c1");
+        String doc = store.upsert(null, new RevisaoAchado(
+                20L, 0, DecisaoRevisao.CONCORDO, null, null, Instant.parse("2026-09-30T10:00:00Z"), complemento));
+
+        assertThat(store.read(doc).getFirst().complementoId()).isEqualTo(complemento);
+
+        String legacy = "{\"version\":1,\"revisoes\":[{\"imagemId\":20,\"indiceAchado\":0,\"decisao\":\"CONCORDO\","
+                + "\"contexto\":null,\"tipoCorrigido\":null,\"revisadoEm\":\"2026-09-30T10:00:00Z\"}]}";
+        assertThat(store.read(legacy).getFirst().complementoId()).isNull();
+        assertThat(new RevisaoAchado(1L, 0, DecisaoRevisao.CONCORDO, null, null, null).complementoId()).isNull();
+    }
 }

@@ -138,4 +138,25 @@ class ExclusaoVistoriaIntegrationTest extends FotosIntegrationSupport {
                         .header("Authorization", bearer(user)))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void excluiVistoriaComComplementoRemovendoFilhosFotosEArquivos() throws Exception {
+        var owner = user();
+        var v = create(owner);
+        long id = v.get("id").longValue();
+        long ambienteId = v.get("ambientes").get(0).get("id").longValue();
+        upload(owner, id, ambienteId, "VISAO_GERAL", "origem.jpg", "image/jpeg", picture("image/jpeg"));
+        upload(owner, id, ambienteId, "DETALHE", "detalhe.png", "image/png", picture("image/png"));
+        finishAsyncBeforeCleanup();
+        var fotos = mapper.readTree(httpGet(owner, "/api/vistorias/" + id).body()).get("imagens");
+        seedComplemento(id, fotos.get(0).get("id").longValue(), fotos.get(1).get("id").longValue());
+        int arquivosAntes = storedFiles().size();
+
+        assertThat(httpDelete(owner, "/api/vistorias/" + id).statusCode()).isEqualTo(204);
+
+        assertThat(inspections.findById(id)).isEmpty();
+        assertThat(complementoRepository.findByVistoriaIdOrderByDataCriacaoAscIdAsc(id)).isEmpty();
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM tb_imagem_vistoria WHERE vistoria_id = ?", Integer.class, id)).isZero();
+        assertThat(storedFiles()).hasSize(arquivosAntes - 2);
+    }
 }

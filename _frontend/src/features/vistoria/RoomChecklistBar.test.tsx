@@ -111,4 +111,17 @@ describe("RoomChecklistBar", () => {
     expect(onDispensarElemento).toHaveBeenCalledWith("PORTA");
     expect(screen.queryByRole("button", { name: "Marcar teto como não tem aqui" })).toBeNull();
   });
+
+  it("a barra de cobertura expõe contagens, não percentual, e dispensado não conta como coberto", () => {
+    render(<RoomChecklistBar itens={[
+      item("PAREDES", "paredes", "coberto"), item("PORTA", "porta", "dispensado"), item("PISO_RODAPE", "piso", "pendente"),
+    ]} ambienteNome="Sala" />);
+
+    const barra = screen.getByRole("progressbar", { name: "Cobertura do ambiente" });
+    expect(barra.getAttribute("aria-valuenow")).toBe("1");
+    expect(barra.getAttribute("aria-valuemax")).toBe("3");
+    expect(barra.getAttribute("aria-valuetext")).toBe("1 de 3 cobertos · 1 dispensado");
+    expect(screen.queryByText(/%/)).toBeNull();
+    expect(barra.getAttribute("aria-label")).not.toMatch(/%/);
+  });
 });

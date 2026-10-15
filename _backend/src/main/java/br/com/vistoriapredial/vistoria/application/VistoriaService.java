@@ -97,6 +97,8 @@ public class VistoriaService {
     private final VistoriaLegadoRepository vistoriaLegadoRepository;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private PlatformTransactionManager transactionManager;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private br.com.vistoriapredial.vistoria.persistence.ComplementoFotograficoRepository complementoRepository;
 
     public VistoriaService(
             VistoriaRepository vistoriaRepository,
@@ -325,7 +327,7 @@ public class VistoriaService {
         }
     }
 
-    private void validarCotasDeUpload(Vistoria vistoria, AmbienteVistoria ambiente) {
+    void validarCotasDeUpload(Vistoria vistoria, AmbienteVistoria ambiente) {
         if (vistoria.getImagens().size() >= MAX_FOTOS_POR_VISTORIA) {
             throw new br.com.vistoriapredial.vistoria.application.exception.QuotaFotosExcedidaException(
                     "Esta vistoria já atingiu o limite máximo de " + MAX_FOTOS_POR_VISTORIA + " fotos.");
@@ -350,6 +352,11 @@ public class VistoriaService {
                 .filter(item -> item.getId().equals(imagemId))
                 .findFirst()
                 .orElseThrow(EvidenceNotFoundException::new);
+        if (complementoRepository != null
+                && complementoRepository.existsByImagemOrigemIdOrImagemDetalheId(imagemId, imagemId)) {
+            throw new br.com.vistoriapredial.vistoria.application.exception.ComplementoConflictException(
+                    "Esta foto faz parte de um esclarecimento por foto e não pode ser removida isoladamente.");
+        }
         String storedPath = imagem.getUrl();
         vistoria.getImagens().remove(imagem);
         vistoria.setRevisaoUsuario(reviewStore.removerDaImagem(vistoria.getRevisaoUsuario(), imagemId));
@@ -393,6 +400,7 @@ public class VistoriaService {
         if (vistoriaLegadoRepository != null) {
             vistoriaLegadoRepository.excluirPorVistoriaId(vistoriaId);
         }
+        excluirComplementos(vistoriaId);
         vistoriaRepository.delete(vistoria);
 
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
@@ -419,7 +427,29 @@ public class VistoriaService {
         }
     }
 
-    private void compensarArquivoSeTransacaoNaoConcluir(String storedPath, Long vistoriaId) {
+    /** Esclarecimento que falhou precisa de retry ou dispensa explícita; em andamento apenas aguarda. */
+    private void exigirEsclarecimentosTratados(Long vistoriaId) {
+        if (complementoRepository == null) {
+            return;
+        }
+        boolean falhaPendente = complementoRepository.findByVistoriaIdOrderByDataCriacaoAscIdAsc(vistoriaId).stream()
+                .anyMatch(c -> c.getStatus() == StatusAnaliseImagem.FALHOU && c.getDispensadoEm() == null);
+        if (falhaPendente) {
+            throw new br.com.vistoriapredial.vistoria.application.exception.ComplementoConflictException(
+                    "Um esclarecimento por foto falhou. Tente novamente ou continue sem ele antes de enviar a vistoria.");
+        }
+    }
+
+    /** Os complementos referenciam as fotos por FK; saem antes da vistoria e de suas imagens. */
+    private void excluirComplementos(Long vistoriaId) {
+        if (complementoRepository == null) {
+            return;
+        }
+        complementoRepository.deleteAll(complementoRepository.findByVistoriaIdOrderByDataCriacaoAscIdAsc(vistoriaId));
+        complementoRepository.flush();
+    }
+
+    void compensarArquivoSeTransacaoNaoConcluir(String storedPath, Long vistoriaId) {
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
             return;
         }
@@ -537,6 +567,7 @@ public class VistoriaService {
             throw new InvalidEvidenceException(
                     "Adicione ao menos uma evidência antes de enviar a vistoria.");
         }
+        exigirEsclarecimentosTratados(vistoriaId);
         if (!permitirParcial) {
             List<String> ambientesAusentes = vistoria.ambientesSemVisaoGeral();
             if (!ambientesAusentes.isEmpty()) {
@@ -565,13 +596,16 @@ public class VistoriaService {
         RevisarAchadoCommand normalized = validateReview(command);
         preLaudoParser.requireFinding(
                 vistoria, normalized.imagemId(), normalized.indiceAchado());
+        exigirComparacaoAtual(vistoria, normalized.complementoId(),
+                List.of(new ConsolidadorAchados.MembroApontamento(normalized.imagemId(), normalized.indiceAchado())));
         RevisaoAchado review = new RevisaoAchado(
                 normalized.imagemId(),
                 normalized.indiceAchado(),
                 normalized.decisao(),
                 normalized.contexto(),
                 normalized.tipoCorrigido(),
-                Instant.now(clock));
+                Instant.now(clock),
+                normalized.complementoId());
         vistoria.setRevisaoUsuario(reviewStore.upsert(vistoria.getRevisaoUsuario(), review));
         return salvarComControleConcorrencia(vistoria);
     }
@@ -618,6 +652,9 @@ public class VistoriaService {
         for (RevisarLoteCommand.MembroCommand m : command.membros()) {
             preLaudoParser.requireFinding(vistoria, m.imagemId(), m.indiceAchado());
         }
+        exigirComparacaoAtual(vistoria, command.complementoId(), command.membros().stream()
+                .map(m -> new ConsolidadorAchados.MembroApontamento(m.imagemId(), m.indiceAchado()))
+                .toList());
         String revisaoUsuario = vistoria.getRevisaoUsuario();
         Instant agora = Instant.now(clock);
         for (RevisarLoteCommand.MembroCommand m : command.membros()) {
@@ -627,7 +664,8 @@ public class VistoriaService {
                     command.decisao(),
                     context,
                     command.tipoCorrigido(),
-                    agora);
+                    agora,
+                    command.complementoId());
             revisaoUsuario = reviewStore.upsert(revisaoUsuario, review);
         }
         vistoria.setRevisaoUsuario(revisaoUsuario);
@@ -643,6 +681,7 @@ public class VistoriaService {
         if (vistoria.getStatus() != VistoriaStatus.REVISAO_PENDENTE) {
             throw new StaleInspectionException();
         }
+        exigirSemEsclarecimentoPendente(vistoriaId);
         if (existeApontamentoSemManifestacao(vistoria)) {
             throw new IncompleteReviewException();
         }
@@ -668,6 +707,53 @@ public class VistoriaService {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("Algoritmo SHA-256 indisponível", e);
         }
+    }
+
+    /**
+     * Uma resposta que cita uma comparação só vale para a comparação atual do ponto: a
+     * ultrapassada (ou inexistente) é recusada em vez de ser registrada como ciência.
+     */
+    private void exigirComparacaoAtual(
+            Vistoria vistoria, UUID complementoId, List<ConsolidadorAchados.MembroApontamento> membros) {
+        ConsolidadorAchados.Consolidacao consolidacao = consolidar(vistoria);
+        for (ConsolidadorAchados.MembroApontamento membro : membros) {
+            UUID comparacaoAtual = consolidacao == null ? null : consolidacao.apontamentos().stream()
+                    .filter(ap -> ap.membros().contains(membro))
+                    .map(ConsolidadorAchados.Apontamento::complementoAtualId)
+                    .filter(java.util.Objects::nonNull)
+                    .findFirst().orElse(null);
+            if (!java.util.Objects.equals(complementoId, comparacaoAtual)) {
+                throw new br.com.vistoriapredial.vistoria.application.exception.ComplementoConflictException(
+                        "A resposta precisa considerar a comparação atual. Reabra o ponto e responda de novo.");
+            }
+        }
+    }
+
+    /** Formalizar com comparação em andamento ou falha sem tratamento geraria um relatório já defasado. */
+    private void exigirSemEsclarecimentoPendente(Long vistoriaId) {
+        if (complementoRepository == null) {
+            return;
+        }
+        boolean pendente = complementoRepository.findByVistoriaIdOrderByDataCriacaoAscIdAsc(vistoriaId).stream()
+                .anyMatch(c -> c.getStatus() == StatusAnaliseImagem.PENDENTE
+                        || c.getStatus() == StatusAnaliseImagem.PROCESSANDO
+                        || (c.getStatus() == StatusAnaliseImagem.FALHOU && c.getDispensadoEm() == null));
+        if (pendente) {
+            throw new br.com.vistoriapredial.vistoria.application.exception.ComplementoConflictException(
+                    "Há um esclarecimento por foto em andamento ou com falha. Conclua-o ou continue sem ele antes de formalizar.");
+        }
+    }
+
+    private ConsolidadorAchados.Consolidacao consolidar(Vistoria vistoria) {
+        String raw = vistoria.getPreLaudoIa();
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        AnaliseVistoria analise = preLaudoParser.parse(vistoria, raw);
+        List<ConsolidadorAchados.AmbienteInfo> ambientes = vistoria.getAmbientes().stream()
+                .map(ConsolidadorAchados.AmbienteInfo::de)
+                .toList();
+        return new ConsolidadorAchados().consolidar(analise, ambientes, reviewStore.read(vistoria.getRevisaoUsuario()));
     }
 
     private boolean existeApontamentoSemManifestacao(Vistoria vistoria) {
@@ -721,7 +807,8 @@ public class VistoriaService {
                 command.indiceAchado(),
                 command.decisao(),
                 context,
-                null);
+                null,
+                command.complementoId());
     }
 
     private String validateOptionalContext(String context) {

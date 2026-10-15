@@ -64,6 +64,11 @@ public final class ProblemTypes {
     public static final URI QUOTA_EXCEEDED =
             URI.create("urn:vistoria:problem:quota-exceeded");
 
+    public static final URI COMPLEMENT_CONFLICT =
+            URI.create("urn:vistoria:problem:complemento-conflict");
+    public static final URI COMPLEMENT_NOT_FOUND =
+            URI.create("urn:vistoria:problem:complemento-not-found");
+
     private ProblemTypes() {
     }
 }

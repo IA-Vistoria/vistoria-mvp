@@ -38,8 +38,19 @@ public class ConsolidadorAchados {
             List<MembroApontamento> membros,
             List<Long> fotos,
             boolean respondido,
-            String decisao
-    ) {}
+            String decisao,
+            MembroApontamento origemComplemento,
+            UUID complementoAtualId
+    ) {
+        public Apontamento(
+                String id, Long ambienteId, String ambienteNome, ElementoInspecao elemento, TipoDefeito defeito,
+                String titulo, AnaliseVistoria.GravidadeAchado gravidade, AnaliseVistoria.ConfiancaAchado confianca,
+                MembroApontamento representante, List<MembroApontamento> membros, List<Long> fotos,
+                boolean respondido, String decisao) {
+            this(id, ambienteId, ambienteNome, elemento, defeito, titulo, gravidade, confianca, representante,
+                    membros, fotos, respondido, decisao, representante, null);
+        }
+    }
 
     public record LimpezaPendente(
             Long ambienteId,
@@ -139,9 +150,30 @@ public class ConsolidadorAchados {
             }
         }
 
-        // 2. Separar sujeira (LimpezaPendente) e agrupar apontamentos
+        // 2. Vínculos explícitos de complemento: só a comparação que reforça o indício, na mesma região,
+        // une achados do detalhe ao ponto de origem. Fotos de detalhe nunca se agrupam por heurística.
+        List<AnaliseVistoria.ComplementoAnalise> complementos =
+                analise.complementos() != null ? analise.complementos() : List.of();
+        Set<Long> fotosDeDetalhe = complementos.stream()
+                .map(AnaliseVistoria.ComplementoAnalise::imagemDetalheId)
+                .collect(Collectors.toCollection(HashSet::new));
+        Map<MembroApontamento, MembroApontamento> origemDoRelacionado = new HashMap<>();
+        for (AnaliseVistoria.ComplementoAnalise complemento : complementos) {
+            if (reforcaNaMesmaRegiao(complemento)) {
+                MembroApontamento origem = new MembroApontamento(
+                        complemento.origem().imagemId(), complemento.origem().indiceAchado());
+                for (Integer indice : complemento.indicesAchadosRelacionados()) {
+                    origemDoRelacionado.putIfAbsent(
+                            new MembroApontamento(complemento.imagemDetalheId(), indice), origem);
+                }
+            }
+        }
+
+        // 3. Separar sujeira (LimpezaPendente) e agrupar apontamentos
         Map<Long, List<ItemAchado>> sujeiraPorAmbiente = new LinkedHashMap<>();
         Map<String, List<ItemAchado>> gruposApontamentos = new LinkedHashMap<>();
+        Map<MembroApontamento, String> grupoDoMembro = new HashMap<>();
+        List<ItemAchado> relacionadosPendentes = new ArrayList<>();
 
         int sequencialSozinho = 0;
         for (ItemAchado item : todosAchados) {
@@ -150,8 +182,15 @@ public class ConsolidadorAchados {
                 continue;
             }
 
-            if (item.elemento() == ElementoInspecao.OUTRO || item.defeito() == TipoDefeito.OUTRO) {
-                gruposApontamentos.put("sozinho-" + (++sequencialSozinho), List.of(item));
+            boolean detalheDeComplemento = fotosDeDetalhe.contains(item.imagemId());
+            if (detalheDeComplemento && origemDoRelacionado.containsKey(item.toMembro())) {
+                relacionadosPendentes.add(item);
+                continue;
+            }
+            if (detalheDeComplemento || item.elemento() == ElementoInspecao.OUTRO || item.defeito() == TipoDefeito.OUTRO) {
+                String chaveSozinho = "sozinho-" + (++sequencialSozinho);
+                gruposApontamentos.put(chaveSozinho, new ArrayList<>(List.of(item)));
+                grupoDoMembro.put(item.toMembro(), chaveSozinho);
                 continue;
             }
 
@@ -160,9 +199,19 @@ public class ConsolidadorAchados {
             String chave = item.ambienteId() + "|" + item.elemento().name() + "|" + item.defeito().name()
                     + "|" + localizacao;
             gruposApontamentos.computeIfAbsent(chave, k -> new ArrayList<>()).add(item);
+            grupoDoMembro.put(item.toMembro(), chave);
+        }
+        for (ItemAchado relacionado : relacionadosPendentes) {
+            String chaveOrigem = grupoDoMembro.get(origemDoRelacionado.get(relacionado.toMembro()));
+            if (chaveOrigem == null) {
+                chaveOrigem = "sozinho-" + (++sequencialSozinho);
+                gruposApontamentos.put(chaveOrigem, new ArrayList<>());
+            }
+            gruposApontamentos.get(chaveOrigem).add(relacionado);
+            grupoDoMembro.put(relacionado.toMembro(), chaveOrigem);
         }
 
-        // 3. Montar Apontamentos consolidados
+        // 4. Montar Apontamentos consolidados
         List<Apontamento> listaApontamentos = new ArrayList<>();
         for (List<ItemAchado> membros : gruposApontamentos.values()) {
             ItemAchado representante = elegerRepresentante(membros);
@@ -174,13 +223,26 @@ public class ConsolidadorAchados {
                     .map(ItemAchado::toMembro)
                     .toList();
 
-            List<Long> fotosDistintas = membros.stream()
-                    .map(ItemAchado::imagemId)
-                    .distinct()
+            List<AnaliseVistoria.ComplementoAnalise> doPonto = complementos.stream()
+                    .filter(c -> membrosList.contains(new MembroApontamento(c.origem().imagemId(), c.origem().indiceAchado())))
                     .toList();
+            UUID complementoAtualId = doPonto.stream()
+                    .filter(c -> !c.dispensado())
+                    .reduce((anterior, posterior) -> posterior)
+                    .map(AnaliseVistoria.ComplementoAnalise::complementoId)
+                    .orElse(null);
+
+            // Fotos do ponto: as dos membros e todo detalhe enviado para esclarecê-lo, mesmo sem sustentar o indício.
+            LinkedHashSet<Long> fotos = new LinkedHashSet<>();
+            membros.forEach(m -> fotos.add(m.imagemId()));
+            doPonto.forEach(c -> fotos.add(c.imagemDetalheId()));
+            List<Long> fotosDistintas = List.copyOf(fotos);
+
+            MembroApontamento origemComplemento = origemCanonica(membrosList, doPonto, fotosDeDetalhe);
 
             boolean respondido = membrosList.stream().allMatch(m ->
-                    reviews.stream().anyMatch(r -> r.matches(m.imagemId(), m.indiceAchado())));
+                    reviews.stream().anyMatch(r -> r.matches(m.imagemId(), m.indiceAchado())
+                            && (complementoAtualId == null || complementoAtualId.equals(r.complementoId()))));
 
             // Decisão mais recente pelo revisadoEm
             String decisao = reviews.stream()
@@ -207,11 +269,13 @@ public class ConsolidadorAchados {
                     membrosList,
                     fotosDistintas,
                     respondido,
-                    decisao
+                    decisao,
+                    origemComplemento,
+                    complementoAtualId
             ));
         }
 
-        // 4. Ordenar Apontamentos:
+        // 5. Ordenar Apontamentos:
         // Ordem do ambiente no roteiro -> Gravidade decrescente -> Representante
         Comparator<Apontamento> compApontamento = Comparator
                 .comparing((Apontamento a) -> ordemAmbientes.getOrDefault(a.ambienteId(), Integer.MAX_VALUE))
@@ -221,7 +285,7 @@ public class ConsolidadorAchados {
 
         listaApontamentos.sort(compApontamento);
 
-        // 5. Montar LimpezaPendente
+        // 6. Montar LimpezaPendente
         List<LimpezaPendente> listaLimpeza = new ArrayList<>();
         for (Map.Entry<Long, List<ItemAchado>> entry : sujeiraPorAmbiente.entrySet()) {
             Long ambId = entry.getKey();
@@ -243,6 +307,33 @@ public class ConsolidadorAchados {
         listaLimpeza.sort(Comparator.comparing((LimpezaPendente l) -> ordemAmbientes.getOrDefault(l.ambienteId(), Integer.MAX_VALUE)));
 
         return new Consolidacao(List.copyOf(listaApontamentos), List.copyOf(listaLimpeza));
+    }
+
+    private boolean reforcaNaMesmaRegiao(AnaliseVistoria.ComplementoAnalise complemento) {
+        return !complemento.dispensado()
+                && complemento.resultado() == br.com.vistoriapredial.vistoria.application.ia.ResultadoComparacao.REFORCA_INDICIO
+                && complemento.correspondencia() == br.com.vistoriapredial.vistoria.application.ia.CorrespondenciaRegiao.MESMA_REGIAO;
+    }
+
+    /**
+     * Origem usada para pedir ou registrar complemento. Nunca é o representante (que muda com
+     * gravidade/confiança): vale a origem já registrada pelo primeiro vínculo ou, sem vínculo,
+     * o menor membro original (fora de fotos de detalhe de complemento).
+     */
+    private MembroApontamento origemCanonica(
+            List<MembroApontamento> membros,
+            List<AnaliseVistoria.ComplementoAnalise> doPonto,
+            Set<Long> fotosDeDetalhe) {
+        if (!doPonto.isEmpty()) {
+            AnaliseVistoria.ComplementoAnalise primeiro = doPonto.getFirst();
+            return new MembroApontamento(primeiro.origem().imagemId(), primeiro.origem().indiceAchado());
+        }
+        Comparator<MembroApontamento> ordem = Comparator.comparingLong(MembroApontamento::imagemId)
+                .thenComparingInt(MembroApontamento::indiceAchado);
+        return membros.stream()
+                .filter(m -> !fotosDeDetalhe.contains(m.imagemId()))
+                .min(ordem)
+                .orElseGet(() -> membros.stream().min(ordem).orElseThrow());
     }
 
     private ItemAchado elegerRepresentante(List<ItemAchado> membros) {

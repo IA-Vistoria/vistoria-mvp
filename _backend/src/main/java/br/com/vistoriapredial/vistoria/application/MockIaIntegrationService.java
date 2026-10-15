@@ -5,7 +5,13 @@ import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoriaDocum
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoriaDocumentFactory.MetadadosExecucao;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoriaDocumentFactory.ObservacaoAchado;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoriaDocumentFactory.ObservacaoImagem;
+import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoriaDocumentFactory.OpcaoResposta;
+import br.com.vistoriapredial.vistoria.application.ia.ComparacaoVisualContract;
+import br.com.vistoriapredial.vistoria.application.ia.CorrespondenciaRegiao;
 import br.com.vistoriapredial.vistoria.application.ia.EvidenciaAnaliseIa;
+import br.com.vistoriapredial.vistoria.application.ia.ResultadoComparacao;
+import br.com.vistoriapredial.vistoria.application.ia.ResultadoComparacaoIa;
+import br.com.vistoriapredial.vistoria.application.ia.SolicitacaoComparacaoIa;
 import br.com.vistoriapredial.vistoria.application.ia.SolicitacaoAnaliseIa;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -34,6 +40,10 @@ public class MockIaIntegrationService implements IaIntegrationService {
 
     @Value("${app.ia.mock.fail-all:false}")
     private boolean failAll;
+
+    /** Cenário de comparação quando o caminho da foto não traz marcador explícito. */
+    @Value("${app.ia.mock.comparacao:REFORCA_INDICIO}")
+    private String cenarioComparacao;
 
     public MockIaIntegrationService(
             AnaliseVistoriaDocumentFactory documentFactory,
@@ -86,6 +96,76 @@ public class MockIaIntegrationService implements IaIntegrationService {
             throw new IllegalStateException(
                     "Não foi possível serializar a observação da imagem.", exception);
         }
+    }
+
+    @Override
+    public boolean suportaComparacao() {
+        return true;
+    }
+
+    /**
+     * Comparação simulada e determinística. O cenário vem de um marcador no caminho do
+     * detalhe (usado por fixtures de teste) ou da propriedade {@code app.ia.mock.comparacao};
+     * nunca de contagem de uploads. Não interpreta a foto real.
+     */
+    @Override
+    public ResultadoComparacaoIa comparar(SolicitacaoComparacaoIa solicitacao) {
+        String caminho = solicitacao.detalhe().storagePath();
+        String cenario = cenarioDe(caminho);
+        if (failAll || "FALHA".equals(cenario)) {
+            throw new IllegalStateException("Falha simulada do provedor de IA.");
+        }
+        return switch (cenario) {
+            case "REFORCA_INDICIO" -> comparacao(solicitacao, CorrespondenciaRegiao.MESMA_REGIAO,
+                    ResultadoComparacao.REFORCA_INDICIO, List.of(0),
+                    detalheSuficiente(caminho, List.of(achadoDoDetalhe())));
+            case "NAO_SUSTENTA_INDICIO" -> comparacao(solicitacao, CorrespondenciaRegiao.MESMA_REGIAO,
+                    ResultadoComparacao.NAO_SUSTENTA_INDICIO, List.of(), detalheSuficiente(caminho, List.of()));
+            case "OUTRA_REGIAO" -> comparacao(solicitacao, CorrespondenciaRegiao.OUTRA_REGIAO,
+                    ResultadoComparacao.INCONCLUSIVO, List.of(), detalheSuficiente(caminho, List.of()));
+            case "INCONCLUSIVO" -> comparacao(solicitacao, CorrespondenciaRegiao.INCERTA,
+                    ResultadoComparacao.INCONCLUSIVO, List.of(), detalheInsuficiente(caminho));
+            default -> throw new IllegalStateException("Cenário de comparação desconhecido: " + cenario);
+        };
+    }
+
+    private String cenarioDe(String caminho) {
+        if (caminho.contains("comparacao-falha")) return "FALHA";
+        if (caminho.contains("comparacao-reforca")) return "REFORCA_INDICIO";
+        if (caminho.contains("comparacao-nao-sustenta")) return "NAO_SUSTENTA_INDICIO";
+        if (caminho.contains("comparacao-outra-regiao")) return "OUTRA_REGIAO";
+        if (caminho.contains("comparacao-inconclusivo")) return "INCONCLUSIVO";
+        return cenarioComparacao == null ? "REFORCA_INDICIO" : cenarioComparacao.strip();
+    }
+
+    private ResultadoComparacaoIa comparacao(SolicitacaoComparacaoIa solicitacao, CorrespondenciaRegiao correspondencia,
+            ResultadoComparacao resultado, List<Integer> indices, ObservacaoImagem detalhe) {
+        return new ResultadoComparacaoIa(solicitacao.complementoId(), solicitacao.origem(), detalhe, correspondencia,
+                resultado, indices, List.of(LIMITACAO_DEMO), modelo(), ComparacaoVisualContract.PROMPT_VERSION);
+    }
+
+    private ObservacaoImagem detalheSuficiente(String caminho, List<ObservacaoAchado> achados) {
+        return new ObservacaoImagem(caminho, AnaliseVistoria.QualidadeEvidencia.SUFICIENTE,
+                "Cenário demonstrativo: detalhe simulado do ponto indicado.", List.of(LIMITACAO_DEMO), null, achados,
+                null, List.of("PAREDES"), ComparacaoVisualContract.PROMPT_VERSION, modelo());
+    }
+
+    private ObservacaoImagem detalheInsuficiente(String caminho) {
+        return new ObservacaoImagem(caminho, AnaliseVistoria.QualidadeEvidencia.INSUFICIENTE,
+                "Cenário demonstrativo: o detalhe não permitiu uma conclusão segura.",
+                List.of(LIMITACAO_DEMO, "Baixa iluminação simulada reduziu a leitura da superfície."),
+                "Fotografe de novo o mesmo ponto, com luz uniforme e a um passo de distância.", List.of(), null,
+                List.of(), ComparacaoVisualContract.PROMPT_VERSION, modelo());
+    }
+
+    private ObservacaoAchado achadoDoDetalhe() {
+        return new ObservacaoAchado("Integridade aparente do revestimento", "parede", "UMIDADE_OU_MOFO_APARENTE",
+                "Cenário demonstrativo: o detalhe simulado mostra a mancha escura com contorno definido.",
+                "Contorno irregular simulado no acabamento.", "Pode estar associado à degradação do revestimento.",
+                AnaliseVistoria.GravidadeAchado.MEDIA, AnaliseVistoria.ConfiancaAchado.MEDIA,
+                "Verificar a origem da umidade presencialmente.", "Parede principal do ambiente (simulação)", null,
+                new AnaliseVistoria.AreaMarcada(0.25, 0.30, 0.45, 0.35), "UMIDADE_INFILTRACAO", null,
+                List.<OpcaoResposta>of(), "PAREDES", "UMIDADE_MOFO");
     }
 
     @Override

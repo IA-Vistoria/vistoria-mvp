@@ -28,6 +28,7 @@ abstract class VistoriaIntegrationSupport {
     @Autowired VistoriaRepository inspections;
     @Autowired JwtService jwt;
     @Autowired PlatformTransactionManager transactions;
+    @Autowired br.com.vistoriapredial.vistoria.persistence.ComplementoFotograficoRepository complementoRepository;
 
     Usuario user() { return user(PerfilEnum.ROLE_CLIENTE); }
     Usuario user(PerfilEnum role) {
@@ -59,6 +60,19 @@ abstract class VistoriaIntegrationSupport {
             var vistoria = inspections.findById(id).orElseThrow();
             change.accept(vistoria);
             inspections.saveAndFlush(vistoria);
+        });
+    }
+
+    /** Registra diretamente um complemento ligando duas fotos já existentes da vistoria (sem passar pela API). */
+    UUID seedComplemento(long vistoriaId, long origemImagemId, long detalheImagemId) {
+        return new TransactionTemplate(transactions).execute(tx -> {
+            var vistoria = inspections.findById(vistoriaId).orElseThrow();
+            var origem = vistoria.getImagens().stream().filter(i -> i.getId().equals(origemImagemId)).findFirst().orElseThrow();
+            var detalhe = vistoria.getImagens().stream().filter(i -> i.getId().equals(detalheImagemId)).findFirst().orElseThrow();
+            var complemento = new br.com.vistoriapredial.vistoria.domain.ComplementoFotografico(
+                    UUID.randomUUID(), UUID.randomUUID(), vistoria, origem.getAmbiente(), origem, 0, "a".repeat(64),
+                    detalhe, "{\"achado\":\"fixture\"}", null, "b".repeat(64), java.time.LocalDateTime.now());
+            return complementoRepository.saveAndFlush(complemento).getId();
         });
     }
 }

@@ -160,4 +160,14 @@ describe("PlanoScreen", () => {
     expect(router.back).toHaveBeenCalled();
     confirmar.mockRestore();
   });
+
+  it("orienta de forma neutra sobre o termo de recebimento, sem mandar assinar ou não assinar", async () => {
+    render(<PlanoScreen vistoriaId={10} />);
+    await screen.findByText("Importante");
+
+    const texto = document.body.textContent ?? "";
+    expect(texto).not.toMatch(/não assine|assine o termo/i);
+    expect(texto).toMatch(/reúna as fotos e anotações/i);
+    expect(texto).toMatch(/avaliação adequada/i);
+  });
 });

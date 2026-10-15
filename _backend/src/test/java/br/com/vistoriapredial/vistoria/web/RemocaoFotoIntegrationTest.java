@@ -71,4 +71,26 @@ class RemocaoFotoIntegrationTest extends FotosIntegrationSupport {
                 .statusCode()).isEqualTo(404);
         assertThat(images.findById(photo.image())).isPresent();
     }
+
+    @Test
+    void fotoLigadaAComplementoNaoESaiIsoladamente() throws Exception {
+        var owner = user(); var v = create(owner); long id = v.get("id").longValue();
+        long room = v.get("ambientes").get(0).get("id").longValue();
+        upload(owner, id, room, "VISAO_GERAL", "origem.jpg", "image/jpeg", picture("image/jpeg"));
+        upload(owner, id, room, "DETALHE", "detalhe.png", "image/png", picture("image/png"));
+        finishAsyncBeforeCleanup();
+        var fotos = mapper.readTree(httpGet(owner, "/api/vistorias/" + id).body()).get("imagens");
+        long origem = fotos.get(0).get("id").longValue(); long detalhe = fotos.get(1).get("id").longValue();
+        seedComplemento(id, origem, detalhe);
+        int arquivosAntes = storedFiles().size();
+
+        for (long foto : new long[] {origem, detalhe}) {
+            var response = httpDelete(owner, "/api/vistorias/" + id + "/imagens/" + foto);
+            assertThat(response.statusCode()).isEqualTo(409);
+            assertThat(mapper.readTree(response.body()).get("type").asText()).isEqualTo("urn:vistoria:problem:complemento-conflict");
+            assertThat(images.findById(foto)).isPresent();
+        }
+        assertThat(storedFiles()).hasSize(arquivosAntes);
+        assertThat(complementoRepository.findByVistoriaIdOrderByDataCriacaoAscIdAsc(id)).hasSize(1);
+    }
 }

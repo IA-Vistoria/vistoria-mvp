@@ -45,6 +45,12 @@ public class VistoriaAnalysisProcessor {
     private final TransactionTemplate transactionTemplate;
     private final Clock clock;
     private final Supplier<String> analysisIdSupplier;
+    private ComplementoAnaliseService complementoAnalise;
+
+    @Autowired(required = false)
+    void setComplementoAnalise(ComplementoAnaliseService complementoAnalise) {
+        this.complementoAnalise = complementoAnalise;
+    }
 
     @Autowired
     public VistoriaAnalysisProcessor(
@@ -121,15 +127,18 @@ public class VistoriaAnalysisProcessor {
                     .stream()
                     .map(evidencia -> imagemAnaliseService.obterResultado(evidencia.imagemId()))
                     .toList();
-            rawAnalysis = documentFactory.criar(
-                    pendente.solicitacao(),
-                    new AnaliseVistoriaDocumentFactory.MetadadosExecucao(
-                            provedor,
-                            modelo,
-                            valorSeguro(iaIntegrationService.versaoPrompt()),
-                            analysisIdSupplier.get(),
-                            clock.instant()),
-                    observacoes);
+            List<AnaliseVistoria.ComplementoAnalise> complementos = complementoAnalise == null
+                    ? List.of()
+                    : transactionTemplate.execute(status -> complementoAnalise.snapshotsDaVistoria(vistoriaId));
+            AnaliseVistoriaDocumentFactory.MetadadosExecucao execucao = new AnaliseVistoriaDocumentFactory.MetadadosExecucao(
+                    provedor,
+                    modelo,
+                    valorSeguro(iaIntegrationService.versaoPrompt()),
+                    analysisIdSupplier.get(),
+                    clock.instant());
+            rawAnalysis = complementos.isEmpty()
+                    ? documentFactory.criar(pendente.solicitacao(), execucao, observacoes)
+                    : documentFactory.criar(pendente.solicitacao(), execucao, observacoes, complementos);
             analise = parser.parse(pendente.snapshot(), rawAnalysis);
         } catch (RuntimeException exception) {
             LOGGER.warn(

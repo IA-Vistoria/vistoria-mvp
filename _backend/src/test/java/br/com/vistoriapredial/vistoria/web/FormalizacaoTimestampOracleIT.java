@@ -2,12 +2,14 @@ package br.com.vistoriapredial.vistoria.web;
 
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.annotation.DirtiesContext;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.oracle.OracleContainer;
 
 /** Mesmo contrato HTTP/JPA/Clock nano, agora contra Oracle real descartável. */
 @Testcontainers
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class FormalizacaoTimestampOracleIT extends FormalizacaoTimestampIntegrationTest {
     @Container
     static final OracleContainer ORACLE = new OracleContainer("gvenzl/oracle-free:23.5-slim-faststart");

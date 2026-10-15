@@ -113,12 +113,14 @@ describe("HomeScreen", () => {
     expect(screen.queryByRole("button", { name: "Ver uma vistoria de exemplo" })).toBeNull();
   });
 
-  it("mede progresso pelas fotos reais, não por um 25% fixo da etapa", async () => {
+  it("mostra contagens reais de ambientes com foto, sem percentual de progresso geral", async () => {
     vi.mocked(listarMinhasVistorias).mockResolvedValue({
       content: [vistoria([])], pagina: 0, tamanho: 10, totalElementos: 1, totalPaginas: 1,
     });
     const { unmount } = render(<HomeScreen />);
-    expect(await screen.findByText("0%")).toBeDefined();
+    expect(await screen.findByText("0/2")).toBeDefined();
+    expect(screen.getByText("com foto")).toBeDefined();
+    expect(screen.queryByText(/%/)).toBeNull();
     unmount();
     vi.mocked(listarMinhasVistorias).mockResolvedValue({
       content: [vistoria([{
@@ -127,7 +129,8 @@ describe("HomeScreen", () => {
       }])], pagina: 0, tamanho: 10, totalElementos: 1, totalPaginas: 1,
     });
     render(<HomeScreen />);
-    expect(await screen.findByText("13%")).toBeDefined();
+    expect(await screen.findByText("1/2")).toBeDefined();
+    expect(screen.queryByText(/%/)).toBeNull();
     expect(screen.getByRole("button", { name: /Apto 704/ })).toBeDefined();
   });
 

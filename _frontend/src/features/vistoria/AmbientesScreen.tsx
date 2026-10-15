@@ -7,12 +7,10 @@ import { AlertTriangle, ArrowLeft, Calendar, Check, Circle, LoaderCircle, MoreVe
 
 import { AsyncState } from "@/components/ui/async-state";
 import { ApiError } from "@/lib/api";
-import { CameraPermissionSheet } from "./CameraPermissionSheet";
 import { ErroLeitura } from "./ErroLeitura";
 import { destinoPorEstado } from "./jornada-vistoria";
 import { EditarEnderecoSheet } from "./EditarEnderecoSheet";
 import { baixarIcs } from "./calendario";
-import { grantCameraPermission, hasCameraPermission } from "./camera-permission";
 import { resumirEvidencias, type SituacaoEvidencia } from "./resumo-evidencias";
 import type { AnalisesPorImagem } from "./roteiro-captura";
 import { alterarDadosVistoria, buscarAnalisesAmbiente, buscarVistoria, excluirVistoria, submeterVistoria } from "./vistoria-service";
@@ -43,7 +41,6 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
   const [tentativa, setTentativa] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [pendingRoom, setPendingRoom] = useState<AmbienteVistoria | null>(null);
   const [menuAberto, setMenuAberto] = useState(false);
   const [editandoEndereco, setEditandoEndereco] = useState(false);
   const [mountedAt] = useState(() => Date.now());
@@ -144,18 +141,18 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
 
   const done = vistoria.ambientes.filter((ambiente) => fotosVisaoGeral(ambiente.id) > 0);
   const pending = vistoria.ambientes.filter((ambiente) => fotosVisaoGeral(ambiente.id) === 0);
-  const pct = vistoria.ambientes.length ? Math.round((done.length / vistoria.ambientes.length) * 100) : 0;
+  // O anel só desenha a fração de ambientes com foto; o texto é sempre a contagem (nada de "100%").
+  const fracaoVisual = vistoria.ambientes.length ? Math.round((done.length / vistoria.ambientes.length) * 100) : 0;
+  const contagem = `${done.length}/${vistoria.ambientes.length}`;
   const allDone = pending.length === 0;
   const temDataFutura = Boolean(
     vistoria.dataVistoria && new Date(vistoria.dataVistoria).getTime() > mountedAt,
   );
 
   function openRoom(ambiente: AmbienteVistoria) {
-    if (hasCameraPermission()) {
-      router.push(`/imovel/${vistoriaId}/captura/${ambiente.id}`);
-    } else {
-      setPendingRoom(ambiente);
-    }
+    // Consultar o chat e usar a galeria não dependem da câmera: a orientação
+    // aparece só quando a pessoa pede para fotografar (CapturaScreen).
+    router.push(`/imovel/${vistoriaId}/captura/${ambiente.id}`);
   }
 
   async function gerarChecklist(permitirParcial: boolean) {
@@ -235,7 +232,7 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
           >
             Editar
           </button>
-          <span className="badge badge--info">{pct}%</span>
+          <span className="badge badge--info" aria-label={`${done.length} de ${vistoria.ambientes.length} ambientes com foto`}>{contagem}</span>
           <div style={{ position: "relative" }}>
             <button
               type="button"
@@ -319,8 +316,8 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
                     : "Todos os ambientes fotografados"}
               </strong>
             </div>
-            <div className="environment-hero__ring" style={{ "--progress": `${pct}%` } as CSSProperties}>
-              <span>{pct}%</span>
+            <div className="environment-hero__ring" style={{ "--progress": `${fracaoVisual}%` } as CSSProperties}>
+              <span>{contagem}</span>
             </div>
           </div>
           <div className="environment-hero__tabs" aria-label="Etapas da vistoria">
@@ -333,7 +330,7 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
             onClick={() => allDone ? gerarChecklist(false) : openRoom(pending[0])}
             disabled={busy}
           >
-            {busy ? "Enviando…" : allDone ? "Gerar meu checklist" : `Continuar no ${pending[0].nome}`}
+            {busy ? "Enviando…" : allDone ? "Gerar meu checklist" : `Continuar: ${pending[0].nome}`}
           </button>
         </section>
 
@@ -400,16 +397,6 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
             {busy ? "Enviando…" : "Gerar checklist com o que já tenho"}
           </button>
         </div>
-      ) : null}
-
-      {pendingRoom ? (
-        <CameraPermissionSheet
-          onAllow={() => {
-            grantCameraPermission();
-            router.push(`/imovel/${vistoriaId}/captura/${pendingRoom.id}`);
-          }}
-          onDismiss={() => setPendingRoom(null)}
-        />
       ) : null}
 
       {editandoEndereco ? (

@@ -2,6 +2,8 @@ package br.com.vistoriapredial.vistoria.web;
 
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoria;
 import br.com.vistoriapredial.vistoria.application.analysis.AnaliseVistoriaDocumentFactory;
+import br.com.vistoriapredial.vistoria.application.analysis.ReferenciaAchado;
+import br.com.vistoriapredial.vistoria.application.analysis.ReferenciaAchadoFactory;
 import br.com.vistoriapredial.vistoria.application.analysis.ImagemAnaliseService.ResultadoImagemAnalise;
 import br.com.vistoriapredial.vistoria.domain.StatusAnaliseImagem;
 
@@ -52,8 +54,25 @@ public record ImagemAnaliseResponseDto(
             AreaMarcadaDto areaMarcada,
             String categoriaCodigo,
             String perguntaVerificacao,
-            List<OpcaoRespostaDto> opcoesResposta
+            List<OpcaoRespostaDto> opcoesResposta,
+            ReferenciaAchado referenciaComplemento
     ) {
+        public AchadoResponseDto(
+                int indice,
+                String tipo,
+                String descricao,
+                String gravidade,
+                String confianca,
+                String localizacao,
+                String mensagemGuiada,
+                AreaMarcadaDto areaMarcada,
+                String categoriaCodigo,
+                String perguntaVerificacao,
+                List<OpcaoRespostaDto> opcoesResposta) {
+            this(indice, tipo, descricao, gravidade, confianca, localizacao, mensagemGuiada, areaMarcada,
+                    categoriaCodigo, perguntaVerificacao, opcoesResposta, null);
+        }
+
         public AchadoResponseDto(
                 int indice,
                 String tipo,
@@ -89,13 +108,23 @@ public record ImagemAnaliseResponseDto(
     }
 
     public static ImagemAnaliseResponseDto from(ResultadoImagemAnalise resultado) {
+        return from(resultado, null, null);
+    }
+
+    /**
+     * Com a foto e a fábrica, cada achado carrega a referência (imagem, índice, hash da análise vista)
+     * usada para pedir uma foto complementar daquele ponto.
+     */
+    public static ImagemAnaliseResponseDto from(
+            ResultadoImagemAnalise resultado, Long imagemId, ReferenciaAchadoFactory referencias) {
         AnaliseVistoriaDocumentFactory.ObservacaoImagem observacao = resultado.observacao();
         if (observacao == null) {
             return new ImagemAnaliseResponseDto(resultado.status(), null, null, null, List.of(), null, List.of());
         }
         List<AnaliseVistoriaDocumentFactory.ObservacaoAchado> fonte = observacao.achados();
         List<AchadoResponseDto> achados = IntStream.range(0, fonte.size())
-                .mapToObj(indice -> toAchadoDto(indice, fonte.get(indice)))
+                .mapToObj(indice -> toAchadoDto(indice, fonte.get(indice),
+                        imagemId == null || referencias == null ? null : referencias.criar(imagemId, indice, observacao)))
                 .toList();
         return new ImagemAnaliseResponseDto(
                 resultado.status(),
@@ -108,7 +137,7 @@ public record ImagemAnaliseResponseDto(
     }
 
     private static AchadoResponseDto toAchadoDto(
-            int indice, AnaliseVistoriaDocumentFactory.ObservacaoAchado achado) {
+            int indice, AnaliseVistoriaDocumentFactory.ObservacaoAchado achado, ReferenciaAchado referencia) {
         List<OpcaoRespostaDto> opcoes = achado.opcoesResposta() == null
                 ? List.of()
                 : achado.opcoesResposta().stream()
@@ -125,6 +154,7 @@ public record ImagemAnaliseResponseDto(
                 AreaMarcadaDto.from(achado.areaMarcada()),
                 achado.categoriaCodigo(),
                 achado.perguntaVerificacao(),
-                opcoes);
+                opcoes,
+                referencia);
     }
 }

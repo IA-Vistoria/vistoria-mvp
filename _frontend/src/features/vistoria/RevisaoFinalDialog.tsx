@@ -16,6 +16,10 @@ export interface ResumoRevisaoFinal {
   contestados: number;
   comContexto: number;
   naoAvaliados: number;
+  /** Esclarecimentos por foto cuja comparação não concluiu; ficam como limitação do relatório. */
+  inconclusivos?: number;
+  /** Pontos em que a pessoa seguiu sem o esclarecimento após falha técnica. */
+  dispensados?: number;
 }
 
 interface RevisaoFinalDialogProps {
@@ -38,7 +42,9 @@ export function RevisaoFinalDialog({ resumo, finalizando, onConfirmar, onCancela
   const dialogRef = useRef<HTMLDivElement>(null);
   useDialogFocus(dialogRef, voltarRef, onCancelar);
   const [ciente, setCiente] = useState(false);
-  const parcial = resumo.lacunas.length > 0 || resumo.naoAvaliados > 0;
+  const inconclusivos = resumo.inconclusivos ?? 0;
+  const dispensados = resumo.dispensados ?? 0;
+  const parcial = resumo.lacunas.length > 0 || resumo.naoAvaliados > 0 || inconclusivos > 0 || dispensados > 0;
 
   const respostas = [
     plural(resumo.confirmados, "confirmado", "confirmados"),
@@ -52,7 +58,7 @@ export function RevisaoFinalDialog({ resumo, finalizando, onConfirmar, onCancela
         <h2 id="final-review-title">Revisar antes de finalizar</h2>
         <ul className="final-review__list">
           <li>
-            {resumo.ambientesComEvidencia} de {plural(resumo.ambientesTotal, "ambiente", "ambientes")} com evidência suficiente
+            {resumo.ambientesComEvidencia} de {plural(resumo.ambientesTotal, "ambiente", "ambientes")} com fotos aproveitáveis
           </li>
           {resumo.lacunas.map((lacuna) => (
             <li key={lacuna.ambienteNome} className="final-review__lacuna">{lacuna.ambienteNome} {lacuna.motivo}</li>
@@ -63,8 +69,22 @@ export function RevisaoFinalDialog({ resumo, finalizando, onConfirmar, onCancela
               {plural(resumo.naoAvaliados, "apontamento não avaliado", "apontamentos não avaliados")}
             </li>
           ) : null}
+          {inconclusivos > 0 ? (
+            <li className="final-review__lacuna">
+              {plural(inconclusivos, "esclarecimento por foto sem conclusão", "esclarecimentos por foto sem conclusão")}
+            </li>
+          ) : null}
+          {dispensados > 0 ? (
+            <li className="final-review__lacuna">
+              {dispensados === 1 ? "1 ponto seguiu sem esclarecimento" : `${dispensados} pontos seguiram sem esclarecimento`}
+            </li>
+          ) : null}
         </ul>
-        <p className="final-review__aviso">Depois de finalizar, o relatório não pode ser alterado.</p>
+        <p className="final-review__aviso">
+          {parcial
+            ? "Depois de gerar o relatório parcial, ele não pode ser alterado."
+            : "Depois de finalizar, o relatório não pode ser alterado."}
+        </p>
         {parcial ? (
           <label className="final-review__ciente">
             <input type="checkbox" checked={ciente} onChange={(event) => setCiente(event.target.checked)} />
@@ -81,7 +101,7 @@ export function RevisaoFinalDialog({ resumo, finalizando, onConfirmar, onCancela
             disabled={finalizando || (parcial && !ciente)}
             onClick={onConfirmar}
           >
-            {finalizando ? "Finalizando..." : parcial ? "Finalizar mesmo assim" : "Finalizar vistoria"}
+            {finalizando ? "Finalizando..." : parcial ? "Gerar relatório parcial" : "Finalizar vistoria"}
           </button>
         </div>
       </section>

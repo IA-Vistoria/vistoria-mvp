@@ -94,4 +94,14 @@ class ReaberturaVistoriaIntegrationTest extends RelatorioIntegrationSupport {
         assertThat(after.getImagens()).allSatisfy(image->{assertThat(image.getAnaliseJson()).isNotBlank();assertThat(image.getStatusAnalise()).isEqualTo(StatusAnaliseImagem.CONCLUIDA);});
         assertThat(ia.calls(id)).isEqualTo(2);
     }
+
+    @Test void reaberturaPreservaComplementoEFotosVinculadas() throws Exception {
+        var owner=user();var v=analyzed(owner);long id=v.get("id").longValue();long origem=v.get("imagens").get(0).get("id").longValue();
+        long detalhe=seedImage(v,0,CategoriaEvidencia.DETALHE);
+        var complemento=seedComplemento(id,origem,detalhe);
+        command(owner,id,"reabrir").andExpect(status().isOk());
+        var salvo=complementoRepository.findById(complemento.toString()).orElseThrow();
+        assertThat(salvo.getImagemOrigem().getId()).isEqualTo(origem);assertThat(salvo.getImagemDetalhe().getId()).isEqualTo(detalhe);
+        assertThat(inspections.findById(id).orElseThrow().getImagens()).hasSize(2);
+    }
 }

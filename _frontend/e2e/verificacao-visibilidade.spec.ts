@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { semComplementoFotografico } from "./fixtures/sem-complemento";
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
@@ -36,6 +37,7 @@ const vistoria = {
 };
 
 async function abrirVerificacao(page: Page, opcoes: { primeiraCorrompidaUmaVez?: boolean; segundaIntegralCorrompidaUmaVez?: boolean } = {}) {
+  await semComplementoFotografico(page);
   const foto = await readFile(resolve(process.cwd(), "../docs/spec/vini/design/prototype/assets/evidencia-sala-visao-geral.png"));
   await page.route("**/api/vistorias/21", (route) => route.fulfill({
     status: 200, contentType: "application/json", body: JSON.stringify(opcoes.segundaIntegralCorrompidaUmaVez ? {

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, ArrowLeft, Check, LoaderCircle } from "lucide-react";
 
 import { ApiError } from "@/lib/api";
+import { formatarOrigem, type RetornoComplemento } from "./complemento-captura";
 import { ErroLeitura } from "./ErroLeitura";
 import { destinoPorEstado } from "./jornada-vistoria";
 import { buscarVistoria, submeterVistoria } from "./vistoria-service";
@@ -20,9 +21,13 @@ const TEMPO_MINIMO_TELA_MS = 1600;
 
 interface GerandoScreenProps {
   vistoriaId: number;
+  /** Depois de um esclarecimento por foto: devolve a pessoa ao ponto de origem, nunca ao relatório. */
+  retomada?: { origem: { imagemId: number; indiceAchado: number }; retorno: RetornoComplemento } | null;
 }
 
-export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
+export function GerandoScreen({ vistoriaId, retomada = null }: GerandoScreenProps) {
+  const retornoRetomada = retomada?.retorno ?? null;
+  const origemRetomada = retomada ? formatarOrigem(retomada.origem) : null;
   const router = useRouter();
   const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
   const [error, setError] = useState("");
@@ -62,7 +67,12 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
         setVistoria(result);
         if (destino) {
           stoppedRef.current = true;
-          irRespeitandoTempoMinimo(destino);
+          const aoChecklist = `/imovel/${vistoriaId}/checklist`;
+          irRespeitandoTempoMinimo(
+            retornoRetomada === "VERIFICACAO" && origemRetomada && destino === aoChecklist
+              ? `/imovel/${vistoriaId}/verificacao?origem=${origemRetomada}`
+              : destino,
+          );
           return;
         }
         if (result.status === "FALHA_IA") {
@@ -88,7 +98,7 @@ export function GerandoScreen({ vistoriaId }: GerandoScreenProps) {
     return () => {
       stoppedRef.current = true;
     };
-  }, [vistoriaId, router, tentativa]);
+  }, [vistoriaId, router, tentativa, retornoRetomada, origemRetomada]);
 
   async function tentarNovamente() {
     setRetrying(true);

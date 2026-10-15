@@ -42,6 +42,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -191,6 +192,64 @@ final class RelatorioPdfFixtures {
         }
         vistoria.setStatus(VistoriaStatus.RELATORIO_DISPONIVEL);
         return vistoria;
+    }
+
+    /** Foto com dimensões próprias: permite achar a imagem específica dentro do PDF. */
+    void fotoComDimensao(long imagemId, int largura, int altura) {
+        fotos.put("uploads/foto-" + imagemId + ".png", fotoPng(largura, altura, (int) imagemId));
+    }
+
+    /** Comparação entre foto original e detalhe, como o snapshot v3 a registra. */
+    record ComplementoFixture(
+            UUID id, long origemImagemId, int indiceOrigem, long detalheImagemId, boolean dispensado,
+            String resultado, String correspondencia, List<Integer> relacionados, List<String> limitacoes,
+            String respostaAnterior, double[] caixaDetalhe) {
+    }
+
+    /**
+     * Reescreve o documento da análise como v3 com os complementos informados. Se o complemento
+     * relaciona achados do detalhe, o achado é criado na foto de detalhe com a própria caixa (ROI).
+     */
+    void comComplementos(Vistoria vistoria, ComplementoFixture... complementos) {
+        try {
+            com.fasterxml.jackson.databind.node.ObjectNode raiz =
+                    (com.fasterxml.jackson.databind.node.ObjectNode) mapper.readTree(vistoria.getPreLaudoIa());
+            raiz.put("version", 3);
+            com.fasterxml.jackson.databind.node.ArrayNode lista = raiz.putArray("complements");
+            RevisaoAchadoStore store = new RevisaoAchadoStore(mapper);
+            for (ComplementoFixture complemento : complementos) {
+                com.fasterxml.jackson.databind.JsonNode origem = null;
+                for (com.fasterxml.jackson.databind.JsonNode imagem : raiz.path("images")) {
+                    if (imagem.path("imageId").asLong() == complemento.origemImagemId()) origem = imagem.path("findings").get(complemento.indiceOrigem());
+                }
+                for (com.fasterxml.jackson.databind.JsonNode imagem : raiz.path("images")) {
+                    if (imagem.path("imageId").asLong() == complemento.detalheImagemId() && !complemento.relacionados().isEmpty() && origem != null) {
+                        com.fasterxml.jackson.databind.node.ObjectNode achado = ((com.fasterxml.jackson.databind.node.ObjectNode) origem).deepCopy();
+                        double[] c = complemento.caixaDetalhe();
+                        achado.set("boundingBox", mapper.valueToTree(Map.of("x", c[0], "y", c[1], "width", c[2], "height", c[3])));
+                        ((com.fasterxml.jackson.databind.node.ArrayNode) imagem.path("findings")).add(achado);
+                    }
+                }
+                com.fasterxml.jackson.databind.node.ObjectNode no = lista.addObject();
+                no.put("complementId", complemento.id().toString());
+                no.putObject("origin").put("imageId", complemento.origemImagemId()).put("findingIndex", complemento.indiceOrigem())
+                        .put("analysisHash", "a".repeat(64));
+                no.put("detailImageId", complemento.detalheImagemId());
+                no.put("dismissed", complemento.dispensado());
+                no.put("correspondence", complemento.dispensado() ? null : complemento.correspondencia());
+                no.put("result", complemento.dispensado() ? null : complemento.resultado());
+                no.set("relatedFindings", mapper.valueToTree(complemento.relacionados()));
+                no.set("limitations", mapper.valueToTree(complemento.limitacoes()));
+                no.put("model", "fixture-cmp");
+                no.put("promptVersion", "cmp-v1");
+                no.put("previousResponses", complemento.respostaAnterior() == null ? null : store.upsert(null,
+                        new RevisaoAchado(complemento.origemImagemId(), complemento.indiceOrigem(), DecisaoRevisao.CONTESTO,
+                                complemento.respostaAnterior(), null, Instant.parse("2026-10-14T09:00:00Z"))));
+            }
+            vistoria.setPreLaudoIa(mapper.writeValueAsString(raiz));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     static RevisaoAchado decisao(long imagemId, DecisaoRevisao decisao, String contexto) {

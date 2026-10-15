@@ -67,10 +67,11 @@ export function RoomChecklistBar({
         <div
           className="room-checklist-bar__progress"
           role="progressbar"
-          aria-valuenow={percentual}
+          aria-valuenow={cobertos}
           aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label={`Progresso de cobertura: ${percentual}%`}
+          aria-valuemax={itens.length}
+          aria-valuetext={contador}
+          aria-label="Cobertura do ambiente"
         >
           <div className="room-checklist-bar__progress-fill" style={{ width: `${percentual}%` }} />
         </div>

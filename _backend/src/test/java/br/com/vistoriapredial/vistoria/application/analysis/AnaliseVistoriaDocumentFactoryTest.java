@@ -321,4 +321,41 @@ class AnaliseVistoriaDocumentFactoryTest {
         assertThat(achadoParsed.opcoesResposta().get(1).decisao()).isEqualTo("CONTESTO");
         assertThat(achadoParsed.opcoesResposta().get(1).contexto()).isEqualTo("Não é uma mancha.");
     }
+
+    @Test
+    void semComplementosMantemODocumentoV2SemChaveComplements() throws Exception {
+        JsonNode root = objectMapper.readTree(factory.criar(solicitacao(), execucao(), List.of(observacaoAlta())));
+
+        assertThat(root.path("version").intValue()).isEqualTo(2);
+        assertThat(root.has("complements")).isFalse();
+    }
+
+    @Test
+    void comComplementosEmiteDocumentoV3ComSnapshotImutavel() throws Exception {
+        var complemento = new AnaliseVistoria.ComplementoAnalise(
+                java.util.UUID.fromString("00000000-0000-0000-0000-0000000000c1"),
+                new ReferenciaAchado(31L, 0, "a".repeat(64)), 32L, false,
+                br.com.vistoriapredial.vistoria.application.ia.CorrespondenciaRegiao.MESMA_REGIAO,
+                br.com.vistoriapredial.vistoria.application.ia.ResultadoComparacao.REFORCA_INDICIO,
+                List.of(0), List.of("Foto próxima"), "modelo-cmp", "cmp-v1", "{\"respostaAntes\":true}");
+
+        JsonNode root = objectMapper.readTree(
+                factory.criar(solicitacao(), execucao(), List.of(observacaoAlta()), List.of(complemento)));
+
+        assertThat(root.path("version").intValue()).isEqualTo(3);
+        JsonNode c = root.path("complements").get(0);
+        assertThat(c.path("complementId").textValue()).isEqualTo("00000000-0000-0000-0000-0000000000c1");
+        assertThat(c.path("origin").path("imageId").longValue()).isEqualTo(31L);
+        assertThat(c.path("origin").path("findingIndex").intValue()).isZero();
+        assertThat(c.path("origin").path("analysisHash").textValue()).isEqualTo("a".repeat(64));
+        assertThat(c.path("detailImageId").longValue()).isEqualTo(32L);
+        assertThat(c.path("dismissed").booleanValue()).isFalse();
+        assertThat(c.path("correspondence").textValue()).isEqualTo("MESMA_REGIAO");
+        assertThat(c.path("result").textValue()).isEqualTo("REFORCA_INDICIO");
+        assertThat(c.path("relatedFindings").get(0).intValue()).isZero();
+        assertThat(c.path("limitations").get(0).textValue()).isEqualTo("Foto próxima");
+        assertThat(c.path("previousResponses").textValue()).contains("respostaAntes");
+        // as imagens e achados individuais continuam exatamente como no v2
+        assertThat(root.path("images").get(0).path("imageId").longValue()).isEqualTo(31L);
+    }
 }

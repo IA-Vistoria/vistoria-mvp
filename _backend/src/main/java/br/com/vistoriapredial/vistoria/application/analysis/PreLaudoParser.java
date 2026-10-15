@@ -32,6 +32,9 @@ public class PreLaudoParser {
     private static final Logger LOGGER = LoggerFactory.getLogger(PreLaudoParser.class);
     private static final int LEGACY_VERSION = 1;
     private static final int CANONICAL_VERSION = 2;
+    private static final int COMPLEMENT_VERSION = 3;
+    private static final int MAX_COMPLEMENTS = 50;
+    private static final int MAX_PREVIOUS_RESPONSES_LENGTH = 200_000;
     private static final int MAX_FINDINGS = 100;
     private static final int MAX_TEXT_LENGTH = 2_000;
 
@@ -58,7 +61,8 @@ public class PreLaudoParser {
 
         return switch (root.path("version").intValue()) {
             case LEGACY_VERSION -> parseV1(vistoria, root);
-            case CANONICAL_VERSION -> parseV2(vistoria, root);
+            case CANONICAL_VERSION -> parseV2(vistoria, root, CANONICAL_VERSION);
+            case COMPLEMENT_VERSION -> parseV2(vistoria, root, COMPLEMENT_VERSION);
             default -> throw unsupportedVersion();
         };
     }
@@ -149,7 +153,7 @@ public class PreLaudoParser {
         return new AnaliseVistoria(LEGACY_VERSION, List.copyOf(images));
     }
 
-    private AnaliseVistoria parseV2(Vistoria vistoria, JsonNode root) {
+    private AnaliseVistoria parseV2(Vistoria vistoria, JsonNode root, int version) {
         AnaliseVistoria.ExecucaoAnalise execucao = parseExecution(root.path("execution"));
         JsonNode imagesNode = root.path("images");
         if (!imagesNode.isArray() || imagesNode.isEmpty()) {
@@ -205,12 +209,95 @@ public class PreLaudoParser {
         validateDeclaredResults(root, calculado);
 
         return new AnaliseVistoria(
-                CANONICAL_VERSION,
+                version,
                 execucao,
                 List.copyOf(images),
                 calculado.ambientes(),
                 calculado.resultadoGeral(),
-                calculado.motivoResultadoGeral());
+                calculado.motivoResultadoGeral(),
+                version == COMPLEMENT_VERSION ? parseComplements(vistoria, root.path("complements")) : List.of());
+    }
+
+    /** Ausência da chave equivale a lista vazia; qualquer referência estranha invalida o contrato. */
+    private List<AnaliseVistoria.ComplementoAnalise> parseComplements(Vistoria vistoria, JsonNode node) {
+        if (node.isMissingNode() || node.isNull()) {
+            return List.of();
+        }
+        if (!node.isArray() || node.size() > MAX_COMPLEMENTS) {
+            throw invalidContract();
+        }
+        Map<Long, ImagemVistoria> imagesById = new LinkedHashMap<>();
+        for (ImagemVistoria image : vistoria.getImagens()) {
+            imagesById.put(image.getId(), image);
+        }
+        List<AnaliseVistoria.ComplementoAnalise> complements = new ArrayList<>();
+        for (JsonNode item : node) {
+            if (!item.isObject()) {
+                throw invalidContract();
+            }
+            JsonNode origin = item.path("origin");
+            if (!origin.isObject() || !origin.path("findingIndex").canConvertToInt()) {
+                throw invalidContract();
+            }
+            long originImageId = requiredLong(origin, "imageId");
+            long detailImageId = requiredLong(item, "detailImageId");
+            if (!imagesById.containsKey(originImageId) || !imagesById.containsKey(detailImageId)
+                    || originImageId == detailImageId) {
+                throw unknownEvidence();
+            }
+            boolean dismissed = item.path("dismissed").asBoolean(false);
+            complements.add(new AnaliseVistoria.ComplementoAnalise(
+                    parseUuid(requiredText(item, "complementId")),
+                    new ReferenciaAchado(
+                            originImageId, origin.path("findingIndex").intValue(), requiredText(origin, "analysisHash")),
+                    detailImageId,
+                    dismissed,
+                    dismissed ? null : requiredEnum(item, "correspondence",
+                            br.com.vistoriapredial.vistoria.application.ia.CorrespondenciaRegiao.class),
+                    dismissed ? null : requiredEnum(item, "result",
+                            br.com.vistoriapredial.vistoria.application.ia.ResultadoComparacao.class),
+                    intList(item.path("relatedFindings")),
+                    textList(item.path("limitations")),
+                    optionalText(item, "model"),
+                    optionalText(item, "promptVersion"),
+                    previousResponses(item.get("previousResponses"))));
+        }
+        return List.copyOf(complements);
+    }
+
+    private java.util.UUID parseUuid(String value) {
+        try {
+            return java.util.UUID.fromString(value);
+        } catch (IllegalArgumentException exception) {
+            throw invalidContract();
+        }
+    }
+
+    private List<Integer> intList(JsonNode node) {
+        if (node.isMissingNode() || node.isNull()) {
+            return List.of();
+        }
+        if (!node.isArray()) {
+            throw invalidContract();
+        }
+        List<Integer> values = new ArrayList<>();
+        for (JsonNode item : node) {
+            if (!item.isInt() || item.intValue() < 0) {
+                throw invalidContract();
+            }
+            values.add(item.intValue());
+        }
+        return List.copyOf(values);
+    }
+
+    private String previousResponses(JsonNode node) {
+        if (node == null || node.isNull()) {
+            return null;
+        }
+        if (!node.isTextual() || node.textValue().length() > MAX_PREVIOUS_RESPONSES_LENGTH) {
+            throw invalidContract();
+        }
+        return node.textValue();
     }
 
     private AnaliseVistoria.ExecucaoAnalise parseExecution(JsonNode node) {

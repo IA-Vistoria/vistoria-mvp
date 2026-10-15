@@ -6,6 +6,8 @@ import { rotuloElemento } from "./room-checklist";
 export interface ContextoRoteiroFoto {
   /** Item que a foto de detalhe pretendia registrar. */
   alvo?: string | null;
+  /** Foto geral ou de detalhe: define se a dica é "mostre o ambiente inteiro" ou "aproxime". */
+  categoria?: "VISAO_GERAL" | "DETALHE" | null;
   /** @deprecated Ignorado: o próximo passo pertence somente à instrução viva. */
   proximo?: string | null;
 }
@@ -46,7 +48,7 @@ export function respostaDaFoto(
   if (analise?.qualidade === "INSUFICIENTE") {
     return contexto.alvo
       ? `Ainda não consegui avaliar ${rotuloElemento(contexto.alvo)}; tente outra foto mostrando o item de frente, com boa luz.`
-      : TEXTOS_FOTO.insuficiente;
+      : contexto.categoria === "VISAO_GERAL" ? TEXTOS_FOTO.insuficienteGeral : TEXTOS_FOTO.insuficiente;
   }
   if (!analise || analise.qualidade !== "SUFICIENTE") return TEXTOS_FOTO.neutra;
 

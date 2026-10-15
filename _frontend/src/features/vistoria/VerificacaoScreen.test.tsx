@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { VerificacaoScreen } from "./VerificacaoScreen";
-import { buscarEvidenciaUrl, buscarVistoria, revisarLote } from "./vistoria-service";
+import { buscarCapacidadesCaptura, buscarEvidenciaUrl, buscarVistoria, enviarComplemento, reabrirParaNovasFotos, revisarLote } from "./vistoria-service";
 import type { VistoriaResponse } from "./types";
 import { listarApontamentos } from "./apontamentos";
 import { ApiError } from "../../lib/api";
@@ -24,6 +24,10 @@ vi.mock("./vistoria-service", () => ({
   revisarAchado: vi.fn(),
   revisarLote: vi.fn(),
   concluirRelatorio: vi.fn(),
+  buscarCapacidadesCaptura: vi.fn(async () => ({ complementoFotografico: false })),
+  enviarComplemento: vi.fn(),
+  buscarComplementoPorSolicitacao: vi.fn(async () => null),
+  reabrirParaNovasFotos: vi.fn(),
 }));
 
 function vistoria(): VistoriaResponse {
@@ -837,5 +841,145 @@ describe("VerificacaoScreen", () => {
         contexto: undefined,
       })
     );
+  });
+});
+
+
+const HASH = "a".repeat(64);
+const COMPARACAO = "22222222-2222-4222-8222-222222222222";
+
+function vistoriaComEsclarecimento(): VistoriaResponse {
+  const result = vistoriaComAchado();
+  const base = listarApontamentos(result)[0];
+  // Representante mudou para a foto de detalhe (9); a origem canônica continua sendo a foto 8.
+  result.analiseIa!.imagens.push({ ...result.analiseIa!.imagens[0], imagemId: 9 });
+  result.analiseIa!.version = 3;
+  result.analiseIa!.complementos = [{
+    complementoId: COMPARACAO, origem: { imagemId: 8, indiceAchado: 0, analiseHash: HASH }, imagemDetalheId: 9, dispensado: false,
+    correspondencia: "MESMA_REGIAO", resultado: "REFORCA_INDICIO", indicesAchadosRelacionados: [0], limitacoes: [], manifestacoesAnteriores: null,
+  }];
+  result.manifestacoes = [{
+    imagemId: 8, indiceAchado: 0, decisao: "CONTESTO", contexto: "Achei que era sombra", tipoCorrigido: null, revisadoEm: "2026-10-14T09:00:00Z",
+  }];
+  result.apontamentos = [{
+    ...base, id: "a-9-0", representante: { imagemId: 9, indiceAchado: 0 },
+    membros: [{ imagemId: 8, indiceAchado: 0 }, { imagemId: 9, indiceAchado: 0 }], fotos: [8, 9], respondido: false, decisao: "CONTESTO",
+    referenciaComplemento: { imagemId: 8, indiceAchado: 0, analiseHash: HASH }, complementoAtualId: COMPARACAO, ambienteId: 5,
+  }];
+  return result;
+}
+
+describe("VerificacaoScreen — esclarecimento por foto", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(buscarEvidenciaUrl).mockResolvedValue("blob:foto");
+    vi.mocked(buscarCapacidadesCaptura).mockResolvedValue({ complementoFotografico: true });
+  });
+
+  it("oferece o detalhe do ponto só com a capacidade ligada; abrir e fechar não reabre nem envia", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComEsclarecimento());
+    render(<VerificacaoScreen vistoriaId={10} />);
+    await fotoCarregada();
+
+    const abrir = await screen.findByRole("button", { name: "Fotografar o detalhe deste ponto" });
+    fireEvent.click(abrir);
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Detalhe do ponto" })).getByRole("button", { name: "Cancelar" }));
+
+    expect(screen.queryByRole("dialog", { name: "Detalhe do ponto" })).toBeNull();
+    expect(reabrirParaNovasFotos).not.toHaveBeenCalled();
+    expect(enviarComplemento).not.toHaveBeenCalled();
+  });
+
+  it("sem capacidade do servidor não aparece o botão", async () => {
+    vi.mocked(buscarCapacidadesCaptura).mockResolvedValue({ complementoFotografico: false });
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComEsclarecimento());
+    render(<VerificacaoScreen vistoriaId={10} />);
+    await fotoCarregada();
+    await waitFor(() => expect(buscarCapacidadesCaptura).toHaveBeenCalled());
+
+    expect(screen.queryByRole("button", { name: "Fotografar o detalhe deste ponto" })).toBeNull();
+  });
+
+  it("envio pela revisão leva à captura do ambiente certo, sem chamar a reabertura", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComEsclarecimento());
+    vi.mocked(enviarComplemento).mockResolvedValue({
+      id: COMPARACAO, solicitacaoId: "33333333-3333-4333-8333-333333333333", imagemDetalheId: 9, ambienteId: 5,
+      origem: { imagemId: 8, indiceAchado: 0, analiseHash: HASH }, statusAnalise: "PENDENTE", indicesAchadosRelacionados: [],
+      limitacoes: [], dataCriacao: "2026-10-14T10:00:00Z",
+    });
+    render(<VerificacaoScreen vistoriaId={10} />);
+    await fotoCarregada();
+    fireEvent.click(await screen.findByRole("button", { name: "Fotografar o detalhe deste ponto" }));
+    await screen.findByRole("dialog", { name: "Detalhe do ponto" });
+
+    fireEvent.change(screen.getByTestId("esclarecer-gallery-input"), {
+      target: { files: [new File(["d"], "detalhe.jpg", { type: "image/jpeg" })] },
+    });
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/imovel/10/captura/5?complemento=${COMPARACAO}&retorno=VERIFICACAO`));
+    expect(enviarComplemento).toHaveBeenCalledWith(10, expect.objectContaining({
+      version: 2, ambienteId: 5, origem: { imagemId: 8, indiceAchado: 0, analiseHash: HASH },
+    }), expect.any(Blob));
+    expect(reabrirParaNovasFotos).not.toHaveBeenCalled();
+  });
+
+  it("mostra a resposta anterior como histórico e o resultado do detalhe; a nova resposta cita a comparação atual", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComEsclarecimento());
+    vi.mocked(revisarLote).mockResolvedValue(vistoriaComEsclarecimento());
+    render(<VerificacaoScreen vistoriaId={10} />);
+    await fotoCarregada();
+
+    expect(screen.getByText("Resposta anterior")).toBeDefined();
+    expect(screen.getByText(/Achei que era sombra/)).toBeDefined();
+    expect(screen.getByText("Resultado do detalhe")).toBeDefined();
+    expect(screen.getByText(/O detalhe reforça o indício nas fotos/)).toBeDefined();
+    expect(screen.queryByText(/Resposta registrada/)).toBeNull();
+    // nenhuma resposta vem preselecionada pelo resultado da IA
+    expect(document.querySelectorAll('[aria-pressed="true"]')).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirmo" }));
+
+    await waitFor(() => expect(revisarLote).toHaveBeenCalledWith(10, expect.objectContaining({
+      decisao: "CONCORDO", complementoId: COMPARACAO,
+      membros: [{ imagemId: 8, indiceAchado: 0 }, { imagemId: 9, indiceAchado: 0 }],
+    })));
+  });
+
+  it("sem comparação atual a resposta continua sendo 'Resposta registrada' e não envia complementoId", async () => {
+    const result = vistoriaComAchado();
+    result.apontamentos = [{ ...listarApontamentos(result)[0], respondido: true, decisao: "CONCORDO" }];
+    result.manifestacoes = [{ imagemId: 8, indiceAchado: 0, decisao: "CONCORDO", contexto: null, tipoCorrigido: null, revisadoEm: "2026-10-14T09:00:00Z" }];
+    vi.mocked(buscarVistoria).mockResolvedValue(result);
+    vi.mocked(revisarLote).mockResolvedValue(result);
+    render(<VerificacaoScreen vistoriaId={10} apontamentoId={result.apontamentos[0].id} />);
+    await fotoCarregada();
+
+    expect(screen.getByText(/Resposta registrada/)).toBeDefined();
+    expect(screen.queryByText("Resposta anterior")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Confirmo" }));
+    await waitFor(() => expect(revisarLote).toHaveBeenCalled());
+    expect(vi.mocked(revisarLote).mock.calls[0][1].complementoId).toBeUndefined();
+  });
+
+  it("a origem da URL abre o apontamento certo mesmo com representante novo e outros pendentes", async () => {
+    const result = vistoriaComEsclarecimento();
+    const outro = { ...result.apontamentos![0], id: "a-1-0", representante: { imagemId: 1, indiceAchado: 0 }, membros: [{ imagemId: 1, indiceAchado: 0 }],
+      fotos: [1], referenciaComplemento: { imagemId: 1, indiceAchado: 0, analiseHash: HASH }, complementoAtualId: null };
+    result.apontamentos = [outro, result.apontamentos![0]];
+    vi.mocked(buscarVistoria).mockResolvedValue(result);
+    render(<VerificacaoScreen vistoriaId={10} origem={{ imagemId: 8, indiceAchado: 0 }} />);
+    await fotoCarregada();
+
+    expect(screen.getByText("Item 2 de 2 · Sala")).toBeDefined();
+    expect(screen.getByText("Resposta anterior")).toBeDefined();
+  });
+
+  it("origem desconhecida volta ao fluxo normal em vez de mostrar erro", async () => {
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoriaComEsclarecimento());
+    render(<VerificacaoScreen vistoriaId={10} origem={{ imagemId: 999, indiceAchado: 0 }} />);
+    await fotoCarregada();
+
+    expect(screen.queryByText("Apontamento não encontrado")).toBeNull();
+    expect(screen.getByText("Item 1 de 1 · Sala")).toBeDefined();
   });
 });

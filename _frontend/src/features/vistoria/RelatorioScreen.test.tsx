@@ -90,11 +90,13 @@ describe("RelatorioScreen", () => {
     expect(screen.getByText("foto")).toBeDefined();
   });
 
-  it("mostra o dia local quando a criação UTC ocorreu logo após a meia-noite", async () => {
-    vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria(), dataCriacao: "2026-10-09T00:03:48" });
+  it("mostra o dia local da formalização quando o UTC ocorreu logo após a meia-noite", async () => {
+    // A formalização logo após a meia-noite UTC ainda é o dia anterior em São Paulo;
+    // a criação nunca é exibida como data da visita (U03).
+    vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria(), dataCriacao: "2026-10-09T00:03:48", dataConclusao: "2026-10-09T00:03:48" });
     render(<RelatorioScreen vistoriaId={10} />);
-    expect(await screen.findByText("08/10/2026")).toBeDefined();
-    expect(screen.queryByText("09/10/2026")).toBeNull();
+    expect(await screen.findByText("Relatório formalizado em 08/10/2026")).toBeDefined();
+    expect(screen.queryByText(/09\/10\/2026/)).toBeNull();
   });
 
   it("mostra 'Vistoria em {data e hora}' no cabeçalho quando dataVistoria está definida", async () => {
@@ -306,6 +308,44 @@ describe("RelatorioScreen", () => {
     });
   });
 
+  describe("datas e rodapé (U03)", () => {
+    it("rotula vistoria e formalização com significados distintos", async () => {
+      vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria(), dataVistoria: "2026-10-05T13:00:00Z" });
+      render(<RelatorioScreen vistoriaId={10} />);
+      expect(await screen.findByText(/Vistoria em 05\/10\/2026/)).toBeDefined();
+      expect(screen.getByText("Relatório formalizado em 08/10/2026")).toBeDefined();
+    });
+
+    it("sem data da vistoria declara a ausência e não usa criação como visita", async () => {
+      render(<RelatorioScreen vistoriaId={10} />);
+      expect(await screen.findByText("Data da vistoria não informada")).toBeDefined();
+      expect(screen.getByText("Relatório formalizado em 08/10/2026")).toBeDefined();
+      expect(screen.queryByText(/Vistoria em/)).toBeNull();
+    });
+
+    it("prioriza Baixar PDF e mantém Excluir fora do rodapé principal", async () => {
+      render(<RelatorioScreen vistoriaId={10} />);
+      await screen.findByRole("heading", { name: "Relatório pronto" });
+      const rodape = document.querySelector(".screen__footer") as HTMLElement;
+      const botoes = within(rodape).getAllByRole("button").map((b) => b.textContent?.trim());
+      expect(botoes.slice(0, 2)).toEqual(["Baixar PDF", "Preparar envio"]);
+      expect(within(rodape).queryByRole("button", { name: "Excluir vistoria" })).toBeNull();
+      expect(within(rodape).getByRole("button", { name: "Mais opções" })).toBeDefined();
+    });
+
+    it("Mais opções abre com teclado, fecha com Escape e devolve o foco", async () => {
+      const user = userEvent.setup();
+      render(<RelatorioScreen vistoriaId={10} />);
+      const gatilho = await screen.findByRole("button", { name: "Mais opções" });
+      await user.click(gatilho);
+      expect(gatilho.getAttribute("aria-expanded")).toBe("true");
+      expect(screen.getByRole("button", { name: "Excluir vistoria" })).toBeDefined();
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("button", { name: "Excluir vistoria" })).toBeNull();
+      expect(document.activeElement).toBe(gatilho);
+    });
+  });
+
   describe("exclusão de vistoria", () => {
     it("exclui o relatório formalizado após confirmação com aviso sobre PDF e redireciona", async () => {
       const user = userEvent.setup();
@@ -315,6 +355,7 @@ describe("RelatorioScreen", () => {
       render(<RelatorioScreen vistoriaId={10} />);
       expect(await screen.findByRole("heading", { name: "Relatório pronto" })).toBeDefined();
 
+      await user.click(screen.getByRole("button", { name: "Mais opções" }));
       const excluirBtn = screen.getByRole("button", { name: "Excluir vistoria" });
       await user.click(excluirBtn);
 
@@ -334,6 +375,7 @@ describe("RelatorioScreen", () => {
       render(<RelatorioScreen vistoriaId={10} />);
       expect(await screen.findByRole("heading", { name: "Relatório pronto" })).toBeDefined();
 
+      await user.click(screen.getByRole("button", { name: "Mais opções" }));
       const excluirBtn = screen.getByRole("button", { name: "Excluir vistoria" });
       await user.click(excluirBtn);
 
