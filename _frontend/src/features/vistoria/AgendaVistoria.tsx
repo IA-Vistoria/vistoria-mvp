@@ -56,8 +56,17 @@ export function AgendaVistoria({ idCampo, valor, onChange, agora }: AgendaVistor
     return diaEscolhido === hoje && hora <= agoraEmSaoPaulo;
   }
 
+  // Hoje, só vale o que ainda não passou; "09:00" como padrão só serve a dias futuros.
+  const horariosDeHoje = Object.values(HORARIOS).flat().filter((hora) => hora > agoraEmSaoPaulo);
+  const hojeSemHorario = horariosDeHoje.length === 0;
+
   function escolherDia(data: string) {
-    const hora = horaEscolhida && !(data === hoje && horaEscolhida <= agoraEmSaoPaulo) ? horaEscolhida : HORARIO_PADRAO;
+    if (data !== hoje) {
+      onChange(`${data}T${horaEscolhida || HORARIO_PADRAO}`);
+      return;
+    }
+    if (hojeSemHorario) return;
+    const hora = (horariosDeHoje as string[]).includes(horaEscolhida) ? horaEscolhida : horariosDeHoje[0];
     onChange(`${data}T${hora}`);
   }
 
@@ -93,6 +102,7 @@ export function AgendaVistoria({ idCampo, valor, onChange, agora }: AgendaVistor
             className="agenda__dia"
             aria-pressed={dia.data === diaEscolhido}
             aria-label={nomeAcessivel(dia.data)}
+            disabled={dia.data === hoje && hojeSemHorario}
             onClick={() => escolherDia(dia.data)}
           >
             <span className="agenda__dia-semana">{dia.rotulo}</span>
@@ -101,6 +111,7 @@ export function AgendaVistoria({ idCampo, valor, onChange, agora }: AgendaVistor
           </button>
         ))}
       </div>
+      {hojeSemHorario && <p className="agenda__aviso">Hoje não há mais horários. Escolha outro dia.</p>}
 
       {Object.entries(HORARIOS).map(([periodo, horarios]) => (
         <div key={periodo} className="agenda__periodo">

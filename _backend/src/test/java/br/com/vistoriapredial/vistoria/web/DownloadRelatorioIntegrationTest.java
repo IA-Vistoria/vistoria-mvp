@@ -111,8 +111,8 @@ class DownloadRelatorioIntegrationTest extends RelatorioIntegrationSupport {
                 "imageQuality",Map.of("usable",true,"issues",List.of()),"limitations",List.of(),"areas",List.of(finding)))));
         mutate(id,s->s.setPreLaudoIa(legacy));reviewAll(owner,id);command(owner,id,"relatorio").andExpect(status().isOk());
         try(var pdf=Loader.loadPDF(download(owner,id).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray())) {
-            assertThat(text(pdf)).contains("Achado legado na sala","1 apontamentos","SALA")
-                    .doesNotContain("Sem apontamentos nesta área","RECOMENDAÇÃO","null");
+            assertThat(text(pdf)).contains("Achado legado na sala","1 apontamento","SALA")
+                    .doesNotContain("Sem apontamentos nesta área","RECOMENDAÇÃO","null","1 apontamentos");
             // Recorte do card + foto inteira no atlas (T11).
             assertThat(images(pdf)).hasSize(2);
         }

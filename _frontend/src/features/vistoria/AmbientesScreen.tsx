@@ -205,12 +205,11 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
           <ArrowLeft size={20} aria-hidden="true" />
         </button>
         <span className="environments-screen__stage">Etapa 1 de 4</span>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div className="environments-screen__actions">
           {temDataFutura && (
             <button
               type="button"
-              className="button button--secondary"
-              style={{ padding: "4px 10px", fontSize: 13, height: 32, display: "inline-flex", alignItems: "center", gap: 4 }}
+              className="button button--secondary environments-screen__action"
               onClick={() =>
                 baixarIcs({
                   id: vistoria.id,
@@ -227,18 +226,16 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
           )}
           <button
             type="button"
-            className="button button--secondary"
-            style={{ padding: "4px 10px", fontSize: 13, height: 32 }}
+            className="button button--secondary environments-screen__action"
             onClick={() => setEditandoEndereco(true)}
           >
             Editar
           </button>
           <span className="badge badge--info" aria-label={`${done.length} de ${vistoria.ambientes.length} ambientes com foto`}>{contagem}</span>
-          <div style={{ position: "relative" }}>
+          <div className="environments-screen__menu-wrap">
             <button
               type="button"
-              className="button button--secondary"
-              style={{ width: 34, height: 34, padding: 0, display: "inline-flex", alignItems: "center", justifyContent: "center" }}
+              className="button button--secondary environments-screen__menu-button"
               onClick={() => setMenuAberto((prev) => !prev)}
               aria-label="Mais opções"
             >
@@ -337,11 +334,8 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
 
         <div className="environments-screen__title">
           <h2>Ambientes</h2>
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <Link
-              href={`/imovel/${vistoria.id}/plano`}
-              style={{ fontSize: 13, color: "var(--teal)", textDecoration: "underline", fontWeight: 600 }}
-            >
+          <div className="environments-screen__title-meta">
+            <Link href={`/imovel/${vistoria.id}/plano`} className="environments-screen__title-link">
               Editar ambientes
             </Link>
             <strong>{done.length} de {vistoria.ambientes.length}</strong>
