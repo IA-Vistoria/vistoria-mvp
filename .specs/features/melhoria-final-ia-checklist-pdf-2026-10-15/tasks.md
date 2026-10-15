@@ -62,7 +62,7 @@ Playwright, PDFBox.
 
 ## Onda 1 — Medir e unificar a IA
 
-### T1.1 · Golden set e harness com baseline (E1, AC-Q1/Q2)
+### T1.1 · Golden set e harness com baseline (E1, AC-Q1/Q2) — ✅ harness feito e validado contra a stack local (19 testes `node --test`); **pendente (humano)**: reunir e rotular ≥ 120 fotos e rodar com o provedor real (exige autorização). Ver `scripts/golden/README.md`
 **Files:** **novo** `scripts/golden/README.md` (protocolo de anotação e consentimento), `scripts/golden/run-golden.mjs`, `scripts/golden/baseline.json`; reaproveitar `scripts/evaluate-vision.mjs`; test `scripts/golden/run-golden.test.mjs`.
 **Interface:** `node scripts/golden/run-golden.mjs --provider <gemini|oci|mock> --set <dir> --out <dir>` ⇒ `report.json` + `report.md` com precisão, recall, falsa confirmação em fotos limpas, abstenção, p50/p95 de latência, custo, por `defectCode`.
 - [ ] RED: com fixtures sintéticas (JSON esperado × previsto), o harness calcula as métricas conhecidas e **falha com exit 1** se a falsa confirmação subir > 2 p.p. sobre `baseline.json`.
@@ -176,9 +176,9 @@ Leitura inicial de energia/água/gás (com foto), chaves/controles, manuais. Reu
 
 | Task | Itens do guia | Conteúdo | Gate |
 |---|---|---|---|
-| T5.1 | P1-1 | Rodapé do relatório enxuto (PDF + Enviar fixos; resto no fim do conteúdo); desktop em linha | E2E `relatorio.spec.ts`, medição: área rolável ≥ 55% |
-| T5.2 | P1-2 | Ambiente (e código A01) em cada apontamento do relatório; título curto do playbook | Vitest + comparação com PDF |
-| T5.3 | P1-3 | Verificação: rolar ao início do item, pílula só com mensagem nova, 3 respostas + "Outras opções" | E2E `v1-authenticated-layout.spec.ts` |
+| T5.1 ✅ | P1-1 | Rodapé do relatório enxuto (PDF + Enviar fixos; resto no fim do conteúdo); desktop em linha | E2E `relatorio.spec.ts`, medição: área rolável ≥ 55% |
+| T5.2 ✅ | P1-2 | Ambiente (e código A01) em cada apontamento do relatório; título curto do playbook | Vitest + comparação com PDF |
+| T5.3 🟡 | P1-3 (âncora no início do item feita; **pendente**: agrupar respostas em 'Outras opções') | Verificação: rolar ao início do item, pílula só com mensagem nova, 3 respostas + "Outras opções" | E2E `v1-authenticated-layout.spec.ts` |
 | T5.4 | P2-1,2,3,4,6,7,10 | Glossário (ponto/verificação/detalhe/relatório), etapa N de 4, CTA único, contadores, Ajuda, Perfil, Revisão final | `grep` de termos proibidos = 0; testes atualizados no mesmo commit |
 | T5.5 | **novo** | **Fila de upload offline**: foto escolhida é guardada (IndexedDB) e reenviada ao voltar a rede, com aviso "salvo no aparelho" | Vitest com `fake-indexeddb` + E2E com `context.setOffline` |
 | T5.6 | **novo** | **Ditado por voz** em "Outra observação" (Web Speech API, só onde existir; fallback teclado) | Vitest com mock da API |
