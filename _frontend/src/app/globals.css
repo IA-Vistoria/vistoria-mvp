@@ -10,6 +10,9 @@
      visual usada pelos componentes existentes durante a migração. */
   --ink: #14211F;
   --muted: #64746F;
+  /* Texto secundário sobre superfícies tingidas (lavanda): 5,1:1 sobre --lav. */
+  --muted-strong: #566560;
+  --danger: #B91C1C;
   --line: #E8E8E3;
   --bg: #F5F5F2;
   --teal: #0F766E;
@@ -974,7 +977,7 @@ button.room-checklist-chip:focus-visible {
   text-align: center;
   font-size: 12px;
   font-weight: 700;
-  color: var(--text-tertiary);
+  color: var(--muted);
   background: none;
   border: none;
   border-radius: 999px;
@@ -1614,7 +1617,7 @@ button.room-checklist-chip:focus-visible {
 
 .home-empty-card p {
   max-width: 420px;
-  color: var(--muted);
+  color: var(--muted-strong);
   font-size: 16px;
   line-height: 1.5;
 }
@@ -3077,7 +3080,7 @@ button.room-checklist-chip:focus-visible {
 
 .report-hero p {
   margin-top: 12px;
-  color: var(--muted);
+  color: var(--muted-strong);
   font-size: 15px;
   line-height: 1.35;
 }
@@ -3739,3 +3742,7 @@ button.room-checklist-chip:focus-visible {
 .esclarecer-por-foto__abrir { min-height: 44px; width: auto; gap: 6px; }
 .verification-finding__comparacao { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink); }
 .verification-finding__comparacao strong { font-weight: 700; }
+
+/* ---------- Ação destrutiva (perfil) ---------- */
+.profile-option--danger .profile-option__icon { background: rgba(185, 28, 28, .1); color: var(--danger); }
+.profile-option--danger strong { color: var(--danger); }

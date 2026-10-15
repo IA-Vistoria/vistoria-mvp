@@ -59,4 +59,42 @@ describe("fundações visuais", () => {
 
     expect(css).toMatch(/\.screen__footer[\s\S]*?env\(safe-area-inset-bottom/);
   });
+
+  describe("contraste de texto (WCAG AA 4,5:1)", () => {
+    const css = readFileSync("src/app/globals.css", "utf8");
+    const tokens = css.match(/:root\s*\{[\s\S]*?\n\}/)?.[0] ?? "";
+    const token = (nome: string) => tokens.match(new RegExp(`--${nome}:\\s*(#[0-9a-fA-F]{6})`))?.[1] ?? "";
+    const luminancia = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const razao = (a: string, b: string) => {
+      const [x, y] = [luminancia(a), luminancia(b)].sort((m, n) => n - m);
+      return (x + 0.05) / (y + 0.05);
+    };
+    const regra = (seletor: string) => css.match(new RegExp(`${seletor.replace(/[.]/g, "\\.")}\\s*\\{([^}]*)\\}`))?.[1] ?? "";
+
+    it("rótulos inativos da barra inferior usam um tom legível sobre branco", () => {
+      const cor = regra(".tab-bar__item").match(/color:\s*var\(--([a-z-]+)\)/)?.[1] ?? "";
+      expect(cor).toBe("muted");
+      expect(razao(token("muted"), "#FFFFFF")).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it("texto do herói do relatório é legível sobre o lavanda", () => {
+      const cor = regra(".report-hero p").match(/color:\s*var\(--([a-z-]+)\)/)?.[1] ?? "";
+      expect(cor).toBe("muted-strong");
+      expect(razao(token("muted-strong"), token("lav"))).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it("estado vazio da Home (sobre lavanda) usa o mesmo tom reforçado", () => {
+      expect(regra(".home-empty-card p")).toMatch(/color:\s*var\(--muted-strong\)/);
+    });
+
+    it("ação destrutiva usa token de perigo legível sobre o fundo", () => {
+      expect(razao(token("danger"), token("canvas"))).toBeGreaterThanOrEqual(4.5);
+      const perfil = readFileSync("src/features/profile/ProfileScreen.tsx", "utf8");
+      expect(perfil).not.toMatch(/#dc2626/i);
+    });
+  });
 });

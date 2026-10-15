@@ -159,7 +159,7 @@ export function ProfileScreen() {
 
           <button
             type="button"
-            className="profile-option"
+            className="profile-option profile-option--danger"
             onClick={() => setExcluindoConta(true)}
             style={{
               width: "100%",
@@ -170,15 +170,11 @@ export function ProfileScreen() {
               padding: 0,
             }}
           >
-            <span
-              className="profile-option__icon"
-              style={{ background: "rgba(220, 38, 38, 0.1)", color: "#dc2626" }}
-              aria-hidden="true"
-            >
+            <span className="profile-option__icon" aria-hidden="true">
               <Trash2 size={18} />
             </span>
             <div>
-              <strong style={{ color: "#dc2626" }}>Excluir conta</strong>
+              <strong>Excluir conta</strong>
               <span>Apague todos os seus dados e vistorias</span>
             </div>
           </button>

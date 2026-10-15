@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 
@@ -13,6 +13,10 @@ export const metadata: Metadata = {
   title: "Vistoria | Relatório de vistoria por IA",
   description:
     "Fotografe o imóvel ambiente por ambiente e receba um relatório de vistoria explicado por IA.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0F766E",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
