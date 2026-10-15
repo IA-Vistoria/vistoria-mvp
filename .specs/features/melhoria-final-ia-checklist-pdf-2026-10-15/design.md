@@ -21,6 +21,8 @@ modelo falar solto, e sim a aplicação ter **muito mais conhecimento do ofício
 | DL-10 | **Qualidade por decisão do usuário**: log estruturado de `(defectCode, elementCode, provider, promptVersion, decisao)` + SQL read-only agregado | Sinal barato de falso positivo (E13). Sem actuator/micrometer no projeto → YAGNI |
 | DL-11 | **Texto do provedor no chat: NÃO nesta fase** (D1 aberta, ver §6). Parar de **pedir** `reply/guidance/verificationQuestion/answerOptions` no OCI | Evita pagar token por texto descartado (E4) sem reabrir AD-014 |
 | DL-12 | PDF: "pedido" vem do **playbook** (ação+elemento+local), a frase da IA fica como "Observação" | Pedido acionável e consistente (E12) |
+| DL-13 | Textos do playbook **não escolhem artigo** para o nome do ambiente: usam "no/do ambiente {ambiente}" | Nomes são livres ("Quarto do Pedro", "Edícula"); gênero errado ("da Quarto") foi achado ao testar o PDF |
+| DL-14 | O catálogo é buscado **uma vez** e tem *fallback* local (perguntas antigas de umidade/fissura) | Sem rede ou sem código de defeito o chat não pode ficar sem pergunta |
 
 ## 2. Arquitetura do motor de conversa
 

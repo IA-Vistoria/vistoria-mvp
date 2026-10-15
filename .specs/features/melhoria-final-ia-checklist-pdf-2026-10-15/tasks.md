@@ -94,39 +94,39 @@ Playwright, PDFBox.
 
 ## Onda 2 — Motor de conversa (playbook)
 
-### T2.1 · Playbook versionado e completo (AC-C1/C2)
+### T2.1 · Playbook versionado e completo (AC-C1/C2) — ✅ feito (29 entradas: 10 defeitos + 18 específicas + global)
 **Files:** **novo** `resources/playbook/verificacao-v1.json`; **novo** `vistoria/application/playbook/PlaybookVerificacao.java` (record + `resolver`); test `PlaybookVerificacaoTest`.
 **Interface:** `PlaybookVerificacao.resolver(TipoDefeito d, ElementoInspecao e): EntradaPlaybook` — cadeia `(d,e)→(d,*)→(*,*)`, nunca `null`.
 - [ ] RED (completude): para **cada** `TipoDefeito` e **cada** `ElementoInspecao` o resultado existe; pergunta ≤ 140 e termina em `?`; `comoConferir` ≤ 160; 3–5 opções; rótulo ≤ 30; `pedido` com `{ambiente}`.
 - [ ] GREEN: carregar JSON no start; falha de validação ⇒ aplicação não sobe (fail-fast).
 - [ ] Gate: `./mvnw -q -Dtest=PlaybookVerificacaoTest test` verde. *Revisão humana do conteúdo por 1 pessoa do ramo.*
 
-### T2.2 · Endpoint `GET /api/catalogo/verificacao` (DL-04)
+### T2.2 · Endpoint `GET /api/catalogo/verificacao` (DL-04) — ✅ feito
 **Files:** **novo** `PlaybookController`; modify `SecurityConfig` (autenticado); test MockMvc.
 - [ ] RED: 401 sem token; 200 com `{versao, entradas[]}`; `Cache-Control: max-age=3600` + `ETag`.
 - [ ] GREEN/Gate: `./mvnw -q -Dtest=PlaybookControllerTest test`.
 
-### T2.3 · Front usa playbook e a classificação do backend (E5, E6, DL-05)
+### T2.3 · Front usa playbook e a classificação do backend (E5, E6, DL-05) — ✅ feito (mantém as listas locais **só como fallback** sem rede/sem código de defeito; remover de vez fica para quando o playbook for obrigatório)
 **Files:** modify `verification-question.ts`, `verification-options.ts`, `VerificacaoScreen.tsx:154`, `lib/api.ts`; **novo** `use-playbook.ts`; tests existentes + novos.
 **Interface:** `perguntaDoPonto(ap: Apontamento, playbook): { pergunta; comoConferir; opcoes: GuidedOption[]; pedido }`.
 - [ ] RED: para os 10 defeitos a pergunta **não** é a genérica; opções incluem "Outra observação" e "Não consigo avaliar agora"; sem playbook carregado ⇒ cai nos textos atuais (offline-safe).
 - [ ] GREEN: remover `TERMOS_*` duplicados; usar `apontamento.defeito/elemento`.
 - [ ] Gate: `npx vitest run` (582 testes × 2 bases de API) + `npx tsc --noEmit` + lint.
 
-### T2.4 · Gerador de falas sem repetição (E9, AC-C3/C4)
+### T2.4 · Gerador de falas sem repetição (E9, AC-C3/C4) — 🟡 parcial: bolha duplicada resolvida (papéis separados), relato de pontos em 3 variantes por foto e vocabulário oficial; **pendente**: variantes das demais falas (saudação, sem achados) e a propriedade global 'nenhuma bolha repetida'
 **Files:** **novo** `features/vistoria/falas.ts`; modify `photo-reply.ts`, `conversa-textos.ts`, `roteiro-captura.ts:182`; tests.
 **Interface:** `falar(kind: KindFala, ctx: ContextoFala, semente: number): string` com ≥ 3 variantes por `kind`; `deduplicar(bolhas: string[]): string[]`.
 - [ ] RED (propriedade): para 200 sementes e todos os `kind`, duas bolhas consecutivas nunca são iguais nem têm o mesmo prefixo de 40 caracteres; foto insuficiente gera **1** bolha; a mesma semente dá o mesmo texto.
 - [ ] GREEN: trocar rodízio por índice por semente (`vistoriaId*31+fotoId`); unificar `insuficienteGeral` + `novaVisaoGeral`.
 - [ ] Gate: Vitest verde; E2E `captura.spec.ts` atualizado **no mesmo commit** (sem relaxar seletor).
 
-### T2.5 · Um próximo passo por vez e rótulos inequívocos (P1-4, AC-C5)
+### T2.5 · Um próximo passo por vez e rótulos inequívocos (P1-4, AC-C5) — 🟡 parcial: rótulos ('Ir para os detalhes', 'Não detalhar agora'), `aria-label` de 'Mais ações da foto N' e convite único por ponto feitos; **pendente**: rolar ao início da resposta e reduzir ações primárias
 **Files:** `CapturaScreen.tsx` (~L777–1050), `conversa-textos.ts`; E2E `captura.spec.ts`, `jornada-cliente.spec.ts`.
 - [ ] RED: após a 1ª foto há ≤ 1 CTA primário + 1 secundário; "Pular para os detalhes" → "Já fotografei o ambiente todo"; "Continuar sem detalhe" → "Agora não"; convites repetidos do mesmo `(tipo, alvo)` colapsam em um; `aria-label` de "Mais ações" inclui o número da foto.
 - [ ] GREEN: deduplicar convites por `(defeito, elemento)`; rolar para o **início** da resposta nova (não para o fim).
 - [ ] Gate: Vitest + `npx playwright test e2e/captura.spec.ts e2e/jornada-cliente.spec.ts` (ver `scripts/check-browser.sh`).
 
-### T2.6 · Chips de dúvida do playbook (AC-C6)
+### T2.6 · Chips de dúvida do playbook (AC-C6) — ✅ feito (2 chips: 'Isso é grave?' e 'O que peço à construtora?'; 'Como confiro?' já aparece na bolha da pergunta)
 **Files:** `VerificacaoScreen.tsx`; **novo** `PontoDuvidas.tsx`; test.
 - [ ] RED: três chips ("Isso é grave?", "Como confiro?", "O que pedir à construtora?"); cada um insere uma bolha vinda do playbook, sem chamar a API de IA (`fetch` espiado não é chamado).
 - [ ] GREEN: componente fechado por padrão (um toque), foco gerenciado.
@@ -162,7 +162,7 @@ Leitura inicial de energia/água/gás (com foto), chaves/controles, manuais. Reu
 ### T4.1 · Resumo na primeira página (AC-P1)
 **Files:** `RelatorioPdfService.java`; test `RelatorioPdfServiceTest` (PDFBox).
 - [ ] RED: página 1 contém contagens por gravidade e por ambiente que **somam** o total do corpo; relatório sem apontamentos mostra "Nenhum apontamento da IA" + cobertura.
-### T4.2 · Pedido do playbook (AC-P2, DL-12)
+### T4.2 · Pedido do playbook (AC-P2, DL-12) — ✅ feito (pedidos com 'no/do ambiente {nome}', sem artigo)
 - [ ] RED: cada linha de "O que pedir à construtora" = `pedido` do playbook com `{ambiente}` resolvido; achado de confiança BAIXA **não** gera pedido (foco 3); texto copiável (sem quebra no meio de palavra).
 ### T4.3 · "Conferido sem apontamento" e "Não conferido" (AC-P3)
 - [ ] RED: por ambiente, itens sem achado e com cobertura aparecem em "Conferido…", os `PENDENTE` em "Não conferido"; vistoria sem conferências não quebra (foco 5).

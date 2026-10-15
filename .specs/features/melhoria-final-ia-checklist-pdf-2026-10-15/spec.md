@@ -69,8 +69,8 @@ Cada linha foi verificada no código ou executada nesta sessão. "Prova" diz com
   ("Vamos fotografar: {nome}.") para nomes desconhecidos.
 - **AC-C5** Um único *próximo passo* por vez: após cada foto aparece no máximo 1 ação
   primária e 1 secundária; "Pular…" e "Continuar sem…" têm rótulos inequívocos.
-- **AC-C6** Chips "Isso é grave?", "Como confiro?" e "O que pedir à construtora?" por
-  ponto, respondidos do playbook (sem LLM).
+- **AC-C6** Dúvidas prontas por ponto ("Isso é grave?" e "O que peço à construtora?"; "Como confiro?" já
+  vem na bolha da pergunta), respondidas do playbook, sem LLM e sem rede.
 
 **Checklist**
 - **AC-K1** Cada `TipoAmbiente` tem itens visuais e **conferências no local**
