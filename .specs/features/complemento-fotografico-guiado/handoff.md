@@ -1,7 +1,7 @@
 # Handoff — complemento fotográfico e clareza
 
-Data: 14/10/2026. Entrega local preservada; publicação/deploy agora autorizados
-por pedido posterior do usuário nesta retomada. Ver publication.md.
+Data: 14/10/2026. PR31 integrado e deploy confirmado. Ver publication.md.
+SHA em produção: ad883ccb7be2667a52a95234ced3630d707ddbbd.
 
 ## Onde continuar
 
@@ -27,15 +27,17 @@ Detalhamento e logs temporários em validation.md; não são métricas de precis
 
 Não falta implementar novamente C01–C12/U01–U04. U05 mantém item manual parcialmente
 aberto: leitor de tela, zoom200%, câmera física e casos manuais listados na validação.
-Combinar homologação com o usuário. Push/PR e deploy pelo CI/CD foram autorizados
-posteriormente nesta sessão; antes de usar provider real ou ativar flag, obter
-autorização específica. Não contornar gates para cumprir o pedido de deploy.
+Combinar homologação com o usuário; antes de usar comparação real ou ativar flag,
+obter autorização específica. PR31 e deploy já concluídos: não repetir publicação
+nem reexecutar workflow antigo. CI do PR38663651842 e main38666084413 success;
+deploy38668178391 success, readiness e smoke4/4 posteriores aprovados.
 Default de complemento permanece false. Política continua rascunho, sem revisão legal.
 
 ## Preservação
 
-Checkout principal tem mudanças alheias e permanece intocado. Sem push/deploy,
-provider pago, wallets/credenciais lidos, novos agentes ou worktrees.
+Checkout principal tem mudanças alheias e permanece intocado. Push/PR/deploy
+realizados só depois da autorização atual, pelo CI/CD. Sem nova inferência paga,
+wallets/credenciais lidos diretamente pelo agente, novos agentes ou worktrees.
 node_modules/ raiz preexistente e graphify-out/ continuam untracked e fora de commits.
 Grafo deste branch atualizado por AST; SQL/Terraform e fontes semânticas não cobertos.
 Não remover o worktree do Claude: os commits e documentos locais devem continuar aqui.

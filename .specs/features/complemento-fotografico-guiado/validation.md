@@ -24,6 +24,9 @@ Logs locais temporários (não versionados; podem expirar):
 O teste Google usa stub local; nenhum provider pago/OCI/Gemini real foi chamado.
 Oracle é container local Free 23.5: não prova compatibilidade do banco de produção,
 wallet, rede OCI ou execução de DDL externo.
+Skip backend preexistente: PostgreSqlMigrationIntegrationTest (PostgreSQL não é
+mais o banco-alvo). Skip E2E: medida de captura móvel ignorada no projeto desktop;
+o mesmo caso passou no mobile. Nenhum teste novo foi desabilitado para liberar gate.
 
 ## Defeitos encontrados e corrigidos (RED/GREEN)
 
