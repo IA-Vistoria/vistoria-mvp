@@ -330,7 +330,7 @@ export function AmbientesScreen({ vistoriaId }: AmbientesScreenProps) {
             onClick={() => allDone ? gerarChecklist(false) : openRoom(pending[0])}
             disabled={busy}
           >
-            {busy ? "Enviando…" : allDone ? "Gerar meu checklist" : `Continuar no ${pending[0].nome}`}
+            {busy ? "Enviando…" : allDone ? "Gerar meu checklist" : `Continuar: ${pending[0].nome}`}
           </button>
         </section>
 

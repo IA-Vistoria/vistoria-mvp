@@ -982,6 +982,7 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
                   <div data-testid={`resposta-${foto.id}`} className="chat-bubble chat-bubble--ai">
                     {respostaDaFoto(analise?.statusAnalise ?? foto.statusAnalise, analise, foto.id, {
                       alvo: foto.categoria === "DETALHE" ? foto.elementoAlvo : null,
+                      categoria: foto.categoria,
                     })}
                   </div>
                   {pontosCard.length ? (

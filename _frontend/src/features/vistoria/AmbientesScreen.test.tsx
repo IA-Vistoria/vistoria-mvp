@@ -295,4 +295,11 @@ describe("AmbientesScreen", () => {
     render(<AmbientesScreen vistoriaId={10} />);
     await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith("/imovel/10/checklist"));
   });
+
+  it("a ação principal diz qual ambiente continua, sem artigo nem preposição por gênero", async () => {
+    render(<AmbientesScreen vistoriaId={10} />);
+
+    expect(await screen.findByRole("button", { name: "Continuar: Sala" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: /Continuar no/ })).toBeNull();
+  });
 });

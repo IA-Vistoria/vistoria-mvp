@@ -60,7 +60,7 @@ test.describe("esclarecimento por foto complementar", () => {
     const dialogo = page.getByRole("dialog");
     const ciente = dialogo.getByRole("checkbox");
     if (await ciente.count()) await ciente.check();
-    await dialogo.getByRole("button", { name: /Finalizar (vistoria|mesmo assim)/ }).click();
+    await dialogo.getByRole("button", { name: /Finalizar vistoria|Gerar relatório parcial/ }).click();
     await expect(page).toHaveURL(new RegExp(`/imovel/${vistoria.id}/relatorio`), { timeout: 60_000 });
     const final = await buscarVistoriaAudit(request, headers, vistoria.id);
     expect(final.status).toBe("RELATORIO_DISPONIVEL");

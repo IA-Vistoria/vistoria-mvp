@@ -80,7 +80,11 @@ export function RevisaoFinalDialog({ resumo, finalizando, onConfirmar, onCancela
             </li>
           ) : null}
         </ul>
-        <p className="final-review__aviso">Depois de finalizar, o relatório não pode ser alterado.</p>
+        <p className="final-review__aviso">
+          {parcial
+            ? "Depois de gerar o relatório parcial, ele não pode ser alterado."
+            : "Depois de finalizar, o relatório não pode ser alterado."}
+        </p>
         {parcial ? (
           <label className="final-review__ciente">
             <input type="checkbox" checked={ciente} onChange={(event) => setCiente(event.target.checked)} />
@@ -97,7 +101,7 @@ export function RevisaoFinalDialog({ resumo, finalizando, onConfirmar, onCancela
             disabled={finalizando || (parcial && !ciente)}
             onClick={onConfirmar}
           >
-            {finalizando ? "Finalizando..." : parcial ? "Finalizar mesmo assim" : "Finalizar vistoria"}
+            {finalizando ? "Finalizando..." : parcial ? "Gerar relatório parcial" : "Finalizar vistoria"}
           </button>
         </div>
       </section>

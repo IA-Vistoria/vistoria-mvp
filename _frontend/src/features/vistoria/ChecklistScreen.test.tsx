@@ -152,7 +152,7 @@ describe("ChecklistScreen — fechamento consciente (T09)", () => {
     expect(dialog.textContent).toContain("1 de 2 ambientes com fotos aproveitáveis");
     expect(dialog.textContent).toContain("Cozinha sem fotos");
     expect(dialog.textContent).toContain("1 apontamento não avaliado");
-    const confirmar = within(dialog).getByRole("button", { name: "Finalizar mesmo assim" });
+    const confirmar = within(dialog).getByRole("button", { name: "Gerar relatório parcial" });
     expect(confirmar).toHaveProperty("disabled", true);
     await user.click(within(dialog).getByRole("checkbox", { name: /Entendo que o relatório ficará parcial/ }));
     await user.click(confirmar);
@@ -420,7 +420,7 @@ describe("ChecklistScreen — esclarecimento por foto", () => {
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText("1 esclarecimento por foto sem conclusão")).toBeDefined();
     expect(within(dialog).getByText("1 ponto seguiu sem esclarecimento")).toBeDefined();
-    expect(within(dialog).getByRole("button", { name: "Finalizar mesmo assim" })).toHaveProperty("disabled", true);
+    expect(within(dialog).getByRole("button", { name: "Gerar relatório parcial" })).toHaveProperty("disabled", true);
   });
 });
 

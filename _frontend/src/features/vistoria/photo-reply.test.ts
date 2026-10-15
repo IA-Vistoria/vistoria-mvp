@@ -1,3 +1,4 @@
+import { TEXTOS_FOTO } from "./conversa-textos";
 import { describe, expect, it } from "vitest";
 import { respostaDaFoto } from "./photo-reply";
 import type { AchadoAnaliseImagem, ImagemAnaliseResponse } from "./types";
@@ -129,5 +130,23 @@ describe("respostaDaFoto", () => {
   it("visão geral suficiente não marca item do checklist", () => {
     const res = respostaDaFoto("CONCLUIDA", analise({}), 0, { alvo: null, proximo: "PAREDES" });
     expect(res).not.toContain("checklist");
+  });
+});
+
+describe("respostaDaFoto — dica conforme foto geral ou de detalhe (U04)", () => {
+  const insuficiente: ImagemAnaliseResponse = { statusAnalise: "CONCLUIDA", qualidade: "INSUFICIENTE", resumoGeral: null, achados: [] };
+
+  it("foto geral insuficiente pede o ambiente inteiro, nunca aproximar", () => {
+    const texto = respostaDaFoto("CONCLUIDA", insuficiente, 0, { categoria: "VISAO_GERAL" });
+    expect(texto).toMatch(/ambiente inteiro/i);
+    expect(texto).not.toMatch(/aproxim/i);
+  });
+
+  it("foto de detalhe insuficiente pede aproximar com boa luz", () => {
+    expect(respostaDaFoto("CONCLUIDA", insuficiente, 0, { categoria: "DETALHE" })).toMatch(/aproxim/i);
+  });
+
+  it("sem categoria conhecida mantém o texto anterior", () => {
+    expect(respostaDaFoto("CONCLUIDA", insuficiente, 0)).toBe(TEXTOS_FOTO.insuficiente);
   });
 });

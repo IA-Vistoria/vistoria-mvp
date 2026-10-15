@@ -237,7 +237,7 @@ export function PlanoScreen({ vistoriaId }: PlanoScreenProps) {
 
         <div className="plan-screen__warning">
           <strong>Importante</strong>
-          <p>Não assine o termo de recebimento antes de terminar a vistoria.</p>
+          <p>Reúna as fotos e anotações antes de decidir sobre o termo de recebimento e, se tiver dúvida, busque avaliação adequada.</p>
         </div>
         <button className="plan-screen__save-link" onClick={() => persistirRoteiro(false)} disabled={saving}>
           Salvar e sair

@@ -4,6 +4,8 @@ export const TEXTOS_FOTO = {
   falha: "Não consegui analisar esta foto agora.",
   neutra: "Analisei esta foto.",
   insuficiente: "Essa foto ficou um pouco difícil de avaliar com precisão. Consegue acender a luz ou aproximar um pouco mais e tentar novamente?",
+  /** Visão geral precisa de foto ampla: pedir aproximação aqui atrapalharia o enquadramento. */
+  insuficienteGeral: "Essa foto ficou difícil de avaliar. Tente de novo mostrando o ambiente inteiro, com a luz acesa e sem cortar paredes, piso e teto.",
   incerta: "Há sinais incertos nesta foto. Envie uma foto mais próxima e bem iluminada para confirmar.",
   novaVisaoGeral: "A visão geral não ficou suficiente. Refaça mostrando o ambiente inteiro, com boa iluminação.",
   detalheAchado: "Há um ponto indicado para conferir. Fotografe-o em detalhe, com boa iluminação.",

@@ -199,7 +199,7 @@ test("fechamento parcial mostra lacunas, cancela sem formalizar e exige ciência
   expect((await (await request.get(`/api/vistorias/${parcial.id}`, { headers })).json()).status).toBe("REVISAO_PENDENTE");
 
   await page.getByRole("button", { name: "Finalizar vistoria" }).click();
-  const finalizar = dialog.getByRole("button", { name: "Finalizar mesmo assim" });
+  const finalizar = dialog.getByRole("button", { name: "Gerar relatório parcial" });
   await expect(finalizar).toBeDisabled();
   await dialog.getByRole("checkbox", { name: /Entendo que o relatório ficará parcial/ }).check();
   await finalizar.click();

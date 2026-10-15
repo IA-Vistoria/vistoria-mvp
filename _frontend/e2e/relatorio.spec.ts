@@ -287,7 +287,7 @@ async function confirmarFinalizacao(page: Page) {
   await expect(dialog).toBeVisible();
   const ciente = dialog.getByRole("checkbox");
   if (await ciente.count()) await ciente.check();
-  await dialog.getByRole("button", { name: /^(Finalizar vistoria|Finalizar mesmo assim)$/ }).click();
+  await dialog.getByRole("button", { name: /^(Finalizar vistoria|Gerar relatório parcial)$/ }).click();
 }
 
 test("preparar envio mostra prévia editável e baixa o PDF sem alegar entrega", async ({ page, request }) => {

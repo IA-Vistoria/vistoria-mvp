@@ -126,21 +126,28 @@ F/PlanoScreen.tsx, PlanoScreen.test.tsx;
 conversa-textos.ts, photo-reply.test.ts; RevisaoFinalDialog.tsx/test;
 AmbientesScreen.tsx/test somente rótulo “Continuar: [nome]”.
 
-- [ ] RED: textos não prometem diagnóstico; nada de “Não assine”; CTA parcial
+- [x] RED: textos não prometem diagnóstico; nada de “Não assine”; CTA parcial
   indica relatório parcial e consentimento continua obrigatório; complemento ausente
   não promete comparação automática; tutorial explica indícios e fotografia segura.
   ~~~typescript
   expect(screen.queryByText(/não assine o termo/i)).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Gerar relatório parcial" })).toBeDisabled();
   ~~~
-- [ ] RED: npm test -- src/features/onboarding/OnboardingScreen.test.tsx src/features/help/AjudaScreen.test.tsx src/features/vistoria/PlanoScreen.test.tsx src/features/vistoria/photo-reply.test.ts src/features/vistoria/RevisaoFinalDialog.test.tsx src/features/vistoria/AmbientesScreen.test.tsx.
-- [ ] GREEN: ajustar templates da aplicação, dica conforme geral/detalhe;
+- [x] RED: npm test -- src/features/onboarding/OnboardingScreen.test.tsx src/features/help/AjudaScreen.test.tsx src/features/vistoria/PlanoScreen.test.tsx src/features/vistoria/photo-reply.test.ts src/features/vistoria/RevisaoFinalDialog.test.tsx src/features/vistoria/AmbientesScreen.test.tsx.
+- [x] GREEN: ajustar templates da aplicação, dica conforme geral/detalhe;
   “Continuar: Sala/Cozinha”; parcialidade clara; não esconder aviso de política
   rascunho nem mudar prazos/obrigações legais sem revisão humana.
   Se C07 ainda não existir, copy neutra “registre outro ângulo” não promete par analisado.
-- [ ] GREEN: comando RED; conferir termos “confirmado/aprovado/suficiente” no contexto,
+- [x] GREEN: comando RED; conferir termos “confirmado/aprovado/suficiente” no contexto,
   não substituir globalmente palavras que registram decisão humana real.
-- [ ] Stage próprio e commit: fix: harmonizar orientacoes e limites da vistoria.
+- [x] Stage próprio e commit: fix: harmonizar orientacoes e limites da vistoria.
+
+> Nota de execução U04: onboarding fala em "indícios visíveis nas fotos" e sugere outro ângulo/dúvida (sem "antes de
+> assinar"); Plano troca "Não assine…" por orientação neutra (reunir fotos/anotações e buscar avaliação adequada);
+> diálogo final com lacuna diz "Gerar relatório parcial" e "Depois de gerar o relatório parcial, ele não pode ser
+> alterado" (checkbox de ciência continua obrigatória); Ambientes diz "Continuar: Sala"; foto geral insuficiente pede o
+> ambiente inteiro (nunca aproximar), detalhe pede aproximar. Ajuda já ensinava geral/detalhe e limites e não foi
+> alterada. Palavras como confirmado/aprovado/suficiente não foram trocadas globalmente. Política segue rascunho.
 
 ### U05 — Gate conjunto e revisão visual atual
 

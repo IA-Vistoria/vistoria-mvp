@@ -18,7 +18,7 @@ describe("OnboardingScreen", () => {
 
     expect(screen.getByRole("main").classList.contains("screen--dark")).toBe(false);
     expect(screen.getByRole("heading", { name: "Você fotografa, eu analiso." })).toBeDefined();
-    expect(screen.getByText("Eu aponto rachadura, mofo, infiltração e falta de acabamento nas suas fotos.")).toBeDefined();
+    expect(screen.getByText(/A análise identifica indícios visíveis nas fotos/)).toBeDefined();
     expect(screen.getByRole("button", { name: "Pular" })).toBeDefined();
   });
 
@@ -42,5 +42,16 @@ describe("OnboardingScreen", () => {
     render(<OnboardingScreen destinoFinal="/ajuda" />);
     fireEvent.click(screen.getByRole("button", { name: "Pular" }));
     expect(replace).toHaveBeenCalledWith("/ajuda");
+  });
+});
+
+describe("OnboardingScreen — promessas e limites (U04)", () => {
+  it("fala em indícios visíveis nas fotos e não aconselha assinar nem promete diagnóstico", async () => {
+    const { ONBOARDING_SLIDES } = await import("./slides");
+    const textos = ONBOARDING_SLIDES.map((slide) => `${slide.title} ${slide.body}`).join(" ");
+
+    expect(textos).toMatch(/indícios visíveis nas fotos/i);
+    expect(textos).toMatch(/registre outro ângulo/i);
+    expect(textos).not.toMatch(/\bassin(e|ar)\b|antes de assinar|diagnóstic|laudo|garant/i);
   });
 });
