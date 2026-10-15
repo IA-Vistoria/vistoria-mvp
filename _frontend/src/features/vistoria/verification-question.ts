@@ -32,6 +32,15 @@ function noElemento(elemento: string | null | undefined): string {
   return codigo && Object.hasOwn(ROTULOS_ELEMENTO, codigo) ? ` em ${ROTULOS_ELEMENTO[codigo]}` : "";
 }
 
+/**
+ * Defeito do playbook inferido do achado quando o apontamento não traz um código conhecido (fixtures e vistorias
+ * sem `apontamentos` consolidados). Na API real o backend já envia `TipoDefeito`, que tem precedência.
+ */
+export function defeitoDoAchado(achado: AchadoPergunta | null): "UMIDADE_MOFO" | "TRINCA_FISSURA" | null {
+  const tipo = achado ? grupo(achado) : null;
+  return tipo === "umidade" ? "UMIDADE_MOFO" : tipo === "fissura" ? "TRINCA_FISSURA" : null;
+}
+
 export function perguntaVerificacao(achado: AchadoPergunta | null, elemento?: string | null): string {
   const onde = noElemento(elemento);
   const tipo = achado ? grupo(achado) : null;

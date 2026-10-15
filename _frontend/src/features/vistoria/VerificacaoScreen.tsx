@@ -14,7 +14,9 @@ import { listarApontamentos, respostaMaisRecenteDosMembros, respostaRegistrada }
 import { useAutoScroll } from "./use-auto-scroll";
 import { aberturaVerificacao } from "./conversa-textos";
 import { EvidenceViewer, type FotoEvidencia } from "./EvidenceViewer";
-import { observacaoDaAnalise, perguntaVerificacao } from "./verification-question";
+import { defeitoDoAchado, observacaoDaAnalise, perguntaVerificacao } from "./verification-question";
+import { PontoDuvidas } from "./PontoDuvidas";
+import { buscarPlaybook, conheceDefeito, opcoesDoPlaybook, resolverEntrada, resolverTexto, type EntradaPlaybook } from "./playbook";
 import { apontamentoDaOrigem, respostaDoSnapshot, type PontoComplementavel } from "./complemento-captura";
 import { EsclarecerPorFoto } from "./EsclarecerPorFoto";
 
@@ -41,7 +43,7 @@ interface PendingApontamento {
 }
 
 type ChatMessage =
-  | { k: "ai"; text: string }
+  | { k: "ai"; text: string; dica?: string }
   | { k: "me"; text: string }
   | { k: "typing" }
   | { k: "divider"; text: string }
@@ -55,6 +57,7 @@ export function VerificacaoScreen({ vistoriaId, apontamentoId = null, origem = n
 
   const [vistoria, setVistoria] = useState<VistoriaResponse | null>(null);
   const [pendentes, setPendentes] = useState<PendingApontamento[]>([]);
+  const [entradaAtual, setEntradaAtual] = useState<EntradaPlaybook | null>(null);
   const [totalApontamentos, setTotalApontamentos] = useState(0);
   const [index, setIndex] = useState(0);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -149,12 +152,22 @@ export function VerificacaoScreen({ vistoriaId, apontamentoId = null, origem = n
   async function loadFinding(finding: PendingApontamento) {
     setAwaitingContext(null);
     setContexto("");
-    // Pergunta montada pela aplicação (AD-014); texto livre do provider só
-    // aparece como observação atribuída no bloco do achado.
-    const texto = perguntaVerificacao(finding.achado, finding.apontamento.elemento);
+    // Pergunta montada pela aplicação (AD-014), a partir do playbook (defeito × elemento); texto livre do
+    // provider só aparece como observação atribuída no bloco do achado. Sem playbook, vale o texto local.
+    const playbook = await buscarPlaybook();
+    if (!montadaRef.current) return;
+    const defeito = conheceDefeito(playbook, finding.apontamento.defeito)
+      ? finding.apontamento.defeito
+      : defeitoDoAchado(finding.achado) ?? finding.apontamento.defeito;
+    const entrada = resolverEntrada(playbook, defeito, finding.apontamento.elemento);
+    setEntradaAtual(entrada);
+    const contextoTexto = { ambiente: finding.ambienteNome, elemento: finding.apontamento.elemento };
+    const fala = entrada
+      ? { k: "ai" as const, text: resolverTexto(entrada.pergunta, contextoTexto), dica: resolverTexto(entrada.comoConferir, contextoTexto) }
+      : { k: "ai" as const, text: perguntaVerificacao(finding.achado, finding.apontamento.elemento) };
     setMessages((current) => [...current,
       { k: "divider", text: `Item ${finding.ordemGlobal + 1} de ${finding.totalGlobal} · ${finding.ambienteNome}` },
-      { k: "ai", text: texto }]);
+      fala]);
     await loadPhoto(finding);
   }
 
@@ -288,7 +301,7 @@ export function VerificacaoScreen({ vistoriaId, apontamentoId = null, origem = n
 
   const atual = pendentes[index];
   const concluido = pendentes.length === 0 || index >= pendentes.length;
-  const opcoes = atual?.achado ? opcoesParaAchado(atual.achado) : DEFAULT_OPTIONS;
+  const opcoes = entradaAtual ? opcoesDoPlaybook(entradaAtual) : atual?.achado ? opcoesParaAchado(atual.achado) : DEFAULT_OPTIONS;
   const observacao = observacaoDaAnalise(atual?.achado ?? null);
   const resposta = atual ? respostaRegistrada(vistoria, atual.apontamento) : null;
   // Com comparação nova, a resposta anterior vira histórico: não vale como ciência do resultado atual.
@@ -453,7 +466,12 @@ export function VerificacaoScreen({ vistoriaId, apontamentoId = null, origem = n
                 className={`chat-bubble chat-bubble--${message.k === "ai" ? "ai" : "me"}`}
                 aria-live={falaViva ? "polite" : undefined}
               >
-                {message.text}
+                {message.k === "ai" && message.dica ? (
+                  <>
+                    <p>{message.text}</p>
+                    <p className="chat-bubble__dica"><strong>Como conferir:</strong> {message.dica}</p>
+                  </>
+                ) : message.text}
               </div>
             );
           })}
@@ -513,12 +531,23 @@ export function VerificacaoScreen({ vistoriaId, apontamentoId = null, origem = n
               >
                 {fotosDoApontamento.length > 1 ? `Ver as ${fotosDoApontamento.length} fotos` : "Ver foto inteira"}
               </button>
-              {atual.achado?.impacto || atual.achado?.recomendacao ? (
+              {atual.achado?.impacto || atual.achado?.recomendacao || entradaAtual ? (
                 <details>
                   <summary>Por que isso importa</summary>
+                  {entradaAtual ? <p>{entradaAtual.porQueImporta}</p> : null}
                   {atual.achado?.impacto ? <p>{atual.achado.impacto}</p> : null}
                   {atual.achado?.recomendacao ? <p>Recomendação: {atual.achado.recomendacao}</p> : null}
                 </details>
+              ) : null}
+              {entradaAtual ? (
+                <PontoDuvidas
+                  key={atual.apontamento.id}
+                  entrada={entradaAtual}
+                  gravidade={atual.apontamento.gravidade}
+                  confianca={atual.apontamento.confianca}
+                  ambiente={atual.ambienteNome}
+                  elemento={atual.apontamento.elemento}
+                />
               ) : null}
             </div>
           ) : null}

@@ -3746,3 +3746,14 @@ button.room-checklist-chip:focus-visible {
 /* ---------- Ação destrutiva (perfil) ---------- */
 .profile-option--danger .profile-option__icon { background: rgba(185, 28, 28, .1); color: var(--danger); }
 .profile-option--danger strong { color: var(--danger); }
+
+/* ---------- Dica de conferência na pergunta da verificação ---------- */
+.chat-bubble__dica { margin: 8px 0 0; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.chat-bubble__dica strong { color: var(--ink); font-weight: 700; }
+
+/* ---------- Dúvidas prontas sobre o ponto (verificação) ---------- */
+.ponto-duvidas { margin-top: 8px; }
+.ponto-duvidas summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.ponto-duvidas__chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+.ponto-duvidas__resposta { margin: 0 0 8px; font-size: 14px; line-height: 1.45; color: var(--ink); }
+.ponto-duvidas__resposta:empty { display: none; }
