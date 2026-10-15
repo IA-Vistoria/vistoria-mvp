@@ -1,5 +1,26 @@
 # STATE
 
+## Plano final de melhoria — chat, IA, checklist e PDF (15/10/2026)
+
+- Pedido do dono: vistoria bem guiada e assertiva, chat orgânico, checklist/PDF reais,
+  melhor front-end sem quebrar o existente. Modo: auditoria + plano + correções provadas.
+- Artefatos: `GUIA-FINAL-MELHORIAS-2026-10-15.md` (visão e decisões),
+  `GUIA-MELHORIAS-UX-2026-10-15.md` (diagnóstico de tela) e
+  `features/melhoria-final-ia-checklist-pdf-2026-10-15/` (`spec`/`design`/`tasks`/`validation`).
+- **Onda 0 executada** (artigo no chat, inferência com palavra inteira e negação,
+  temperatura do Gemini, contraste/ARIA/ícone/manifest). Backend 1038 testes/0 falhas;
+  frontend 614/615 por base (1 falha preexistente de `Blob` Node22×jsdom, reproduzida na
+  árvore limpa); E2E 141 pass; axe 0 em 10 rotas×2 viewports. Ver `validation.md`.
+- **Ondas 1–6 planejadas, não executadas.** Ordem: medir (golden set) → playbook →
+  catálogo/conferências → PDF → UX → encerramento. Não declarar precisão de IA: nada foi medido.
+- Decisões abertas do dono: D1 (texto do modelo no chat; recomendado **não**), D2 (provedor
+  de produção), D3 (ativar complemento), D4 (conferências no PDF), D5 (telemetria de
+  decisões), D6 (assistente livre; fora do MVP). Detalhes no guia final.
+- Achado a confirmar: Gemini (AD-015, provável produção) usa `gemini-visual-v2` e não tinha
+  temperatura; OCI usa `oci-gemini-evidencia-v7`. Conferir `vars.APP_IA_PROVIDER`.
+- Preservação: sem push de PR/deploy/DDL; `graphify-out/` fora do commit (regenerado:
+  7332 nós/20953 arestas/354 comunidades, AST local).
+
 ## Entrega local atual — complemento fotográfico e clareza (14/10/2026)
 
 - Usuário inicialmente autorizou finalizar localmente. Depois, nesta retomada,
