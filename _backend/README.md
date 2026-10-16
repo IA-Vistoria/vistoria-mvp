@@ -84,7 +84,7 @@ src/main/java/br/com/vistoriapredial/
 │   ├── domain/             # Vistoria, ambientes, imagens, elementos e tipos de defeito
 │   └── persistence/        # Repositórios Spring Data JPA
 └── integration/
-    ├── gemini/             # Provider gemini (Google AI Studio) e prompt gemini-visual-v3
+    ├── gemini/             # Provider gemini (Google AI Studio) e prompt gemini-visual-v4
     ├── oci/genai/          # Provider oci (OCI Generative AI) e health check
     ├── google/             # Verificador do ID token do Google
     └── vlm/                # Provider vlm legado (opt-in)
@@ -291,7 +291,7 @@ troubleshooting: [`../docs/architecture/deploy-na-vm.md`](../docs/architecture/d
 - **Marcação da área no PDF:** um overlay CSS sobre a foto se mostrou quebrado no openhtmltopdf. A solução foi recortar a foto num quadrado centralizado na área apontada e desenhar a marcação direto nos pixels antes de montar o PDF.
 - **Dois bancos com o mesmo schema:** produção usa Oracle e o desenvolvimento usa H2. O SQL específico fica em `db/migration-oracle` e `db/migration-h2`, e o Oracle Free com Testcontainers valida as migrations no dialeto real. Migration aplicada nunca é reescrita; correção vira uma versão nova.
 - **Remover um papel do sistema sem perder dados:** o fluxo de engenheiro saiu do produto. A migration V14 arquiva perfil, vínculos e pareceres em tabelas históricas e converte os estados antigos antes de retirar as colunas.
-- **Prompt com vocabulário fechado:** o prompt `gemini-visual-v3` lista os códigos de `ElementoInspecao` e `TipoDefeito` gerados dos próprios enums. Assim a IA devolve códigos que o playbook reconhece, sem depender de inferência por palavras.
+- **Prompt com vocabulário fechado:** o prompt `gemini-visual-v4` lista os códigos de `ElementoInspecao` e `TipoDefeito` gerados dos próprios enums. Assim a IA devolve códigos que o playbook reconhece, sem depender de inferência por palavras.
 - **Texto em português correto nos dois lados:** cada elemento carrega a forma com preposição ("nas paredes", "no piso e no rodapé"), e o frontend usa a mesma tabela. Testes nos dois lados impedem frases com "em" solto antes do elemento.
 
 ## Antes de alterar

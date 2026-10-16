@@ -65,22 +65,27 @@ function alvoEmAnalise(foto: ImagemVistoria, analise: ImagemAnaliseResponse | un
   return normalizarCodigo(foto.elementoAlvo);
 }
 
+/**
+ * Captura ponto a ponto: uma foto avança um item. Visão geral dá contexto e
+ * achados, mas não cobre nada. Foto de detalhe cobre só o alvo pedido, desde
+ * que a IA o tenha visto; a 2ª foto suficiente do mesmo alvo o cobre mesmo
+ * assim, para o cliente não ficar preso a uma falha de leitura da IA.
+ */
 export function coberturaNovaPorFoto(
   fotos: readonly ImagemVistoria[],
   analises: AnalisesPorImagem,
 ): Record<number, string[]> {
-  return fotos.reduce<Record<number, string[]>>((cobertura, foto) => {
+  const suficientesPorAlvo = new Map<string, number>();
+  return [...fotos].sort((a, b) => a.id - b.id).reduce<Record<number, string[]>>((cobertura, foto) => {
+    if (foto.categoria !== "DETALHE") return cobertura;
+    const alvo = normalizarCodigo(foto.elementoAlvo);
     const analise = analises[foto.id];
-    if (!analiseFoiSuficiente(analise)) return cobertura;
+    if (!alvo || !analiseFoiSuficiente(analise)) return cobertura;
 
-    const elementos = new Set(codigosUnicos(analise?.elementosVisiveis));
-    if (foto.categoria === "DETALHE") {
-      const alvo = normalizarCodigo(foto.elementoAlvo);
-      if (alvo) elementos.add(alvo);
-    }
-    if (elementos.size > 0) {
-      cobertura[foto.id] = [...elementos];
-    }
+    const tentativas = (suficientesPorAlvo.get(alvo) ?? 0) + 1;
+    suficientesPorAlvo.set(alvo, tentativas);
+    const visto = codigosUnicos(analise?.elementosVisiveis).includes(alvo);
+    if (visto || tentativas >= 2) cobertura[foto.id] = [alvo];
     return cobertura;
   }, {});
 }

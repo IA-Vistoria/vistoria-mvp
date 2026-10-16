@@ -94,11 +94,14 @@ describe("AmbientesScreen", () => {
     const base = comFotoConcluida();
     base.ambientes[0].elementosSugeridos = ["PORTA", "PAREDES", "PISO_RODAPE"];
     base.ambientes[0].elementosDispensados = ["PISO_RODAPE"];
+    base.imagens.push({ ...base.imagens[0], id: 12, categoria: "DETALHE", elementoAlvo: "PORTA" });
     vi.mocked(buscarVistoria).mockResolvedValue(base);
     vi.mocked(buscarAnalisesAmbiente).mockResolvedValue([
-      { imagemId: 11, analise: { statusAnalise: "CONCLUIDA", resumoGeral: null, qualidade: "SUFICIENTE", achados: [], elementosVisiveis: ["PORTA"] } },
+      { imagemId: 11, analise: { statusAnalise: "CONCLUIDA", resumoGeral: null, qualidade: "SUFICIENTE", achados: [], elementosVisiveis: ["PORTA", "PAREDES"] } },
+      { imagemId: 12, analise: { statusAnalise: "CONCLUIDA", resumoGeral: null, qualidade: "SUFICIENTE", achados: [], elementosVisiveis: ["PORTA"] } },
     ]);
     render(<AmbientesScreen vistoriaId={10} />);
+    // A visão geral (foto 11) vê porta e paredes, mas só a foto de detalhe da porta registra item.
     expect(await screen.findByText("1 de 2 itens registrados")).toBeDefined();
   });
 

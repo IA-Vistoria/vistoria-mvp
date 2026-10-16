@@ -33,7 +33,7 @@ estrutural nem certificação profissional.
 ## Estado atual
 
 - ✅ **Produção na OCI:** VM Ampere A1 com Nginx, frontend e backend em Docker; Oracle Autonomous Database; HTTPS via Cloudflare. O deploy roda pelo GitHub Actions num runner instalado na própria VM, só depois que os gates de qualidade passam na `main` ([`deploy-na-vm.md`](docs/architecture/deploy-na-vm.md)).
-- ✅ **IA em produção:** Gemini `gemini-3.8-flash` pelo Google AI Studio, com o prompt `gemini-visual-v3` (listas fechadas de elementos e defeitos, temperatura 0,1). A OCI Generative AI continua suportada e foi validada ponta a ponta contra a API real em 04/10/2026.
+- ✅ **IA em produção:** Gemini `gemini-3.8-flash` pelo Google AI Studio, com o prompt `gemini-visual-v4` (listas fechadas de elementos e defeitos, temperatura 0,1). A OCI Generative AI continua suportada e foi validada ponta a ponta contra a API real em 04/10/2026.
 - ✅ **Interface:** visual "Painel do imóvel" (decisão AD-020, a partir de uma pesquisa com 37 apps) e revisão final de textos, gravidade, chat e PDF (AD-021), ambas em 15/10/2026.
 - ✅ **Qualidade:** cada push na `main` passa por backend, lint, tipos, testes unitários, build, testes de infraestrutura, migrations em Oracle Free e jornada no navegador (desktop e celular). A última validação completa está em [`.specs/features/interface-premium-2026-10-15/validation.md`](.specs/features/interface-premium-2026-10-15/validation.md).
 - 🚧 **Complemento fotográfico:** implementado e testado, mas desligado por padrão (`APP_CAPTURA_COMPLEMENTO_ENABLED=false`) até a homologação com a IA real.
@@ -250,7 +250,7 @@ Passo a passo, decisões e troubleshooting: [`deploy-na-vm.md`](docs/architectur
 ## 7. Limitações conhecidas e próximos passos
 
 - As fotos ficam num volume persistente da VM; o adapter do Object Storage ainda não existe. Backup e recuperação da VM continuam necessários.
-- O prompt `gemini-visual-v3` foi validado com a IA simulada. Falta medir o acerto com o Gemini real usando o kit de [`scripts/golden/`](scripts/golden/README.md).
+- O prompt `gemini-visual-v4` foi validado com a IA simulada. Falta medir o acerto com o Gemini real usando o kit de [`scripts/golden/`](scripts/golden/README.md).
 - O complemento fotográfico está desligado em produção até essa homologação.
 - Login com Google, câmera do celular e SMTP de produção dependem de testes reais fora do CI, que usa dublês só nas bordas externas. Login e cadastro ainda não têm limite geral de tentativas.
 - O modelo de IA não tem fine-tuning nem base própria de defeitos de vistoria.

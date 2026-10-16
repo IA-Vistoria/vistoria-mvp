@@ -28,6 +28,15 @@ class GeminiVisualContractTest {
     @Test
     @DisplayName("mudança de prompt muda a versão registrada na análise")
     void versaoDoPrompt() {
-        assertThat(GeminiVisualContract.PROMPT_VERSION).isEqualTo("gemini-visual-v3");
+        assertThat(GeminiVisualContract.PROMPT_VERSION).isEqualTo("gemini-visual-v4");
+    }
+
+    @Test
+    @DisplayName("em DETALHE o alvo só entra em elementosVisiveis quando está claramente enquadrado")
+    void alvoDoDetalheExigeEnquadramentoClaro() {
+        assertThat(GeminiVisualContract.SYSTEM)
+                .contains("elementoAlvo")
+                .contains("claramente enquadrado")
+                .contains("não liste elementos que aparecem só ao fundo");
     }
 }

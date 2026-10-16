@@ -14,6 +14,26 @@ function analise(overrides: Partial<ImagemAnaliseResponse>): ImagemAnaliseRespon
 }
 
 describe("respostaDaFoto", () => {
+  it("visão geral sem achados não afirma ter visto itens do checklist (AC-5)", () => {
+    const texto = respostaDaFoto("CONCLUIDA", analise({ elementosVisiveis: ["PAREDES", "TETO_FORRO", "PORTA"] }), 3, { categoria: "VISAO_GERAL" });
+    expect(texto).not.toMatch(/paredes|forro|teto|porta|Consegui ver|Vi /i);
+    expect(texto).toMatch(/Foto registrada/);
+  });
+
+  it("detalhe cujo alvo a IA não viu pede nova foto do item em vez de marcá-lo (AC-5)", () => {
+    const texto = respostaDaFoto("CONCLUIDA", analise({ elementosVisiveis: ["PAREDES"] }), 3,
+      { categoria: "DETALHE", alvo: "PORTA", alvoMarcado: false });
+    expect(texto).toMatch(/Não consegui ver as portas/);
+    expect(texto).toContain("Mostre a porta inteira");
+    expect(texto).not.toContain("Marquei");
+  });
+
+  it("detalhe com alvo marcado confirma o item", () => {
+    const texto = respostaDaFoto("CONCLUIDA", analise({ elementosVisiveis: ["PORTA"] }), 3,
+      { categoria: "DETALHE", alvo: "PORTA", alvoMarcado: true });
+    expect(texto).toContain("Marquei porta no checklist");
+  });
+
   it("trocar o próximo alvo não reescreve o relato de uma foto concluída", () => {
     const resultado = analise({});
     const antes = respostaDaFoto("CONCLUIDA", resultado, 12, { alvo: "PISO_RODAPE", proximo: "JANELA_ESQUADRIA" });

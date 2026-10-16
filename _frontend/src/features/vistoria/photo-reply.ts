@@ -1,6 +1,7 @@
 import type { ImagemAnaliseResponse, StatusAnaliseImagem } from "./types";
 import { formatarElementosVisiveis, TEXTOS_FOTO, textoSemAchados } from "./conversa-textos";
 import { rotuloElemento } from "./room-checklist";
+import { dicaEnquadramento } from "./roteiro-captura";
 
 /** Contexto do roteiro de captura calculado pela aplicação (nunca texto do provider). */
 export interface ContextoRoteiroFoto {
@@ -8,6 +9,8 @@ export interface ContextoRoteiroFoto {
   alvo?: string | null;
   /** Foto geral ou de detalhe: define se a dica é "mostre o ambiente inteiro" ou "aproxime". */
   categoria?: "VISAO_GERAL" | "DETALHE" | null;
+  /** O roteiro marcou o alvo com esta foto; `false` quando a IA não o viu. Ausente = marcado. */
+  alvoMarcado?: boolean;
   /** @deprecated Ignorado: o próximo passo pertence somente à instrução viva. */
   proximo?: string | null;
 }
@@ -52,6 +55,11 @@ export function respostaDaFoto(
   }
   if (!analise || analise.qualidade !== "SUFICIENTE") return TEXTOS_FOTO.neutra;
 
+  if (contexto.alvo && contexto.alvoMarcado === false) {
+    const item = formatarElementosVisiveis([contexto.alvo]) ?? rotuloElemento(contexto.alvo);
+    return `Não consegui ver ${item} com clareza nesta foto. ${dicaEnquadramento(contexto.alvo)} Tire outra foto desse item.`;
+  }
+
   const marcacao = contexto.alvo
     ? `Marquei ${rotuloElemento(contexto.alvo)} no checklist. Foto registrada para este item.`
     : null;
@@ -89,6 +97,7 @@ export function respostaDaFoto(
 
   if (marcacao) return marcacao;
 
-  const elementosFormatados = formatarElementosVisiveis(analise.elementosVisiveis);
+  // A visão geral dá contexto, não cobertura: não lista itens como se tivessem sido avaliados.
+  const elementosFormatados = contexto.categoria === "VISAO_GERAL" ? null : formatarElementosVisiveis(analise.elementosVisiveis);
   return textoSemAchados(indiceFoto, elementosFormatados);
 }

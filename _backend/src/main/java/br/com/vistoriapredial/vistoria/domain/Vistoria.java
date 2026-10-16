@@ -60,6 +60,7 @@ public class Vistoria {
     private List<AmbienteVistoria> ambientes = new ArrayList<>();
 
     @OneToMany(mappedBy = "vistoria", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id ASC")
     private List<ImagemVistoria> imagens = new ArrayList<>();
 
     @Column(nullable = false, updatable = false)

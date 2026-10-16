@@ -22,8 +22,9 @@ function consolidada(imagemId: number, nivel: "SUFICIENTE" | "INSUFICIENTE" | nu
 function incremental(
   qualidade: "SUFICIENTE" | "INSUFICIENTE" | null,
   status: ImagemAnaliseResponse["statusAnalise"] = "CONCLUIDA",
+  elementosVisiveis: string[] = [],
 ): ImagemAnaliseResponse {
-  return { statusAnalise: status, resumoGeral: null, qualidade, achados: [] };
+  return { statusAnalise: status, resumoGeral: null, qualidade, achados: [], elementosVisiveis };
 }
 
 function vistoria(imagens: ImagemVistoria[], analisadas: ImagemAnalise[] | null = null): VistoriaResponse {
@@ -117,7 +118,7 @@ describe("resumirEvidencias", () => {
     base.ambientes[0].elementosSugeridos = ["PORTA", "JANELA_ESQUADRIA", "PAREDES", "PISO_RODAPE", "TETO_FORRO"];
     base.ambientes[0].elementosDispensados = ["TETO_FORRO"];
     const resumo = resumirEvidencias(base, {
-      1: incremental("SUFICIENTE"),
+      1: incremental("SUFICIENTE", "CONCLUIDA", ["PORTA"]),
       3: incremental("INSUFICIENTE"),
     });
     expect(resumo.ambientes[0].itens).toEqual({ total: 5, cobertos: 1, dispensados: 1, emAnalise: 1, pendentes: 2 });

@@ -51,6 +51,10 @@
   existe no imóvel" não torna o relatório parcial.** Selo só no PDF. Fora do escopo: PDF acessível
   (PDF/UA, exige teste de viabilidade por causa da fonte embutida) e data passada no campo nativo
   "Outra data e hora". Spec e validação em `features/acabamento-ux-2026-10-15/`.
+- **AD-023 — Captura ponto a ponto (pedido do dono, decisão delegada):** visão geral não cobre item; foto de
+  detalhe cobre só o alvo pedido e só se a IA o listar (2ª foto suficiente do mesmo alvo cobre mesmo assim);
+  prompt `gemini-visual-v4`; fotos ordenadas por id (`@OrderBy`). Substitui E11/“cobertura = IA disse que aparece”.
+  Spec e validação em `features/captura-ponto-a-ponto-2026-10-15/`. Não publicado.
 - Atenção (não alterado): a Política de Privacidade cita "OCI Generative AI" e "Google Gemini";
   remover nomes é decisão jurídica (LGPD, transparência sobre compartilhamento).
 - Preservação: sem push de PR/deploy/DDL; `graphify-out/` fora do commit (regenerado:

@@ -207,7 +207,8 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vistoriaId, ambienteId, reloadKey]);
 
-  const fotos = vistoria?.imagens.filter((img) => img.ambienteId === ambienteId) ?? [];
+  // O servidor não garante a ordem das imagens; o id cresce com o envio e é o que numera "Foto N".
+  const fotos = vistoria?.imagens.filter((img) => img.ambienteId === ambienteId).sort((a, b) => a.id - b.id) ?? [];
   const ids = fotos.map((img) => img.id).join(",");
   // O detalhe de um ponto suspende o roteiro, não o altera: fica fora de etapa, cobertura e contagens.
   const complementoPorFoto = new Map(complementos.map((c) => [c.imagemDetalheId, c]));
@@ -1003,6 +1004,7 @@ export function CapturaScreen({ vistoriaId, ambienteId, complementoInicial = nul
                   <div data-testid={`resposta-${foto.id}`} className="chat-bubble chat-bubble--ai">
                     {respostaDaFoto(analise?.statusAnalise ?? foto.statusAnalise, analise, foto.id, {
                       alvo: foto.categoria === "DETALHE" ? foto.elementoAlvo : null,
+                      alvoMarcado: itensRoteiro.some((item) => item.fotoId === foto.id),
                       categoria: foto.categoria,
                     })}
                   </div>
