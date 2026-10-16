@@ -77,7 +77,7 @@ describe("roteiro de captura", () => {
       ["JANELA_ESQUADRIA", "PORTA", "TETO_FORRO", "PAREDES"],
       ["JANELA_ESQUADRIA", "PORTA"],
       fotos,
-      { ...analise(10, "SUFICIENTE"), ...analise(11, null, [], "PENDENTE") },
+      { ...analise(10, "SUFICIENTE", ["JANELA_ESQUADRIA"]), ...analise(11, null, [], "PENDENTE") },
     );
 
     expect(itens).toEqual([
@@ -101,7 +101,7 @@ describe("roteiro de captura", () => {
 
   it("volta o item a pendente quando a única foto que o cobria é removida", () => {
     const fotoQueCobre = foto(10, "DETALHE", "CONCLUIDA", "PORTA");
-    const analises = analise(10, "SUFICIENTE");
+    const analises = analise(10, "SUFICIENTE", ["PORTA"]);
 
     expect(calcularRoteiro(["PORTA"], [], [fotoQueCobre], analises)[0]).toMatchObject({
       estado: "coberto",
@@ -113,19 +113,44 @@ describe("roteiro de captura", () => {
     });
   });
 
-  it("considera os elementos visíveis e o alvo apenas para fotos suficientes", () => {
-    const fotos = [
-      foto(10, "VISAO_GERAL", "CONCLUIDA"),
-      foto(11, "DETALHE", "PENDENTE", "PORTA"),
-      foto(12, "DETALHE", "CONCLUIDA", "TETO_FORRO"),
-    ];
-    const cobertura = coberturaNovaPorFoto(fotos, {
-      ...analise(10, "SUFICIENTE", ["PAREDES"]),
-      ...analise(11, "SUFICIENTE", []),
-      ...analise(12, "INSUFICIENTE", ["TETO_FORRO"]),
-    });
+  it("visão geral nunca cobre item, mesmo quando a IA lista vários elementos (AC-1)", () => {
+    const cobertura = coberturaNovaPorFoto(
+      [foto(10, "VISAO_GERAL", "CONCLUIDA")],
+      analise(10, "SUFICIENTE", ["PAREDES", "TETO_FORRO", "PISO_RODAPE", "JANELA_ESQUADRIA"]),
+    );
+    expect(cobertura).toEqual({});
+    const itens = calcularRoteiro(["PAREDES", "PORTA"], [], [foto(10, "VISAO_GERAL", "CONCLUIDA")],
+      analise(10, "SUFICIENTE", ["PAREDES", "PORTA"]));
+    expect(itens.map((i) => i.estado)).toEqual(["pendente", "pendente"]);
+  });
 
-    expect(cobertura).toEqual({ 10: ["PAREDES"], 11: ["PORTA"] });
+  it("detalhe cobre só o alvo pedido, não os outros elementos que apareceram (AC-2)", () => {
+    const cobertura = coberturaNovaPorFoto(
+      [foto(11, "DETALHE", "CONCLUIDA", "PORTA")],
+      analise(11, "SUFICIENTE", ["PORTA", "PAREDES", "PISO_RODAPE"]),
+    );
+    expect(cobertura).toEqual({ 11: ["PORTA"] });
+  });
+
+  it("detalhe cuja IA não viu o alvo fica pendente, e a 2ª foto suficiente do mesmo alvo o cobre (AC-3)", () => {
+    const primeira = foto(11, "DETALHE", "CONCLUIDA", "PORTA");
+    const segunda = foto(12, "DETALHE", "CONCLUIDA", "PORTA");
+    const semAlvo = analise(11, "SUFICIENTE", ["PAREDES"]);
+
+    expect(coberturaNovaPorFoto([primeira], semAlvo)).toEqual({});
+    expect(calcularRoteiro(["PORTA"], [], [primeira], semAlvo)[0]).toMatchObject({ estado: "pendente" });
+
+    const duas = { ...semAlvo, ...analise(12, "SUFICIENTE", ["PAREDES"]) };
+    expect(coberturaNovaPorFoto([primeira, segunda], duas)).toEqual({ 12: ["PORTA"] });
+    expect(calcularRoteiro(["PORTA"], [], [primeira, segunda], duas)[0]).toMatchObject({ estado: "coberto", fotoId: 12 });
+  });
+
+  it("detalhe sem alvo e foto insuficiente não cobrem nada (AC-4)", () => {
+    const cobertura = coberturaNovaPorFoto(
+      [foto(10, "DETALHE", "CONCLUIDA"), foto(12, "DETALHE", "CONCLUIDA", "TETO_FORRO")],
+      { ...analise(10, "SUFICIENTE", ["PAREDES"]), ...analise(12, "INSUFICIENTE", ["TETO_FORRO"]) },
+    );
+    expect(cobertura).toEqual({});
   });
 
   it("escolhe o próximo pendente de modo determinístico, salvo seleção pendente explícita", () => {

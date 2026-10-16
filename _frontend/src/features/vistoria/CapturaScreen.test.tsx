@@ -88,7 +88,7 @@ describe("CapturaScreen", () => {
     expect(screen.getByRole("button", { name: "Continuar fotografando" }).className).toContain("button--secondary");
     expect(screen.queryByRole("button", { name: "Concluir Sala e avançar" })).toBeNull();
     expect(screen.getByText(/Aguarde o resultado/)).toBeDefined();
-    await act(async () => concluir(fotos.map((foto) => ({ imagemId: foto.id, analise: analise("CONCLUIDA") }))));
+    await act(async () => concluir(fotos.map((foto) => ({ imagemId: foto.id, analise: analise("CONCLUIDA", [], foto.id === 200 ? { elementosVisiveis: ["PORTA"] } : {}) }))));
     expect(await screen.findByRole("button", { name: "Concluir Sala e avançar" })).toBeDefined();
     expect(screen.getByTestId("resposta-200").textContent).toContain("Marquei porta no checklist.");
   });
@@ -101,7 +101,7 @@ describe("CapturaScreen", () => {
     });
     try {
       vi.mocked(buscarVistoria).mockResolvedValue({ ...vistoria([imagem(100, "CONCLUIDA"), imagem(200, "CONCLUIDA", "DETALHE", "PORTA")]), ambientes: [{ id: 5, tipo: "SALA", nome: "Sala", ordem: 0, elementosSugeridos: ["PORTA", "PAREDES"] }] });
-      vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
+      vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA", [], { elementosVisiveis: ["PORTA"] }));
       render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
       expect(await screen.findByRole("button", { name: "Fotografar paredes" })).toBeDefined();
     } finally { getter.mockRestore(); }
@@ -112,7 +112,7 @@ describe("CapturaScreen", () => {
       ...vistoria([imagem(100, "CONCLUIDA"), imagem(101, "CONCLUIDA"), imagem(102, "CONCLUIDA"), imagem(103, "CONCLUIDA"), imagem(200, "CONCLUIDA", "DETALHE", "PISO_RODAPE")]),
       ambientes: [{ id: 5, tipo: "SALA", nome: "Sala", ordem: 0, elementosSugeridos: ["PISO_RODAPE", "JANELA_ESQUADRIA", "PORTA"] }],
     });
-    vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
+    vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA", [], { elementosVisiveis: ["PISO_RODAPE"] }));
     render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
     const resposta = await screen.findByTestId("resposta-200");
     await screen.findByRole("button", { name: "Fotografar janela" });
@@ -186,6 +186,21 @@ describe("CapturaScreen", () => {
     await screen.findByTestId("resposta-100");
     expect(buscarAnalisesAmbiente).toHaveBeenCalledTimes(1);
     expect(buscarAnaliseImagem).not.toHaveBeenCalled();
+  });
+
+  it("mostra as fotos na ordem de envio mesmo quando o servidor as devolve fora de ordem", async () => {
+    // O banco não garante ordem sem ORDER BY: em produção a foto 2 chegou como "Foto 1".
+    vi.mocked(buscarVistoria).mockResolvedValue(vistoria([imagem(102), imagem(100), imagem(101)]));
+    vi.mocked(buscarAnalisesAmbiente).mockResolvedValue([
+      { imagemId: 100, analise: analise("CONCLUIDA") },
+      { imagemId: 101, analise: analise("CONCLUIDA") },
+      { imagemId: 102, analise: analise("CONCLUIDA") },
+    ]);
+    render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
+    await screen.findByTestId("resposta-102");
+
+    const ordem = screen.getAllByTestId(/^resposta-/).map((el) => el.getAttribute("data-testid"));
+    expect(ordem).toEqual(["resposta-100", "resposta-101", "resposta-102"]);
   });
 
   it("não sobrepõe consultas e aumenta o intervalo quando a análise continua pendente", async () => {
@@ -728,7 +743,7 @@ describe("CapturaScreen", () => {
   });
 
   describe("orientação de elementos sugeridos e pendentes (A1)", () => {
-    it("mostra o que falta fotografar quando há elementos sugeridos pendentes na etapa detalhe", async () => {
+    it("depois da visão geral conduz ao primeiro item pendente do checklist, sem cobrir nenhum", async () => {
       const v = {
         ...vistoria([imagem(100, "CONCLUIDA", "VISAO_GERAL")]),
         ambientes: [{ id: 5, tipo: "SALA" as const, nome: "Sala", ordem: 0, elementosSugeridos: ["PISO_RODAPE", "PAREDES", "TETO_FORRO"] }],
@@ -740,20 +755,19 @@ describe("CapturaScreen", () => {
 
       fireEvent.click(await screen.findByRole("button", { name: "Ir para os detalhes" }));
 
-      expect(await screen.findByText("Agora fotografe paredes. Fotografe a parede de frente, com luz uniforme.")).toBeDefined();
+      expect(await screen.findByText(/^Agora fotografe .*piso/)).toBeDefined();
+      expect(screen.getByText("0 de 3 cobertos")).toBeDefined();
     });
 
-    it("informa que todos os elementos sugeridos já apareceram nas fotos", async () => {
+    it("informa checklist coberto quando cada item recebeu a sua foto de detalhe", async () => {
       const v = {
-        ...vistoria([imagem(100, "CONCLUIDA", "VISAO_GERAL")]),
+        ...vistoria([imagem(100, "CONCLUIDA", "VISAO_GERAL"), imagem(101, "CONCLUIDA", "DETALHE", "PAREDES"), imagem(102, "CONCLUIDA", "DETALHE", "TETO_FORRO")]),
         ambientes: [{ id: 5, tipo: "SALA" as const, nome: "Sala", ordem: 0, elementosSugeridos: ["PAREDES", "TETO_FORRO"] }],
       };
       vi.mocked(buscarVistoria).mockResolvedValue(v);
       vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA", [], { elementosVisiveis: ["PAREDES", "TETO_FORRO"] }));
 
       render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
-
-      fireEvent.click(await screen.findByRole("button", { name: "Ir para os detalhes" }));
 
       expect(await screen.findByText("Checklist coberto. Você pode concluir o ambiente ou registrar mais fotos.")).toBeDefined();
     });
@@ -938,7 +952,7 @@ describe("CapturaScreen", () => {
 
     it("mantém a barra de checklist visível mesmo quando há apontamento na foto", async () => {
       vi.mocked(buscarVistoria).mockResolvedValue({
-        ...vistoria([imagem(100, "CONCLUIDA", "VISAO_GERAL")]),
+        ...vistoria([imagem(100, "CONCLUIDA", "DETALHE", "PAREDES")]),
         ambientes: [{ id: 5, tipo: "SALA", nome: "Sala", ordem: 0, elementosSugeridos: ["PAREDES", "PISO_RODAPE"] }],
       });
       vi.mocked(buscarAnaliseImagem).mockResolvedValue({
@@ -957,7 +971,7 @@ describe("CapturaScreen", () => {
 
     it("habilita botão de concluir ambiente no rodapé quando a cobertura sugerida for completa", async () => {
       vi.mocked(buscarVistoria).mockResolvedValue({
-        ...vistoria([imagem(100, "CONCLUIDA", "VISAO_GERAL"), imagem(101, "CONCLUIDA", "DETALHE")]),
+        ...vistoria([imagem(100, "CONCLUIDA", "VISAO_GERAL"), imagem(101, "CONCLUIDA", "DETALHE", "PAREDES")]),
         ambientes: [{ id: 5, tipo: "SALA" as const, nome: "Sala", ordem: 0, elementosSugeridos: ["PAREDES"] }],
       });
       vi.mocked(buscarAnaliseImagem).mockImplementation(async (_v, id) => ({
@@ -974,7 +988,7 @@ describe("CapturaScreen", () => {
 
     it("destaca o próximo elemento pendente no checklist e atualiza o botão contextual de captura", async () => {
       vi.mocked(buscarVistoria).mockResolvedValue({
-        ...vistoria([imagem(100, "CONCLUIDA", "VISAO_GERAL")]),
+        ...vistoria([imagem(100, "CONCLUIDA", "VISAO_GERAL"), imagem(101, "CONCLUIDA", "DETALHE", "PAREDES")]),
         ambientes: [{ id: 5, tipo: "SALA", nome: "Sala", ordem: 0, elementosSugeridos: ["PAREDES", "TETO_FORRO", "JANELA_ESQUADRIA"] }],
       });
       vi.mocked(buscarAnaliseImagem).mockResolvedValue({
@@ -990,7 +1004,6 @@ describe("CapturaScreen", () => {
       });
 
       fireEvent.click(screen.getByRole("button", { name: "Voltar à captura" }));
-      fireEvent.click(await screen.findByRole("button", { name: "Ir para os detalhes" }));
       fireEvent.click(screen.getByRole("button", { name: "Ver checklist" }));
 
       // TETO_FORRO é o primeiro pendente -> alvo ativo
@@ -1106,7 +1119,7 @@ describe("CapturaScreen", () => {
         ...vistoria(fotos),
         ambientes: [{ id: 5, tipo: "SALA", nome: "Sala", ordem: 0, elementosSugeridos: ["PAREDES"] }],
       });
-      vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA"));
+      vi.mocked(buscarAnaliseImagem).mockResolvedValue(analise("CONCLUIDA", [], { elementosVisiveis: ["PAREDES"] }));
       vi.mocked(removerImagem).mockResolvedValue(undefined);
       render(<CapturaScreen vistoriaId={10} ambienteId={5} />);
 
