@@ -1,5 +1,13 @@
 # Vistoria
 
+> 🥈 **2º lugar no TechForce Change da FIAP (2026).**
+>
+> Projeto concluído. O app rodou em produção na OCI durante o projeto e o
+> ambiente foi desligado depois da entrega, por isso não há mais versão online.
+> O código segue aberto aqui para quem quiser conhecer o projeto, e dá para
+> rodar o app localmente em modo demo, sem nenhuma conta externa
+> ([instruções](#5-instruções-para-instalação-ou-execução)).
+
 ![Início, captura guiada, verificação guiada e relatório do app](docs/screenshots/app-jornada.png)
 
 <sub>Início, captura guiada, verificação guiada e relatório, com dados de demonstração.</sub>
@@ -13,7 +21,6 @@ A resposta do cliente fica registrada ao lado da leitura da IA e não a
 sobrescreve. O relatório organiza evidências; não é laudo técnico, diagnóstico
 estrutural nem certificação profissional.
 
-- 🌐 **App no ar:** https://vistoria-app.com
 - 🧭 **Protótipo de discovery (v0):** [versão navegável](https://ia-vistoria.github.io/vistoria-mvp/prototipo/v0/VistorIA-prototipo-navegavel.html)
 - 🎨 **Referência visual e de fluxo do app (v1):** [`prototipo/v1/`](prototipo/v1/)
 
@@ -32,8 +39,8 @@ estrutural nem certificação profissional.
 
 ## Estado atual
 
-- ✅ **Produção na OCI:** VM Ampere A1 com Nginx, frontend e backend em Docker; Oracle Autonomous Database; HTTPS via Cloudflare. O deploy roda pelo GitHub Actions num runner instalado na própria VM, só depois que os gates de qualidade passam na `main` ([`deploy-na-vm.md`](docs/architecture/deploy-na-vm.md)).
-- ✅ **IA em produção:** Gemini `gemini-3.8-flash` pelo Google AI Studio, com o prompt `gemini-visual-v4` (listas fechadas de elementos e defeitos, temperatura 0,1). A OCI Generative AI continua suportada e foi validada ponta a ponta contra a API real em 04/10/2026.
+- ⏹️ **Produção na OCI (desligada após o fim do projeto):** durante o projeto, o app rodou numa VM Ampere A1 com Nginx, frontend e backend em Docker; Oracle Autonomous Database; HTTPS via Cloudflare. O deploy era feito pelo GitHub Actions num runner instalado na própria VM, depois dos gates de qualidade na `main` ([`deploy-na-vm.md`](docs/architecture/deploy-na-vm.md)). A infraestrutura continua descrita em Terraform e pode ser recriada numa conta própria.
+- ✅ **IA usada em produção:** Gemini `gemini-3.8-flash` pelo Google AI Studio, com o prompt `gemini-visual-v4` (listas fechadas de elementos e defeitos, temperatura 0,1). A OCI Generative AI continua suportada e foi validada ponta a ponta contra a API real em 04/10/2026.
 - ✅ **Interface:** visual "Painel do imóvel" (decisão AD-020, a partir de uma pesquisa com 37 apps) e revisão final de textos, gravidade, chat e PDF (AD-021), ambas em 15/10/2026.
 - ✅ **Qualidade:** cada push na `main` passa por backend, lint, tipos, testes unitários, build, testes de infraestrutura, migrations em Oracle Free e jornada no navegador (desktop e celular). A última validação completa está em [`.specs/features/interface-premium-2026-10-15/validation.md`](.specs/features/interface-premium-2026-10-15/validation.md).
 - 🚧 **Complemento fotográfico:** implementado e testado, mas desligado por padrão (`APP_CAPTURA_COMPLEMENTO_ENABLED=false`) até a homologação com a IA real.
@@ -101,14 +108,14 @@ flowchart LR
 
 ## 3. Arquitetura geral do sistema
 
-### Infraestrutura em produção (OCI)
+### Infraestrutura usada em produção (OCI, já desligada)
 
 ```mermaid
 flowchart TD
     User["Usuário (navegador)"] --> CF["Cloudflare (HTTPS)"]
     CF --> VMBox
 
-    subgraph VMBox["VM Ampere A1 — https://vistoria-app.com"]
+    subgraph VMBox["VM Ampere A1"]
         Nginx["Nginx"]
         Frontend["Frontend<br/>Next.js/React"]
         Backend["Backend<br/>Java/Spring Boot"]
@@ -146,7 +153,7 @@ Detalhes: [`_infra/README.md`](_infra/README.md) · [`_backend/README.md`](_back
 
 ## 4. APIs, modelos de IA e bases de dados utilizadas
 
-| Camada | Em produção | Alternativas suportadas |
+| Camada | Usado em produção | Alternativas suportadas |
 | --- | --- | --- |
 | Modelo de IA | Gemini `gemini-3.8-flash` pelo Google AI Studio (`APP_IA_PROVIDER=gemini`) | OCI Generative AI com `google.gemini-2.5-flash` (`APP_IA_PROVIDER=oci`, padrão do código); `mock` para teste e demo; `vlm` legado |
 | Banco de dados | Oracle Autonomous Database (Always Free, 26ai) | H2 local; Oracle Free nos testes |
@@ -228,9 +235,11 @@ terraform init && terraform plan && terraform apply
 
 Passo a passo: [`ambiente-dev.md`](docs/architecture/ambiente-dev.md).
 
-**Deploy:** um push na `main` dispara o workflow de qualidade; se ele passar, o
-workflow de deploy atualiza a VM pelo runner instalado nela. O Ansible continua
-disponível como alternativa:
+**Deploy:** durante o projeto, um push na `main` disparava o workflow de
+qualidade e, se ele passasse, o workflow de deploy atualizava a VM pelo runner
+instalado nela. Com a VM desligada, o deploy automático está desativado; para
+subir de novo numa conta própria, recrie a infra pelo Terraform e registre um
+runner na nova VM. O Ansible continua disponível como alternativa:
 
 ```bash
 cd _infra/ansible
