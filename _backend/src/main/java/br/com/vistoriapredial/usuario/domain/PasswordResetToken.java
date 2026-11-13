@@ -1,8 +1,6 @@
 package br.com.vistoriapredial.usuario.domain;
 
 import jakarta.persistence.*;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 import java.time.LocalDateTime;
 
 @Entity
@@ -19,7 +17,6 @@ public class PasswordResetToken {
     @Column(name = "token_hash", nullable = false, unique = true, length = 64)
     private String tokenHash;
 
-    @JdbcTypeCode(SqlTypes.NUMERIC)
     @Column(name = "issued_auth_version", nullable = false, updatable = false, precision = 19, scale = 0)
     private Long issuedAuthVersion;
 
