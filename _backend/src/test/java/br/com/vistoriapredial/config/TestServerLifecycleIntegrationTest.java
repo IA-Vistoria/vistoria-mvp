@@ -21,6 +21,23 @@ import static org.junit.jupiter.api.Assertions.assertTimeout;
 class TestServerLifecycleIntegrationTest {
 
     @Test
+    void usaPortaEntreguePelaPlataformaQuandoServerPortNaoFoiConfigurada() {
+        String previousPort = System.getProperty("PORT");
+        System.setProperty("PORT", "0");
+        try {
+            try (var context = (ServletWebServerApplicationContext) new SpringApplicationBuilder(VistoriaPredialApplication.class)
+                    .properties("server.port=${PORT:8080}")
+                    .registerShutdownHook(false)
+                    .run("--spring.datasource.url=jdbc:h2:mem:server-platform-port;MODE=Oracle;DB_CLOSE_DELAY=-1")) {
+                assertThat(context.getWebServer().getPort()).isNotEqualTo(8080);
+            }
+        } finally {
+            if (previousPort == null) System.clearProperty("PORT");
+            else System.setProperty("PORT", previousPort);
+        }
+    }
+
+    @Test
     void servidorDeTesteRespondeEmLoopbackEEncerraSemEsperaDoAcceptor() {
         // O teste possui o contexto: não fecha um contexto compartilhado pelo cache Spring.
         try (var context = (ServletWebServerApplicationContext) new SpringApplicationBuilder(VistoriaPredialApplication.class)

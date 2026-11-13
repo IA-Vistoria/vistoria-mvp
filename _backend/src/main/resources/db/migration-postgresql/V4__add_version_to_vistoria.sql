@@ -1,0 +1,1 @@
+ALTER TABLE tb_vistoria ADD version BIGINT DEFAULT 0 NOT NULL;

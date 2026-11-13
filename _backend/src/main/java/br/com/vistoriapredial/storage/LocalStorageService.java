@@ -1,6 +1,7 @@
 package br.com.vistoriapredial.storage;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
@@ -21,6 +22,7 @@ import java.nio.file.StandardCopyOption;
  * base é configurável via {@code storage.upload-dir} em {@code application.properties}.</p>
  */
 @Service
+@ConditionalOnProperty(name = "storage.provider", havingValue = "local", matchIfMissing = true)
 public class LocalStorageService implements StorageService {
 
     private final Path uploadDir;

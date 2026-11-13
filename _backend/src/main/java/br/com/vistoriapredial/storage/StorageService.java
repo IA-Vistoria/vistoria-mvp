@@ -6,8 +6,8 @@ import org.springframework.web.multipart.MultipartFile;
  * Contrato para persistência de arquivos de foto de vistoria.
  *
  * <p>A implementação padrão em desenvolvimento utiliza o sistema de arquivos
- * local. Em produção, pode ser substituída por uma implementação OCI Object
- * Storage sem alterar o código dos Services que a consomem.</p>
+ * local. Em produção, pode ser substituída pelo Supabase Storage sem alterar
+ * o código dos Services que a consomem.</p>
  */
 public interface StorageService {
 

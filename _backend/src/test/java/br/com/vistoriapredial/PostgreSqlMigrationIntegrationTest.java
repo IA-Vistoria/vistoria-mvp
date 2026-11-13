@@ -2,7 +2,6 @@ package br.com.vistoriapredial;
 
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.output.MigrateResult;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.PostgreSQLContainer;
 
@@ -21,7 +20,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  * uso. Mantido no repositório como referência histórica; remover quando
  * alguém confirmar que não há mais necessidade de registro.
  */
-@Disabled("PostgreSQL não é mais o banco-alvo — ver Oracle Autonomous Database em _infra/terraform/modules/database")
 class PostgreSqlMigrationIntegrationTest {
 
     @Test
@@ -30,13 +28,13 @@ class PostgreSqlMigrationIntegrationTest {
             postgres.start();
             Flyway flyway = Flyway.configure()
                     .dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
-                    .locations("classpath:db/migration")
+                    .locations("classpath:db/migration", "classpath:db/migration-postgresql")
                     .load();
 
             MigrateResult result = flyway.migrate();
 
             assertThat(result.success).isTrue();
-            assertThat(result.targetSchemaVersion).isEqualTo("10");
+            assertThat(result.targetSchemaVersion).isEqualTo("20");
 
             try (var connection = postgres.createConnection("");
                  var statement = connection.prepareStatement("""

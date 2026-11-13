@@ -1,0 +1,49 @@
+services:
+  - type: web
+    name: vistoria-frontend
+    runtime: docker
+    rootDir: _frontend
+    plan: free
+    healthCheckPath: /
+    envVars:
+      # O Dockerfile declara este ARG; o Render o disponibiliza também durante o build.
+      - key: NEXT_PUBLIC_API_URL
+        sync: false
+
+  - type: web
+    name: vistoria-api
+    runtime: docker
+    rootDir: _backend
+    plan: free
+    healthCheckPath: /api/config
+    envVars:
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_DRIVER
+        value: org.postgresql.Driver
+      - key: JPA_PLATFORM
+        value: org.hibernate.dialect.PostgreSQLDialect
+      - key: FLYWAY_LOCATIONS
+        value: classpath:db/migration,classpath:db/migration-postgresql
+      - key: STORAGE_PROVIDER
+        value: supabase
+      - key: STORAGE_ENDPOINT
+        sync: false
+      - key: STORAGE_SERVICE_KEY
+        sync: false
+      - key: STORAGE_BUCKET
+        value: vistoria-files
+      - key: APP_IA_PROVIDER
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: PASSWORD_RECOVERY_PUBLIC_URL
+        sync: false

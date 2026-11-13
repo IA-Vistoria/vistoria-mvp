@@ -1,0 +1,2 @@
+ALTER TABLE tb_usuario ALTER COLUMN senha DROP NOT NULL;
+ALTER TABLE tb_usuario ADD auth_provider VARCHAR(20) NOT NULL DEFAULT 'LOCAL';
