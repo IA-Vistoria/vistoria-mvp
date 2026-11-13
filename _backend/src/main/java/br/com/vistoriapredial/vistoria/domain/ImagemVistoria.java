@@ -2,6 +2,8 @@ package br.com.vistoriapredial.vistoria.domain;
 
 import br.com.vistoriapredial.vistoria.application.exception.AnalysisRetryLimitException;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 
@@ -42,8 +44,8 @@ public class ImagemVistoria {
     @Column(name = "status_analise", nullable = false, length = 20)
     private StatusAnaliseImagem statusAnalise = StatusAnaliseImagem.PENDENTE;
 
-    @Lob
-    @Column(name = "analise_json", columnDefinition = "CLOB")
+    @JdbcTypeCode(SqlTypes.LONG32VARCHAR)
+    @Column(name = "analise_json")
     private String analiseJson;
 
     @Column(name = "tentativas_reanalise", nullable = false)

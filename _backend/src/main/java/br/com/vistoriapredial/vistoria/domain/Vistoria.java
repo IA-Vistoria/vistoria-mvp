@@ -3,6 +3,8 @@ package br.com.vistoriapredial.vistoria.domain;
 import br.com.vistoriapredial.usuario.domain.Usuario;
 import br.com.vistoriapredial.vistoria.application.exception.RelatorioFinalizadoException;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -37,12 +39,12 @@ public class Vistoria {
     @Column(nullable = false, length = 30)
     private VistoriaStatus status;
 
-    @Lob
-    @Column(columnDefinition = "CLOB")
+    @JdbcTypeCode(SqlTypes.LONG32VARCHAR)
+    @Column
     private String preLaudoIa;
 
-    @Lob
-    @Column(name = "revisao_usuario", columnDefinition = "CLOB")
+    @JdbcTypeCode(SqlTypes.LONG32VARCHAR)
+    @Column(name = "revisao_usuario")
     private String revisaoUsuario;
 
     @Column(length = 255)
