@@ -2,11 +2,10 @@
 
 > 🥈 **2º lugar no TechForce Change da FIAP (2026).**
 >
-> Projeto concluído. O app rodou em produção na OCI durante o projeto e o
-> ambiente foi desligado depois da entrega, por isso não há mais versão online.
-> O código segue aberto aqui para quem quiser conhecer o projeto, e dá para
-> rodar o app localmente em modo demo, sem nenhuma conta externa
-> ([instruções](#5-instruções-para-instalação-ou-execução)).
+> [Acessar o VistorIA](https://vistoria-app.com) · [Executar em modo demo](#5-instruções-para-instalação-ou-execução)
+>
+> A primeira abertura pode demorar enquanto os serviços do Render saem do modo de espera.
+> A demo local funciona sem contas externas.
 
 ![Início, captura guiada, verificação guiada e relatório do app](docs/screenshots/app-jornada.png)
 
@@ -37,10 +36,27 @@ estrutural nem certificação profissional.
 | Relatório | Painel com o total de apontamentos, frase-resumo, barra por gravidade e blocos por ambiente. Depois da formalização, o servidor gera o PDF com as fotos recortadas na área apontada e a resposta do cliente. |
 | Apoio | Lista de relatórios, central de ajuda em 4 passos, política de privacidade e modo demo para apresentações. |
 
-## Estado atual
+## Versão publicada e código-fonte
 
-- ⏹️ **Produção na OCI (desligada após o fim do projeto):** durante o projeto, o app rodou numa VM Ampere A1 com Nginx, frontend e backend em Docker; Oracle Autonomous Database; HTTPS via Cloudflare. O deploy era feito pelo GitHub Actions num runner instalado na própria VM, depois dos gates de qualidade na `main` ([`deploy-na-vm.md`](docs/architecture/deploy-na-vm.md)). A infraestrutura continua descrita em Terraform e pode ser recriada numa conta própria.
-- ✅ **IA usada em produção:** Gemini `gemini-3.8-flash` pelo Google AI Studio, com o prompt `gemini-visual-v4` (listas fechadas de elementos e defeitos, temperatura 0,1). A OCI Generative AI continua suportada e foi validada ponta a ponta contra a API real em 04/10/2026.
+Em novembro de 2026, o VistorIA migrou da Oracle Cloud para o Render e o Supabase.
+O domínio continua sob gestão da Cloudflare.
+
+| Componente | Hospedagem |
+| --- | --- |
+| Interface em Next.js e API em Spring Boot | Render |
+| Banco PostgreSQL | Supabase |
+| Fotos e relatórios em PDF | Supabase Storage |
+
+A [branch da migração](https://github.com/IA-Vistoria/vistoria-mvp/tree/codex/captura-guiada-fluida)
+contém a configuração do [Render](https://github.com/IA-Vistoria/vistoria-mvp/blob/0cf1e8429353c9435321f25534307baf466fdebc/render.yaml)
+e as adaptações para o Supabase. A `main` mantém a versão da entrega acadêmica,
+com alterações de interface e captura que podem diferir do site.
+As instruções de execução e os diagramas da OCI abaixo documentam essa entrega.
+
+## Entrega acadêmica
+
+- ⏹️ **Infraestrutura original na OCI:** durante o projeto, o app rodou numa VM Ampere A1 com Nginx, frontend e backend em Docker; Oracle Autonomous Database; HTTPS via Cloudflare. O deploy era feito pelo GitHub Actions num runner instalado na própria VM, depois dos gates de qualidade na `main` ([`deploy-na-vm.md`](docs/architecture/deploy-na-vm.md)). A infraestrutura continua descrita em Terraform e pode ser recriada numa conta própria.
+- ✅ **IA usada na entrega:** Gemini `gemini-3.8-flash` pelo Google AI Studio, com o prompt `gemini-visual-v4` (listas fechadas de elementos e defeitos, temperatura 0,1). A OCI Generative AI continua suportada e foi validada ponta a ponta contra a API real em 04/10/2026.
 - ✅ **Interface:** visual "Painel do imóvel" (decisão AD-020, a partir de uma pesquisa com 37 apps) e revisão final de textos, gravidade, chat e PDF (AD-021), ambas em 15/10/2026.
 - ✅ **Qualidade:** cada push na `main` passa por backend, lint, tipos, testes unitários, build, testes de infraestrutura, migrations em Oracle Free e jornada no navegador (desktop e celular). A última validação completa está em [`.specs/features/interface-premium-2026-10-15/validation.md`](.specs/features/interface-premium-2026-10-15/validation.md).
 - 🚧 **Complemento fotográfico:** implementado e testado, mas desligado por padrão (`APP_CAPTURA_COMPLEMENTO_ENABLED=false`) até a homologação com a IA real.
@@ -99,16 +115,16 @@ flowchart LR
 | --- | --- | --- |
 | Frontend | Next.js 16, React 19, TypeScript 5, Tailwind CSS 4, lucide-react | `_frontend/` |
 | Backend | Java 21, Spring Boot 3.2 (Web, Security, Data JPA, Validation, Mail), Flyway 10, JJWT | `_backend/` |
-| Análise visual | Gemini pelo Google AI Studio (produção) ou OCI Generative AI pelo SDK oficial; mock somente em `test` e `demo` | `_backend/` |
+| Análise visual | Gemini pelo Google AI Studio (entrega acadêmica) ou OCI Generative AI pelo SDK oficial; mock somente em `test` e `demo` | `_backend/` |
 | Relatório em PDF | openhtmltopdf (HTML/CSS para PDF), com recorte e marcação da foto no servidor | `_backend/` |
-| Persistência | Oracle Autonomous Database em produção; H2 local; Oracle Free (Testcontainers) nos testes de dialeto | `_backend/` |
+| Persistência | Oracle Autonomous Database na entrega, H2 local e Oracle Free (Testcontainers) nos testes de dialeto | `_backend/` |
 | Testes | JUnit 5, Spring Test, Testcontainers, GreenMail; Vitest, Testing Library, Playwright | `_backend/`, `_frontend/` |
 | Infraestrutura | Terraform (`oracle/oci`), Ansible, Docker Compose, Nginx, GitHub Actions, Cloudflare | `_infra/`, `.github/` |
 | Protótipo | HTML, CSS, JavaScript | `prototipo/` |
 
 ## 3. Arquitetura geral do sistema
 
-### Infraestrutura usada em produção (OCI, já desligada)
+### Infraestrutura original na OCI
 
 ```mermaid
 flowchart TD
@@ -153,7 +169,7 @@ Detalhes: [`_infra/README.md`](_infra/README.md) · [`_backend/README.md`](_back
 
 ## 4. APIs, modelos de IA e bases de dados utilizadas
 
-| Camada | Usado em produção | Alternativas suportadas |
+| Camada | Usado na entrega acadêmica | Alternativas suportadas |
 | --- | --- | --- |
 | Modelo de IA | Gemini `gemini-3.8-flash` pelo Google AI Studio (`APP_IA_PROVIDER=gemini`) | OCI Generative AI com `google.gemini-2.5-flash` (`APP_IA_PROVIDER=oci`, padrão do código); `mock` para teste e demo; `vlm` legado |
 | Banco de dados | Oracle Autonomous Database (Always Free, 26ai) | H2 local; Oracle Free nos testes |
@@ -258,9 +274,9 @@ Passo a passo, decisões e troubleshooting: [`deploy-na-vm.md`](docs/architectur
 
 ## 7. Limitações conhecidas e próximos passos
 
-- As fotos ficam num volume persistente da VM; o adapter do Object Storage ainda não existe. Backup e recuperação da VM continuam necessários.
+- Na versão da `main`, as fotos ficam em disco. A integração com o Supabase Storage está na branch da migração.
 - O prompt `gemini-visual-v4` foi validado com a IA simulada. Falta medir o acerto com o Gemini real usando o kit de [`scripts/golden/`](scripts/golden/README.md).
-- O complemento fotográfico está desligado em produção até essa homologação.
+- O complemento fotográfico fica desativado por padrão na `main` até essa homologação.
 - Login com Google, câmera do celular e SMTP de produção dependem de testes reais fora do CI, que usa dublês só nas bordas externas. Login e cadastro ainda não têm limite geral de tentativas.
 - O modelo de IA não tem fine-tuning nem base própria de defeitos de vistoria.
 - O app formaliza o relatório e oferece o PDF para download; não envia o relatório à construtora.
